@@ -1,0 +1,106 @@
+'use client';
+
+import * as React from 'react';
+import { Avatar, Badge, ProviderBadge } from '@voxera/ui';
+import type { InboxConversation } from '../types/inbox.types';
+import type { SocialProviderType } from '@voxera/types';
+
+export interface ConversationItemProps {
+  conversation: InboxConversation;
+  isSelected?: boolean;
+  onSelect: () => void;
+}
+
+export function ConversationItem({
+  conversation,
+  isSelected = false,
+  onSelect,
+}: ConversationItemProps) {
+  const { customer, lastMessage, lastMessageAt, status, priority, unread, provider } =
+    conversation;
+
+  return (
+    <div
+      onClick={onSelect}
+      className={`group relative flex cursor-pointer gap-3.5 border-b border-slate-100 p-4 transition dark:border-slate-800/80 ${
+        isSelected
+          ? 'bg-primary-50/70 dark:bg-primary-950/40'
+          : 'hover:bg-slate-50/80 dark:hover:bg-slate-800/40'
+      }`}
+    >
+      {/* Unread dot indicator */}
+      {unread && (
+        <span className="absolute left-1.5 top-5 h-2 w-2 rounded-full bg-primary-600 ring-2 ring-white dark:ring-slate-900" />
+      )}
+
+      {/* Avatar + Provider Overlay */}
+      <div className="relative shrink-0">
+        <Avatar name={customer.name} src={customer.avatar} size="md" />
+        <div className="absolute -bottom-1 -right-1">
+          <ProviderBadge provider={provider as SocialProviderType} size="sm" variant="compact" />
+        </div>
+      </div>
+
+      {/* Content preview */}
+      <div className="min-w-0 flex-1 space-y-1">
+        <div className="flex items-center justify-between gap-1">
+          <span
+            className={`truncate text-xs ${
+              unread
+                ? 'font-black text-slate-900 dark:text-white'
+                : 'font-semibold text-slate-700 dark:text-slate-300'
+            }`}
+          >
+            {customer.name}
+          </span>
+          <span className="shrink-0 text-[10px] text-slate-400">
+            {new Date(lastMessageAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+          </span>
+        </div>
+
+        <p
+          className={`line-clamp-2 text-xs leading-relaxed ${
+            unread
+              ? 'font-medium text-slate-900 dark:text-slate-200'
+              : 'text-slate-500 dark:text-slate-400'
+          }`}
+        >
+          {lastMessage}
+        </p>
+
+        <div className="flex items-center gap-1.5 pt-1">
+          <Badge
+            variant={
+              status === 'open'
+                ? 'primary'
+                : status === 'pending'
+                ? 'warning'
+                : status === 'resolved'
+                ? 'success'
+                : 'outline'
+            }
+            size="sm"
+            className="text-[10px] capitalize"
+          >
+            {status}
+          </Badge>
+
+          {priority === 'urgent' && (
+            <Badge variant="error" size="sm" className="text-[10px] uppercase">
+              Urgent
+            </Badge>
+          )}
+
+          {conversation.tags?.slice(0, 1).map((t) => (
+            <span
+              key={t}
+              className="truncate rounded-md bg-slate-100 px-1.5 py-0.5 text-[10px] text-slate-600 dark:bg-slate-800 dark:text-slate-300"
+            >
+              {t}
+            </span>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}

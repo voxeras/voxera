@@ -1,0 +1,116 @@
+'use client';
+
+import * as React from 'react';
+import { ConversationList } from './conversation-list';
+import { ConversationThread } from './conversation-thread';
+import { CustomerContextPanel } from './customer-context-panel';
+import { InboxFilterBar } from './inbox-filter-bar';
+import { useConversations } from '../hooks/use-inbox';
+import type { InboxConversation } from '../types/inbox.types';
+import { EmptyState } from '@voxera/ui';
+
+export function InboxLayout({ initialConversationId }: { initialConversationId?: string }) {
+  const [status, setStatus] = React.useState('all');
+  const [provider, setProvider] = React.useState('all');
+  const [priority, setPriority] = React.useState('all');
+  const [search, setSearch] = React.useState('');
+
+  const { data: conversations = [], isLoading } = useConversations({
+    status: status !== 'all' ? status : undefined,
+    provider: provider !== 'all' ? provider : undefined,
+    priority: priority !== 'all' ? priority : undefined,
+    search: search || undefined,
+  });
+
+  const [selectedConversation, setSelectedConversation] =
+    React.useState<InboxConversation | null>(null);
+  const [showMobileDetails, setShowMobileDetails] = React.useState(false);
+
+  React.useEffect(() => {
+    if (conversations.length > 0 && !selectedConversation) {
+      if (initialConversationId) {
+        const found = conversations.find((c: InboxConversation) => c.id === initialConversationId);
+        if (found) setSelectedConversation(found);
+        else setSelectedConversation(conversations[0]);
+      } else {
+        setSelectedConversation(conversations[0]);
+      }
+    }
+  }, [conversations, initialConversationId, selectedConversation]);
+
+  return (
+    <div className="flex h-[calc(100vh-140px)] overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs dark:border-slate-800 dark:bg-slate-900">
+      {/* Panel 1: Conversation List (Left Panel) */}
+      <div
+        className={`flex flex-col w-full md:w-80 lg:w-96 border-r border-slate-200 dark:border-slate-800 ${
+          selectedConversation ? 'hidden md:flex' : 'flex'
+        }`}
+      >
+        <InboxFilterBar
+          status={status}
+          onStatusChange={setStatus}
+          provider={provider}
+          onProviderChange={setProvider}
+          priority={priority}
+          onPriorityChange={setPriority}
+          search={search}
+          onSearchChange={setSearch}
+        />
+        <ConversationList
+          conversations={conversations}
+          selectedId={selectedConversation?.id}
+          onSelect={(conv) => {
+            setSelectedConversation(conv);
+            setShowMobileDetails(false);
+          }}
+          isLoading={isLoading}
+        />
+      </div>
+
+      {/* Panel 2: Conversation Thread (Center Panel) */}
+      <div
+        className={`flex-1 flex-col ${
+          selectedConversation && !showMobileDetails ? 'flex' : 'hidden md:flex'
+        }`}
+      >
+        {selectedConversation ? (
+          <div className="flex flex-col h-full">
+            <div className="md:hidden p-2 border-b border-slate-100 dark:border-slate-800">
+              <button
+                onClick={() => setSelectedConversation(null)}
+                className="text-xs font-semibold text-primary-600 dark:text-primary-400"
+              >
+                ← Back to inbox
+              </button>
+            </div>
+            <ConversationThread
+              conversation={selectedConversation}
+              onOpenCustomerDetails={() => setShowMobileDetails(true)}
+            />
+          </div>
+        ) : (
+          <div className="flex h-full items-center justify-center p-8">
+            <EmptyState
+              title="No Conversation Selected"
+              description="Choose a customer message from the list on the left to start replying."
+            />
+          </div>
+        )}
+      </div>
+
+      {/* Panel 3: Customer Context & Actions (Right Panel) */}
+      {selectedConversation && (
+        <div
+          className={`w-full lg:w-80 border-l border-slate-200 dark:border-slate-800 ${
+            showMobileDetails ? 'flex' : 'hidden lg:flex'
+          }`}
+        >
+          <CustomerContextPanel
+            conversation={selectedConversation}
+            onClose={() => setShowMobileDetails(false)}
+          />
+        </div>
+      )}
+    </div>
+  );
+}

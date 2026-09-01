@@ -1,0 +1,118 @@
+version: '3.8'
+
+services:
+  # MongoDB Replica Set (3 nodes for transaction support)
+  mongo1:
+    image: mongo:7.0
+    container_name: voxera-mongo1
+    command: mongod --replSet rs0 --bind_ip_all --port 27017
+    ports:
+      - '27017:27017'
+    volumes:
+      - mongo1-data:/data/db
+    networks:
+      - voxera-net
+    healthcheck:
+      test: echo "try { rs.status() } catch (err) { rs.initiate({_id:'rs0',members:[{_id:0,host:'mongo1:27017'},{_id:1,host:'mongo2:27018'},{_id:2,host:'mongo3:27019'}]}) }" | mongosh --port 27017 --quiet
+      interval: 10s
+      timeout: 10s
+      retries: 5
+      start_period: 30s
+
+  mongo2:
+    image: mongo:7.0
+    container_name: voxera-mongo2
+    command: mongod --replSet rs0 --bind_ip_all --port 27018
+    ports:
+      - '27018:27018'
+    volumes:
+      - mongo2-data:/data/db
+    networks:
+      - voxera-net
+
+  mongo3:
+    image: mongo:7.0
+    container_name: voxera-mongo3
+    command: mongod --replSet rs0 --bind_ip_all --port 27019
+    ports:
+      - '27019:27019'
+    volumes:
+      - mongo3-data:/data/db
+    networks:
+      - voxera-net
+
+  # Mongo Express (Web-based MongoDB admin interface)
+  mongo-express:
+    image: mongo-express:latest
+    container_name: voxera-mongo-express
+    restart: unless-stopped
+    ports:
+      - '8081:8081'
+    environment:
+      ME_CONFIG_MONGODB_SERVER: mongo1
+      ME_CONFIG_MONGODB_PORT: 27017
+      ME_CONFIG_MONGODB_ENABLE_ADMIN: 'true'
+      ME_CONFIG_BASICAUTH: 'false'
+    networks:
+      - voxera-net
+    depends_on:
+      - mongo1
+
+  # Redis
+  redis:
+    image: redis:7-alpine
+    container_name: voxera-redis
+    ports:
+      - '6379:6379'
+    volumes:
+      - redis-data:/data
+    command: redis-server --appendonly yes
+    networks:
+      - voxera-net
+    healthcheck:
+      test: ['CMD', 'redis-cli', 'ping']
+      interval: 10s
+      timeout: 5s
+      retries: 3
+
+  # MinIO (S3-compatible object storage)
+  minio:
+    image: minio/minio:latest
+    container_name: voxera-minio
+    ports:
+      - '9000:9000'
+      - '9001:9001'
+    volumes:
+      - minio-data:/data
+    environment:
+      MINIO_ROOT_USER: minioadmin
+      MINIO_ROOT_PASSWORD: minioadmin
+    command: server /data --console-address ":9001"
+    networks:
+      - voxera-net
+    healthcheck:
+      test: ['CMD', 'curl', '-f', 'http://localhost:9000/minio/health/live']
+      interval: 10s
+      timeout: 5s
+      retries: 3
+
+  # MailHog (Email testing)
+  mailhog:
+    image: mailhog/mailhog:latest
+    container_name: voxera-mailhog
+    ports:
+      - '1025:1025'   # SMTP
+      - '8025:8025'   # Web UI
+    networks:
+      - voxera-net
+
+volumes:
+  mongo1-data:
+  mongo2-data:
+  mongo3-data:
+  redis-data:
+  minio-data:
+
+networks:
+  voxera-net:
+    driver: bridge

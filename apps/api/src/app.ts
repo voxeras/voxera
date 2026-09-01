@@ -1,0 +1,56 @@
+import express, { Application } from 'express';
+import cookieParser from 'cookie-parser';
+import { securityHeaders } from './common/middleware/security-headers';
+import { corsMiddleware } from './common/middleware/cors';
+import { requestIdMiddleware } from './common/middleware/request-id';
+import { requestLogger } from './common/middleware/request-logger';
+import { createRateLimiter } from './common/middleware/rate-limiter';
+import { notFoundHandler } from './common/middleware/not-found';
+import { errorHandler } from './common/middleware/error-handler';
+import routes from './routes/index';
+
+export function createApp(): Application {
+  const app = express();
+
+  // 1. Security headers
+  app.use(securityHeaders);
+
+  // 2. CORS
+  app.use(corsMiddleware);
+
+  // 3. Request ID
+  app.use(requestIdMiddleware);
+
+  // 4. Request logger
+  app.use(requestLogger);
+
+  // 5. Cookie parser
+  app.use(cookieParser());
+
+  // 6. Body parser (json with rawBody captured for webhook signature verification)
+  app.use(
+    express.json({
+      limit: '10mb',
+      verify: (req: any, _res, buf) => {
+        req.rawBody = buf;
+      },
+    })
+  );
+
+  // 7. Body parser (urlencoded)
+  app.use(express.urlencoded({ extended: true, limit: '10mb' }));
+
+  // 8. Rate limiter (Applied after Redis is connected in server.ts or lazily inside)
+  app.use(createRateLimiter());
+
+  // 9. API routes
+  app.use(routes);
+
+  // 10. Not found handler
+  app.use(notFoundHandler);
+
+  // 11. Global error handler
+  app.use(errorHandler);
+
+  return app;
+}

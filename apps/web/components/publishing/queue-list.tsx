@@ -1,0 +1,92 @@
+'use client';
+
+import * as React from 'react';
+import { ProviderBadge, PublicationStatusBadge, Button, EmptyState } from '@voxera/ui';
+
+export interface QueueListProps {
+  publications: any[];
+  onCancel?: (publicationId: string) => void;
+  onRetry?: (publicationId: string) => void;
+  onPublishNow?: (publicationId: string) => void;
+}
+
+export function QueueList({
+  publications,
+  onCancel,
+  onRetry,
+  onPublishNow,
+}: QueueListProps) {
+  if (publications.length === 0) {
+    return (
+      <EmptyState
+        title="Publishing Queue is Empty"
+        description="No posts are currently queued or scheduled. Create and schedule a post in the Composer to see it here."
+      />
+    );
+  }
+
+  return (
+    <div className="divide-y divide-slate-100 rounded-2xl border border-slate-200 bg-white dark:divide-slate-800 dark:border-slate-800 dark:bg-slate-900">
+      {publications.map((pub) => {
+        const previewText = pub.platformContent?.text || pub.contentItemId?.content?.text || 'Post copy';
+        const scheduledTime = pub.scheduledAtUtc ? new Date(pub.scheduledAtUtc).toLocaleString() : 'Pending Immediate Queue';
+
+        return (
+          <div key={pub._id} className="flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex items-start gap-3 min-w-0">
+              <ProviderBadge provider={pub.provider} />
+              <div className="flex flex-col min-w-0">
+                <div className="flex items-center gap-2">
+                  <span className="text-xs font-bold capitalize text-slate-900 dark:text-white">
+                    {pub.provider} Dispatch
+                  </span>
+                  <PublicationStatusBadge status={pub.status} />
+                </div>
+                <p className="mt-1 line-clamp-2 text-xs text-slate-600 dark:text-slate-300">
+                  {previewText}
+                </p>
+                <span className="mt-1 text-[11px] text-slate-400">
+                  Target Dispatch: {scheduledTime}
+                </span>
+              </div>
+            </div>
+
+            {/* Action buttons */}
+            <div className="flex items-center gap-2 shrink-0">
+              {pub.status === 'failed' && onRetry && (
+                <Button
+                  variant="default"
+                  size="sm"
+                  onClick={() => onRetry(pub._id)}
+                  className="text-xs"
+                >
+                  Retry Dispatch
+                </Button>
+              )}
+              {(pub.status === 'scheduled' || pub.status === 'queued') && onPublishNow && (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => onPublishNow(pub._id)}
+                  className="text-xs"
+                >
+                  Publish Now
+                </Button>
+              )}
+              {(pub.status === 'scheduled' || pub.status === 'queued') && onCancel && (
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => onCancel(pub._id)}
+                  className="text-xs text-error-600 hover:bg-error-50 dark:hover:bg-error-950/40"
+                >
+                  Cancel
+                </Button>
+              )}
+            </div>
+          </div>
+        );
+      })}
+    </div>
+  );
+}

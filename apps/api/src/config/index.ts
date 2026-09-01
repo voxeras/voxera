@@ -1,0 +1,112 @@
+import { z } from 'zod';
+
+const isTest = process.env.NODE_ENV === 'test';
+
+const configSchema = z.object({
+  PORT: z.string().default('4000').transform((val) => parseInt(val, 10)),
+  NODE_ENV: z.enum(['development', 'production', 'test']).default('development'),
+  LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace']).default('info'),
+  MONGODB_URI: z
+    .string()
+    .min(1)
+    .default(isTest ? 'mongodb://localhost:27017/voxera_test' : ''),
+  REDIS_URL: z
+    .string()
+    .min(1)
+    .default(isTest ? 'redis://localhost:6379' : ''),
+  JWT_SECRET: z
+    .string()
+    .min(32)
+    .default(isTest ? 'test-secret-key-at-least-32-chars-long-1234' : ''),
+  JWT_ACCESS_TOKEN_EXPIRY: z.string().default('15m'),
+  JWT_REFRESH_TOKEN_EXPIRY: z.string().default('7d'),
+  ENCRYPTION_KEYS: z
+    .string()
+    .default(isTest ? JSON.stringify({ '1': '0'.repeat(64) }) : ''),
+  ENCRYPTION_ACTIVE_KEY_VERSION: z.string().default('1'),
+  CORS_ORIGIN: z.string().default('*'),
+  RATE_LIMIT_WINDOW_MS: z.string().default('60000').transform((val) => parseInt(val, 10)),
+  RATE_LIMIT_MAX: z.string().default('100').transform((val) => parseInt(val, 10)),
+  S3_ENDPOINT: z.string().optional(),
+  S3_BUCKET: z.string().optional(),
+  S3_REGION: z.string().optional(),
+  S3_ACCESS_KEY_ID: z.string().optional(),
+  S3_SECRET_ACCESS_KEY: z.string().optional(),
+  SENDGRID_API_KEY: z.string().optional(),
+  SENDGRID_FROM_EMAIL: z.string().email().optional(),
+  // Phase 8 — AI Providers
+  OPENAI_API_KEY: z.string().optional(),
+  ANTHROPIC_API_KEY: z.string().optional(),
+  GOOGLE_AI_API_KEY: z.string().optional(),
+  AI_DEFAULT_PROVIDER: z.enum(['openai', 'anthropic', 'google', 'mock']).default('mock'),
+  AI_DEFAULT_MODEL: z.string().optional(),
+  // Phase 8 — Stripe Billing
+  STRIPE_SECRET_KEY: z.string().optional(),
+  STRIPE_WEBHOOK_SECRET: z.string().optional(),
+  STRIPE_PUBLISHABLE_KEY: z.string().optional(),
+  // Phase 11 — Razorpay Multi-Gateway Billing
+  RAZORPAY_KEY_ID: z.string().optional(),
+  RAZORPAY_KEY_SECRET: z.string().optional(),
+  RAZORPAY_WEBHOOK_SECRET: z.string().optional(),
+});
+
+const parsed = configSchema.safeParse(process.env);
+
+if (!parsed.success) {
+  // eslint-disable-next-line no-console
+  console.error('Invalid configuration:', parsed.error.format());
+  throw new Error('Invalid configuration');
+}
+
+export const config = {
+  port: parsed.data.PORT,
+  nodeEnv: parsed.data.NODE_ENV,
+  logLevel: parsed.data.LOG_LEVEL,
+  mongodbUri: parsed.data.MONGODB_URI,
+  redisUrl: parsed.data.REDIS_URL,
+  jwtSecret: parsed.data.JWT_SECRET,
+  jwtAccessTokenExpiry: parsed.data.JWT_ACCESS_TOKEN_EXPIRY,
+  jwtRefreshTokenExpiry: parsed.data.JWT_REFRESH_TOKEN_EXPIRY,
+  encryptionKeys: parsed.data.ENCRYPTION_KEYS,
+  encryptionActiveKeyVersion: parsed.data.ENCRYPTION_ACTIVE_KEY_VERSION,
+  encryption: {
+    keys: parsed.data.ENCRYPTION_KEYS,
+    activeKeyVersion: parsed.data.ENCRYPTION_ACTIVE_KEY_VERSION,
+  },
+  corsOrigin: parsed.data.CORS_ORIGIN,
+  rateLimiting: {
+    windowMs: parsed.data.RATE_LIMIT_WINDOW_MS,
+    max: parsed.data.RATE_LIMIT_MAX,
+  },
+  s3: {
+    endpoint: parsed.data.S3_ENDPOINT,
+    bucket: parsed.data.S3_BUCKET,
+    region: parsed.data.S3_REGION,
+    accessKeyId: parsed.data.S3_ACCESS_KEY_ID,
+    secretAccessKey: parsed.data.S3_SECRET_ACCESS_KEY,
+  },
+  sendgrid: {
+    apiKey: parsed.data.SENDGRID_API_KEY,
+    fromEmail: parsed.data.SENDGRID_FROM_EMAIL,
+  },
+  // Phase 8 — AI Providers
+  ai: {
+    defaultProvider: parsed.data.AI_DEFAULT_PROVIDER,
+    defaultModel: parsed.data.AI_DEFAULT_MODEL,
+    openaiApiKey: parsed.data.OPENAI_API_KEY,
+    anthropicApiKey: parsed.data.ANTHROPIC_API_KEY,
+    googleAiApiKey: parsed.data.GOOGLE_AI_API_KEY,
+  },
+  // Phase 8 — Stripe
+  stripe: {
+    secretKey: parsed.data.STRIPE_SECRET_KEY,
+    webhookSecret: parsed.data.STRIPE_WEBHOOK_SECRET,
+    publishableKey: parsed.data.STRIPE_PUBLISHABLE_KEY,
+  },
+  // Phase 11 — Razorpay
+  razorpay: {
+    keyId: parsed.data.RAZORPAY_KEY_ID,
+    keySecret: parsed.data.RAZORPAY_KEY_SECRET,
+    webhookSecret: parsed.data.RAZORPAY_WEBHOOK_SECRET,
+  },
+};

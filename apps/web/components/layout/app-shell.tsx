@@ -1,0 +1,61 @@
+'use client';
+
+import * as React from 'react';
+import { Sidebar } from './sidebar';
+import { Topbar } from './topbar';
+import { Drawer } from '@voxera/ui';
+import { OrganizationSwitcher } from './organization-switcher';
+import { WorkspaceSwitcher } from './workspace-switcher';
+import { ErrorBoundary } from '../feedback/error-boundary';
+import { CommandPalette } from '../command/command-palette';
+
+export interface AppShellProps {
+  children: React.ReactNode;
+}
+
+export function AppShell({ children }: AppShellProps) {
+  const [isSidebarCollapsed, setIsSidebarCollapsed] = React.useState(false);
+  const [isMobileMenuOpen, setIsMobileMenuOpen] = React.useState(false);
+
+  return (
+    <div className="flex h-screen w-full overflow-hidden bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-50">
+      {/* Desktop Sidebar */}
+      <div className="hidden md:flex shrink-0">
+        <Sidebar
+          isCollapsed={isSidebarCollapsed}
+          onToggleCollapse={() => setIsSidebarCollapsed((prev) => !prev)}
+        />
+      </div>
+
+      {/* Mobile Drawer Navigation */}
+      <Drawer
+        isOpen={isMobileMenuOpen}
+        onClose={() => setIsMobileMenuOpen(false)}
+        position="left"
+        title="Voxera Menu"
+      >
+        <div className="flex flex-col gap-4">
+          <div className="flex flex-col gap-2 pb-4 border-b border-slate-200 dark:border-slate-800">
+            <span className="text-[10px] uppercase font-bold text-slate-400">Tenant</span>
+            <OrganizationSwitcher />
+            <WorkspaceSwitcher />
+          </div>
+          <Sidebar isCollapsed={false} />
+        </div>
+      </Drawer>
+
+      {/* Main Content Area */}
+      <div className="flex flex-1 flex-col overflow-hidden">
+        <Topbar onOpenMobileMenu={() => setIsMobileMenuOpen(true)} />
+        <main className="flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8">
+          <ErrorBoundary>
+            <div className="mx-auto max-w-7xl">{children}</div>
+          </ErrorBoundary>
+        </main>
+      </div>
+
+      {/* Global Command Palette (⌘K) */}
+      <CommandPalette />
+    </div>
+  );
+}

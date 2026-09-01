@@ -1,0 +1,118 @@
+'use client';
+
+import * as React from 'react';
+import { Button, Input, Select } from '@voxera/ui';
+
+export interface ReportSidebarProps {
+  title: string;
+  onTitleChange: (title: string) => void;
+  dateRange: string;
+  onDateRangeChange: (range: string) => void;
+  onAddSection: (title: string) => void;
+  onLoadTemplate: (template: string) => void;
+  onSave: () => void;
+  isSaving?: boolean;
+}
+
+export function ReportSidebar({
+  title,
+  onTitleChange,
+  dateRange,
+  onDateRangeChange,
+  onAddSection,
+  onLoadTemplate,
+  onSave,
+  isSaving = false,
+}: ReportSidebarProps) {
+  const [sectionTitle, setSectionTitle] = React.useState('');
+
+  const handleAddSection = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!sectionTitle.trim()) return;
+    onAddSection(sectionTitle.trim());
+    setSectionTitle('');
+  };
+
+  return (
+    <div className="w-full lg:w-80 rounded-2xl border border-slate-200 bg-white p-5 shadow-xs dark:border-slate-800 dark:bg-slate-900 space-y-6">
+      <div className="space-y-4">
+        <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400">
+          Report Properties
+        </h3>
+
+        <Input
+          label="Report Title"
+          value={title}
+          onChange={(e) => onTitleChange(e.target.value)}
+          placeholder="e.g. Q3 Performance Summary"
+        />
+
+        <Select
+          label="Reporting Timeframe"
+          value={dateRange}
+          onChange={(e: any) => onDateRangeChange(e.target.value)}
+          options={[
+            { value: '7d', label: 'Last 7 Days' },
+            { value: '14d', label: 'Last 14 Days' },
+            { value: '30d', label: 'Last 30 Days' },
+            { value: '90d', label: 'Last 90 Days' },
+          ]}
+        />
+      </div>
+
+      {/* Pre-built Templates */}
+      <div className="space-y-3 border-t border-slate-100 pt-4 dark:border-slate-800">
+        <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400">
+          Load Preset Template
+        </h3>
+
+        <div className="space-y-1.5">
+          {[
+            { id: 'executive', name: 'Executive Summary' },
+            { id: 'monthly', name: 'Monthly Social Review' },
+            { id: 'content', name: 'Content Leaderboard' },
+          ].map((t) => (
+            <button
+              key={t.id}
+              type="button"
+              onClick={() => onLoadTemplate(t.id)}
+              className="w-full text-left rounded-xl bg-slate-50 p-2.5 text-xs font-semibold text-slate-700 hover:bg-primary-50 hover:text-primary-700 dark:bg-slate-950/40 dark:text-slate-300 dark:hover:bg-primary-950/40 transition"
+            >
+              {t.name}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {/* Add New Section */}
+      <form onSubmit={handleAddSection} className="space-y-3 border-t border-slate-100 pt-4 dark:border-slate-800">
+        <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400">
+          Add New Section
+        </h3>
+
+        <Input
+          placeholder="Section name (e.g. Instagram Deep Dive)"
+          value={sectionTitle}
+          onChange={(e) => setSectionTitle(e.target.value)}
+        />
+
+        <Button variant="outline" size="sm" type="submit" className="w-full text-xs">
+          + Add Section Canvas
+        </Button>
+      </form>
+
+      {/* Save Action */}
+      <div className="border-t border-slate-100 pt-4 dark:border-slate-800">
+        <Button
+          variant="default"
+          size="sm"
+          onClick={onSave}
+          isLoading={isSaving}
+          className="w-full font-bold shadow-xs"
+        >
+          Save & Publish Report
+        </Button>
+      </div>
+    </div>
+  );
+}

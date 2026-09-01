@@ -1,0 +1,157 @@
+'use client';
+
+import * as React from 'react';
+import { useParams, useRouter } from 'next/navigation';
+import { useContentItem, useDeleteContent } from '../../../../lib/query/hooks/use-content';
+import { usePublications } from '../../../../lib/query/hooks/use-publications';
+import { VersionHistoryDrawer } from '../../../../components/content/version-history-drawer';
+import { ContentStatusBadge, ProviderBadge, PublicationStatusBadge, Button, Spinner } from '@voxera/ui';
+
+export default function ContentDetailPage() {
+  const params = useParams();
+  const router = useRouter();
+  const contentId = params.contentId as string;
+
+  const { data: item, isLoading } = useContentItem(contentId);
+  const { data: linkedPubs = [] } = usePublications({ contentItemId: contentId });
+  const deleteMutation = useDeleteContent();
+  const [isVersionDrawerOpen, setIsVersionDrawerOpen] = React.useState(false);
+
+  if (isLoading) {
+    return (
+      <div className="flex h-96 items-center justify-center">
+        <Spinner size="lg" color="primary" />
+      </div>
+    );
+  }
+
+  if (!item) {
+    return (
+      <div className="rounded-2xl border border-slate-200 bg-white p-8 text-center dark:border-slate-800 dark:bg-slate-900">
+        <h2 className="text-base font-bold text-slate-900 dark:text-white">Content Item Not Found</h2>
+        <Button variant="outline" size="sm" className="mt-4" onClick={() => router.push('/app/content')}>
+          Return to Content Library
+        </Button>
+      </div>
+    );
+  }
+
+  const handleDelete = async () => {
+    if (confirm('Are you sure you want to delete this content item and its linked publications?')) {
+      await deleteMutation.mutateAsync(contentId);
+      router.push('/app/content');
+    }
+  };
+
+  return (
+    <div className="space-y-6">
+      {/* Top Header */}
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex items-center gap-3">
+          <Button variant="ghost" size="sm" onClick={() => router.push('/app/content')}>
+            ← Back
+          </Button>
+          <div>
+            <h1 className="text-xl font-black tracking-tight text-slate-900 dark:text-white">
+              Content Details
+            </h1>
+            <p className="text-xs text-slate-400">ID: {item._id}</p>
+          </div>
+        </div>
+
+        <div className="flex items-center gap-2">
+          <Button variant="outline" size="sm" onClick={() => setIsVersionDrawerOpen(true)}>
+            Version History
+          </Button>
+          <Button variant="danger" size="sm" onClick={handleDelete}>
+            Delete
+          </Button>
+        </div>
+      </div>
+
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
+        {/* Left Column: Post Copy & Metadata */}
+        <div className="space-y-6 lg:col-span-2">
+          <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs dark:border-slate-800 dark:bg-slate-900">
+            <div className="mb-4 flex items-center justify-between border-b border-slate-100 pb-3 dark:border-slate-800">
+              <span className="text-xs font-bold uppercase tracking-wider text-slate-400">
+                Core Message Content
+              </span>
+              <ContentStatusBadge status={item.status} />
+            </div>
+
+            <p className="whitespace-pre-wrap text-sm leading-relaxed text-slate-800 dark:text-slate-200">
+              {(item as any).content?.text || item.title}
+            </p>
+
+            {(item as any).content?.linkUrl && (
+              <div className="mt-4 rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs text-slate-600 dark:border-slate-800 dark:bg-slate-950/40 dark:text-slate-300">
+                <span className="font-semibold text-slate-900 dark:text-white">Link: </span>
+                <a href={(item as any).content.linkUrl} target="_blank" rel="noreferrer" className="text-primary-600 hover:underline">
+                  {(item as any).content.linkUrl}
+                </a>
+              </div>
+            )}
+          </div>
+
+          {/* Linked Publications */}
+          <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs dark:border-slate-800 dark:bg-slate-900">
+            <h3 className="mb-3 text-sm font-bold text-slate-900 dark:text-white">
+              Linked Platform Publications ({linkedPubs.length})
+            </h3>
+
+            {linkedPubs.length === 0 ? (
+              <p className="text-xs text-slate-400">
+                No channel publications created yet for this content item.
+              </p>
+            ) : (
+              <div className="divide-y divide-slate-100 dark:divide-slate-800">
+                {linkedPubs.map((pub: any) => (
+                  <div key={pub._id} className="flex items-center justify-between py-3">
+                    <div className="flex items-center gap-2.5">
+                      <ProviderBadge provider={pub.provider} />
+                      <span className="text-xs font-semibold capitalize text-slate-800 dark:text-slate-200">
+                        {pub.provider}
+                      </span>
+                    </div>
+                    <PublicationStatusBadge status={pub.status} />
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
+
+        {/* Right Column: Workflow & Metadata Overview */}
+        <div className="space-y-4">
+          <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs dark:border-slate-800 dark:bg-slate-900">
+            <h3 className="mb-3 text-xs font-bold uppercase tracking-wider text-slate-400">
+              Workflow Status
+            </h3>
+
+            <div className="space-y-3 text-xs">
+              <div className="flex items-center justify-between">
+                <span className="text-slate-500">Status</span>
+                <ContentStatusBadge status={item.status} />
+              </div>
+              <div className="flex items-center justify-between">
+                <span className="text-slate-500">Post Format</span>
+                <span className="font-semibold text-slate-800 dark:text-slate-200 capitalize">{item.contentType}</span>
+              </div>
+              <div className="flex items-center justify-between">
+                <span className="text-slate-500">Created At</span>
+                <span className="text-slate-700 dark:text-slate-300">{new Date(item.createdAt).toLocaleString()}</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <VersionHistoryDrawer
+        isOpen={isVersionDrawerOpen}
+        onClose={() => setIsVersionDrawerOpen(false)}
+        contentId={contentId}
+      />
+    </div>
+  );
+}

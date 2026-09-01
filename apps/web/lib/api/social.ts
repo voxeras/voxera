@@ -1,0 +1,41 @@
+import { apiClient } from './client';
+import type { SocialProviderAccount, SocialAccountConnection } from '@voxera/types';
+
+export const socialApi = {
+  async getProviders(): Promise<{ providers: unknown[] }> {
+    return apiClient.get<{ providers: unknown[] }>('/api/v1/social/providers');
+  },
+
+  getConnectUrl(provider: string, workspaceId?: string): string {
+    const base = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000';
+    return `${base}/api/v1/social/connect/${provider}${workspaceId ? `?workspaceId=${workspaceId}` : ''}`;
+  },
+
+  async listAccounts(): Promise<SocialProviderAccount[]> {
+    return apiClient.get<SocialProviderAccount[]>('/api/v1/social/accounts');
+  },
+
+  async getAccount(accountId: string): Promise<SocialProviderAccount> {
+    return apiClient.get<SocialProviderAccount>(`/api/v1/social/accounts/${accountId}`);
+  },
+
+  async disconnectAccount(accountId: string): Promise<{ message: string }> {
+    return apiClient.delete<{ message: string }>(`/api/v1/social/accounts/${accountId}`);
+  },
+
+  async getConnections(accountId: string): Promise<SocialAccountConnection[]> {
+    return apiClient.get<SocialAccountConnection[]>(`/api/v1/social/accounts/${accountId}/connections`);
+  },
+
+  async attachToWorkspace(accountId: string, workspaceId: string): Promise<SocialAccountConnection> {
+    return apiClient.post<SocialAccountConnection>(
+      `/api/v1/social/accounts/${accountId}/connections/${workspaceId}`
+    );
+  },
+
+  async detachFromWorkspace(accountId: string, workspaceId: string): Promise<{ message: string }> {
+    return apiClient.delete<{ message: string }>(
+      `/api/v1/social/accounts/${accountId}/connections/${workspaceId}`
+    );
+  },
+};

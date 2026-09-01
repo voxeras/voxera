@@ -1,0 +1,101 @@
+import { create } from 'zustand';
+import type { User } from '@voxera/types';
+import { apiClient } from '../api/client';
+import { authApi } from '../api/auth';
+
+export type AuthStatus = 'idle' | 'loading' | 'authenticated' | 'unauthenticated';
+
+interface AuthState {
+  user: User | null;
+  accessToken: string | null;
+  status: AuthStatus;
+  isInitialized: boolean;
+
+  setAccessToken: (token: string | null) => void;
+  setUser: (user: User | null) => void;
+  login: (user: User, accessToken: string) => void;
+  logout: () => Promise<void>;
+  bootstrap: () => Promise<boolean>;
+}
+
+export const useAuthStore = create<AuthState>((set, get) => {
+  // Wire up apiClient with the in-memory access token getter and setter
+  apiClient.configure({
+    getAccessToken: () => get().accessToken,
+    setAccessToken: (token) => set({ accessToken: token }),
+    onUnauthorized: () => {
+      set({ user: null, accessToken: null, status: 'unauthenticated' });
+    },
+  });
+
+  return {
+    user: null,
+    accessToken: null,
+    status: 'idle',
+    isInitialized: false,
+
+    setAccessToken: (token) => {
+      set({ accessToken: token });
+    },
+
+    setUser: (user) => {
+      set({ user, status: user ? 'authenticated' : 'unauthenticated' });
+    },
+
+    login: (user, accessToken) => {
+      set({
+        user,
+        accessToken,
+        status: 'authenticated',
+        isInitialized: true,
+      });
+    },
+
+    logout: async () => {
+      try {
+        await authApi.logout();
+      } catch {
+        // Continue clearing local state even if backend logout throws
+      }
+      set({
+        user: null,
+        accessToken: null,
+        status: 'unauthenticated',
+        isInitialized: true,
+      });
+    },
+
+    bootstrap: async () => {
+      set({ status: 'loading' });
+      try {
+        // Attempt silent refresh using HTTP-only cookie
+        const res = await apiClient.post<{ accessToken: string; user?: User }>(
+          '/api/v1/auth/refresh',
+          {},
+          { skipAuth: true }
+        );
+
+        const token = res?.accessToken;
+        if (token) {
+          set({
+            accessToken: token,
+            user: res?.user || null,
+            status: 'authenticated',
+            isInitialized: true,
+          });
+          return true;
+        }
+      } catch {
+        // Refresh token invalid or absent
+      }
+
+      set({
+        user: null,
+        accessToken: null,
+        status: 'unauthenticated',
+        isInitialized: true,
+      });
+      return false;
+    },
+  };
+});

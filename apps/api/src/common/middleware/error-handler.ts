@@ -1,0 +1,76 @@
+import { Request, Response, NextFunction } from 'express';
+import { ZodError } from 'zod';
+import mongoose from 'mongoose';
+import { AppError } from '../errors/app-error';
+import { logger } from '../utils/logger';
+import { config } from '../../config/index';
+
+export function errorHandler(
+  err: Error,
+  req: Request,
+  res: Response,
+  _next: NextFunction
+): void {
+  const requestId = req.id;
+
+  if (err instanceof AppError) {
+    if (!err.isOperational || config.nodeEnv === 'development') {
+      logger.error({ err, requestId }, err.message);
+    } else {
+      logger.warn({ err, requestId }, err.message);
+    }
+
+    res.status(err.statusCode).json({
+      success: false,
+      error: {
+        code: err.code,
+        message: err.message,
+        details: err.details,
+        requestId,
+      },
+    });
+    return;
+  }
+
+  if (err instanceof ZodError) {
+    logger.warn({ err, requestId }, 'Validation Error');
+    res.status(400).json({
+      success: false,
+      error: {
+        code: 'VALIDATION_ERROR',
+        message: 'Invalid input data',
+        details: err.errors,
+        requestId,
+      },
+    });
+    return;
+  }
+
+  if (err instanceof mongoose.Error.ValidationError) {
+    logger.warn({ err, requestId }, 'Mongoose Validation Error');
+    res.status(400).json({
+      success: false,
+      error: {
+        code: 'VALIDATION_ERROR',
+        message: err.message,
+        details: err.errors,
+        requestId,
+      },
+    });
+    return;
+  }
+
+  // Fallback for unhandled errors
+  logger.error({ err, requestId }, 'Unhandled Exception');
+
+  const isProduction = config.nodeEnv === 'production';
+  res.status(500).json({
+    success: false,
+    error: {
+      code: 'INTERNAL_SERVER_ERROR',
+      message: isProduction ? 'Internal Server Error' : err.message,
+      details: isProduction ? undefined : err.stack,
+      requestId,
+    },
+  });
+}

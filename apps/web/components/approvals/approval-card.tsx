@@ -1,0 +1,47 @@
+'use client';
+
+import * as React from 'react';
+import { ApprovalStatusBadge, Button } from '@voxera/ui';
+
+export interface ApprovalCardProps {
+  request: any;
+  onReview?: (request: any) => void;
+}
+
+export function ApprovalCard({ request, onReview }: ApprovalCardProps) {
+  const contentText = request.contentSnapshot?.text || request.contentItemId?.content?.text || 'Post Content';
+  const stageName = request.stages?.[request.currentStageIndex]?.name || `Stage ${request.currentStageIndex + 1}`;
+
+  return (
+    <div className="flex flex-col justify-between rounded-2xl border border-slate-200 bg-white p-5 shadow-xs transition hover:border-slate-300 hover:shadow-md dark:border-slate-800 dark:bg-slate-900">
+      <div className="space-y-3">
+        <div className="flex items-center justify-between">
+          <span className="rounded-md bg-slate-100 px-2 py-0.5 text-xs font-semibold text-slate-700 dark:bg-slate-800 dark:text-slate-300">
+            {stageName}
+          </span>
+          <ApprovalStatusBadge status={request.status} />
+        </div>
+
+        <p className="line-clamp-3 text-xs leading-relaxed text-slate-800 dark:text-slate-200">
+          {contentText}
+        </p>
+
+        <div className="flex items-center justify-between border-t border-slate-100 pt-3 text-[11px] text-slate-400 dark:border-slate-800">
+          <span>Submitted {new Date(request.createdAt).toLocaleDateString()}</span>
+          <span>Version #{request.contentVersion}</span>
+        </div>
+      </div>
+
+      <div className="mt-4 pt-2">
+        <Button
+          variant="outline"
+          size="sm"
+          className="w-full text-xs font-semibold"
+          onClick={() => onReview?.(request)}
+        >
+          Review & Decide
+        </Button>
+      </div>
+    </div>
+  );
+}

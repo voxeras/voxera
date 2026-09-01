@@ -1,0 +1,132 @@
+'use client';
+
+import * as React from 'react';
+import Link from 'next/link';
+import { useContentList, useDeleteContent } from '../../../lib/query/hooks/use-content';
+import { ContentCard } from '../../../components/content/content-card';
+import { Button, SearchInput, Select, Spinner, EmptyState } from '@voxera/ui';
+
+export default function PlannerPage() {
+  const [search, setSearch] = React.useState('');
+  const [selectedStatus, setSelectedStatus] = React.useState<string>('all');
+  const [viewMode, setViewMode] = React.useState<'grid' | 'list'>('grid');
+
+  const { data: contentList = [], isLoading } = useContentList({
+    status: selectedStatus !== 'all' ? selectedStatus : undefined,
+  });
+
+  const deleteMutation = useDeleteContent();
+
+  const filteredContent = React.useMemo(() => {
+    if (!search.trim()) return contentList;
+    const q = search.toLowerCase();
+    return contentList.filter((item) =>
+      item.title?.toLowerCase().includes(q) ||
+      (item as any).content?.text?.toLowerCase().includes(q) ||
+      item.tags?.some((t) => t.toLowerCase().includes(q))
+    );
+  }, [contentList, search]);
+
+  const handleDelete = async (id: string) => {
+    if (confirm('Are you sure you want to delete this content item?')) {
+      await deleteMutation.mutateAsync(id);
+    }
+  };
+
+  const statusOptions = [
+    { value: 'all', label: 'All Statuses' },
+    { value: 'draft', label: 'Drafts' },
+    { value: 'in_review', label: 'In Review' },
+    { value: 'approved', label: 'Approved' },
+    { value: 'ready', label: 'Ready' },
+    { value: 'archived', label: 'Archived' },
+  ];
+
+  return (
+    <div className="space-y-6">
+      {/* Header */}
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <h1 className="text-xl font-black tracking-tight text-slate-900 dark:text-white sm:text-2xl">
+            Content Planner
+          </h1>
+          <p className="text-xs text-slate-500">
+            Organize, draft, and track multi-channel content workflows.
+          </p>
+        </div>
+
+        <Link href="/app/compose">
+          <Button variant="default" size="sm" className="font-semibold shadow-xs">
+            + New Post
+          </Button>
+        </Link>
+      </div>
+
+      {/* Filter and Search Bar */}
+      <div className="flex flex-col gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-xs dark:border-slate-800 dark:bg-slate-900 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex flex-1 items-center gap-3">
+          <SearchInput
+            placeholder="Search content by copy or tags..."
+            value={search}
+            onChange={(val) => setSearch(val)}
+            onClear={() => setSearch('')}
+            className="max-w-xs"
+          />
+          <Select
+            value={selectedStatus}
+            onChange={(e: any) => setSelectedStatus(e.target.value)}
+            options={statusOptions}
+            className="w-36"
+          />
+        </div>
+
+        <div className="flex rounded-lg border border-slate-200 bg-slate-50 p-0.5 dark:border-slate-800 dark:bg-slate-800">
+          <button
+            type="button"
+            onClick={() => setViewMode('grid')}
+            className={`rounded-md px-2.5 py-1 text-xs font-semibold capitalize transition ${
+              viewMode === 'grid'
+                ? 'bg-white text-slate-900 shadow-xs dark:bg-slate-700 dark:text-white'
+                : 'text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white'
+            }`}
+          >
+            Grid
+          </button>
+          <button
+            type="button"
+            onClick={() => setViewMode('list')}
+            className={`rounded-md px-2.5 py-1 text-xs font-semibold capitalize transition ${
+              viewMode === 'list'
+                ? 'bg-white text-slate-900 shadow-xs dark:bg-slate-700 dark:text-white'
+                : 'text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white'
+            }`}
+          >
+            List
+          </button>
+        </div>
+      </div>
+
+      {/* Content Stream */}
+      {isLoading ? (
+        <div className="flex h-64 items-center justify-center rounded-2xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
+          <Spinner size="lg" color="primary" />
+        </div>
+      ) : filteredContent.length === 0 ? (
+        <EmptyState
+          title="No content found"
+          description="Create your first post or adjust your search filters."
+          action={{
+            label: 'Create Post',
+            onClick: () => (window.location.href = '/app/compose'),
+          }}
+        />
+      ) : (
+        <div className={viewMode === 'grid' ? 'grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3' : 'space-y-3'}>
+          {filteredContent.map((item) => (
+            <ContentCard key={item._id} item={item} onDelete={handleDelete} />
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}

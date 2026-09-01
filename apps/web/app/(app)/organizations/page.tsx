@@ -1,0 +1,72 @@
+'use client';
+
+import * as React from 'react';
+import { useOrganizations } from '../../../lib/query/hooks/use-organizations';
+import { useTenantStore } from '../../../lib/tenant/tenant-store';
+import { OrganizationCard } from '../../../components/organizations/organization-card';
+import { CreateOrganizationModal } from '../../../components/organizations/create-organization-modal';
+import { Button, Spinner, EmptyState } from '@voxera/ui';
+
+export default function OrganizationsPage() {
+  const { data: organizations = [], isLoading } = useOrganizations();
+  const { activeOrganization, setActiveOrganization } = useTenantStore();
+  const [isCreateModalOpen, setIsCreateModalOpen] = React.useState(false);
+
+  return (
+    <div className="space-y-6">
+      {/* Header */}
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <h1 className="text-xl font-black tracking-tight text-slate-900 dark:text-white sm:text-2xl">
+            Organizations
+          </h1>
+          <p className="text-xs text-slate-500">
+            Switch between organizations or establish a new organization boundary.
+          </p>
+        </div>
+
+        <Button
+          variant="default"
+          size="sm"
+          onClick={() => setIsCreateModalOpen(true)}
+          className="font-semibold shadow-xs"
+        >
+          + New Organization
+        </Button>
+      </div>
+
+      {isLoading ? (
+        <div className="flex h-64 items-center justify-center rounded-2xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
+          <Spinner size="lg" color="primary" />
+        </div>
+      ) : organizations.length === 0 ? (
+        <EmptyState
+          title="No organizations found"
+          description="Create your first organization to get started with Voxera."
+          action={{
+            label: 'Create Organization',
+            onClick: () => setIsCreateModalOpen(true),
+          }}
+        />
+      ) : (
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {organizations.map((org) => (
+            <OrganizationCard
+              key={org._id}
+              organization={org}
+              isActive={activeOrganization?._id === org._id}
+              onSelect={() => setActiveOrganization(org)}
+            />
+          ))}
+        </div>
+      )}
+
+      {isCreateModalOpen && (
+        <CreateOrganizationModal
+          isOpen={isCreateModalOpen}
+          onClose={() => setIsCreateModalOpen(false)}
+        />
+      )}
+    </div>
+  );
+}

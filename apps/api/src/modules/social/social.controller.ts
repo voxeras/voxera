@@ -1,0 +1,214 @@
+import { Request, Response, NextFunction } from 'express';
+import { BaseController } from '../../common/base/base-controller';
+import { providerRegistry } from './provider-registry.service';
+import { socialOAuthService } from './social-oauth.service';
+import { socialAccountService } from './social-account.service';
+import { UnauthorizedError } from '../../common/errors/unauthorized-error';
+
+export class SocialController extends BaseController {
+  /**
+   * GET /api/v1/social/providers
+   */
+  async getProviders(_req: Request, res: Response, next: NextFunction): Promise<void> {
+    try {
+      const providers = providerRegistry.getProvidersInfo();
+      this.ok(res, providers);
+    } catch (error) {
+      next(error);
+    }
+  }
+
+  /**
+   * GET /api/v1/social/:provider/connect
+   */
+  async connect(req: Request, res: Response, next: NextFunction): Promise<void> {
+    try {
+      if (!req.user) throw new UnauthorizedError('Authentication required');
+      if (!req.tenantContext) throw new UnauthorizedError('Tenant context required');
+
+      const { provider } = req.params;
+      const { workspaceIds, scopes } = req.query as any;
+
+      const result = await socialOAuthService.getAuthorizationUrl(
+        provider,
+        req.user,
+        req.tenantContext,
+        workspaceIds ? (Array.isArray(workspaceIds) ? workspaceIds : [workspaceIds]) : undefined,
+        scopes ? (Array.isArray(scopes) ? scopes : [scopes]) : undefined
+      );
+
+      this.ok(res, result);
+    } catch (error) {
+      next(error);
+    }
+  }
+
+  /**
+   * GET /api/v1/social/:provider/callback
+   */
+  async callback(req: Request, res: Response, next: NextFunction): Promise<void> {
+    try {
+      const { provider } = req.params;
+      const { code, state } = req.query as { code: string; state: string };
+
+      const result = await socialOAuthService.handleCallback(provider, code, state);
+      this.ok(res, result);
+    } catch (error) {
+      next(error);
+    }
+  }
+
+  /**
+   * GET /api/v1/social/connection-sessions/:sessionId
+   */
+  async getSession(req: Request, res: Response, next: NextFunction): Promise<void> {
+    try {
+      if (!req.tenantContext) throw new UnauthorizedError('Tenant context required');
+      const { sessionId } = req.params;
+      const session = await socialOAuthService.getSessionById(
+        sessionId,
+        req.tenantContext.organizationId
+      );
+      this.ok(res, session);
+    } catch (error) {
+      next(error);
+    }
+  }
+
+  /**
+   * POST /api/v1/social/connection-sessions/:sessionId/confirm
+   */
+  async confirmSession(req: Request, res: Response, next: NextFunction): Promise<void> {
+    try {
+      if (!req.user) throw new UnauthorizedError('Authentication required');
+      if (!req.tenantContext) throw new UnauthorizedError('Tenant context required');
+
+      const { sessionId } = req.params;
+      const confirmedAccounts = await socialAccountService.confirmConnectionSession(
+        sessionId,
+        req.user,
+        req.tenantContext,
+        req.body
+      );
+      this.ok(res, confirmedAccounts);
+    } catch (error) {
+      next(error);
+    }
+  }
+
+  /**
+   * GET /api/v1/social/accounts
+   */
+  async listAccounts(req: Request, res: Response, next: NextFunction): Promise<void> {
+    try {
+      if (!req.tenantContext) throw new UnauthorizedError('Tenant context required');
+      const accounts = await socialAccountService.listAccounts(
+        req.tenantContext.organizationId,
+        req.tenantContext.workspaceId
+      );
+      this.ok(res, accounts);
+    } catch (error) {
+      next(error);
+    }
+  }
+
+  /**
+   * GET /api/v1/social/accounts/:socialAccountId
+   */
+  async getAccount(req: Request, res: Response, next: NextFunction): Promise<void> {
+    try {
+      if (!req.tenantContext) throw new UnauthorizedError('Tenant context required');
+      const { socialAccountId } = req.params;
+      const account = await socialAccountService.getAccountById(
+        req.tenantContext.organizationId,
+        socialAccountId
+      );
+      this.ok(res, account);
+    } catch (error) {
+      next(error);
+    }
+  }
+
+  /**
+   * POST /api/v1/social/accounts/:socialAccountId/workspaces
+   */
+  async assignWorkspace(req: Request, res: Response, next: NextFunction): Promise<void> {
+    try {
+      if (!req.user) throw new UnauthorizedError('Authentication required');
+      if (!req.tenantContext) throw new UnauthorizedError('Tenant context required');
+
+      const { socialAccountId } = req.params;
+      const { workspaceId } = req.body;
+      const connection = await socialAccountService.assignWorkspace(
+        req.tenantContext.organizationId,
+        socialAccountId,
+        workspaceId,
+        req.user
+      );
+      this.ok(res, connection);
+    } catch (error) {
+      next(error);
+    }
+  }
+
+  /**
+   * DELETE /api/v1/social/accounts/:socialAccountId/workspaces/:workspaceId
+   */
+  async removeWorkspace(req: Request, res: Response, next: NextFunction): Promise<void> {
+    try {
+      if (!req.user) throw new UnauthorizedError('Authentication required');
+      if (!req.tenantContext) throw new UnauthorizedError('Tenant context required');
+
+      const { socialAccountId, workspaceId } = req.params;
+      await socialAccountService.removeWorkspaceAssignment(
+        req.tenantContext.organizationId,
+        socialAccountId,
+        workspaceId,
+        req.user
+      );
+      this.ok(res, { message: 'Workspace connection removed' });
+    } catch (error) {
+      next(error);
+    }
+  }
+
+  /**
+   * POST /api/v1/social/accounts/:socialAccountId/disconnect
+   */
+  async disconnect(req: Request, res: Response, next: NextFunction): Promise<void> {
+    try {
+      if (!req.user) throw new UnauthorizedError('Authentication required');
+      if (!req.tenantContext) throw new UnauthorizedError('Tenant context required');
+
+      const { socialAccountId } = req.params;
+      await socialAccountService.disconnectAccount(
+        req.tenantContext.organizationId,
+        socialAccountId,
+        req.user
+      );
+      this.ok(res, { message: 'Account successfully disconnected from organization' });
+    } catch (error) {
+      next(error);
+    }
+  }
+
+  /**
+   * POST /api/v1/social/accounts/:socialAccountId/validate
+   */
+  async validate(req: Request, res: Response, next: NextFunction): Promise<void> {
+    try {
+      if (!req.tenantContext) throw new UnauthorizedError('Tenant context required');
+
+      const { socialAccountId } = req.params;
+      const result = await socialAccountService.validateAccountCredentials(
+        req.tenantContext.organizationId,
+        socialAccountId
+      );
+      this.ok(res, result);
+    } catch (error) {
+      next(error);
+    }
+  }
+}
+
+export const socialController = new SocialController();

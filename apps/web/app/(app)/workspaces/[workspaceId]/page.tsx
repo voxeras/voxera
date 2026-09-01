@@ -1,0 +1,148 @@
+'use client';
+
+import * as React from 'react';
+import { useParams, useRouter } from 'next/navigation';
+import { useWorkspace, useWorkspaceMembers, useDeleteWorkspace } from '../../../../lib/query/hooks/use-workspaces';
+import { useWorkspaceSocialConnections } from '../../../../lib/query/hooks/use-social';
+import { ConnectedAccountCard } from '../../../../components/social/connected-account-card';
+import { DangerZone } from '../../../../components/settings/danger-zone';
+import { Badge, Button, Spinner, EmptyState } from '@voxera/ui';
+
+export default function WorkspaceDetailPage() {
+  const params = useParams();
+  const router = useRouter();
+  const workspaceId = params.workspaceId as string;
+
+  const { data: workspace, isLoading: loadingWs } = useWorkspace(workspaceId);
+  const { data: members = [], isLoading: loadingMembers } = useWorkspaceMembers(workspaceId);
+  const { data: connections = [] } = useWorkspaceSocialConnections();
+  const deleteMutation = useDeleteWorkspace();
+
+  if (loadingWs) {
+    return (
+      <div className="flex h-96 items-center justify-center">
+        <Spinner size="lg" color="primary" />
+      </div>
+    );
+  }
+
+  if (!workspace) {
+    return (
+      <div className="rounded-2xl border border-slate-200 bg-white p-8 text-center dark:border-slate-800 dark:bg-slate-900">
+        <h2 className="text-base font-bold text-slate-900 dark:text-white">Workspace Not Found</h2>
+        <Button variant="outline" size="sm" className="mt-4" onClick={() => router.push('/app/workspaces')}>
+          Return to Workspaces
+        </Button>
+      </div>
+    );
+  }
+
+  const handleDelete = async () => {
+    try {
+      await deleteMutation.mutateAsync(workspaceId);
+      router.push('/app/workspaces');
+    } catch (err: any) {
+      alert(err.message || 'Failed to delete workspace');
+    }
+  };
+
+  return (
+    <div className="space-y-6">
+      {/* Top Banner */}
+      <div className="flex flex-col gap-4 rounded-2xl border border-slate-200 bg-white p-6 shadow-xs dark:border-slate-800 dark:bg-slate-900 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex items-center gap-3.5">
+          <span
+            className="h-6 w-6 rounded-full shadow-xs"
+            style={{ backgroundColor: workspace.color || '#6366f1' }}
+          />
+          <div>
+            <h1 className="text-xl font-black text-slate-900 dark:text-white">
+              {workspace.name}
+            </h1>
+            <div className="flex items-center gap-2 text-xs text-slate-400">
+              <span>slug: {workspace.slug}</span>
+              <span>•</span>
+              <span>Timezone: {workspace.settings?.timezone || 'UTC'}</span>
+            </div>
+          </div>
+        </div>
+
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={() => router.push(`/app/workspaces/${workspaceId}/settings`)}
+        >
+          Workspace Settings
+        </Button>
+      </div>
+
+      {/* Grid: Connected Accounts & Members */}
+      <div className="space-y-4">
+        <div className="flex items-center justify-between">
+          <h2 className="text-sm font-bold uppercase tracking-wider text-slate-400">
+            Connected Social Accounts ({connections.length})
+          </h2>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => router.push('/app/social')}
+            className="text-xs"
+          >
+            Manage Channels
+          </Button>
+        </div>
+
+        {connections.length === 0 ? (
+          <EmptyState
+            title="No connected social accounts"
+            description="Attach brand accounts to this workspace to schedule and publish."
+          />
+        ) : (
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {connections.map((c) => (
+              <ConnectedAccountCard key={c.account._id} account={c.account} />
+            ))}
+          </div>
+        )}
+      </div>
+
+      {/* Workspace Members */}
+      <div className="space-y-4">
+        <h2 className="text-sm font-bold uppercase tracking-wider text-slate-400">
+          Workspace Members ({members.length})
+        </h2>
+
+        {loadingMembers ? (
+          <div className="flex h-32 items-center justify-center">
+            <Spinner size="md" color="primary" />
+          </div>
+        ) : members.length === 0 ? (
+          <p className="text-xs text-slate-400">No members assigned directly to this workspace.</p>
+        ) : (
+          <div className="divide-y divide-slate-100 rounded-2xl border border-slate-200 bg-white dark:divide-slate-800 dark:border-slate-800 dark:bg-slate-900">
+            {members.map((m: any) => (
+              <div key={m._id} className="flex items-center justify-between p-4 text-xs">
+                <span className="font-semibold text-slate-900 dark:text-white">
+                  User ID: {m.userId}
+                </span>
+                <Badge variant="outline" size="sm" className="capitalize">
+                  {m.workspaceRole}
+                </Badge>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+
+      {/* Danger Zone */}
+      <DangerZone
+        title="Delete Workspace"
+        description={`Permanently delete "${workspace.name}" and all internal workspace configurations. This will not delete historical analytics.`}
+        actionLabel="Delete Workspace"
+        confirmTextRequired={workspace.name}
+        onConfirm={handleDelete}
+        isLoading={deleteMutation.isPending}
+      />
+    </div>
+  );
+}

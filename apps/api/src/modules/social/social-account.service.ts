@@ -1,0 +1,536 @@
+import { SocialProviderAccountModel } from '../../database/models/social-provider-account.model';
+import { SocialAccountConnectionModel } from '../../database/models/social-account-connection.model';
+import { SocialProviderCredentialModel } from '../../database/models/social-provider-credential.model';
+import { SocialConnectionSessionModel } from '../../database/models/social-connection-session.model';
+import { WorkspaceModel } from '../../database/models/workspace.model';
+import { OutboxEventModel } from '../../database/models/outbox-event.model';
+import { encryptionService } from '../../common/services/encryption.service';
+import { providerRegistry, ProviderRegistry } from './provider-registry.service';
+import { EVENT_TYPES } from '@voxera/constants';
+import {
+  SocialAccountNotFoundError,
+  SocialAccountOwnedByAnotherOrganizationError,
+  SocialConnectionSessionNotFoundError,
+  SocialConnectionSessionExpiredError,
+} from '@voxera/social';
+import { ForbiddenError } from '../../common/errors/forbidden-error';
+import { NotFoundError } from '../../common/errors/not-found-error';
+import { randomUUID } from 'crypto';
+import type { AuthenticatedUser, TenantContext } from '@voxera/types';
+import type { ConfirmConnectionSessionInput } from '@voxera/validation';
+
+export class SocialAccountService {
+  constructor(private readonly registry: ProviderRegistry = providerRegistry) {}
+
+  /**
+   * Confirms selected accounts from a discovery session and commits canonical accounts, credentials, and workspace connections.
+   */
+  async confirmConnectionSession(
+    sessionId: string,
+    user: AuthenticatedUser,
+    tenantContext: TenantContext,
+    input: ConfirmConnectionSessionInput
+  ) {
+    const session = await SocialConnectionSessionModel.findOne({
+      _id: sessionId,
+      organizationId: tenantContext.organizationId,
+    });
+
+    if (!session) {
+      throw new SocialConnectionSessionNotFoundError('Connection session not found');
+    }
+
+    if (session.status === 'consumed' || session.status === 'expired') {
+      throw new SocialConnectionSessionExpiredError('Connection session has already been used or expired');
+    }
+
+    if (Date.now() > session.expiresAt.getTime()) {
+      session.status = 'expired';
+      await session.save();
+      throw new SocialConnectionSessionExpiredError('Connection session has expired');
+    }
+
+    // Verify session user or org admin
+    if (session.userId !== user.id && tenantContext.orgRole === 'member') {
+      throw new ForbiddenError('Only the user who initiated connection can confirm it');
+    }
+
+    // Decrypt session credentials
+    const decryptedJson = encryptionService.decrypt(session.encryptedTempCredentials as any);
+    const sessionCredentials = JSON.parse(decryptedJson);
+
+    const confirmedAccounts: any[] = [];
+
+    for (const requestedAccId of input.accountIds) {
+      const discoveredAcc = session.discoveredAccounts.find(
+        (a: any) => a.providerAccountId === requestedAccId
+      );
+
+      if (!discoveredAcc) continue;
+
+      // 1. CANONICAL OWNERSHIP RULE:
+      // Verify whether this (provider + providerAccountId) already belongs to another organization!
+      const existingAccount = await SocialProviderAccountModel.findOne({
+        provider: discoveredAcc.provider,
+        providerAccountId: discoveredAcc.providerAccountId,
+      });
+
+      let canonicalAccount: any;
+
+      if (existingAccount) {
+        if (existingAccount.organizationId !== tenantContext.organizationId) {
+          throw new SocialAccountOwnedByAnotherOrganizationError(
+            `This ${discoveredAcc.provider} account (${discoveredAcc.displayName}) is already connected to another organization.`
+          );
+        }
+
+        // Account belongs to current organization: update & reactivate
+        existingAccount.username = discoveredAcc.username;
+        existingAccount.displayName = discoveredAcc.displayName;
+        existingAccount.profilePictureUrl = discoveredAcc.profilePictureUrl;
+        existingAccount.profileUrl = discoveredAcc.profileUrl;
+        existingAccount.metadata = discoveredAcc.metadata;
+        existingAccount.capabilities = discoveredAcc.capabilities;
+        existingAccount.status = 'active';
+        existingAccount.disconnectedAt = null;
+        existingAccount.lastSyncedAt = new Date();
+        canonicalAccount = await existingAccount.save();
+      } else {
+        // Create new canonical account
+        canonicalAccount = await SocialProviderAccountModel.create({
+          organizationId: tenantContext.organizationId,
+          provider: discoveredAcc.provider,
+          providerAccountId: discoveredAcc.providerAccountId,
+          providerAccountType: discoveredAcc.providerAccountType,
+          username: discoveredAcc.username,
+          displayName: discoveredAcc.displayName,
+          profilePictureUrl: discoveredAcc.profilePictureUrl,
+          profileUrl: discoveredAcc.profileUrl,
+          metadata: discoveredAcc.metadata,
+          capabilities: discoveredAcc.capabilities,
+          status: 'active',
+          connectedAt: new Date(),
+          createdBy: user.id,
+        });
+      }
+
+      const socialAccountId = canonicalAccount._id.toString();
+
+      // 2. Persist Encrypted Credentials
+      const cred =
+        sessionCredentials.accountMap?.[discoveredAcc.providerAccountId] ||
+        sessionCredentials.primary;
+
+      if (cred && cred.accessToken) {
+        const encryptedAccessToken = encryptionService.encrypt(cred.accessToken);
+
+        await SocialProviderCredentialModel.findOneAndUpdate(
+          {
+            organizationId: tenantContext.organizationId,
+            socialProviderAccountId: socialAccountId,
+            credentialType: cred.credentialType || 'access_token',
+          },
+          {
+            organizationId: tenantContext.organizationId,
+            socialProviderAccountId: socialAccountId,
+            provider: discoveredAcc.provider,
+            credentialType: cred.credentialType || 'access_token',
+            encryptedValue: encryptedAccessToken,
+            encryptionKeyVersion: encryptedAccessToken.keyVersion,
+            expiresAt: cred.expiresAt || null,
+            refreshAfter: cred.refreshAfter || null,
+            scopes: cred.scopes || [],
+            tokenMetadata: cred.tokenMetadata || {},
+            status: 'active',
+            lastValidatedAt: new Date(),
+            refreshFailureCount: 0,
+          },
+          { upsert: true, new: true }
+        );
+      }
+
+      // 3. Create Workspace Connections
+      const assignment = input.workspaceAssignments.find(
+        (wa) => wa.providerAccountId === requestedAccId
+      );
+
+      const targetWorkspaceIds = assignment?.workspaceIds || session.requestedWorkspaceIds || [];
+
+      for (const wsId of targetWorkspaceIds) {
+        // Validate workspace belongs to current organization
+        const ws = await WorkspaceModel.findOne({
+          _id: wsId,
+          organizationId: tenantContext.organizationId,
+          deletedAt: null,
+        });
+
+        if (!ws) continue;
+
+        await SocialAccountConnectionModel.findOneAndUpdate(
+          {
+            workspaceId: wsId,
+            socialProviderAccountId: socialAccountId,
+          },
+          {
+            organizationId: tenantContext.organizationId,
+            workspaceId: wsId,
+            socialProviderAccountId: socialAccountId,
+            status: 'active',
+            connectedBy: user.id,
+            connectedAt: new Date(),
+            disconnectedAt: null,
+          },
+          { upsert: true, new: true }
+        );
+
+        // Emit workspace connection event
+        await OutboxEventModel.create({
+          eventType: EVENT_TYPES.SOCIAL.ACCOUNT_WORKSPACE_CONNECTED,
+          payload: {
+            organizationId: tenantContext.organizationId,
+            workspaceId: wsId,
+            socialProviderAccountId: socialAccountId,
+            provider: discoveredAcc.provider,
+          },
+          metadata: {
+            eventId: randomUUID(),
+            correlationId: randomUUID(),
+            causationId: null,
+            source: 'social-account-service',
+            organizationId: tenantContext.organizationId,
+            workspaceId: wsId,
+            userId: user.id,
+            timestamp: new Date(),
+          },
+          deliveryStatus: 'pending',
+        });
+      }
+
+      // Emit canonical account connected event
+      await OutboxEventModel.create({
+        eventType: EVENT_TYPES.SOCIAL.ACCOUNT_CONNECTED,
+        payload: {
+          organizationId: tenantContext.organizationId,
+          socialProviderAccountId: socialAccountId,
+          provider: discoveredAcc.provider,
+          providerAccountId: discoveredAcc.providerAccountId,
+          username: discoveredAcc.username,
+        },
+        metadata: {
+          eventId: randomUUID(),
+          correlationId: randomUUID(),
+          causationId: null,
+          source: 'social-account-service',
+          organizationId: tenantContext.organizationId,
+          userId: user.id,
+          timestamp: new Date(),
+        },
+        deliveryStatus: 'pending',
+      });
+
+      confirmedAccounts.push({
+        id: socialAccountId,
+        provider: canonicalAccount.provider,
+        providerAccountId: canonicalAccount.providerAccountId,
+        username: canonicalAccount.username,
+        displayName: canonicalAccount.displayName,
+        profilePictureUrl: canonicalAccount.profilePictureUrl,
+        status: canonicalAccount.status,
+        capabilities: canonicalAccount.capabilities,
+      });
+    }
+
+    // Mark session consumed
+    session.status = 'consumed';
+    session.consumedAt = new Date();
+    await session.save();
+
+    return confirmedAccounts;
+  }
+
+  /**
+   * Lists social provider accounts (scoped to organization and optionally filtered by workspace).
+   */
+  async listAccounts(organizationId: string, workspaceId?: string | null) {
+    if (workspaceId) {
+      const connections = await SocialAccountConnectionModel.find({
+        organizationId,
+        workspaceId,
+        status: 'active',
+      });
+
+      const accountIds = connections.map((c) => c.socialProviderAccountId);
+      const accounts = await SocialProviderAccountModel.find({
+        _id: { $in: accountIds },
+        organizationId,
+        deletedAt: null,
+      });
+
+      return accounts.map((a) => this.sanitizeAccount(a));
+    }
+
+    const accounts = await SocialProviderAccountModel.find({
+      organizationId,
+      deletedAt: null,
+    }).sort({ createdAt: -1 });
+
+    return accounts.map((a) => this.sanitizeAccount(a));
+  }
+
+  /**
+   * Retrieves single social account details along with active workspace connections.
+   */
+  async getAccountById(organizationId: string, socialAccountId: string) {
+    const account = await SocialProviderAccountModel.findOne({
+      _id: socialAccountId,
+      organizationId,
+      deletedAt: null,
+    });
+
+    if (!account) {
+      throw new SocialAccountNotFoundError('Social provider account not found');
+    }
+
+    const connections = await SocialAccountConnectionModel.find({
+      socialProviderAccountId: socialAccountId,
+      organizationId,
+      status: 'active',
+    });
+
+    return {
+      ...this.sanitizeAccount(account),
+      connectedWorkspaceIds: connections.map((c) => c.workspaceId),
+    };
+  }
+
+  /**
+   * Assigns an account to an additional workspace within the same organization.
+   */
+  async assignWorkspace(
+    organizationId: string,
+    socialAccountId: string,
+    workspaceId: string,
+    user: AuthenticatedUser
+  ) {
+    const account = await this.getAccountById(organizationId, socialAccountId);
+
+    const ws = await WorkspaceModel.findOne({
+      _id: workspaceId,
+      organizationId,
+      deletedAt: null,
+    });
+
+    if (!ws) {
+      throw new NotFoundError('Workspace not found in this organization');
+    }
+
+    const connection = await SocialAccountConnectionModel.findOneAndUpdate(
+      {
+        organizationId,
+        workspaceId,
+        socialProviderAccountId: socialAccountId,
+      },
+      {
+        organizationId,
+        workspaceId,
+        socialProviderAccountId: socialAccountId,
+        status: 'active',
+        connectedBy: user.id,
+        connectedAt: new Date(),
+        disconnectedAt: null,
+      },
+      { upsert: true, new: true }
+    );
+
+    // Emit event
+    await OutboxEventModel.create({
+      eventType: EVENT_TYPES.SOCIAL.ACCOUNT_WORKSPACE_CONNECTED,
+      payload: {
+        organizationId,
+        workspaceId,
+        socialProviderAccountId: socialAccountId,
+        provider: account.provider,
+      },
+      metadata: {
+        eventId: randomUUID(),
+        correlationId: randomUUID(),
+        causationId: null,
+        source: 'social-account-service',
+        organizationId,
+        workspaceId,
+        userId: user.id,
+        timestamp: new Date(),
+      },
+      deliveryStatus: 'pending',
+    });
+
+    return connection;
+  }
+
+  /**
+   * Removes workspace connection for a social account (preserves other workspaces).
+   */
+  async removeWorkspaceAssignment(
+    organizationId: string,
+    socialAccountId: string,
+    workspaceId: string,
+    user: AuthenticatedUser
+  ) {
+    const connection = await SocialAccountConnectionModel.findOne({
+      organizationId,
+      workspaceId,
+      socialProviderAccountId: socialAccountId,
+    });
+
+    if (!connection) {
+      throw new NotFoundError('Workspace connection not found');
+    }
+
+    connection.status = 'disconnected';
+    connection.disconnectedAt = new Date();
+    await connection.save();
+
+    // Emit event
+    await OutboxEventModel.create({
+      eventType: EVENT_TYPES.SOCIAL.ACCOUNT_WORKSPACE_DISCONNECTED,
+      payload: {
+        organizationId,
+        workspaceId,
+        socialProviderAccountId: socialAccountId,
+      },
+      metadata: {
+        eventId: randomUUID(),
+        correlationId: randomUUID(),
+        causationId: null,
+        source: 'social-account-service',
+        organizationId,
+        workspaceId,
+        userId: user.id,
+        timestamp: new Date(),
+      },
+      deliveryStatus: 'pending',
+    });
+  }
+
+  /**
+   * Organization-level disconnect of a social account.
+   */
+  async disconnectAccount(
+    organizationId: string,
+    socialAccountId: string,
+    user: AuthenticatedUser
+  ) {
+    const account = await SocialProviderAccountModel.findOne({
+      _id: socialAccountId,
+      organizationId,
+    });
+
+    if (!account) {
+      throw new SocialAccountNotFoundError('Social account not found');
+    }
+
+    account.status = 'disconnected';
+    account.disconnectedAt = new Date();
+    await account.save();
+
+    // Disconnect all workspace connections
+    await SocialAccountConnectionModel.updateMany(
+      { organizationId, socialProviderAccountId: socialAccountId },
+      { status: 'disconnected', disconnectedAt: new Date() }
+    );
+
+    // Revoke credentials status
+    await SocialProviderCredentialModel.updateMany(
+      { organizationId, socialProviderAccountId: socialAccountId },
+      { status: 'revoked' }
+    );
+
+    // Emit outbox event
+    await OutboxEventModel.create({
+      eventType: EVENT_TYPES.SOCIAL.ACCOUNT_DISCONNECTED,
+      payload: {
+        organizationId,
+        socialProviderAccountId: socialAccountId,
+        provider: account.provider,
+        providerAccountId: account.providerAccountId,
+      },
+      metadata: {
+        eventId: randomUUID(),
+        correlationId: randomUUID(),
+        causationId: null,
+        source: 'social-account-service',
+        organizationId,
+        userId: user.id,
+        timestamp: new Date(),
+      },
+      deliveryStatus: 'pending',
+    });
+  }
+
+  /**
+   * Validates account credentials against the external provider API.
+   */
+  async validateAccountCredentials(organizationId: string, socialAccountId: string) {
+    const account = await SocialProviderAccountModel.findOne({
+      _id: socialAccountId,
+      organizationId,
+    });
+
+    if (!account) {
+      throw new SocialAccountNotFoundError('Social account not found');
+    }
+
+    const credentialDoc = await SocialProviderCredentialModel.findOne({
+      organizationId,
+      socialProviderAccountId: socialAccountId,
+    });
+
+    if (!credentialDoc) {
+      return { isValid: false, error: 'No active credentials found for this account' };
+    }
+
+    const decryptedToken = encryptionService.decrypt(credentialDoc.encryptedValue as any);
+    const adapter = this.registry.get(account.provider);
+
+    const validationResult = await adapter.validateCredentials({
+      accessToken: decryptedToken,
+    });
+
+    credentialDoc.lastValidatedAt = new Date();
+    if (!validationResult.isValid) {
+      credentialDoc.status = 'invalid';
+      account.status = 'invalid';
+      await account.save();
+    } else {
+      credentialDoc.status = 'active';
+      if (account.status === 'invalid' || account.status === 'error') {
+        account.status = 'active';
+        await account.save();
+      }
+    }
+    await credentialDoc.save();
+
+    return validationResult;
+  }
+
+  private sanitizeAccount(doc: any) {
+    return {
+      id: doc._id.toString(),
+      organizationId: doc.organizationId,
+      provider: doc.provider,
+      providerAccountId: doc.providerAccountId,
+      providerAccountType: doc.providerAccountType,
+      username: doc.username,
+      displayName: doc.displayName,
+      profilePictureUrl: doc.profilePictureUrl,
+      profileUrl: doc.profileUrl,
+      metadata: doc.metadata,
+      capabilities: doc.capabilities,
+      status: doc.status,
+      connectedAt: doc.connectedAt,
+      lastSyncedAt: doc.lastSyncedAt,
+    };
+  }
+}
+
+export const socialAccountService = new SocialAccountService();

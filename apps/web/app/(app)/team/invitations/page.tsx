@@ -1,0 +1,68 @@
+'use client';
+
+import * as React from 'react';
+import { useRouter } from 'next/navigation';
+import { useTenantStore } from '../../../../lib/tenant/tenant-store';
+import { useOrganizationInvitations } from '../../../../lib/query/hooks/use-organizations';
+import { InvitationTable } from '../../../../components/team/invitation-table';
+import { InviteMemberModal } from '../../../../components/team/invite-member-modal';
+import { Button, Spinner } from '@voxera/ui';
+
+export default function TeamInvitationsPage() {
+  const router = useRouter();
+  const { activeOrganization } = useTenantStore();
+  const orgId = activeOrganization?._id || '';
+
+  const { data: invitations = [], isLoading } = useOrganizationInvitations(orgId);
+  const [isInviteModalOpen, setIsInviteModalOpen] = React.useState(false);
+
+  return (
+    <div className="space-y-6">
+      {/* Header */}
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex items-center gap-3">
+          <Button variant="ghost" size="sm" onClick={() => router.push('/app/team')}>
+            ← Back to Team
+          </Button>
+          <div>
+            <h1 className="text-xl font-black tracking-tight text-slate-900 dark:text-white sm:text-2xl">
+              Pending Invitations
+            </h1>
+            <p className="text-xs text-slate-500">
+              Manage sent invitations, resend expired links, or revoke pending invites.
+            </p>
+          </div>
+        </div>
+
+        <Button
+          variant="default"
+          size="sm"
+          onClick={() => setIsInviteModalOpen(true)}
+          className="font-semibold shadow-xs"
+        >
+          + Invite Member
+        </Button>
+      </div>
+
+      {isLoading ? (
+        <div className="flex h-64 items-center justify-center rounded-2xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
+          <Spinner size="lg" color="primary" />
+        </div>
+      ) : (
+        <InvitationTable
+          orgId={orgId}
+          invitations={invitations as any[]}
+          canManage={true}
+        />
+      )}
+
+      {isInviteModalOpen && (
+        <InviteMemberModal
+          isOpen={isInviteModalOpen}
+          onClose={() => setIsInviteModalOpen(false)}
+          orgId={orgId}
+        />
+      )}
+    </div>
+  );
+}

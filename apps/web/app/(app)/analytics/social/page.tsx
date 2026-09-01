@@ -1,0 +1,108 @@
+'use client';
+
+import * as React from 'react';
+import { useSocialAnalytics } from '../../../../lib/query/hooks/use-analytics';
+import {
+  ChartContainer,
+  LineChart,
+  Badge,
+  AnalyticsFilterBar,
+} from '@voxera/ui';
+
+export default function SocialAnalyticsPage() {
+  const [dateRange, setDateRange] = React.useState('30d');
+  const [provider, setProvider] = React.useState('all');
+
+  const { data, isLoading } = useSocialAnalytics({ dateRange, provider });
+
+  return (
+    <div className="space-y-6">
+      <AnalyticsFilterBar
+        dateRange={dateRange}
+        onDateRangeChange={setDateRange}
+        provider={provider}
+        onProviderChange={setProvider}
+      />
+
+      {/* Provider Comparison Cards */}
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        {data?.providers?.map((p) => (
+          <div
+            key={p.provider}
+            className="flex flex-col justify-between rounded-2xl border border-slate-200 bg-white p-5 shadow-xs dark:border-slate-800 dark:bg-slate-900"
+          >
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-bold uppercase tracking-wider text-slate-400">
+                {p.name}
+              </span>
+              <Badge variant="outline" size="sm" className="capitalize">
+                {p.provider}
+              </Badge>
+            </div>
+
+            <div className="mt-4 space-y-2">
+              <div className="text-2xl font-black text-slate-900 dark:text-white">
+                {p.followers.toLocaleString()}
+              </div>
+              <div className="grid grid-cols-2 gap-2 text-[11px] text-slate-400 border-t border-slate-100 pt-2 dark:border-slate-800">
+                <span>Reach: {p.reach.toLocaleString()}</span>
+                <span className="text-right text-emerald-600 font-semibold font-mono">
+                  {p.engagementRate}% ER
+                </span>
+              </div>
+            </div>
+          </div>
+        ))}
+      </div>
+
+      {/* Multi-Channel Trend & Best Time */}
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
+        <div className="lg:col-span-2">
+          <ChartContainer
+            title="Channel Engagement Velocity"
+            description="Comparative weekly engagement volumes across connected profiles"
+            isLoading={isLoading}
+          >
+            {data?.timeline && (
+              <LineChart
+                categories={data.timeline.categories}
+                series={data.timeline.series}
+                height={260}
+              />
+            )}
+          </ChartContainer>
+        </div>
+
+        <div>
+          <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs dark:border-slate-800 dark:bg-slate-900 space-y-4">
+            <h3 className="text-sm font-bold text-slate-900 dark:text-white">
+              Optimal Posting Schedule
+            </h3>
+            <p className="text-xs text-slate-400">
+              AI-calculated highest engagement windows based on historical audience activity.
+            </p>
+
+            <div className="space-y-2.5">
+              {data?.bestPostingTimes?.map((slot, idx) => (
+                <div
+                  key={idx}
+                  className="flex items-center justify-between rounded-xl bg-slate-50 p-3 text-xs dark:bg-slate-950/40"
+                >
+                  <div>
+                    <span className="font-bold text-slate-900 dark:text-white block">
+                      {slot.day}
+                    </span>
+                    <span className="text-slate-400">{slot.time}</span>
+                  </div>
+                  <Badge variant="success" size="sm">
+                    {slot.score}% Impact
+                  </Badge>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}

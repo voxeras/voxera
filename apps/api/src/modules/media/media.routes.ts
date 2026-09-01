@@ -1,0 +1,81 @@
+import { Router, Request, Response, NextFunction } from 'express';
+import { mediaController } from './media.controller';
+import { authenticate } from '../auth/middleware/authenticate';
+import { resolveTenantContext } from '../../common/middleware/tenant-context';
+import { requirePermission } from '../../common/middleware/rbac';
+import { validate } from '../../common/middleware/validate';
+import {
+  mediaIdParamSchema,
+  uploadSessionIdParamSchema,
+  createUploadSessionSchema,
+  completeUploadSessionSchema,
+  mediaQuerySchema,
+} from '@voxera/validation';
+
+const router: Router = Router();
+
+// POST /api/v1/media/upload-sessions — Request presigned upload session
+router.post(
+  '/upload-sessions',
+  authenticate,
+  resolveTenantContext,
+  requirePermission('media:upload'),
+  validate(createUploadSessionSchema, 'body'),
+  (req: Request, res: Response, next: NextFunction) =>
+    mediaController.createUploadSession(req, res, next)
+);
+
+// GET /api/v1/media/upload-sessions/:sessionId — Get upload session
+router.get(
+  '/upload-sessions/:sessionId',
+  authenticate,
+  resolveTenantContext,
+  requirePermission('media:upload'),
+  validate(uploadSessionIdParamSchema, 'params'),
+  (req: Request, res: Response, next: NextFunction) =>
+    mediaController.getUploadSession(req, res, next)
+);
+
+// POST /api/v1/media/upload-sessions/:sessionId/complete — Complete upload and register asset
+router.post(
+  '/upload-sessions/:sessionId/complete',
+  authenticate,
+  resolveTenantContext,
+  requirePermission('media:upload'),
+  validate(uploadSessionIdParamSchema, 'params'),
+  validate(completeUploadSessionSchema, 'body'),
+  (req: Request, res: Response, next: NextFunction) =>
+    mediaController.completeUploadSession(req, res, next)
+);
+
+// GET /api/v1/media — List media assets
+router.get(
+  '/',
+  authenticate,
+  resolveTenantContext,
+  requirePermission('media:read'),
+  validate(mediaQuerySchema, 'query'),
+  (req: Request, res: Response, next: NextFunction) => mediaController.list(req, res, next)
+);
+
+// GET /api/v1/media/:mediaId — Get single media asset with download URL
+router.get(
+  '/:mediaId',
+  authenticate,
+  resolveTenantContext,
+  requirePermission('media:read'),
+  validate(mediaIdParamSchema, 'params'),
+  (req: Request, res: Response, next: NextFunction) => mediaController.getById(req, res, next)
+);
+
+// DELETE /api/v1/media/:mediaId — Soft delete media asset
+router.delete(
+  '/:mediaId',
+  authenticate,
+  resolveTenantContext,
+  requirePermission('media:delete'),
+  validate(mediaIdParamSchema, 'params'),
+  (req: Request, res: Response, next: NextFunction) => mediaController.delete(req, res, next)
+);
+
+export const mediaRoutes: Router = router;

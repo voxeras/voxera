@@ -1,0 +1,76 @@
+'use client';
+
+import * as React from 'react';
+import { usePublicationAttempts } from '../../lib/query/hooks/use-publications';
+import { Dialog, Badge, Spinner, Button } from '@voxera/ui';
+
+export interface AttemptHistoryModalProps {
+  isOpen: boolean;
+  onClose: () => void;
+  publicationId: string;
+}
+
+export function AttemptHistoryModal({
+  isOpen,
+  onClose,
+  publicationId,
+}: AttemptHistoryModalProps) {
+  const { data: attempts = [], isLoading } = usePublicationAttempts(publicationId);
+
+  return (
+    <Dialog
+      isOpen={isOpen}
+      onClose={onClose}
+      title="Publication Execution Attempts"
+      description="Inspect durable dispatch attempt logs, idempotency keys, and raw provider responses."
+      size="lg"
+    >
+      <div className="space-y-4 pt-2">
+        {isLoading ? (
+          <div className="flex h-36 items-center justify-center">
+            <Spinner size="md" color="primary" />
+          </div>
+        ) : attempts.length === 0 ? (
+          <div className="py-8 text-center text-xs text-slate-400">
+            No dispatch attempts recorded yet.
+          </div>
+        ) : (
+          <div className="divide-y divide-slate-100 rounded-xl border border-slate-200 dark:divide-slate-800 dark:border-slate-800">
+            {attempts.map((att: any) => (
+              <div key={att._id} className="space-y-2 p-4 text-xs">
+                <div className="flex items-center justify-between">
+                  <span className="font-bold text-slate-900 dark:text-white">
+                    Attempt #{att.attemptNumber}
+                  </span>
+                  <Badge variant={att.status === 'success' ? 'success' : 'error'} size="sm">
+                    {att.status}
+                  </Badge>
+                </div>
+
+                <div className="grid grid-cols-2 gap-2 text-[11px] text-slate-500">
+                  <div>Idempotency Key: <code className="font-mono text-slate-700 dark:text-slate-300">{att.idempotencyKey}</code></div>
+                  <div>Started: {new Date(att.startedAt).toLocaleTimeString()}</div>
+                  {att.durationMs !== undefined && <div>Duration: {att.durationMs}ms</div>}
+                  {att.providerPostId && <div>Post ID: {att.providerPostId}</div>}
+                </div>
+
+                {att.error && (
+                  <div className="rounded-lg bg-error-50 p-2.5 text-[11px] text-error-700 dark:bg-error-950/40 dark:text-error-400">
+                    <span className="font-semibold">Error ({att.error.code}): </span>
+                    {att.error.message}
+                  </div>
+                )}
+              </div>
+            ))}
+          </div>
+        )}
+
+        <div className="flex justify-end pt-2">
+          <Button variant="outline" size="sm" onClick={onClose}>
+            Close
+          </Button>
+        </div>
+      </div>
+    </Dialog>
+  );
+}
