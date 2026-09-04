@@ -1,0 +1,59 @@
+services:
+  # ---------------------------------------------------------------------------
+  # Voxera API (REST API & Server-Sent Events)
+  # ---------------------------------------------------------------------------
+  - type: web
+    name: voxera-api
+    runtime: node
+    plan: starter
+    buildCommand: pnpm install && pnpm build
+    startCommand: node apps/api/dist/server.js
+    healthCheckPath: /health/ready
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: PORT
+        value: 4000
+      - key: API_URL
+        sync: false
+      - key: WEB_URL
+        sync: false
+      - key: CORS_ORIGIN
+        sync: false
+      - key: MONGODB_URI
+        sync: false
+      - key: REDIS_URL
+        sync: false
+      - key: JWT_SECRET
+        generateValue: true
+      - key: ENCRYPTION_ACTIVE_KEY_VERSION
+        value: "1"
+      - key: ENCRYPTION_KEYS
+        sync: false
+      - key: RESEND_API_KEY
+        sync: false
+      - key: OPENAI_API_KEY
+        sync: false
+
+  # ---------------------------------------------------------------------------
+  # Voxera Worker (BullMQ Background Jobs & Social Scheduler)
+  # ---------------------------------------------------------------------------
+  - type: worker
+    name: voxera-worker
+    runtime: node
+    plan: starter
+    buildCommand: pnpm install && pnpm build
+    startCommand: node apps/worker/dist/main.js
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: MONGODB_URI
+        sync: false
+      - key: REDIS_URL
+        sync: false
+      - key: ENCRYPTION_ACTIVE_KEY_VERSION
+        value: "1"
+      - key: ENCRYPTION_KEYS
+        sync: false
+      - key: OPENAI_API_KEY
+        sync: false

@@ -1,0 +1,47 @@
+name: Hourly MongoDB Backup
+
+on:
+  schedule:
+    # Runs every hour at minute 0
+    - cron: '0 * * * *'
+  workflow_dispatch: # Allows manual trigger anytime from GitHub UI
+
+jobs:
+  backup:
+    name: Backup MongoDB Database
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Install MongoDB Database Tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y wget
+          wget -q https://fastdl.mongodb.org/tools/db/mongodb-database-tools-ubuntu2204-x86_64-100.10.0.deb
+          sudo dpkg -i mongodb-database-tools-*.deb
+          rm -f mongodb-database-tools-*.deb
+
+      - name: Execute Database Backup
+        env:
+          MONGODB_URI: ${{ secrets.MONGODB_URI }}
+        run: |
+          if [ -z "$MONGODB_URI" ]; then
+            echo "ERROR: MONGODB_URI secret is not configured in GitHub repository secrets."
+            exit 1
+          fi
+          TIMESTAMP=$(date +"%Y%m%d_%H%M%S")
+          mkdir -p backups
+          BACKUP_PATH="backups/voxera_backup_${TIMESTAMP}.gz"
+          echo "Starting mongodump to $BACKUP_PATH..."
+          mongodump --uri="$MONGODB_URI" --archive="$BACKUP_PATH" --gzip
+          echo "Backup created successfully! Size: $(du -h "$BACKUP_PATH" | cut -f1)"
+          echo "BACKUP_FILE=$BACKUP_PATH" >> $GITHUB_ENV
+          echo "BACKUP_NAME=voxera_backup_${TIMESTAMP}.gz" >> $GITHUB_ENV
+
+      - name: Save Backup to GitHub Artifacts (30-Day Retention)
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ env.BACKUP_NAME }}
+          path: ${{ env.BACKUP_FILE }}
+          retention-days: 30
