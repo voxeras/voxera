@@ -12,15 +12,17 @@ export class HealthController extends BaseController {
     super();
     this.healthManager = new HealthCheckManager('voxera-api', '0.1.0');
 
-    let redis: any = null;
-    try {
-      redis = getRedisClient();
-    } catch {
-      redis = null;
-    }
-
     this.healthManager.register('mongodb', createMongoCheck(mongoose));
-    this.healthManager.register('redis', createRedisCheck(redis));
+    this.healthManager.register(
+      'redis',
+      createRedisCheck(() => {
+        try {
+          return getRedisClient();
+        } catch {
+          return null;
+        }
+      })
+    );
     this.healthManager.register(
       'encryption',
       createEncryptionCheck(config.encryption.activeKeyVersion, config.encryption.keys)

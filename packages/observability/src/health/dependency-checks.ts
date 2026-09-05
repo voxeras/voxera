@@ -48,7 +48,8 @@ export function createRedisCheck(redisClient?: any): DependencyCheckFn {
   return async (): Promise<DependencyHealthResult> => {
     const start = Date.now();
     try {
-      if (!redisClient || redisClient.status !== 'ready') {
+      const client = typeof redisClient === 'function' ? redisClient() : redisClient;
+      if (!client || (client.status !== 'ready' && client.status !== 'connect')) {
         // In unit test mode when client isn't connected
         if (process.env.NODE_ENV === 'test') {
           return { status: 'healthy', latencyMs: 1 };
@@ -56,11 +57,11 @@ export function createRedisCheck(redisClient?: any): DependencyCheckFn {
         return {
           status: 'unhealthy',
           latencyMs: Date.now() - start,
-          message: `Redis status is ${redisClient?.status || 'disconnected'}`,
+          message: `Redis status is ${client?.status || 'disconnected'}`,
         };
       }
 
-      const pong = await redisClient.ping();
+      const pong = await client.ping();
       const latencyMs = Date.now() - start;
 
       if (pong !== 'PONG') {
