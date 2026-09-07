@@ -18,6 +18,17 @@ router.get(
   requirePermission('developer:read'),
   (req: Request, res: Response, next: NextFunction) => controller.listApiKeys(req, res, next)
 );
+router.get(
+  '/keys',
+  requirePermission('developer:read'),
+  (req: Request, res: Response, next: NextFunction) => controller.listApiKeys(req, res, next)
+);
+router.post(
+  '/keys',
+  requirePermission('developer:create'),
+  validate(createApiKeySchema, 'body'),
+  (req: Request, res: Response, next: NextFunction) => controller.createApiKey(req, res, next)
+);
 router.post(
   '/api-keys',
   requirePermission('developer:create'),

@@ -18,6 +18,12 @@ router.use(authenticate);
 router.use(resolveTenantContext);
 
 router.get(
+  '/',
+  requirePermission('inbox:read'),
+  validate(listConversationsSchema, 'query'),
+  (req: Request, res: Response, next: NextFunction) => controller.listConversations(req, res, next)
+);
+router.get(
   '/conversations',
   requirePermission('inbox:read'),
   validate(listConversationsSchema, 'query'),

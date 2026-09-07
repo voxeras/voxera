@@ -22,6 +22,9 @@ router.get('/channels', requirePermission('analytics:read'), (req: Request, res:
 router.get('/content', requirePermission('analytics:read'), (req: Request, res: Response, next: NextFunction) =>
   controller.getContent(req, res, next)
 );
+router.get('/posts', requirePermission('analytics:read'), (req: Request, res: Response, next: NextFunction) =>
+  controller.getContent(req, res, next)
+);
 router.get('/audience', requirePermission('analytics:read'), (req: Request, res: Response, next: NextFunction) =>
   controller.getAudience(req, res, next)
 );

@@ -13,6 +13,11 @@ router.use(authenticate);
 router.use(resolveTenantContext);
 
 router.get(
+  '/',
+  requirePermission('listening:read'),
+  (req: Request, res: Response, next: NextFunction) => controller.listStreams(req, res, next)
+);
+router.get(
   '/streams',
   requirePermission('listening:read'),
   (req: Request, res: Response, next: NextFunction) => controller.listStreams(req, res, next)
@@ -25,6 +30,11 @@ router.post(
 );
 router.get(
   '/feed',
+  requirePermission('listening:read'),
+  (req: Request, res: Response, next: NextFunction) => controller.getFeed(req, res, next)
+);
+router.get(
+  '/mentions',
   requirePermission('listening:read'),
   (req: Request, res: Response, next: NextFunction) => controller.getFeed(req, res, next)
 );

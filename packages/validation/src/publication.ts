@@ -101,8 +101,10 @@ export const retryPublicationSchema = z.object({
 });
 
 export const publicationCalendarQuerySchema = z.object({
-  from: z.coerce.date(),
-  to: z.coerce.date(),
+  from: z.coerce.date().optional(),
+  to: z.coerce.date().optional(),
+  startDate: z.coerce.date().optional(),
+  endDate: z.coerce.date().optional(),
   provider: z.string().optional(),
   status: z.string().optional(),
 });
