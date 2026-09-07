@@ -64,6 +64,15 @@ export class AuthController extends BaseController {
     }
   }
 
+  async me(req: Request, res: Response, next: NextFunction): Promise<void> {
+    try {
+      if (!req.user) throw new UnauthorizedError('Authentication required');
+      this.ok(res, { user: req.user });
+    } catch (error) {
+      next(error);
+    }
+  }
+
   async refresh(req: Request, res: Response, next: NextFunction): Promise<void> {
     try {
       const refreshToken =
