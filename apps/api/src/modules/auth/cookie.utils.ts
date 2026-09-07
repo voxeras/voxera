@@ -20,11 +20,18 @@ export function setRefreshTokenCookie(res: Response, refreshToken: string): void
 }
 
 export function clearRefreshTokenCookie(res: Response): void {
-  const options = getRefreshTokenCookieOptions();
-  res.clearCookie(REFRESH_TOKEN_COOKIE_NAME, {
-    httpOnly: options.httpOnly,
-    secure: options.secure,
-    sameSite: options.sameSite,
-    path: options.path,
+  const isProd = config.nodeEnv === 'production';
+  const cookieOptions: CookieOptions = {
+    httpOnly: true,
+    secure: isProd,
+    sameSite: isProd ? 'none' : 'lax',
+    path: '/',
+  };
+
+  res.clearCookie(REFRESH_TOKEN_COOKIE_NAME, cookieOptions);
+  res.cookie(REFRESH_TOKEN_COOKIE_NAME, '', {
+    ...cookieOptions,
+    expires: new Date(0),
+    maxAge: 0,
   });
 }

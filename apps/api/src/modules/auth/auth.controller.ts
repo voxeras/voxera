@@ -53,13 +53,23 @@ export class AuthController extends BaseController {
 
   async logout(req: Request, res: Response, next: NextFunction): Promise<void> {
     try {
+      const refreshToken =
+        req.cookies?.[REFRESH_TOKEN_COOKIE_NAME] || req.body?.refreshToken;
+
       if (req.sessionId && req.user) {
         await this.auth.logout(req.sessionId, req.user.id);
+      } else if (refreshToken) {
+        try {
+          await this.auth.logoutByRefreshToken(refreshToken);
+        } catch {
+          // Ignore if session not found or already deleted
+        }
       }
       clearRefreshTokenCookie(res);
 
       this.ok(res, { message: 'Logged out successfully' });
     } catch (error) {
+      clearRefreshTokenCookie(res);
       next(error);
     }
   }
@@ -91,6 +101,7 @@ export class AuthController extends BaseController {
         expiresIn: result.expiresIn,
       });
     } catch (error) {
+      clearRefreshTokenCookie(res);
       next(error);
     }
   }

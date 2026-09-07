@@ -2,6 +2,8 @@ import { create } from 'zustand';
 import type { User } from '@voxera/types';
 import { apiClient } from '../api/client';
 import { authApi } from '../api/auth';
+import { useTenantStore } from '../tenant/tenant-store';
+import { queryClient } from '../query/query-client';
 
 export type AuthStatus = 'idle' | 'loading' | 'authenticated' | 'unauthenticated';
 
@@ -18,12 +20,33 @@ interface AuthState {
   bootstrap: () => Promise<boolean>;
 }
 
+function clearClientSessionData() {
+  if (typeof window !== 'undefined') {
+    try {
+      localStorage.removeItem('voxera-tenant-storage');
+    } catch {}
+
+    if (document.cookie) {
+      const cookies = document.cookie.split(';');
+      for (const cookie of cookies) {
+        const eqPos = cookie.indexOf('=');
+        const name = eqPos > -1 ? cookie.substring(0, eqPos).trim() : cookie.trim();
+        document.cookie = `${name}=;expires=Thu, 01 Jan 1970 00:00:00 GMT;path=/`;
+        document.cookie = `${name}=;expires=Thu, 01 Jan 1970 00:00:00 GMT;path=/;domain=${window.location.hostname}`;
+      }
+    }
+  }
+}
+
 export const useAuthStore = create<AuthState>((set, get) => {
   // Wire up apiClient with the in-memory access token getter and setter
   apiClient.configure({
     getAccessToken: () => get().accessToken,
     setAccessToken: (token) => set({ accessToken: token }),
     onUnauthorized: () => {
+      useTenantStore.getState().resetTenantState();
+      queryClient.clear();
+      clearClientSessionData();
       set({ user: null, accessToken: null, status: 'unauthenticated' });
     },
   });
@@ -57,6 +80,9 @@ export const useAuthStore = create<AuthState>((set, get) => {
       } catch {
         // Continue clearing local state even if backend logout throws
       }
+      useTenantStore.getState().resetTenantState();
+      queryClient.clear();
+      clearClientSessionData();
       set({
         user: null,
         accessToken: null,

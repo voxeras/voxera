@@ -181,6 +181,17 @@ export class AuthService {
   }
 
   /**
+   * Logs out a session by presented refresh token value.
+   */
+  async logoutByRefreshToken(presentedRefreshToken: string): Promise<void> {
+    const presentedHash = this.tokens.hashToken(presentedRefreshToken);
+    const session = await SessionModel.findOne({ refreshTokenHash: presentedHash });
+    if (session) {
+      await this.sessions.revokeSession(session._id.toString(), session.userId.toString());
+    }
+  }
+
+  /**
    * Refreshes an access token and rotates the refresh token.
    */
   async refresh(
