@@ -42,7 +42,7 @@ export const confirmConnectionSessionSchema = z.object({
         workspaceIds: z.array(objectIdSchema).min(1, 'At least one workspace must be selected'),
       })
     )
-    .min(1, 'Workspace assignments are required for confirmed accounts'),
+    .optional(),
 });
 
 export type ConfirmConnectionSessionInput = z.infer<typeof confirmConnectionSessionSchema>;

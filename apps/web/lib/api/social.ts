@@ -51,7 +51,11 @@ export const socialApi = {
 
   async confirmSession(
     sessionId: string,
-    data: { accountIds: string[]; workspaceIds?: string[] }
+    data: {
+      accountIds: string[];
+      workspaceIds?: string[];
+      workspaceAssignments?: Array<{ providerAccountId: string; workspaceIds: string[] }>;
+    }
   ): Promise<any> {
     return apiClient.post<any>(`/api/v1/social/connection-sessions/${sessionId}/confirm`, data);
   },

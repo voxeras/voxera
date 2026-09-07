@@ -150,11 +150,24 @@ export class SocialAccountService {
       }
 
       // 3. Create Workspace Connections
-      const assignment = input.workspaceAssignments.find(
+      const assignment = input.workspaceAssignments?.find(
         (wa) => wa.providerAccountId === requestedAccId
       );
 
-      const targetWorkspaceIds = assignment?.workspaceIds || session.requestedWorkspaceIds || [];
+      let targetWorkspaceIds = assignment?.workspaceIds || session.requestedWorkspaceIds || [];
+      if (!targetWorkspaceIds || targetWorkspaceIds.length === 0) {
+        if (tenantContext.workspaceId) {
+          targetWorkspaceIds = [tenantContext.workspaceId];
+        } else {
+          const defaultWs = await WorkspaceModel.findOne({
+            organizationId: tenantContext.organizationId,
+            deletedAt: null,
+          });
+          if (defaultWs) {
+            targetWorkspaceIds = [defaultWs._id.toString()];
+          }
+        }
+      }
 
       for (const wsId of targetWorkspaceIds) {
         // Validate workspace belongs to current organization

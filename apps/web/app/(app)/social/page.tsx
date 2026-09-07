@@ -3,6 +3,7 @@
 import * as React from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
 import { useSocialAccounts, useDisconnectSocialAccount } from '../../../lib/query/hooks/use-social';
+import { useTenantStore } from '../../../lib/tenant/tenant-store';
 import { SocialProviderList } from '../../../components/social/social-provider-list';
 import { ConnectedAccountCard } from '../../../components/social/connected-account-card';
 import { socialApi } from '../../../lib/api/social';
@@ -13,7 +14,7 @@ export default function SocialAccountsPage() {
   const searchParams = useSearchParams();
   const connectionSessionId = searchParams.get('connectionSessionId');
   const providerParam = searchParams.get('provider');
-
+  const { activeWorkspace } = useTenantStore();
   const { data: accounts = [], isLoading, refetch } = useSocialAccounts();
   const disconnectMutation = useDisconnectSocialAccount();
   const [isConfirming, setIsConfirming] = React.useState(false);
@@ -29,7 +30,15 @@ export default function SocialAccountsPage() {
           const discovered = session?.discoveredAccounts || [];
           const accountIds = discovered.map((a: any) => a.providerAccountId);
           if (accountIds.length > 0) {
-            await socialApi.confirmSession(connectionSessionId, { accountIds });
+            const currentWsId = activeWorkspace?._id || (activeWorkspace as any)?.id;
+            const workspaceAssignments = currentWsId
+              ? accountIds.map((id: string) => ({ providerAccountId: id, workspaceIds: [currentWsId] }))
+              : undefined;
+
+            await socialApi.confirmSession(connectionSessionId, {
+              accountIds,
+              workspaceAssignments,
+            });
             await refetch();
             setSuccessMessage(`Successfully connected ${providerParam || 'social'} channel!`);
           }
@@ -42,7 +51,7 @@ export default function SocialAccountsPage() {
           router.replace('/social');
         });
     }
-  }, [connectionSessionId, providerParam, isConfirming, refetch, router]);
+  }, [connectionSessionId, providerParam, isConfirming, activeWorkspace, refetch, router]);
 
   const handleDisconnect = async (accountId: string) => {
     try {
