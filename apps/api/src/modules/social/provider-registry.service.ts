@@ -4,12 +4,19 @@ import type { ProviderConfigs } from '@voxera/social';
 export { ProviderRegistry };
 
 export function createProviderRegistry(): ProviderRegistry {
+  const apiBaseUrl =
+    process.env.RENDER_EXTERNAL_URL ||
+    process.env.API_BASE_URL ||
+    (process.env.NODE_ENV === 'production'
+      ? 'https://voxera-api-wuvl.onrender.com'
+      : 'http://localhost:4000');
+
   const configs: ProviderConfigs = {
     meta: {
       clientId: process.env.META_CLIENT_ID || '',
       clientSecret: process.env.META_CLIENT_SECRET || '',
       redirectUri:
-        process.env.META_REDIRECT_URI || 'http://localhost:3000/api/v1/social/meta/callback',
+        process.env.META_REDIRECT_URI || `${apiBaseUrl}/api/v1/social/meta/callback`,
       webhookSecret: process.env.META_WEBHOOK_APP_SECRET || process.env.META_CLIENT_SECRET || '',
       webhookVerifyToken: process.env.META_WEBHOOK_VERIFY_TOKEN || 'voxera-meta-verify-token',
     },
@@ -18,38 +25,38 @@ export function createProviderRegistry(): ProviderRegistry {
       clientSecret: process.env.LINKEDIN_CLIENT_SECRET || '',
       redirectUri:
         process.env.LINKEDIN_REDIRECT_URI ||
-        'http://localhost:3000/api/v1/social/linkedin/callback',
+        `${apiBaseUrl}/api/v1/social/linkedin/callback`,
     },
     x: {
       clientId: process.env.X_CLIENT_ID || '',
       clientSecret: process.env.X_CLIENT_SECRET || '',
       redirectUri:
-        process.env.X_REDIRECT_URI || 'http://localhost:3000/api/v1/social/x/callback',
+        process.env.X_REDIRECT_URI || `${apiBaseUrl}/api/v1/social/x/callback`,
     },
     youtube: {
       clientId: process.env.YOUTUBE_CLIENT_ID || '',
       clientSecret: process.env.YOUTUBE_CLIENT_SECRET || '',
       redirectUri:
-        process.env.YOUTUBE_REDIRECT_URI || 'http://localhost:3000/api/v1/social/youtube/callback',
+        process.env.YOUTUBE_REDIRECT_URI || `${apiBaseUrl}/api/v1/social/youtube/callback`,
     },
     tiktok: {
       clientId: process.env.TIKTOK_CLIENT_ID || '',
       clientSecret: process.env.TIKTOK_CLIENT_SECRET || '',
       redirectUri:
-        process.env.TIKTOK_REDIRECT_URI || 'http://localhost:3000/api/v1/social/tiktok/callback',
+        process.env.TIKTOK_REDIRECT_URI || `${apiBaseUrl}/api/v1/social/tiktok/callback`,
     },
     pinterest: {
       clientId: process.env.PINTEREST_CLIENT_ID || '',
       clientSecret: process.env.PINTEREST_CLIENT_SECRET || '',
       redirectUri:
         process.env.PINTEREST_REDIRECT_URI ||
-        'http://localhost:3000/api/v1/social/pinterest/callback',
+        `${apiBaseUrl}/api/v1/social/pinterest/callback`,
     },
     threads: {
       clientId: process.env.THREADS_CLIENT_ID || '',
       clientSecret: process.env.THREADS_CLIENT_SECRET || '',
       redirectUri:
-        process.env.THREADS_REDIRECT_URI || 'http://localhost:3000/api/v1/social/threads/callback',
+        process.env.THREADS_REDIRECT_URI || `${apiBaseUrl}/api/v1/social/threads/callback`,
     },
   };
 
