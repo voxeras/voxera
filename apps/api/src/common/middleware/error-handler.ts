@@ -13,19 +13,23 @@ export function errorHandler(
 ): void {
   const requestId = req.id;
 
-  if (err instanceof AppError) {
-    if (!err.isOperational || config.nodeEnv === 'development') {
+  if (err instanceof AppError || ('statusCode' in err && typeof (err as any).statusCode === 'number')) {
+    const operationalErr = err as any;
+    const statusCode = operationalErr.statusCode || 500;
+    const code = operationalErr.code || 'OPERATIONAL_ERROR';
+
+    if (!operationalErr.isOperational || config.nodeEnv === 'development') {
       logger.error({ err, requestId }, err.message);
     } else {
       logger.warn({ err, requestId }, err.message);
     }
 
-    res.status(err.statusCode).json({
+    res.status(statusCode).json({
       success: false,
       error: {
-        code: err.code,
+        code,
         message: err.message,
-        details: err.details,
+        details: operationalErr.details,
         requestId,
       },
     });

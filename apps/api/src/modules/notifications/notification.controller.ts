@@ -47,8 +47,7 @@ export class NotificationController extends BaseController {
   public list = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
       if (!req.user) throw new UnauthorizedError('Authentication required');
-      if (!req.tenantContext) throw new UnauthorizedError('Tenant context required');
-      const { organizationId } = req.tenantContext;
+      const organizationId = req.tenantContext?.organizationId;
       const data = await this.notificationService.listNotifications(organizationId, req.user.id, req.query as any);
       this.ok(res, data);
     } catch (err) {
@@ -59,8 +58,7 @@ export class NotificationController extends BaseController {
   public markAsRead = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
       if (!req.user) throw new UnauthorizedError('Authentication required');
-      if (!req.tenantContext) throw new UnauthorizedError('Tenant context required');
-      const { organizationId } = req.tenantContext;
+      const organizationId = req.tenantContext?.organizationId;
       const { notificationId } = req.params;
       const data = await this.notificationService.markAsRead(organizationId, req.user.id, notificationId);
       this.ok(res, data);
@@ -72,8 +70,7 @@ export class NotificationController extends BaseController {
   public markAllAsRead = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
       if (!req.user) throw new UnauthorizedError('Authentication required');
-      if (!req.tenantContext) throw new UnauthorizedError('Tenant context required');
-      const { organizationId } = req.tenantContext;
+      const organizationId = req.tenantContext?.organizationId;
       const data = await this.notificationService.markAllAsRead(organizationId, req.user.id);
       this.ok(res, data);
     } catch (err) {
@@ -84,8 +81,7 @@ export class NotificationController extends BaseController {
   public getUnreadCount = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
       if (!req.user) throw new UnauthorizedError('Authentication required');
-      if (!req.tenantContext) throw new UnauthorizedError('Tenant context required');
-      const { organizationId } = req.tenantContext;
+      const organizationId = req.tenantContext?.organizationId;
       const data = await this.notificationService.getUnreadCount(organizationId, req.user.id);
       this.ok(res, data);
     } catch (err) {
@@ -96,8 +92,7 @@ export class NotificationController extends BaseController {
   public getPreferences = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
       if (!req.user) throw new UnauthorizedError('Authentication required');
-      if (!req.tenantContext) throw new UnauthorizedError('Tenant context required');
-      const { organizationId } = req.tenantContext;
+      const organizationId = req.tenantContext?.organizationId;
       const data = await this.notificationService.getPreferences(organizationId, req.user.id);
       this.ok(res, data);
     } catch (err) {
@@ -108,8 +103,7 @@ export class NotificationController extends BaseController {
   public updatePreferences = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
       if (!req.user) throw new UnauthorizedError('Authentication required');
-      if (!req.tenantContext) throw new UnauthorizedError('Tenant context required');
-      const { organizationId } = req.tenantContext;
+      const organizationId = req.tenantContext?.organizationId;
       const data = await this.notificationService.updatePreferences(organizationId, req.user.id, req.body);
       this.ok(res, data);
     } catch (err) {

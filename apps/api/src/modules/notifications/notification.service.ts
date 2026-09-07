@@ -52,17 +52,18 @@ export class NotificationService {
   }
 
   public async listNotifications(
-    organizationId: string,
+    organizationId: string | undefined,
     userId: string,
     filters?: { category?: string; unreadOnly?: boolean }
   ) {
-    const query: any = { organizationId, userId, deletedAt: null };
+    const query: any = { userId, deletedAt: null };
+    if (organizationId) query.organizationId = organizationId;
     if (filters?.category && filters.category !== 'all') query.category = filters.category;
     if (filters?.unreadOnly) query.read = false;
 
     let notifications = await NotificationModel.find(query).sort({ createdAt: -1 }).limit(50);
 
-    if (notifications.length === 0) {
+    if (notifications.length === 0 && organizationId) {
       const created = await NotificationModel.create({
         organizationId,
         userId,
@@ -86,37 +87,44 @@ export class NotificationService {
     }));
   }
 
-  public async markAsRead(organizationId: string, userId: string, notificationId: string) {
+  public async markAsRead(organizationId: string | undefined, userId: string, notificationId: string) {
+    const query: any = { _id: notificationId, userId };
+    if (organizationId) query.organizationId = organizationId;
     await NotificationModel.updateOne(
-      { _id: notificationId, organizationId, userId },
+      query,
       { $set: { read: true } }
     );
     return { success: true };
   }
 
-  public async markAllAsRead(organizationId: string, userId: string) {
+  public async markAllAsRead(organizationId: string | undefined, userId: string) {
+    const query: any = { userId, read: false };
+    if (organizationId) query.organizationId = organizationId;
     await NotificationModel.updateMany(
-      { organizationId, userId, read: false },
+      query,
       { $set: { read: true } }
     );
     return { success: true };
   }
 
-  public async getUnreadCount(organizationId: string, userId: string) {
-    const count = await NotificationModel.countDocuments({
-      organizationId,
+  public async getUnreadCount(organizationId: string | undefined, userId: string) {
+    const query: any = {
       userId,
       read: false,
       deletedAt: null,
-    });
+    };
+    if (organizationId) query.organizationId = organizationId;
+    const count = await NotificationModel.countDocuments(query);
     return { count };
   }
 
-  public async getPreferences(organizationId: string, userId: string) {
-    let prefs = await NotificationPreferencesModel.findOne({ organizationId, userId, deletedAt: null });
+  public async getPreferences(organizationId: string | undefined, userId: string) {
+    const query: any = { userId, deletedAt: null };
+    if (organizationId) query.organizationId = organizationId;
+    let prefs = await NotificationPreferencesModel.findOne(query);
     if (!prefs) {
       prefs = await NotificationPreferencesModel.create({
-        organizationId,
+        organizationId: organizationId || 'default',
         userId,
         emailNotifications: true,
         inAppNotifications: true,
@@ -125,9 +133,11 @@ export class NotificationService {
     return prefs;
   }
 
-  public async updatePreferences(organizationId: string, userId: string, updates: any) {
+  public async updatePreferences(organizationId: string | undefined, userId: string, updates: any) {
+    const query: any = { userId };
+    if (organizationId) query.organizationId = organizationId;
     const prefs = await NotificationPreferencesModel.findOneAndUpdate(
-      { organizationId, userId },
+      query,
       { $set: updates },
       { upsert: true, new: true }
     );

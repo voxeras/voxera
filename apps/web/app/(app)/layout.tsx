@@ -32,14 +32,22 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
 
   // Load organizations on authentication
   React.useEffect(() => {
-    if (status === 'authenticated' && !activeOrganization) {
-      setIsLoadingTenants(true);
+    if (status === 'authenticated') {
+      if (!activeOrganization) {
+        setIsLoadingTenants(true);
+      }
       organizationsApi
         .list()
         .then((orgs) => {
           setAvailableOrganizations(orgs);
           if (orgs.length > 0) {
-            setActiveOrganization(orgs[0]);
+            const currentOrgId = activeOrganization?._id || (activeOrganization as any)?.id;
+            const matchedOrg = orgs.find((o) => (o._id || (o as any).id) === currentOrgId);
+            if (!activeOrganization || !matchedOrg) {
+              setActiveOrganization(orgs[0]);
+            } else {
+              setActiveOrganization(matchedOrg);
+            }
           }
         })
         .catch(() => {
@@ -49,24 +57,31 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
           setIsLoadingTenants(false);
         });
     }
-  }, [status, activeOrganization, setActiveOrganization, setAvailableOrganizations]);
+  }, [status]);
 
   // Load workspaces when active organization is set
+  const activeOrgId = activeOrganization?._id || (activeOrganization as any)?.id;
   React.useEffect(() => {
-    if (activeOrganization && !activeWorkspace) {
+    if (activeOrgId) {
       workspacesApi
         .list()
         .then((workspaces) => {
           setAvailableWorkspaces(workspaces);
           if (workspaces.length > 0) {
-            setActiveWorkspace(workspaces[0]);
+            const currentWsId = activeWorkspace?._id || (activeWorkspace as any)?.id;
+            const matchedWs = workspaces.find((w) => (w._id || (w as any).id) === currentWsId);
+            if (!activeWorkspace || !matchedWs) {
+              setActiveWorkspace(workspaces[0]);
+            } else {
+              setActiveWorkspace(matchedWs);
+            }
           }
         })
         .catch(() => {
           // Handled by tenant store
         });
     }
-  }, [activeOrganization, activeWorkspace, setActiveWorkspace, setAvailableWorkspaces]);
+  }, [activeOrgId]);
 
   if (!isInitialized || status === 'loading' || isLoadingTenants) {
     return (

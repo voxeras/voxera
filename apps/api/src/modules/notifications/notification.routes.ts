@@ -9,7 +9,7 @@ const router: Router = Router();
 const controller = new NotificationController();
 
 router.use(authenticate);
-router.use(resolveTenantContext);
+router.use(resolveTenantContext({ requireOrg: false }));
 
 // Real-time SSE Stream (authenticated & tenant-isolated)
 router.get('/stream', (req: Request, res: Response, next: NextFunction) =>
