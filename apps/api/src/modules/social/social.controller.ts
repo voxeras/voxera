@@ -56,6 +56,17 @@ export class SocialController extends BaseController {
       const { code, state } = req.query as { code: string; state: string };
 
       const result = await socialOAuthService.handleCallback(provider, code, state);
+
+      const frontendUrl =
+        process.env.FRONTEND_URL ||
+        (process.env.CORS_ORIGIN && process.env.CORS_ORIGIN !== '*'
+          ? process.env.CORS_ORIGIN
+          : 'https://voxera-web-nine.vercel.app');
+
+      if (req.headers.accept?.includes('text/html') || !req.headers.accept?.includes('application/json')) {
+        return res.redirect(`${frontendUrl}/social?connectionSessionId=${result.sessionId}&provider=${provider}`);
+      }
+
       this.ok(res, result);
     } catch (error) {
       next(error);

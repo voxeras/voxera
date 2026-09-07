@@ -44,4 +44,15 @@ export const socialApi = {
       `/api/v1/social/accounts/${accountId}/connections/${workspaceId}`
     );
   },
+
+  async getSession(sessionId: string): Promise<any> {
+    return apiClient.get<any>(`/api/v1/social/connection-sessions/${sessionId}`);
+  },
+
+  async confirmSession(
+    sessionId: string,
+    data: { accountIds: string[]; workspaceIds?: string[] }
+  ): Promise<any> {
+    return apiClient.post<any>(`/api/v1/social/connection-sessions/${sessionId}/confirm`, data);
+  },
 };

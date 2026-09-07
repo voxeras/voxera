@@ -1,14 +1,48 @@
 'use client';
 
 import * as React from 'react';
+import { useSearchParams, useRouter } from 'next/navigation';
 import { useSocialAccounts, useDisconnectSocialAccount } from '../../../lib/query/hooks/use-social';
 import { SocialProviderList } from '../../../components/social/social-provider-list';
 import { ConnectedAccountCard } from '../../../components/social/connected-account-card';
+import { socialApi } from '../../../lib/api/social';
 import { Spinner, EmptyState } from '@voxera/ui';
 
 export default function SocialAccountsPage() {
-  const { data: accounts = [], isLoading } = useSocialAccounts();
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const connectionSessionId = searchParams.get('connectionSessionId');
+  const providerParam = searchParams.get('provider');
+
+  const { data: accounts = [], isLoading, refetch } = useSocialAccounts();
   const disconnectMutation = useDisconnectSocialAccount();
+  const [isConfirming, setIsConfirming] = React.useState(false);
+  const [successMessage, setSuccessMessage] = React.useState<string | null>(null);
+
+  // Auto-confirm session if redirected back from OAuth callback
+  React.useEffect(() => {
+    if (connectionSessionId && !isConfirming) {
+      setIsConfirming(true);
+      socialApi
+        .getSession(connectionSessionId)
+        .then(async (session) => {
+          const discovered = session?.discoveredAccounts || [];
+          const accountIds = discovered.map((a: any) => a.providerAccountId);
+          if (accountIds.length > 0) {
+            await socialApi.confirmSession(connectionSessionId, { accountIds });
+            await refetch();
+            setSuccessMessage(`Successfully connected ${providerParam || 'social'} channel!`);
+          }
+        })
+        .catch(() => {
+          // Session might already be confirmed or expired
+        })
+        .finally(() => {
+          setIsConfirming(false);
+          router.replace('/social');
+        });
+    }
+  }, [connectionSessionId, providerParam, isConfirming, refetch, router]);
 
   const handleDisconnect = async (accountId: string) => {
     try {
@@ -28,6 +62,19 @@ export default function SocialAccountsPage() {
         <p className="text-xs text-slate-500">
           Connect and manage brand channels across all 7 supported social platforms.
         </p>
+
+        {successMessage && (
+          <div className="mt-3 flex items-center justify-between rounded-xl bg-emerald-50 p-3.5 border border-emerald-200 text-xs font-semibold text-emerald-800 dark:bg-emerald-950/50 dark:border-emerald-900 dark:text-emerald-200">
+            <span>🎉 {successMessage}</span>
+            <button
+              type="button"
+              onClick={() => setSuccessMessage(null)}
+              className="text-emerald-600 hover:text-emerald-800 dark:text-emerald-400"
+            >
+              ✕
+            </button>
+          </div>
+        )}
       </div>
 
       {/* Connected Accounts Section */}
