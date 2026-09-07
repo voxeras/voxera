@@ -12,6 +12,9 @@ import routes from './routes/index';
 export function createApp(): Application {
   const app = express();
 
+  // 0. Trust proxy (for Render / Cloudflare SSL termination)
+  app.set('trust proxy', 1);
+
   // 1. Security headers
   app.use(securityHeaders);
 

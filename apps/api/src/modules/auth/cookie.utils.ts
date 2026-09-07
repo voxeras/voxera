@@ -9,8 +9,8 @@ export function getRefreshTokenCookieOptions(): CookieOptions {
   return {
     httpOnly: true,
     secure: isProd,
-    sameSite: isProd ? 'strict' : 'lax',
-    path: '/api/v1/auth',
+    sameSite: isProd ? 'none' : 'lax',
+    path: '/',
     maxAge: 7 * 24 * 60 * 60 * 1000, // 7 days in ms
   };
 }
