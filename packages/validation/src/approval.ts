@@ -55,7 +55,7 @@ export const createApprovalRequestSchema = z.object({
 });
 
 export const submitApprovalActionSchema = z.object({
-  action: z.enum(['approved', 'rejected', 'changes_requested', 'cancelled']),
+  action: z.enum(['approve', 'approved', 'reject', 'rejected', 'changes_requested', 'cancelled']),
   comment: z.string().max(1000).nullable().optional(),
 });
 

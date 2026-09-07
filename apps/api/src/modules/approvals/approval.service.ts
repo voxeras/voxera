@@ -9,6 +9,7 @@ import {
 import { ApprovalStepModel, IApprovalStepDocument } from '../../database/models/approval-step.model';
 import { ApprovalActionModel } from '../../database/models/approval-action.model';
 import { ContentItemModel } from '../../database/models/content-item.model';
+import { ContentVersionModel } from '../../database/models/content-version.model';
 import { PublicationModel } from '../../database/models/publication.model';
 import { OutboxEventModel } from '../../database/models/outbox-event.model';
 import { NotFoundError } from '../../common/errors/not-found-error';
@@ -670,6 +671,52 @@ export class ApprovalService {
     })
       .sort({ requestedAt: -1 })
       .exec();
+  }
+
+  /**
+   * Lists all approval requests for the organization/workspace.
+   */
+  async listAllRequests(
+    tenantContext: TenantContext,
+    filters?: { status?: string; workspaceId?: string }
+  ): Promise<any[]> {
+    const query: any = {
+      organizationId: tenantContext.organizationId,
+      deletedAt: null,
+    };
+    if (tenantContext.workspaceId) {
+      query.workspaceId = tenantContext.workspaceId;
+    }
+    if (filters?.status && filters.status !== 'all') {
+      query.status = filters.status;
+    }
+    const requests = await ApprovalRequestModel.find(query)
+      .sort({ requestedAt: -1 })
+      .lean()
+      .exec();
+
+    const contentIds = requests.map((r) => r.contentItemId).filter(Boolean);
+    const [contentItems, contentVersions] = await Promise.all([
+      ContentItemModel.find({ _id: { $in: contentIds } }).lean(),
+      ContentVersionModel.find({ contentItemId: { $in: contentIds } }).sort({ version: -1 }).lean(),
+    ]);
+
+    const contentMap = new Map(contentItems.map((c) => [c._id.toString(), c]));
+    const versionMap = new Map();
+    for (const v of contentVersions) {
+      const key = `${v.contentItemId}_${v.version}`;
+      if (!versionMap.has(key)) versionMap.set(key, v);
+    }
+
+    return requests.map((r: any) => {
+      const item: any = contentMap.get(r.contentItemId.toString());
+      const version: any = versionMap.get(`${r.contentItemId}_${r.contentVersion}`);
+      return {
+        ...r,
+        contentItem: item || null,
+        contentSnapshot: version?.snapshot || { text: item?.title || 'Post Content' },
+      };
+    });
   }
 }
 

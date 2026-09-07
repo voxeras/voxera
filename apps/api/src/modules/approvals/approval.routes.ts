@@ -78,6 +78,8 @@ contentApprovalRouter.get(
 );
 
 // Standalone Approval Requests and Actions
+approvalRouter.use('/workflows', workflowRouter);
+
 approvalRouter.get(
   '/pending',
   authenticate,
@@ -85,6 +87,34 @@ approvalRouter.get(
   requirePermission('approvals:read'),
   (req: Request, res: Response, next: NextFunction) =>
     approvalController.getPendingApprovals(req, res, next)
+);
+
+approvalRouter.get(
+  '/requests',
+  authenticate,
+  resolveTenantContext,
+  requirePermission('approvals:read'),
+  (req: Request, res: Response, next: NextFunction) =>
+    approvalController.listRequests(req, res, next)
+);
+
+approvalRouter.get(
+  '/',
+  authenticate,
+  resolveTenantContext,
+  requirePermission('approvals:read'),
+  (req: Request, res: Response, next: NextFunction) =>
+    approvalController.listRequests(req, res, next)
+);
+
+approvalRouter.get(
+  '/requests/:requestId',
+  authenticate,
+  resolveTenantContext,
+  requirePermission('approvals:read'),
+  validate(approvalRequestIdParamSchema, 'params'),
+  (req: Request, res: Response, next: NextFunction) =>
+    approvalController.getApprovalRequest(req, res, next)
 );
 
 approvalRouter.get(
@@ -98,7 +128,40 @@ approvalRouter.get(
 );
 
 approvalRouter.post(
+  '/requests/:requestId/action',
+  authenticate,
+  resolveTenantContext,
+  requirePermission('approvals:approve'),
+  validate(approvalRequestIdParamSchema, 'params'),
+  validate(submitApprovalActionSchema, 'body'),
+  (req: Request, res: Response, next: NextFunction) =>
+    approvalController.submitAction(req, res, next)
+);
+
+approvalRouter.post(
+  '/requests/:requestId/actions',
+  authenticate,
+  resolveTenantContext,
+  requirePermission('approvals:approve'),
+  validate(approvalRequestIdParamSchema, 'params'),
+  validate(submitApprovalActionSchema, 'body'),
+  (req: Request, res: Response, next: NextFunction) =>
+    approvalController.submitAction(req, res, next)
+);
+
+approvalRouter.post(
   '/:requestId/actions',
+  authenticate,
+  resolveTenantContext,
+  requirePermission('approvals:approve'),
+  validate(approvalRequestIdParamSchema, 'params'),
+  validate(submitApprovalActionSchema, 'body'),
+  (req: Request, res: Response, next: NextFunction) =>
+    approvalController.submitAction(req, res, next)
+);
+
+approvalRouter.post(
+  '/:requestId/action',
   authenticate,
   resolveTenantContext,
   requirePermission('approvals:approve'),

@@ -100,13 +100,30 @@ export class ApprovalController extends BaseController {
       if (!req.tenantContext) throw new UnauthorizedError('Tenant context required');
 
       const { requestId } = req.params;
+      const body = { ...req.body };
+      if (body.action === 'approve') body.action = 'approved';
+      if (body.action === 'reject') body.action = 'rejected';
+
       const result = await approvalService.submitApprovalAction(
         req.user.id,
         req.tenantContext,
         requestId,
-        req.body
+        body
       );
       this.ok(res, result);
+    } catch (error) {
+      next(error);
+    }
+  }
+
+  async listRequests(req: Request, res: Response, next: NextFunction): Promise<void> {
+    try {
+      if (!req.tenantContext) throw new UnauthorizedError('Tenant context required');
+      const requests = await approvalService.listAllRequests(
+        req.tenantContext,
+        req.query as any
+      );
+      this.ok(res, requests);
     } catch (error) {
       next(error);
     }

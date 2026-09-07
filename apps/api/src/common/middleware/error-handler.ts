@@ -13,9 +13,14 @@ export function errorHandler(
 ): void {
   const requestId = req.id;
 
-  if (err instanceof AppError || ('statusCode' in err && typeof (err as any).statusCode === 'number')) {
+  if (
+    err instanceof AppError ||
+    ('statusCode' in err && typeof (err as any).statusCode === 'number') ||
+    ('status' in err && typeof (err as any).status === 'number') ||
+    ('isOperational' in err && (err as any).isOperational === true)
+  ) {
     const operationalErr = err as any;
-    const statusCode = operationalErr.statusCode || 500;
+    const statusCode = operationalErr.statusCode || operationalErr.status || 500;
     const code = operationalErr.code || 'OPERATIONAL_ERROR';
 
     if (!operationalErr.isOperational || config.nodeEnv === 'development') {
