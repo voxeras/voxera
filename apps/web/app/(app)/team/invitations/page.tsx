@@ -21,7 +21,7 @@ export default function TeamInvitationsPage() {
       {/* Header */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex items-center gap-3">
-          <Button variant="ghost" size="sm" onClick={() => router.push('/app/team')}>
+          <Button variant="ghost" size="sm" onClick={() => router.push('/team')}>
             ← Back to Team
           </Button>
           <div>

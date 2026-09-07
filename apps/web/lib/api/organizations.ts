@@ -80,9 +80,29 @@ export const organizationsApi = {
     );
   },
 
+  async getInvitationByToken(token: string): Promise<{
+    invitation: {
+      organizationName: string;
+      orgRole: string;
+      inviterName?: string;
+      email: string;
+      expiresAt: string;
+    };
+  }> {
+    return apiClient.get<{
+      invitation: {
+        organizationName: string;
+        orgRole: string;
+        inviterName?: string;
+        email: string;
+        expiresAt: string;
+      };
+    }>(`/api/v1/invitations/${token}`, { skipTenantContext: true });
+  },
+
   async acceptInvitation(token: string): Promise<{ message: string; organizationId: string }> {
     return apiClient.post<{ message: string; organizationId: string }>(
-      `/api/v1/organizations/invitations/${token}/accept`,
+      `/api/v1/invitations/${token}/accept`,
       {},
       { skipTenantContext: true }
     );

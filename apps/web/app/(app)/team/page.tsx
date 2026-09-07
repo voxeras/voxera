@@ -32,7 +32,7 @@ export default function TeamPage() {
         </div>
 
         <div className="flex items-center gap-2">
-          <Link href="/app/team/invitations">
+          <Link href="/team/invitations">
             <Button variant="outline" size="sm">
               Pending Invitations
             </Button>
