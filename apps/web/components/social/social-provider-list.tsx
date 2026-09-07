@@ -2,7 +2,7 @@
 
 import * as React from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { ProviderBadge, Button } from '@voxera/ui';
+import { ProviderBadge, Button, Dialog } from '@voxera/ui';
 import { SOCIAL_PROVIDERS } from '@voxera/constants';
 import { socialApi } from '../../lib/api/social';
 
@@ -13,8 +13,47 @@ interface ProviderInfo {
   features?: Record<string, boolean>;
 }
 
+const PROVIDER_ENV_MAP: Record<string, { id: string; secret: string; callback: string }> = {
+  youtube: {
+    id: 'YOUTUBE_CLIENT_ID',
+    secret: 'YOUTUBE_CLIENT_SECRET',
+    callback: 'YOUTUBE_REDIRECT_URI',
+  },
+  meta: {
+    id: 'META_CLIENT_ID',
+    secret: 'META_CLIENT_SECRET',
+    callback: 'META_REDIRECT_URI',
+  },
+  linkedin: {
+    id: 'LINKEDIN_CLIENT_ID',
+    secret: 'LINKEDIN_CLIENT_SECRET',
+    callback: 'LINKEDIN_REDIRECT_URI',
+  },
+  x: {
+    id: 'X_CLIENT_ID',
+    secret: 'X_CLIENT_SECRET',
+    callback: 'X_REDIRECT_URI',
+  },
+  tiktok: {
+    id: 'TIKTOK_CLIENT_ID',
+    secret: 'TIKTOK_CLIENT_SECRET',
+    callback: 'TIKTOK_REDIRECT_URI',
+  },
+  pinterest: {
+    id: 'PINTEREST_CLIENT_ID',
+    secret: 'PINTEREST_CLIENT_SECRET',
+    callback: 'PINTEREST_REDIRECT_URI',
+  },
+  threads: {
+    id: 'THREADS_CLIENT_ID',
+    secret: 'THREADS_CLIENT_SECRET',
+    callback: 'THREADS_REDIRECT_URI',
+  },
+};
+
 export function SocialProviderList() {
   const [connectingProvider, setConnectingProvider] = React.useState<string | null>(null);
+  const [setupModalProvider, setSetupModalProvider] = React.useState<string | null>(null);
 
   const { data: providersData } = useQuery({
     queryKey: ['social', 'providers'],
@@ -33,7 +72,12 @@ export function SocialProviderList() {
     return map;
   }, [providersData]);
 
-  const handleConnect = async (provider: string) => {
+  const handleConnect = async (provider: string, isConfigured: boolean) => {
+    if (!isConfigured) {
+      setSetupModalProvider(provider);
+      return;
+    }
+
     try {
       setConnectingProvider(provider);
       const res = await socialApi.initiateConnect(provider);
@@ -43,63 +87,123 @@ export function SocialProviderList() {
         throw new Error('No authorization URL returned from provider');
       }
     } catch (err: any) {
-      const msg =
-        err?.response?.data?.error?.message ||
-        err?.message ||
-        `OAuth for ${provider} is not configured or failed to connect.`;
-      alert(msg);
+      const errCode = err?.code || err?.response?.data?.error?.code;
+      if (errCode === 'SOCIAL_PROVIDER_NOT_CONFIGURED') {
+        setSetupModalProvider(provider);
+      } else {
+        const msg =
+          err?.response?.data?.error?.message ||
+          err?.message ||
+          `OAuth for ${provider} is not configured or failed to connect.`;
+        alert(msg);
+      }
       setConnectingProvider(null);
     }
   };
 
-  return (
-    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-      {SOCIAL_PROVIDERS.map((provider) => {
-        const info = providersList.get(provider.toLowerCase());
-        const isConfigured = info ? info.isConfigured : true;
+  const selectedEnvVars = setupModalProvider ? PROVIDER_ENV_MAP[setupModalProvider.toLowerCase()] : null;
 
-        return (
-          <div
-            key={provider}
-            className="flex flex-col justify-between rounded-2xl border border-slate-200 bg-white p-5 shadow-xs transition hover:border-slate-300 hover:shadow-md dark:border-slate-800 dark:bg-slate-900"
-          >
-            <div className="space-y-3">
-              <div className="flex items-center justify-between">
-                <ProviderBadge provider={provider} />
-                <span
-                  className={`text-[10px] font-semibold uppercase tracking-wider rounded-full px-2 py-0.5 ${
-                    isConfigured
-                      ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300'
-                      : 'bg-amber-50 text-amber-700 dark:bg-amber-950/50 dark:text-amber-300'
-                  }`}
+  return (
+    <>
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        {SOCIAL_PROVIDERS.map((provider) => {
+          const info = providersList.get(provider.toLowerCase());
+          const isConfigured = info ? info.isConfigured : false;
+
+          return (
+            <div
+              key={provider}
+              className="flex flex-col justify-between rounded-2xl border border-slate-200 bg-white p-5 shadow-xs transition hover:border-slate-300 hover:shadow-md dark:border-slate-800 dark:bg-slate-900"
+            >
+              <div className="space-y-3">
+                <div className="flex items-center justify-between">
+                  <ProviderBadge provider={provider} />
+                  <span
+                    className={`text-[10px] font-semibold uppercase tracking-wider rounded-full px-2 py-0.5 ${
+                      isConfigured
+                        ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300'
+                        : 'bg-amber-50 text-amber-700 dark:bg-amber-950/50 dark:text-amber-300'
+                    }`}
+                  >
+                    {isConfigured ? 'Ready' : 'Setup Required'}
+                  </span>
+                </div>
+                <div>
+                  <h4 className="text-sm font-bold capitalize text-slate-900 dark:text-white">
+                    {provider}
+                  </h4>
+                  <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+                    Connect your brand page, profile, or creator channel.
+                  </p>
+                </div>
+              </div>
+
+              <div className="mt-5 pt-3 border-t border-slate-100 dark:border-slate-800">
+                <Button
+                  variant={isConfigured ? 'outline' : 'secondary'}
+                  size="sm"
+                  className="w-full text-xs font-semibold"
+                  isLoading={connectingProvider === provider}
+                  onClick={() => handleConnect(provider, isConfigured)}
                 >
-                  {isConfigured ? 'Ready' : 'Setup Required'}
+                  {isConfigured ? `Connect ${provider}` : `Setup ${provider}`}
+                </Button>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+
+      {/* Provider Setup Instructions Dialog */}
+      <Dialog
+        isOpen={Boolean(setupModalProvider)}
+        onClose={() => setSetupModalProvider(null)}
+        title={
+          setupModalProvider
+            ? `Configure ${setupModalProvider.charAt(0).toUpperCase() + setupModalProvider.slice(1)} OAuth`
+            : 'Configure OAuth Provider'
+        }
+        description="OAuth credentials are required on the server to enable channel linking."
+        footer={
+          <Button variant="default" size="sm" onClick={() => setSetupModalProvider(null)}>
+            Got it
+          </Button>
+        }
+      >
+        <div className="space-y-4 text-xs">
+          <div className="rounded-lg bg-amber-50 p-3.5 border border-amber-200 text-amber-900 dark:bg-amber-950/40 dark:border-amber-900 dark:text-amber-200">
+            <p className="font-semibold">Server Environment Variables Needed</p>
+            <p className="mt-1 text-[11px] opacity-90">
+              To connect real accounts with {setupModalProvider}, add the following credentials to your
+              Render environment variables dashboard or <code>.env</code> file:
+            </p>
+          </div>
+
+          {selectedEnvVars && (
+            <div className="space-y-2 rounded-lg bg-slate-950 p-3 font-mono text-[11px] text-slate-200">
+              <div className="flex justify-between">
+                <span className="text-primary-400">{selectedEnvVars.id}</span>
+                <span className="text-slate-500">=your_client_id</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-primary-400">{selectedEnvVars.secret}</span>
+                <span className="text-slate-500">=your_client_secret</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-primary-400">{selectedEnvVars.callback}</span>
+                <span className="text-slate-500">
+                  =https://voxera-api-wuvl.onrender.com/api/v1/social/{setupModalProvider?.toLowerCase()}/callback
                 </span>
               </div>
-              <div>
-                <h4 className="text-sm font-bold capitalize text-slate-900 dark:text-white">
-                  {provider}
-                </h4>
-                <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-                  Connect your brand page, profile, or creator channel.
-                </p>
-              </div>
             </div>
+          )}
 
-            <div className="mt-5 pt-3 border-t border-slate-100 dark:border-slate-800">
-              <Button
-                variant={isConfigured ? 'outline' : 'ghost'}
-                size="sm"
-                className="w-full text-xs font-semibold"
-                isLoading={connectingProvider === provider}
-                onClick={() => handleConnect(provider)}
-              >
-                Connect {provider}
-              </Button>
-            </div>
-          </div>
-        );
-      })}
-    </div>
+          <p className="text-[11px] text-slate-500 dark:text-slate-400">
+            Once added, restart the backend service and this provider will automatically change to{' '}
+            <strong className="text-emerald-600 dark:text-emerald-400">Ready</strong> status.
+          </p>
+        </div>
+      </Dialog>
+    </>
   );
 }
