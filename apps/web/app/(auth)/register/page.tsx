@@ -30,7 +30,7 @@ export default function RegisterPage() {
         lastName,
       });
       login(response.user, response.accessToken);
-      router.push('/app/home');
+      router.push('/home');
     } catch (err: any) {
       setError(err.message || 'Registration failed');
     } finally {

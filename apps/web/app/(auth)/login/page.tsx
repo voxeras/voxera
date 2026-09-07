@@ -23,7 +23,7 @@ export default function LoginPage() {
     try {
       const response = await authApi.login({ email, password });
       login(response.user, response.accessToken);
-      router.push('/app/home');
+      router.push('/home');
     } catch (err: any) {
       setError(err.message || 'Invalid email or password');
     } finally {

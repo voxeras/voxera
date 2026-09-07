@@ -4,8 +4,19 @@ import * as React from 'react';
 import Link from 'next/link';
 import { Button } from '@voxera/ui';
 import { ThemeToggle } from '../components/layout/theme-toggle';
+import { useAuthStore } from '../lib/auth/auth-store';
 
 export default function Page() {
+  const { user, status, isInitialized, bootstrap, logout } = useAuthStore();
+
+  React.useEffect(() => {
+    if (!isInitialized) {
+      bootstrap();
+    }
+  }, [isInitialized, bootstrap]);
+
+  const isAuthenticated = isInitialized && status === 'authenticated';
+
   return (
     <div className="min-h-screen flex flex-col bg-slate-50 dark:bg-slate-950 transition-colors">
       <header className="w-full max-w-6xl mx-auto px-6 py-6 flex justify-between items-center">
@@ -20,16 +31,34 @@ export default function Page() {
 
         <div className="flex items-center gap-3">
           <ThemeToggle />
-          <Link href="/login">
-            <Button variant="ghost" size="sm">
-              Sign In
-            </Button>
-          </Link>
-          <Link href="/register">
-            <Button variant="default" size="sm">
-              Get Started
-            </Button>
-          </Link>
+          {isAuthenticated ? (
+            <>
+              <span className="text-sm font-medium text-slate-700 dark:text-slate-300 hidden sm:inline">
+                Welcome, {user?.firstName || 'User'}
+              </span>
+              <Link href="/home">
+                <Button variant="default" size="sm">
+                  Dashboard
+                </Button>
+              </Link>
+              <Button variant="ghost" size="sm" onClick={() => logout()}>
+                Sign Out
+              </Button>
+            </>
+          ) : (
+            <>
+              <Link href="/login">
+                <Button variant="ghost" size="sm">
+                  Sign In
+                </Button>
+              </Link>
+              <Link href="/register">
+                <Button variant="default" size="sm">
+                  Get Started
+                </Button>
+              </Link>
+            </>
+          )}
         </div>
       </header>
 
@@ -51,16 +80,26 @@ export default function Page() {
         </p>
 
         <div className="flex flex-wrap items-center justify-center gap-4 mb-16">
-          <Link href="/register">
-            <Button size="lg" className="shadow-lg shadow-primary-500/20">
-              Start Free Trial
-            </Button>
-          </Link>
-          <Link href="/login">
-            <Button variant="outline" size="lg">
-              Launch Dashboard
-            </Button>
-          </Link>
+          {isAuthenticated ? (
+            <Link href="/home">
+              <Button size="lg" className="shadow-lg shadow-primary-500/20">
+                Go to Dashboard &rarr;
+              </Button>
+            </Link>
+          ) : (
+            <>
+              <Link href="/register">
+                <Button size="lg" className="shadow-lg shadow-primary-500/20">
+                  Start Free Trial
+                </Button>
+              </Link>
+              <Link href="/login">
+                <Button variant="outline" size="lg">
+                  Launch Dashboard
+                </Button>
+              </Link>
+            </>
+          )}
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6 w-full text-left">
