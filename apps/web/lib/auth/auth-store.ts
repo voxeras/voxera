@@ -30,7 +30,9 @@ function clearClientSessionData() {
       localStorage.removeItem('voxera-tenant-storage');
       localStorage.removeItem('voxera-auth-storage');
       sessionStorage.clear();
-    } catch {}
+    } catch {
+      // Ignore storage clear failure if localStorage access is denied
+    }
 
     if (document.cookie) {
       const cookies = document.cookie.split(';');
