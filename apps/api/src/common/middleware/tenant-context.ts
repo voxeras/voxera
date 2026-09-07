@@ -24,7 +24,7 @@ export interface TenantContextOptions {
  * 5. Headers only establish tenant context for endpoints without explicit path parameters.
  * 6. Never silently select between conflicting tenant identifiers.
  */
-export function resolveTenantContext(options: TenantContextOptions = { requireOrg: true }) {
+function createTenantMiddleware(options: TenantContextOptions = { requireOrg: true }) {
   return async (req: Request, _res: Response, next: NextFunction): Promise<void> => {
     if (!req.user) {
       return next(new UnauthorizedError('Authentication required'));
@@ -165,4 +165,25 @@ export function resolveTenantContext(options: TenantContextOptions = { requireOr
     req.tenantContext = tenantContext;
     next();
   };
+}
+
+export function resolveTenantContext(
+  optionsOrReq?: TenantContextOptions | Request,
+  resOrNext?: Response | NextFunction,
+  maybeNext?: NextFunction
+): any {
+  // If invoked directly as Express middleware: (req, res, next)
+  if (
+    optionsOrReq &&
+    (optionsOrReq as any).headers &&
+    typeof maybeNext === 'function'
+  ) {
+    const req = optionsOrReq as Request;
+    const res = resOrNext as Response;
+    const next = maybeNext as NextFunction;
+    return createTenantMiddleware({ requireOrg: true })(req, res, next);
+  }
+
+  const options = (optionsOrReq as TenantContextOptions) || { requireOrg: true };
+  return createTenantMiddleware(options);
 }

@@ -97,6 +97,16 @@ router.post(
   (req: Request, res: Response, next: NextFunction) => contentController.restoreVersion(req, res, next)
 );
 
+router.post(
+  '/:contentId/versions/:version/restore',
+  authenticate,
+  resolveTenantContext,
+  requirePermission('content:restore'),
+  validate(contentVersionParamSchema, 'params'),
+  validate(restoreVersionSchema, 'body'),
+  (req: Request, res: Response, next: NextFunction) => contentController.restoreVersion(req, res, next)
+);
+
 // POST /api/v1/content/:contentId/submit-for-review — Submit content item for review
 router.post(
   '/:contentId/submit-for-review',

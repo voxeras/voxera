@@ -36,6 +36,17 @@ router.get(
   (req: Request, res: Response, next: NextFunction) => socialController.connect(req, res, next)
 );
 
+// GET /api/v1/social/connect/:provider — Initialize OAuth flow (alias)
+router.get(
+  '/connect/:provider',
+  authenticate,
+  resolveTenantContext,
+  requirePermission('social_accounts:connect'),
+  validate(socialProviderParamSchema, 'params'),
+  validate(connectSocialQuerySchema, 'query'),
+  (req: Request, res: Response, next: NextFunction) => socialController.connect(req, res, next)
+);
+
 // GET /api/v1/social/:provider/callback — Handle OAuth redirect callback
 router.get(
   '/:provider/callback',
@@ -98,6 +109,38 @@ router.post(
 // DELETE /api/v1/social/accounts/:socialAccountId/workspaces/:workspaceId — Remove workspace assignment
 router.delete(
   '/accounts/:socialAccountId/workspaces/:workspaceId',
+  authenticate,
+  resolveTenantContext,
+  requirePermission('social_accounts:disconnect'),
+  validate(socialAccountIdParamSchema, 'params'),
+  (req: Request, res: Response, next: NextFunction) => socialController.removeWorkspace(req, res, next)
+);
+
+// DELETE /api/v1/social/accounts/:socialAccountId — Disconnect account (alias)
+router.delete(
+  '/accounts/:socialAccountId',
+  authenticate,
+  resolveTenantContext,
+  requirePermission('social_accounts:disconnect'),
+  validate(socialAccountIdParamSchema, 'params'),
+  (req: Request, res: Response, next: NextFunction) => socialController.disconnect(req, res, next)
+);
+
+// POST /api/v1/social/accounts/:socialAccountId/connections/:workspaceId — Connect workspace alias
+router.post(
+  '/accounts/:socialAccountId/connections/:workspaceId',
+  authenticate,
+  resolveTenantContext,
+  requirePermission('social_accounts:assign'),
+  (req: Request, res: Response, next: NextFunction) => {
+    req.body = { workspaceId: req.params.workspaceId };
+    socialController.assignWorkspace(req, res, next);
+  }
+);
+
+// DELETE /api/v1/social/accounts/:socialAccountId/connections/:workspaceId — Remove workspace assignment
+router.delete(
+  '/accounts/:socialAccountId/connections/:workspaceId',
   authenticate,
   resolveTenantContext,
   requirePermission('social_accounts:disconnect'),

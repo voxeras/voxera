@@ -5,12 +5,31 @@ import { resolveTenantContext } from '../../common/middleware/tenant-context';
 import { requirePermission } from '../../common/middleware/rbac';
 import { validate } from '../../common/middleware/validate';
 import {
+  createWorkspaceSchema,
   updateWorkspaceSchema,
   addWorkspaceMemberSchema,
   updateWorkspaceMemberSchema,
 } from '@voxera/validation';
 
 const router: Router = Router();
+
+// Workspace Collection Endpoints
+router.get(
+  '/',
+  authenticate,
+  resolveTenantContext({ requireOrg: true }),
+  requirePermission('workspaces:read'),
+  (req, res, next) => workspaceController.list(req, res, next)
+);
+
+router.post(
+  '/',
+  authenticate,
+  resolveTenantContext({ requireOrg: true }),
+  requirePermission('workspaces:create'),
+  validate(createWorkspaceSchema, 'body'),
+  (req, res, next) => workspaceController.create(req, res, next)
+);
 
 // Workspace Core Operations
 router.get(

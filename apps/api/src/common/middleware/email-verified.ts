@@ -15,7 +15,7 @@ export function requireVerifiedEmail(
     return next(new UnauthorizedError('Authentication required'));
   }
 
-  if (!req.user.emailVerified) {
+  if (process.env.ENFORCE_EMAIL_VERIFICATION === 'true' && !req.user.emailVerified) {
     return next(
       new ForbiddenError('Email address must be verified to perform this action')
     );

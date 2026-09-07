@@ -152,6 +152,17 @@ pubRouter.post(
 // PHASE 6 PUBLISHING EXECUTION & SCHEDULING ENDPOINTS
 // ============================================================================
 
+// POST /api/v1/publications/content/:contentId — Alias for creating publication
+pubRouter.post(
+  '/content/:contentId',
+  authenticate,
+  resolveTenantContext,
+  requirePermission('publications:create'),
+  validate(contentIdParamSchema, 'params'),
+  validate(createPublicationSchema, 'body'),
+  (req: Request, res: Response, next: NextFunction) => publicationController.create(req, res, next)
+);
+
 // POST /api/v1/publications/:publicationId/publish — Publish immediately
 pubRouter.post(
   '/:publicationId/publish',
@@ -178,6 +189,18 @@ pubRouter.post(
 // PATCH /api/v1/publications/:publicationId/schedule — Reschedule publication
 pubRouter.patch(
   '/:publicationId/schedule',
+  authenticate,
+  resolveTenantContext,
+  requirePermission('publications:schedule'),
+  validate(publicationIdParamSchema, 'params'),
+  validate(reschedulePublicationSchema, 'body'),
+  (req: Request, res: Response, next: NextFunction) =>
+    publicationController.reschedule(req, res, next)
+);
+
+// POST /api/v1/publications/:publicationId/reschedule — Reschedule publication alias
+pubRouter.post(
+  '/:publicationId/reschedule',
   authenticate,
   resolveTenantContext,
   requirePermission('publications:schedule'),
