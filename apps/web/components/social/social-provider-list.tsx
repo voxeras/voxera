@@ -8,11 +8,15 @@ import { socialApi } from '../../lib/api/social';
 export function SocialProviderList() {
   const [connectingProvider, setConnectingProvider] = React.useState<string | null>(null);
 
-  const handleConnect = (provider: string) => {
+  const handleConnect = async (provider: string) => {
     try {
       setConnectingProvider(provider);
-      const url = socialApi.getConnectUrl(provider);
-      window.location.href = url;
+      const res = await socialApi.initiateConnect(provider);
+      if (res?.authorizationUrl) {
+        window.location.href = res.authorizationUrl;
+      } else {
+        throw new Error('No authorization URL returned from provider');
+      }
     } catch (err: any) {
       alert(err.message || `Failed to initiate connection with ${provider}`);
       setConnectingProvider(null);

@@ -37,6 +37,10 @@ export class SocialController extends BaseController {
         scopes ? (Array.isArray(scopes) ? scopes : [scopes]) : undefined
       );
 
+      if (req.headers.accept?.includes('text/html') && result?.authorizationUrl) {
+        return res.redirect(result.authorizationUrl);
+      }
+
       this.ok(res, result);
     } catch (error) {
       next(error);

@@ -11,6 +11,12 @@ export const socialApi = {
     return `${base}/api/v1/social/connect/${provider}${workspaceId ? `?workspaceId=${workspaceId}` : ''}`;
   },
 
+  async initiateConnect(provider: string, workspaceId?: string): Promise<{ authorizationUrl: string }> {
+    return apiClient.get<{ authorizationUrl: string }>(`/api/v1/social/connect/${provider}`, {
+      params: workspaceId ? { workspaceId } : undefined,
+    });
+  },
+
   async listAccounts(): Promise<SocialProviderAccount[]> {
     return apiClient.get<SocialProviderAccount[]>('/api/v1/social/accounts');
   },
