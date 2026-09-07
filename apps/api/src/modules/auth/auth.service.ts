@@ -186,7 +186,7 @@ export class AuthService {
   async refresh(
     presentedRefreshToken: string,
     meta: { userAgent?: string; ipAddress?: string }
-  ): Promise<{ accessToken: string; refreshToken: string; expiresIn: number }> {
+  ): Promise<{ user: AuthenticatedUser; accessToken: string; refreshToken: string; expiresIn: number }> {
     const presentedHash = this.tokens.hashToken(presentedRefreshToken);
     const session = await SessionModel.findOne({ refreshTokenHash: presentedHash });
 
@@ -213,6 +213,7 @@ export class AuthService {
     });
 
     return {
+      user: this.mapUser(user),
       accessToken,
       refreshToken: newRefreshToken,
       expiresIn: 900,

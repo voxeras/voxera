@@ -77,9 +77,21 @@ export const useAuthStore = create<AuthState>((set, get) => {
 
         const token = res?.accessToken;
         if (token) {
+          let user: User | null = res?.user || null;
+          if (!user) {
+            try {
+              const meRes = await apiClient.get<{ user: User }>('/api/v1/auth/me', {
+                headers: { Authorization: `Bearer ${token}` },
+              });
+              user = meRes?.user || (meRes as any)?.data?.user || null;
+            } catch {
+              // Ignore if me endpoint fails
+            }
+          }
+
           set({
             accessToken: token,
-            user: res?.user || null,
+            user,
             status: 'authenticated',
             isInitialized: true,
           });

@@ -86,6 +86,7 @@ export class AuthController extends BaseController {
       setRefreshTokenCookie(res, result.refreshToken);
 
       this.ok(res, {
+        user: result.user,
         accessToken: result.accessToken,
         expiresIn: result.expiresIn,
       });

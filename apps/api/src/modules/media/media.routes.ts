@@ -25,6 +25,29 @@ router.post(
     mediaController.createUploadSession(req, res, next)
 );
 
+// POST /api/v1/media/upload-session — Request presigned upload session (alias)
+router.post(
+  '/upload-session',
+  authenticate,
+  resolveTenantContext,
+  requirePermission('media:upload'),
+  validate(createUploadSessionSchema, 'body'),
+  (req: Request, res: Response, next: NextFunction) =>
+    mediaController.createUploadSession(req, res, next)
+);
+
+// POST /api/v1/media/confirm-upload — Confirm upload (alias)
+router.post(
+  '/confirm-upload',
+  authenticate,
+  resolveTenantContext,
+  requirePermission('media:upload'),
+  (req: Request, res: Response, next: NextFunction) => {
+    req.params.sessionId = req.body.sessionId;
+    mediaController.completeUploadSession(req, res, next);
+  }
+);
+
 // GET /api/v1/media/upload-sessions/:sessionId — Get upload session
 router.get(
   '/upload-sessions/:sessionId',
