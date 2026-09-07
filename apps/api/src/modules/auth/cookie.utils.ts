@@ -4,12 +4,12 @@ import { config } from '../../config/index';
 export const REFRESH_TOKEN_COOKIE_NAME = 'voxera_refresh_token';
 
 export function getRefreshTokenCookieOptions(): CookieOptions {
-  const isProd = config.nodeEnv === 'production';
+  const isLocalHttp = config.nodeEnv === 'development' && !process.env.RENDER;
 
   return {
     httpOnly: true,
-    secure: isProd,
-    sameSite: isProd ? 'none' : 'lax',
+    secure: !isLocalHttp,
+    sameSite: isLocalHttp ? 'lax' : 'none',
     path: '/',
     maxAge: 7 * 24 * 60 * 60 * 1000, // 7 days in ms
   };
@@ -20,11 +20,11 @@ export function setRefreshTokenCookie(res: Response, refreshToken: string): void
 }
 
 export function clearRefreshTokenCookie(res: Response): void {
-  const isProd = config.nodeEnv === 'production';
+  const isLocalHttp = config.nodeEnv === 'development' && !process.env.RENDER;
   const cookieOptions: CookieOptions = {
     httpOnly: true,
-    secure: isProd,
-    sameSite: isProd ? 'none' : 'lax',
+    secure: !isLocalHttp,
+    sameSite: isLocalHttp ? 'lax' : 'none',
     path: '/',
   };
 

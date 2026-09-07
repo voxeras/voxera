@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import { persist } from 'zustand/middleware';
 import type { User } from '@voxera/types';
 import { apiClient } from '../api/client';
 import { authApi } from '../api/auth';
@@ -24,6 +25,8 @@ function clearClientSessionData() {
   if (typeof window !== 'undefined') {
     try {
       localStorage.removeItem('voxera-tenant-storage');
+      localStorage.removeItem('voxera-auth-storage');
+      sessionStorage.clear();
     } catch {}
 
     if (document.cookie) {
@@ -38,102 +41,136 @@ function clearClientSessionData() {
   }
 }
 
-export const useAuthStore = create<AuthState>((set, get) => {
-  // Wire up apiClient with the in-memory access token getter and setter
-  apiClient.configure({
-    getAccessToken: () => get().accessToken,
-    setAccessToken: (token) => set({ accessToken: token }),
-    onUnauthorized: () => {
-      useTenantStore.getState().resetTenantState();
-      queryClient.clear();
-      clearClientSessionData();
-      set({ user: null, accessToken: null, status: 'unauthenticated' });
-    },
-  });
-
-  return {
-    user: null,
-    accessToken: null,
-    status: 'idle',
-    isInitialized: false,
-
-    setAccessToken: (token) => {
-      set({ accessToken: token });
-    },
-
-    setUser: (user) => {
-      set({ user, status: user ? 'authenticated' : 'unauthenticated' });
-    },
-
-    login: (user, accessToken) => {
-      set({
-        user,
-        accessToken,
-        status: 'authenticated',
-        isInitialized: true,
+export const useAuthStore = create<AuthState>()(
+  persist(
+    (set, get) => {
+      // Wire up apiClient with the in-memory access token getter and setter
+      apiClient.configure({
+        getAccessToken: () => get().accessToken,
+        setAccessToken: (token) => set({ accessToken: token }),
+        onUnauthorized: () => {
+          useTenantStore.getState().resetTenantState();
+          queryClient.clear();
+          clearClientSessionData();
+          set({ user: null, accessToken: null, status: 'unauthenticated' });
+        },
       });
-    },
 
-    logout: async () => {
-      try {
-        await authApi.logout();
-      } catch {
-        // Continue clearing local state even if backend logout throws
-      }
-      useTenantStore.getState().resetTenantState();
-      queryClient.clear();
-      clearClientSessionData();
-      set({
+      return {
         user: null,
         accessToken: null,
-        status: 'unauthenticated',
-        isInitialized: true,
-      });
-    },
+        status: 'idle',
+        isInitialized: false,
 
-    bootstrap: async () => {
-      set({ status: 'loading' });
-      try {
-        // Attempt silent refresh using HTTP-only cookie
-        const res = await apiClient.post<{ accessToken: string; user?: User }>(
-          '/api/v1/auth/refresh',
-          {},
-          { skipAuth: true }
-        );
+        setAccessToken: (token) => {
+          set({ accessToken: token });
+        },
 
-        const token = res?.accessToken;
-        if (token) {
-          let user: User | null = res?.user || null;
-          if (!user) {
-            try {
-              const meRes = await apiClient.get<{ user: User }>('/api/v1/auth/me', {
-                headers: { Authorization: `Bearer ${token}` },
-              });
-              user = meRes?.user || (meRes as any)?.data?.user || null;
-            } catch {
-              // Ignore if me endpoint fails
-            }
-          }
+        setUser: (user) => {
+          set({ user, status: user ? 'authenticated' : 'unauthenticated' });
+        },
 
+        login: (user, accessToken) => {
           set({
-            accessToken: token,
             user,
+            accessToken,
             status: 'authenticated',
             isInitialized: true,
           });
-          return true;
-        }
-      } catch {
-        // Refresh token invalid or absent
-      }
+        },
 
-      set({
-        user: null,
-        accessToken: null,
-        status: 'unauthenticated',
-        isInitialized: true,
-      });
-      return false;
+        logout: async () => {
+          try {
+            await authApi.logout();
+          } catch {
+            // Continue clearing local state even if backend logout throws
+          }
+          useTenantStore.getState().resetTenantState();
+          queryClient.clear();
+          clearClientSessionData();
+          set({
+            user: null,
+            accessToken: null,
+            status: 'unauthenticated',
+            isInitialized: true,
+          });
+        },
+
+        bootstrap: async () => {
+          const currentToken = get().accessToken;
+          const currentUser = get().user;
+
+          if (currentToken && currentUser) {
+            set({ status: 'authenticated', isInitialized: true });
+          } else {
+            set({ status: 'loading' });
+          }
+
+          try {
+            // Attempt silent refresh using HTTP-only cookie
+            const res = await apiClient.post<{ accessToken: string; user?: User }>(
+              '/api/v1/auth/refresh',
+              {},
+              { skipAuth: true }
+            );
+
+            const token = res?.accessToken;
+            if (token) {
+              let user: User | null = res?.user || null;
+              if (!user) {
+                try {
+                  const meRes = await apiClient.get<{ user: User }>('/api/v1/auth/me', {
+                    headers: { Authorization: `Bearer ${token}` },
+                  });
+                  user = meRes?.user || (meRes as any)?.data?.user || null;
+                } catch {
+                  // Ignore if me endpoint fails
+                }
+              }
+
+              set({
+                accessToken: token,
+                user: user || currentUser,
+                status: 'authenticated',
+                isInitialized: true,
+              });
+              return true;
+            }
+          } catch {
+            // If refresh fails, check if we had a valid local session
+            if (!currentToken) {
+              set({
+                user: null,
+                accessToken: null,
+                status: 'unauthenticated',
+                isInitialized: true,
+              });
+              return false;
+            }
+          }
+
+          if (currentToken && currentUser) {
+            set({ status: 'authenticated', isInitialized: true });
+            return true;
+          }
+
+          set({
+            user: null,
+            accessToken: null,
+            status: 'unauthenticated',
+            isInitialized: true,
+          });
+          return false;
+        },
+      };
     },
-  };
-});
+    {
+      name: 'voxera-auth-storage',
+      partialize: (state) => ({
+        user: state.user,
+        accessToken: state.accessToken,
+      }),
+    }
+  )
+);
+
