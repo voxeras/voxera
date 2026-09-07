@@ -35,40 +35,49 @@ export class BillingService {
     if (!sub) {
       sub = await SubscriptionModel.create({
         organizationId,
-        planId: 'plan_pro',
-        planName: 'Professional Plan',
+        planId: 'plan_free',
+        planName: 'Starter (Free)',
         status: 'active',
-        provider: 'stripe',
-        currency: 'USD',
-        countryCode: 'US',
+        provider: 'razorpay',
+        currency: 'INR',
+        countryCode: 'IN',
         currentPeriodStart: new Date(),
-        currentPeriodEnd: new Date(Date.now() + 1000 * 60 * 60 * 24 * 30),
-        priceMonthly: 79,
+        currentPeriodEnd: new Date(Date.now() + 1000 * 60 * 60 * 24 * 365),
+        priceMonthly: 0,
       });
     }
+
+    const planSlug = sub.planId.replace('plan_', '');
+    const planConfig = BASE_PLANS_USD.find((p) => p.slug === planSlug) || BASE_PLANS_USD[0];
+    const limits = planConfig.limits;
 
     return {
       planId: sub.planId,
       planName: sub.planName,
       status: sub.status,
-      provider: sub.provider || 'stripe',
-      currency: sub.currency || 'USD',
-      countryCode: sub.countryCode || 'US',
+      provider: sub.provider || 'razorpay',
+      currency: sub.currency || 'INR',
+      countryCode: sub.countryCode || 'IN',
       currentPeriodEnd: sub.currentPeriodEnd
         ? sub.currentPeriodEnd.toISOString()
         : new Date().toISOString(),
       cancelAtPeriodEnd: sub.cancelAtPeriodEnd ?? false,
-      priceMonthly: sub.priceMonthly ?? 79,
-      seatsCount: 5,
-      workspacesLimit: 10,
-      accountsLimit: 25,
+      priceMonthly: sub.priceMonthly ?? planConfig.priceMonthly,
+      seatsCount: limits.members,
+      workspacesLimit: limits.workspaces,
+      accountsLimit: limits.socialAccounts,
     };
   }
 
   /**
-   * Retrieves quota usage counters.
+   * Retrieves quota usage counters dynamically aligned with plan limits.
    */
   public async getUsage(organizationId: string) {
+    const sub = await SubscriptionModel.findOne({ organizationId, deletedAt: null });
+    const planSlug = sub?.planId?.replace('plan_', '') || 'free';
+    const planConfig = BASE_PLANS_USD.find((p) => p.slug === planSlug) || BASE_PLANS_USD[0];
+    const limits = planConfig.limits;
+
     const currentMonth = new Date().toISOString().slice(0, 7);
     let quota = await QuotaUsageModel.findOne({ organizationId, periodMonth: currentMonth });
 
@@ -76,11 +85,15 @@ export class BillingService {
       quota = await QuotaUsageModel.create({
         organizationId,
         periodMonth: currentMonth,
-        aiCreditsUsed: 1420,
-        aiCreditsLimit: 5000,
-        storageUsedBytes: 859832320, // ~820 MB
-        storageLimitBytes: 5368709120, // 5 GB
+        aiCreditsUsed: 0,
+        aiCreditsLimit: limits.aiCredits,
+        storageUsedBytes: 0,
+        storageLimitBytes: limits.storageMb * 1024 * 1024,
       });
+    } else if (quota.aiCreditsLimit !== limits.aiCredits) {
+      quota.aiCreditsLimit = limits.aiCredits;
+      quota.storageLimitBytes = limits.storageMb * 1024 * 1024;
+      await quota.save();
     }
 
     const membersCount = await OrganizationMembershipModel.countDocuments({
@@ -97,17 +110,75 @@ export class BillingService {
     });
 
     return {
-      membersUsed: membersCount || 4,
-      membersLimit: 10,
-      workspacesUsed: workspacesCount || 3,
-      workspacesLimit: 10,
-      socialAccountsUsed: accountsCount || 6,
-      socialAccountsLimit: 25,
+      membersUsed: membersCount || 1,
+      membersLimit: limits.members,
+      workspacesUsed: workspacesCount || 1,
+      workspacesLimit: limits.workspaces,
+      socialAccountsUsed: accountsCount || 0,
+      socialAccountsLimit: limits.socialAccounts,
       aiCreditsUsed: quota.aiCreditsUsed,
       aiCreditsLimit: quota.aiCreditsLimit,
       storageUsedMb: Math.round(quota.storageUsedBytes / 1024 / 1024),
-      storageLimitMb: Math.round(quota.storageLimitBytes / 1024 / 1024),
+      storageLimitMb: limits.storageMb,
     };
+  }
+
+  /**
+   * Sets or synchronizes an organization's plan and quota limits.
+   */
+  public async syncOrganizationPlan(
+    organizationId: string,
+    planSlug: string = 'free',
+    currency: string = 'INR',
+    countryCode: string = 'IN'
+  ) {
+    const planConfig = BASE_PLANS_USD.find((p) => p.slug === planSlug) || BASE_PLANS_USD[0];
+    const limits = planConfig.limits;
+    const planName = planConfig.name;
+
+    const priceMonthly =
+      currency.toUpperCase() === 'INR'
+        ? planSlug === 'pro'
+          ? 3999
+          : planSlug === 'business'
+          ? 9999
+          : planSlug === 'enterprise'
+          ? 24999
+          : 0
+        : planConfig.priceMonthly;
+
+    const sub = await SubscriptionModel.findOneAndUpdate(
+      { organizationId },
+      {
+        $set: {
+          planId: `plan_${planSlug}`,
+          planName,
+          status: 'active',
+          provider: 'razorpay',
+          currency: currency.toUpperCase(),
+          countryCode: countryCode.toUpperCase(),
+          priceMonthly,
+          currentPeriodStart: new Date(),
+          currentPeriodEnd: new Date(Date.now() + 1000 * 60 * 60 * 24 * (planSlug === 'free' ? 365 : 30)),
+          cancelAtPeriodEnd: false,
+        },
+      },
+      { new: true, upsert: true }
+    );
+
+    const currentMonth = new Date().toISOString().slice(0, 7);
+    await QuotaUsageModel.findOneAndUpdate(
+      { organizationId, periodMonth: currentMonth },
+      {
+        $set: {
+          aiCreditsLimit: limits.aiCredits,
+          storageLimitBytes: limits.storageMb * 1024 * 1024,
+        },
+      },
+      { upsert: true }
+    );
+
+    return sub;
   }
 
   /**
@@ -442,3 +513,5 @@ export class BillingService {
     return { success: true, message: 'Subscription successfully resumed' };
   }
 }
+
+export const billingService = new BillingService();

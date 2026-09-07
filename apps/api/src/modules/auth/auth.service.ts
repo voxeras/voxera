@@ -16,6 +16,7 @@ import { OrganizationModel } from '../../database/models/organization.model';
 import { OrganizationMembershipModel } from '../../database/models/organization-membership.model';
 import { WorkspaceModel } from '../../database/models/workspace.model';
 import { organizationService } from '../organizations/organization.service';
+import { billingService } from '../billing/billing.service';
 import type {
   RegisterInput,
   LoginInput,
@@ -505,12 +506,17 @@ export class AuthService {
       companySize: input.companySize || currentMeta.companySize,
       primaryGoals: input.primaryGoals || currentMeta.primaryGoals,
       intendedChannels: input.intendedChannels || currentMeta.intendedChannels,
+      selectedPlan: input.selectedPlan || currentMeta.selectedPlan,
+      billingInterval: input.billingInterval || currentMeta.billingInterval,
+      currency: input.currency || currentMeta.currency,
     };
 
     if (input.skip) {
       user.onboardingCompleted = true;
       user.onboardingMetadata.skippedAt = new Date();
     }
+
+    let resolvedOrgId: string | null = null;
 
     // Handle Organization & Workspace creation/update if provided
     if (input.organizationName || input.workspaceName) {
@@ -520,6 +526,7 @@ export class AuthService {
       });
 
       if (membership) {
+        resolvedOrgId = membership.organizationId;
         if (input.organizationName) {
           await OrganizationModel.findByIdAndUpdate(membership.organizationId, {
             name: input.organizationName,
@@ -537,12 +544,33 @@ export class AuthService {
           user.email,
           { name: input.organizationName }
         );
+        resolvedOrgId = organization._id.toString();
         if (input.workspaceName) {
           await WorkspaceModel.findOneAndUpdate(
             { organizationId: organization._id.toString() },
             { name: input.workspaceName }
           );
         }
+      }
+    }
+
+    // Sync Organization Subscription & Quotas if selectedPlan is provided
+    if (input.selectedPlan) {
+      if (!resolvedOrgId) {
+        const membership = await OrganizationMembershipModel.findOne({
+          userId: user._id.toString(),
+          orgRole: 'owner',
+        });
+        resolvedOrgId = membership?.organizationId || null;
+      }
+
+      if (resolvedOrgId) {
+        await billingService.syncOrganizationPlan(
+          resolvedOrgId,
+          input.selectedPlan,
+          input.currency || 'INR',
+          'IN'
+        );
       }
     }
 
@@ -563,7 +591,7 @@ export class AuthService {
     }
 
     user.onboardingCompleted = true;
-    user.onboardingStep = 4;
+    user.onboardingStep = 5;
     user.onboardingMetadata = {
       ...(user.onboardingMetadata || {}),
       completedAt: new Date(),

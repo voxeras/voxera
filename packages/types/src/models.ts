@@ -51,6 +51,9 @@ export interface OnboardingMetadata {
   companySize?: string;
   primaryGoals?: string[];
   intendedChannels?: string[];
+  selectedPlan?: string;
+  billingInterval?: 'monthly' | 'yearly';
+  currency?: string;
   skippedAt?: Date | string | null;
   completedAt?: Date | string | null;
 }

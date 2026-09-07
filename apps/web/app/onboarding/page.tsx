@@ -6,9 +6,16 @@ import { useAuthStore } from '../../lib/auth/auth-store';
 import { useTenantStore } from '../../lib/tenant/tenant-store';
 import { authApi } from '../../lib/api/auth';
 import { socialApi } from '../../lib/api/social';
+import { billingApi } from '../../lib/api/billing';
 import { organizationsApi } from '../../lib/api/organizations';
 import { workspacesApi } from '../../lib/api/workspaces';
 import { Button, Input, Spinner } from '@voxera/ui';
+
+declare global {
+  interface Window {
+    Razorpay: any;
+  }
+}
 
 const ROLES = [
   {
@@ -77,8 +84,8 @@ const CHANNELS = [
 ];
 
 const COMMON_TIMEZONES = [
+  { label: 'Asia/Kolkata (IST +5:30) - India', value: 'Asia/Kolkata' },
   { label: 'UTC (Coordinated Universal Time)', value: 'UTC' },
-  { label: 'Asia/Kolkata (IST +5:30)', value: 'Asia/Kolkata' },
   { label: 'America/New_York (Eastern Time)', value: 'America/New_York' },
   { label: 'America/Chicago (Central Time)', value: 'America/Chicago' },
   { label: 'America/Denver (Mountain Time)', value: 'America/Denver' },
@@ -89,6 +96,78 @@ const COMMON_TIMEZONES = [
   { label: 'Asia/Singapore (SGT +8:00)', value: 'Asia/Singapore' },
   { label: 'Asia/Tokyo (JST +9:00)', value: 'Asia/Tokyo' },
   { label: 'Australia/Sydney (AEST/AEDT)', value: 'Australia/Sydney' },
+];
+
+const PLANS = [
+  {
+    slug: 'free',
+    name: 'Starter',
+    monthlyPrice: 0,
+    yearlyPrice: 0,
+    desc: 'Perfect for creators getting started with social publishing',
+    features: [
+      '1 Workspace',
+      '3 Social Accounts',
+      '500 AI Credits / month',
+      '1 GB Media Storage',
+      'Standard Calendar Publishing',
+    ],
+    badge: 'Forever Free',
+    isPopular: false,
+  },
+  {
+    slug: 'pro',
+    name: 'Professional',
+    monthlyPrice: 3999,
+    yearlyPrice: 39990,
+    desc: 'For active creators & brands seeking AI automation and growth',
+    features: [
+      '10 Workspaces',
+      '25 Social Accounts',
+      '5,000 AI Credits / month',
+      '10 GB Media Storage',
+      'Unified Social Inbox',
+      'Live Social Listening & Alerts',
+      'Team & Client Approvals',
+    ],
+    badge: 'Most Popular 🔥',
+    isPopular: true,
+  },
+  {
+    slug: 'business',
+    name: 'Business',
+    monthlyPrice: 9999,
+    yearlyPrice: 99990,
+    desc: 'For high-growth brands & marketing agencies managing scale',
+    features: [
+      '100 Workspaces',
+      '100 Social Accounts',
+      '25,000 AI Credits / month',
+      '100 GB Cloud Storage',
+      'Custom BI & Audience Reports',
+      'Priority 24/7 SLA Support',
+    ],
+    badge: 'Agencies & Scale',
+    isPopular: false,
+  },
+  {
+    slug: 'enterprise',
+    name: 'Enterprise',
+    monthlyPrice: 24999,
+    yearlyPrice: 249990,
+    desc: 'Custom security, SAML SSO, and dedicated success manager',
+    features: [
+      '1,000 Workspaces',
+      '500 Social Accounts',
+      '100,000 AI Credits / month',
+      '1 TB Storage',
+      'Audit Logs Export',
+      'SCIM 2.0 & SAML SSO',
+      'Dedicated Account Manager',
+    ],
+    badge: 'Enterprise Security',
+    isPopular: false,
+  },
 ];
 
 export default function OnboardingPage() {
@@ -115,11 +194,28 @@ export default function OnboardingPage() {
 
   const [orgName, setOrgName] = React.useState<string>('');
   const [workspaceName, setWorkspaceName] = React.useState<string>('General');
-  const [timezone, setTimezone] = React.useState<string>('UTC');
+  const [timezone, setTimezone] = React.useState<string>('Asia/Kolkata');
 
-  // Connected accounts for Step 3
+  // Plan Selection States
+  const [selectedPlanSlug, setSelectedPlanSlug] = React.useState<string>('pro');
+  const [billingInterval, setBillingInterval] = React.useState<'monthly' | 'yearly'>('monthly');
+  const currency = 'INR';
+  const [isProcessingPayment, setIsProcessingPayment] = React.useState<boolean>(false);
+
+  // Connected accounts for Step 4
   const [connectedAccounts, setConnectedAccounts] = React.useState<any[]>([]);
   const [connectingProvider, setConnectingProvider] = React.useState<string | null>(null);
+
+  // Load Razorpay Checkout SDK dynamically
+  React.useEffect(() => {
+    if (typeof window !== 'undefined' && !document.getElementById('razorpay-sdk')) {
+      const script = document.createElement('script');
+      script.id = 'razorpay-sdk';
+      script.src = 'https://checkout.razorpay.com/v1/checkout.js';
+      script.async = true;
+      document.body.appendChild(script);
+    }
+  }, []);
 
   // Initialize data from current user and browser
   React.useEffect(() => {
@@ -129,7 +225,7 @@ export default function OnboardingPage() {
     }
 
     if (user) {
-      if (user.onboardingStep && user.onboardingStep >= 1 && user.onboardingStep <= 4) {
+      if (user.onboardingStep && user.onboardingStep >= 1 && user.onboardingStep <= 5) {
         setCurrentStep(user.onboardingStep);
       }
       if (user.onboardingMetadata?.role) {
@@ -141,6 +237,12 @@ export default function OnboardingPage() {
       if (user.onboardingMetadata?.intendedChannels?.length) {
         setIntendedChannels(user.onboardingMetadata.intendedChannels);
       }
+      if (user.onboardingMetadata?.selectedPlan) {
+        setSelectedPlanSlug(user.onboardingMetadata.selectedPlan);
+      }
+      if (user.onboardingMetadata?.billingInterval) {
+        setBillingInterval(user.onboardingMetadata.billingInterval);
+      }
 
       const defaultOrgName = activeOrganization?.name || `${user.firstName || 'My'}'s Brand`;
       setOrgName(defaultOrgName);
@@ -149,14 +251,14 @@ export default function OnboardingPage() {
         const detectedTz = Intl.DateTimeFormat().resolvedOptions().timeZone;
         if (detectedTz) setTimezone(detectedTz);
       } catch {
-        setTimezone('UTC');
+        setTimezone('Asia/Kolkata');
       }
     }
   }, [user, isInitialized, status, activeOrganization, router]);
 
-  // Load connected accounts if on step 3
+  // Load connected accounts if on step 4
   React.useEffect(() => {
-    if (status === 'authenticated') {
+    if (status === 'authenticated' && currentStep === 4) {
       socialApi
         .listAccounts()
         .then((accounts) => setConnectedAccounts(accounts || []))
@@ -234,6 +336,105 @@ export default function OnboardingPage() {
     }
   };
 
+  // Step 3 Plan Selection & Razorpay Checkout
+  const handleSelectPlanAndCheckout = async (planSlug: string) => {
+    setSelectedPlanSlug(planSlug);
+
+    // Free Plan - Instant activation without payment
+    if (planSlug === 'free') {
+      setIsSubmitting(true);
+      try {
+        const res = await authApi.updateOnboarding({
+          step: 4,
+          selectedPlan: 'free',
+          billingInterval,
+          currency,
+        });
+        if (res?.user) setUser(res.user);
+        setCurrentStep(4);
+      } catch {
+        setCurrentStep(4);
+      } finally {
+        setIsSubmitting(false);
+      }
+      return;
+    }
+
+    // Paid Plan - Trigger 1-Click Razorpay UPI / Card Modal
+    setIsProcessingPayment(true);
+    try {
+      const checkoutSession = await billingApi.createCheckoutSession({
+        planSlug,
+        gateway: 'razorpay',
+        currency: 'INR',
+        countryCode: 'IN',
+        billingInterval,
+      });
+
+      if (window.Razorpay && checkoutSession.razorpayOrderId) {
+        const targetPlan = PLANS.find((p) => p.slug === planSlug) || PLANS[1];
+        const options = {
+          key: checkoutSession.keyId || 'rzp_test_mock',
+          amount: checkoutSession.amount,
+          currency: checkoutSession.currency || 'INR',
+          name: 'Voxera Platform',
+          description: `${targetPlan.name} Plan (${billingInterval})`,
+          order_id: checkoutSession.razorpayOrderId,
+          handler: async (response: any) => {
+            try {
+              await billingApi.verifyRazorpayPayment({
+                razorpay_payment_id: response.razorpay_payment_id,
+                razorpay_order_id: response.razorpay_order_id,
+                razorpay_signature: response.razorpay_signature,
+                planSlug,
+              });
+
+              // Save onboarding plan selection
+              const res = await authApi.updateOnboarding({
+                step: 4,
+                selectedPlan: planSlug as any,
+                billingInterval,
+                currency: 'INR',
+              });
+              if (res?.user) setUser(res.user);
+
+              alert('🎉 Payment successful! Your plan is now activated.');
+              setCurrentStep(4);
+            } catch (err: any) {
+              alert(err.message || 'Payment verification failed');
+            }
+          },
+          prefill: {
+            name: `${user?.firstName || ''} ${user?.lastName || ''}`.trim() || 'Creator',
+            email: user?.email || '',
+          },
+          theme: {
+            color: '#6366f1',
+          },
+        };
+
+        const rzp = new window.Razorpay(options);
+        rzp.open();
+      } else {
+        // Fallback if Razorpay order ID is simulated or sandbox
+        const res = await authApi.updateOnboarding({
+          step: 4,
+          selectedPlan: planSlug as any,
+          billingInterval,
+          currency,
+        });
+        if (res?.user) setUser(res.user);
+        setCurrentStep(4);
+      }
+    } catch (err: any) {
+      alert(err?.response?.data?.error?.message || err?.message || 'Could not initiate Razorpay checkout');
+      // Graceful fallback to step 4
+      setCurrentStep(4);
+    } finally {
+      setIsProcessingPayment(false);
+    }
+  };
+
   const handleConnectProvider = async (provider: string) => {
     try {
       setConnectingProvider(provider);
@@ -249,14 +450,14 @@ export default function OnboardingPage() {
     }
   };
 
-  const handleStep3Submit = async () => {
+  const handleStep4Submit = async () => {
     setIsSubmitting(true);
     try {
-      const res = await authApi.updateOnboarding({ step: 4 });
+      const res = await authApi.updateOnboarding({ step: 5 });
       if (res?.user) setUser(res.user);
-      setCurrentStep(4);
+      setCurrentStep(5);
     } catch {
-      setCurrentStep(4);
+      setCurrentStep(5);
     } finally {
       setIsSubmitting(false);
     }
@@ -286,15 +487,16 @@ export default function OnboardingPage() {
   const stepsList = [
     { num: 1, name: 'Role & Goals' },
     { num: 2, name: 'Brand & Workspace' },
-    { num: 3, name: 'Connect Channels' },
-    { num: 4, name: 'Launchpad' },
+    { num: 3, name: 'Choose Plan' },
+    { num: 4, name: 'Connect Channels' },
+    { num: 5, name: 'Launchpad' },
   ];
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-50 via-white to-primary-50/30 dark:from-slate-950 dark:via-slate-900 dark:to-primary-950/20 text-slate-900 dark:text-slate-100 flex flex-col justify-between">
       {/* Top Navigation */}
       <header className="w-full border-b border-slate-200/80 bg-white/70 backdrop-blur-md dark:border-slate-800/80 dark:bg-slate-900/70 sticky top-0 z-30">
-        <div className="max-w-5xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
           <div className="flex items-center gap-3">
             <div className="h-9 w-9 rounded-xl bg-gradient-to-tr from-primary-600 to-indigo-500 flex items-center justify-center text-white font-black text-lg shadow-md shadow-primary-500/20">
               V
@@ -304,7 +506,7 @@ export default function OnboardingPage() {
                 Voxera
               </span>
               <span className="hidden sm:inline-block ml-2 text-xs font-semibold px-2 py-0.5 rounded-full bg-primary-100 text-primary-700 dark:bg-primary-950 dark:text-primary-300">
-                Setup Wizard
+                🇮🇳 India-First Platform
               </span>
             </div>
           </div>
@@ -314,7 +516,7 @@ export default function OnboardingPage() {
               variant="ghost"
               size="sm"
               onClick={handleSkip}
-              disabled={isSubmitting}
+              disabled={isSubmitting || isProcessingPayment}
               className="text-xs text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white"
             >
               Skip Setup →
@@ -324,18 +526,18 @@ export default function OnboardingPage() {
       </header>
 
       {/* Main Container */}
-      <main className="flex-1 max-w-4xl w-full mx-auto px-4 sm:px-6 py-8 sm:py-12 flex flex-col justify-center">
+      <main className="flex-1 max-w-5xl w-full mx-auto px-4 sm:px-6 py-8 sm:py-10 flex flex-col justify-center">
         {/* Multi-step progress header */}
-        <div className="mb-8 sm:mb-10">
+        <div className="mb-8">
           <div className="flex items-center justify-between mb-4">
             {stepsList.map((step, idx) => {
               const isPassed = currentStep > step.num;
               const isCurrent = currentStep === step.num;
               return (
                 <div key={step.num} className="flex items-center flex-1 last:flex-none">
-                  <div className="flex items-center gap-2 sm:gap-3">
+                  <div className="flex items-center gap-2 sm:gap-2.5">
                     <div
-                      className={`h-8 w-8 rounded-full flex items-center justify-center text-xs font-bold transition-all duration-300 ${
+                      className={`h-7 w-7 sm:h-8 sm:w-8 rounded-full flex items-center justify-center text-xs font-bold transition-all duration-300 ${
                         isPassed
                           ? 'bg-emerald-500 text-white shadow-sm'
                           : isCurrent
@@ -346,7 +548,7 @@ export default function OnboardingPage() {
                       {isPassed ? '✓' : step.num}
                     </div>
                     <span
-                      className={`hidden sm:inline-block text-xs font-semibold transition-colors ${
+                      className={`hidden md:inline-block text-xs font-semibold transition-colors ${
                         isCurrent
                           ? 'text-primary-600 dark:text-primary-400 font-bold'
                           : isPassed
@@ -359,7 +561,7 @@ export default function OnboardingPage() {
                   </div>
                   {idx < stepsList.length - 1 && (
                     <div
-                      className={`flex-1 mx-2 sm:mx-4 h-1 rounded-full transition-all duration-500 ${
+                      className={`flex-1 mx-1.5 sm:mx-3 h-1 rounded-full transition-all duration-500 ${
                         isPassed
                           ? 'bg-emerald-500'
                           : 'bg-slate-200 dark:bg-slate-800'
@@ -574,15 +776,212 @@ export default function OnboardingPage() {
                   disabled={isSubmitting}
                   className="px-6 font-bold shadow-md shadow-primary-500/20"
                 >
-                  {isSubmitting ? <Spinner size="sm" /> : 'Continue to Channels →'}
+                  {isSubmitting ? <Spinner size="sm" /> : 'Continue to Plan Selection →'}
                 </Button>
               </div>
             </form>
           </div>
         )}
 
-        {/* STEP 3: Connect Social Channels */}
+        {/* STEP 3: Choose Your Plan & Razorpay Checkout */}
         {currentStep === 3 && (
+          <div className="bg-white/90 dark:bg-slate-900/90 rounded-3xl border border-slate-200/90 dark:border-slate-800/90 p-6 sm:p-8 shadow-xl shadow-slate-200/40 dark:shadow-none backdrop-blur-sm">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
+              <div>
+                <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-indigo-50 dark:bg-indigo-950/40 text-indigo-700 dark:text-indigo-300 text-xs font-bold mb-2">
+                  <span>🇮🇳 India-First Pricing &amp; Razorpay UPI</span>
+                </div>
+                <h2 className="text-2xl sm:text-3xl font-black tracking-tight text-slate-900 dark:text-white">
+                  Choose the right plan for your brand
+                </h2>
+                <p className="mt-1 text-xs sm:text-sm text-slate-500 dark:text-slate-400">
+                  All user capabilities, AI limits, and workspace quotas are determined by your chosen plan.
+                </p>
+              </div>
+
+              {/* Billing Cycle Toggle */}
+              <div className="flex items-center gap-2 p-1.5 bg-slate-100 dark:bg-slate-800/70 rounded-2xl border border-slate-200 dark:border-slate-700/60 shrink-0 self-start sm:self-auto">
+                <button
+                  type="button"
+                  onClick={() => setBillingInterval('monthly')}
+                  className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all ${
+                    billingInterval === 'monthly'
+                      ? 'bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-xs'
+                      : 'text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white'
+                  }`}
+                >
+                  Monthly
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setBillingInterval('yearly')}
+                  className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1 ${
+                    billingInterval === 'yearly'
+                      ? 'bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-xs'
+                      : 'text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white'
+                  }`}
+                >
+                  <span>Yearly</span>
+                  <span className="text-[10px] font-black px-1.5 py-0.5 rounded-full bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300">
+                    -20%
+                  </span>
+                </button>
+              </div>
+            </div>
+
+            {/* Plan Cards Grid */}
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+              {PLANS.map((plan) => {
+                const isSelected = selectedPlanSlug === plan.slug;
+                const price =
+                  billingInterval === 'yearly'
+                    ? Math.round(plan.yearlyPrice / 12)
+                    : plan.monthlyPrice;
+
+                return (
+                  <div
+                    key={plan.slug}
+                    onClick={() => setSelectedPlanSlug(plan.slug)}
+                    className={`relative p-5 rounded-3xl border-2 transition-all flex flex-col justify-between cursor-pointer ${
+                      plan.isPopular
+                        ? 'border-primary-500 bg-primary-50/30 dark:bg-primary-950/20 shadow-lg shadow-primary-500/10'
+                        : isSelected
+                        ? 'border-slate-900 dark:border-white bg-slate-50/50 dark:bg-slate-800/40'
+                        : 'border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700 bg-white dark:bg-slate-900/60'
+                    }`}
+                  >
+                    {plan.badge && (
+                      <div className="absolute -top-3 left-1/2 -translate-x-1/2">
+                        <span
+                          className={`text-[10px] font-black uppercase tracking-wider px-2.5 py-0.5 rounded-full shadow-xs ${
+                            plan.isPopular
+                              ? 'bg-primary-600 text-white'
+                              : 'bg-slate-800 text-slate-100 dark:bg-slate-200 dark:text-slate-900'
+                          }`}
+                        >
+                          {plan.badge}
+                        </span>
+                      </div>
+                    )}
+
+                    <div>
+                      <div className="mt-1">
+                        <h4 className="text-base font-black text-slate-900 dark:text-white">
+                          {plan.name}
+                        </h4>
+                        <p className="mt-1 text-[11px] text-slate-500 dark:text-slate-400 min-h-[32px]">
+                          {plan.desc}
+                        </p>
+                      </div>
+
+                      <div className="mt-3 mb-4 pb-3 border-b border-slate-200 dark:border-slate-800">
+                        <div className="flex items-baseline gap-1">
+                          <span className="text-2xl font-black text-slate-900 dark:text-white">
+                            {price === 0 ? '₹0' : `₹${price.toLocaleString()}`}
+                          </span>
+                          <span className="text-xs text-slate-400">/mo</span>
+                        </div>
+                        {billingInterval === 'yearly' && plan.yearlyPrice > 0 && (
+                          <span className="text-[10px] text-emerald-600 dark:text-emerald-400 font-bold block mt-0.5">
+                            Billed ₹{plan.yearlyPrice.toLocaleString()} annually (Save 20%)
+                          </span>
+                        )}
+                      </div>
+
+                      {/* Feature Bullet List */}
+                      <ul className="space-y-2 mb-6">
+                        {plan.features.map((feat, idx) => (
+                          <li key={idx} className="flex items-start gap-2 text-xs text-slate-600 dark:text-slate-300">
+                            <span className="text-emerald-500 font-bold shrink-0">✓</span>
+                            <span>{feat}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+
+                    <div>
+                      {plan.slug === 'free' ? (
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          disabled={isProcessingPayment}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            handleSelectPlanAndCheckout('free');
+                          }}
+                          className="w-full font-bold text-xs"
+                        >
+                          Choose Starter (Free)
+                        </Button>
+                      ) : (
+                        <Button
+                          type="button"
+                          variant={plan.isPopular ? 'default' : 'outline'}
+                          size="sm"
+                          disabled={isProcessingPayment}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            handleSelectPlanAndCheckout(plan.slug);
+                          }}
+                          className="w-full font-bold text-xs shadow-xs"
+                        >
+                          {isProcessingPayment && selectedPlanSlug === plan.slug ? (
+                            <Spinner size="xs" />
+                          ) : (
+                            'Pay with Razorpay ⚡'
+                          )}
+                        </Button>
+                      )}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+
+            {/* Indian Payment Gateway Highlights */}
+            <div className="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-800/40 border border-slate-200/80 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs text-slate-500 dark:text-slate-400">
+              <div className="flex items-center gap-2">
+                <span className="text-base">🛡️</span>
+                <span>
+                  Razorpay Secured Payments: Supports <strong>UPI (GPay, PhonePe, Paytm)</strong>, NetBanking, Debit &amp; Credit Cards, and GST Invoicing.
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={() => handleSelectPlanAndCheckout('free')}
+                className="text-xs font-semibold text-primary-600 dark:text-primary-400 hover:underline shrink-0 text-left sm:text-right"
+              >
+                Continue with Free Plan (Skip Payment) →
+              </button>
+            </div>
+
+            {/* Action Buttons */}
+            <div className="mt-6 pt-4 border-t border-slate-200 dark:border-slate-800 flex items-center justify-between">
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => setCurrentStep(2)}
+                disabled={isSubmitting || isProcessingPayment}
+                className="text-xs"
+              >
+                ← Back
+              </Button>
+              <Button
+                type="button"
+                variant="default"
+                onClick={() => handleSelectPlanAndCheckout(selectedPlanSlug)}
+                disabled={isSubmitting || isProcessingPayment}
+                className="px-6 font-bold shadow-md shadow-primary-500/20"
+              >
+                {isSubmitting || isProcessingPayment ? <Spinner size="sm" /> : 'Continue to Channels →'}
+              </Button>
+            </div>
+          </div>
+        )}
+
+        {/* STEP 4: Connect Social Channels */}
+        {currentStep === 4 && (
           <div className="bg-white/90 dark:bg-slate-900/90 rounded-3xl border border-slate-200/90 dark:border-slate-800/90 p-6 sm:p-10 shadow-xl shadow-slate-200/40 dark:shadow-none backdrop-blur-sm">
             <div className="mb-6 text-center sm:text-left">
               <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 dark:text-emerald-400 text-xs font-bold mb-2">
@@ -670,7 +1069,7 @@ export default function OnboardingPage() {
               <Button
                 type="button"
                 variant="outline"
-                onClick={() => setCurrentStep(2)}
+                onClick={() => setCurrentStep(3)}
                 disabled={isSubmitting}
                 className="text-xs"
               >
@@ -679,7 +1078,7 @@ export default function OnboardingPage() {
               <Button
                 type="button"
                 variant="default"
-                onClick={handleStep3Submit}
+                onClick={handleStep4Submit}
                 disabled={isSubmitting}
                 className="px-6 font-bold shadow-md shadow-primary-500/20"
               >
@@ -689,8 +1088,8 @@ export default function OnboardingPage() {
           </div>
         )}
 
-        {/* STEP 4: AI Launchpad & Final Celebration */}
-        {currentStep === 4 && (
+        {/* STEP 5: AI Launchpad & Final Celebration */}
+        {currentStep === 5 && (
           <div className="bg-white/90 dark:bg-slate-900/90 rounded-3xl border border-slate-200/90 dark:border-slate-800/90 p-6 sm:p-10 shadow-xl shadow-slate-200/40 dark:shadow-none backdrop-blur-sm text-center sm:text-left">
             <div className="mb-8">
               <div className="inline-flex items-center justify-center h-14 w-14 rounded-2xl bg-gradient-to-tr from-amber-400 to-orange-500 text-white text-2xl shadow-lg shadow-orange-500/30 mb-4">
@@ -700,7 +1099,7 @@ export default function OnboardingPage() {
                 You are all set to grow with Voxera!
               </h2>
               <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
-                Your brand workspace is ready. Choose your starting point below or jump directly to your main command center.
+                Your workspace and plan limits are active. Choose your starting point below or jump directly to your main command center.
               </p>
             </div>
 
@@ -718,7 +1117,7 @@ export default function OnboardingPage() {
                     Draft First Post with AI
                   </h4>
                   <p className="mt-1 text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
-                    Generate engaging captions, hashtags & media ideas tailored to your channels in seconds.
+                    Generate engaging captions, hashtags &amp; media ideas tailored to your channels in seconds.
                   </p>
                 </div>
                 <div className="mt-4 text-xs font-bold text-primary-600 dark:text-primary-400 flex items-center gap-1">
@@ -772,7 +1171,7 @@ export default function OnboardingPage() {
               <Button
                 type="button"
                 variant="outline"
-                onClick={() => setCurrentStep(3)}
+                onClick={() => setCurrentStep(4)}
                 disabled={isSubmitting}
                 className="text-xs"
               >

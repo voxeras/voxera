@@ -92,6 +92,9 @@ export const authApi = {
     organizationName?: string;
     workspaceName?: string;
     timezone?: string;
+    selectedPlan?: 'free' | 'pro' | 'business' | 'enterprise';
+    billingInterval?: 'monthly' | 'yearly';
+    currency?: string;
     skip?: boolean;
   }): Promise<{ user: User }> {
     return apiClient.patch<{ user: User }>('/api/v1/auth/onboarding', data);

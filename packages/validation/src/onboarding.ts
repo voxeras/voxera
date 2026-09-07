@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-export const onboardingStepEnum = z.number().int().min(1).max(4);
+export const onboardingStepEnum = z.number().int().min(1).max(5);
 
 export const updateOnboardingStepSchema = z.object({
   step: onboardingStepEnum.optional(),
@@ -11,6 +11,9 @@ export const updateOnboardingStepSchema = z.object({
   organizationName: z.string().min(1).max(100).optional(),
   workspaceName: z.string().min(1).max(100).optional(),
   timezone: z.string().optional(),
+  selectedPlan: z.enum(["free", "pro", "business", "enterprise"]).optional(),
+  billingInterval: z.enum(["monthly", "yearly"]).optional(),
+  currency: z.string().optional(),
   skip: z.boolean().optional(),
 });
 
