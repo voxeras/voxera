@@ -4,12 +4,14 @@ import type { User, SessionInfo } from '@voxera/types';
 export interface LoginResponse {
   user: User;
   accessToken: string;
+  refreshToken?: string;
   expiresIn: number;
 }
 
 export interface RegisterResponse {
   user: User;
   accessToken: string;
+  refreshToken?: string;
   expiresIn: number;
 }
 
@@ -28,8 +30,8 @@ export const authApi = {
     return apiClient.post<LoginResponse>('/api/v1/auth/login', data, { skipAuth: true });
   },
 
-  async logout(): Promise<void> {
-    return apiClient.post<void>('/api/v1/auth/logout');
+  async logout(data?: { refreshToken?: string }): Promise<void> {
+    return apiClient.post<void>('/api/v1/auth/logout', data);
   },
 
   async forgotPassword(email: string): Promise<{ message: string }> {

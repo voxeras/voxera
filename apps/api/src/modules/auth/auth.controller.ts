@@ -29,6 +29,7 @@ export class AuthController extends BaseController {
       this.created(res, {
         user: result.user,
         accessToken: result.accessToken,
+        refreshToken: result.refreshToken,
         expiresIn: result.expiresIn,
       });
     } catch (error) {
@@ -44,6 +45,7 @@ export class AuthController extends BaseController {
       this.ok(res, {
         user: result.user,
         accessToken: result.accessToken,
+        refreshToken: result.refreshToken,
         expiresIn: result.expiresIn,
       });
     } catch (error) {
@@ -98,6 +100,7 @@ export class AuthController extends BaseController {
       this.ok(res, {
         user: result.user,
         accessToken: result.accessToken,
+        refreshToken: result.refreshToken,
         expiresIn: result.expiresIn,
       });
     } catch (error) {
@@ -235,6 +238,7 @@ export class AuthController extends BaseController {
         this.ok(res, {
           user: result.user,
           accessToken: result.accessToken,
+          refreshToken: result.refreshToken,
           expiresIn: result.expiresIn,
         });
       } else {

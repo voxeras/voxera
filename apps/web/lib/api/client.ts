@@ -17,6 +17,8 @@ class ApiClient {
   private baseUrl: string;
   private getAccessTokenFn: (() => string | null) | null = null;
   private setAccessTokenFn: ((token: string | null) => void) | null = null;
+  private getRefreshTokenFn: (() => string | null) | null = null;
+  private setTokensFn: ((accessToken: string | null, refreshToken?: string | null) => void) | null = null;
   private getTenantContextFn: (() => { organizationId?: string | null; workspaceId?: string | null }) | null = null;
   private onUnauthorizedFn: (() => void) | null = null;
 
@@ -32,12 +34,16 @@ class ApiClient {
     baseUrl?: string;
     getAccessToken?: () => string | null;
     setAccessToken?: (token: string | null) => void;
+    getRefreshToken?: () => string | null;
+    setTokens?: (accessToken: string | null, refreshToken?: string | null) => void;
     getTenantContext?: () => { organizationId?: string | null; workspaceId?: string | null };
     onUnauthorized?: () => void;
   }) {
     if (config.baseUrl) this.baseUrl = config.baseUrl;
     if (config.getAccessToken) this.getAccessTokenFn = config.getAccessToken;
     if (config.setAccessToken) this.setAccessTokenFn = config.setAccessToken;
+    if (config.getRefreshToken) this.getRefreshTokenFn = config.getRefreshToken;
+    if (config.setTokens) this.setTokensFn = config.setTokens;
     if (config.getTenantContext) this.getTenantContextFn = config.getTenantContext;
     if (config.onUnauthorized) this.onUnauthorizedFn = config.onUnauthorized;
   }
@@ -51,12 +57,14 @@ class ApiClient {
     this.refreshSubscribers.push(cb);
   }
 
-  private async refreshAccessToken(): Promise<string | null> {
+  public async refreshAccessToken(): Promise<string | null> {
     try {
+      const refreshToken = this.getRefreshTokenFn?.();
       const response = await fetch(`${this.baseUrl}/api/v1/auth/refresh`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        credentials: 'include', // Includes HTTP-only refresh token cookie
+        credentials: 'include', // Includes HTTP-only refresh token cookie if supported
+        body: JSON.stringify(refreshToken ? { refreshToken } : {}),
       });
 
       if (!response.ok) {
@@ -65,14 +73,19 @@ class ApiClient {
 
       const json = await response.json();
       const newAccessToken = json.data?.accessToken || json.accessToken;
+      const newRefreshToken = json.data?.refreshToken || json.refreshToken;
 
-      if (newAccessToken && this.setAccessTokenFn) {
+      if (this.setTokensFn) {
+        this.setTokensFn(newAccessToken || null, newRefreshToken || null);
+      } else if (newAccessToken && this.setAccessTokenFn) {
         this.setAccessTokenFn(newAccessToken);
       }
 
       return newAccessToken || null;
     } catch (err) {
-      if (this.setAccessTokenFn) {
+      if (this.setTokensFn) {
+        this.setTokensFn(null, null);
+      } else if (this.setAccessTokenFn) {
         this.setAccessTokenFn(null);
       }
       this.onUnauthorizedFn?.();

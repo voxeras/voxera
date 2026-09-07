@@ -11,12 +11,15 @@ export type AuthStatus = 'idle' | 'loading' | 'authenticated' | 'unauthenticated
 interface AuthState {
   user: User | null;
   accessToken: string | null;
+  refreshToken: string | null;
   status: AuthStatus;
   isInitialized: boolean;
 
   setAccessToken: (token: string | null) => void;
+  setRefreshToken: (token: string | null) => void;
+  setTokens: (accessToken: string | null, refreshToken?: string | null) => void;
   setUser: (user: User | null) => void;
-  login: (user: User, accessToken: string) => void;
+  login: (user: User, accessToken: string, refreshToken?: string) => void;
   logout: () => Promise<void>;
   bootstrap: () => Promise<boolean>;
 }
@@ -41,6 +44,24 @@ function clearClientSessionData() {
   }
 }
 
+function isJwtExpired(token: string | null): boolean {
+  if (!token) return true;
+  try {
+    const parts = token.split('.');
+    if (parts.length !== 3) return true;
+    const jsonStr =
+      typeof window !== 'undefined' && window.atob
+        ? window.atob(parts[1])
+        : Buffer.from(parts[1], 'base64').toString('utf8');
+    const payload = JSON.parse(jsonStr);
+    if (!payload.exp) return false;
+    // Buffer by 30 seconds
+    return Date.now() >= payload.exp * 1000 - 30000;
+  } catch {
+    return true;
+  }
+}
+
 export const useAuthStore = create<AuthState>()(
   persist(
     (set, get) => {
@@ -48,17 +69,24 @@ export const useAuthStore = create<AuthState>()(
       apiClient.configure({
         getAccessToken: () => get().accessToken,
         setAccessToken: (token) => set({ accessToken: token }),
+        getRefreshToken: () => get().refreshToken,
+        setTokens: (accessToken, refreshToken) =>
+          set((state) => ({
+            accessToken,
+            refreshToken: refreshToken !== undefined ? refreshToken : state.refreshToken,
+          })),
         onUnauthorized: () => {
           useTenantStore.getState().resetTenantState();
           queryClient.clear();
           clearClientSessionData();
-          set({ user: null, accessToken: null, status: 'unauthenticated' });
+          set({ user: null, accessToken: null, refreshToken: null, status: 'unauthenticated' });
         },
       });
 
       return {
         user: null,
         accessToken: null,
+        refreshToken: null,
         status: 'idle',
         isInitialized: false,
 
@@ -66,22 +94,35 @@ export const useAuthStore = create<AuthState>()(
           set({ accessToken: token });
         },
 
+        setRefreshToken: (token) => {
+          set({ refreshToken: token });
+        },
+
+        setTokens: (accessToken, refreshToken) => {
+          set((state) => ({
+            accessToken,
+            refreshToken: refreshToken !== undefined ? refreshToken : state.refreshToken,
+          }));
+        },
+
         setUser: (user) => {
           set({ user, status: user ? 'authenticated' : 'unauthenticated' });
         },
 
-        login: (user, accessToken) => {
+        login: (user, accessToken, refreshToken) => {
           set({
             user,
             accessToken,
+            refreshToken: refreshToken || null,
             status: 'authenticated',
             isInitialized: true,
           });
         },
 
         logout: async () => {
+          const currentRefreshToken = get().refreshToken;
           try {
-            await authApi.logout();
+            await authApi.logout(currentRefreshToken ? { refreshToken: currentRefreshToken } : undefined);
           } catch {
             // Continue clearing local state even if backend logout throws
           }
@@ -91,6 +132,7 @@ export const useAuthStore = create<AuthState>()(
           set({
             user: null,
             accessToken: null,
+            refreshToken: null,
             status: 'unauthenticated',
             isInitialized: true,
           });
@@ -98,54 +140,52 @@ export const useAuthStore = create<AuthState>()(
 
         bootstrap: async () => {
           const currentToken = get().accessToken;
+          const currentRefreshToken = get().refreshToken;
           const currentUser = get().user;
 
-          if (currentToken && currentUser) {
+          // If we already have an unexpired access token and user in storage, session is immediately ready
+          if (currentToken && currentUser && !isJwtExpired(currentToken)) {
             set({ status: 'authenticated', isInitialized: true });
-          } else {
-            set({ status: 'loading' });
+            return true;
           }
 
-          try {
-            // Attempt silent refresh using HTTP-only cookie
-            const res = await apiClient.post<{ accessToken: string; user?: User }>(
-              '/api/v1/auth/refresh',
-              {},
-              { skipAuth: true }
-            );
+          // If token is expired or missing, attempt refresh if we have a refresh token or previous access token
+          if (currentRefreshToken || currentToken) {
+            set({ status: 'loading' });
+            try {
+              const res = await apiClient.post<{ accessToken: string; refreshToken?: string; user?: User }>(
+                '/api/v1/auth/refresh',
+                currentRefreshToken ? { refreshToken: currentRefreshToken } : {},
+                { skipAuth: true }
+              );
 
-            const token = res?.accessToken;
-            if (token) {
-              let user: User | null = res?.user || null;
-              if (!user) {
-                try {
-                  const meRes = await apiClient.get<{ user: User }>('/api/v1/auth/me', {
-                    headers: { Authorization: `Bearer ${token}` },
-                  });
-                  user = meRes?.user || (meRes as any)?.data?.user || null;
-                } catch {
-                  // Ignore if me endpoint fails
+              const newAccessToken = res?.accessToken;
+              const newRefreshToken = res?.refreshToken;
+
+              if (newAccessToken) {
+                let user: User | null = res?.user || null;
+                if (!user && (currentUser || newAccessToken)) {
+                  try {
+                    const meRes = await apiClient.get<{ user: User }>('/api/v1/auth/me', {
+                      headers: { Authorization: `Bearer ${newAccessToken}` },
+                    });
+                    user = meRes?.user || (meRes as any)?.data?.user || null;
+                  } catch {
+                    // Ignore if me endpoint fails
+                  }
                 }
-              }
 
-              set({
-                accessToken: token,
-                user: user || currentUser,
-                status: 'authenticated',
-                isInitialized: true,
-              });
-              return true;
-            }
-          } catch {
-            // If refresh fails, check if we had a valid local session
-            if (!currentToken) {
-              set({
-                user: null,
-                accessToken: null,
-                status: 'unauthenticated',
-                isInitialized: true,
-              });
-              return false;
+                set({
+                  accessToken: newAccessToken,
+                  refreshToken: newRefreshToken || currentRefreshToken,
+                  user: user || currentUser,
+                  status: 'authenticated',
+                  isInitialized: true,
+                });
+                return true;
+              }
+            } catch {
+              // Refresh failed
             }
           }
 
@@ -157,6 +197,7 @@ export const useAuthStore = create<AuthState>()(
           set({
             user: null,
             accessToken: null,
+            refreshToken: null,
             status: 'unauthenticated',
             isInitialized: true,
           });
@@ -169,6 +210,7 @@ export const useAuthStore = create<AuthState>()(
       partialize: (state) => ({
         user: state.user,
         accessToken: state.accessToken,
+        refreshToken: state.refreshToken,
       }),
     }
   )
