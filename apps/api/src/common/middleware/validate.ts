@@ -1,8 +1,8 @@
-import { Request, Response, NextFunction } from 'express';
-import { AnyZodObject, ZodEffects, ZodError } from 'zod';
+import type { Request, Response, NextFunction } from 'express';
+import { ZodError, ZodTypeAny } from 'zod';
 import { ValidationError } from '../errors/validation-error';
 
-type SchemaType = AnyZodObject | ZodEffects<AnyZodObject>;
+type SchemaType = ZodTypeAny;
 
 export function validate(schema: SchemaType, source: 'body' | 'query' | 'params' = 'body') {
   return async (req: Request, _res: Response, next: NextFunction) => {
