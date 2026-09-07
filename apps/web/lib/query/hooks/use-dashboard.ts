@@ -17,8 +17,8 @@ export interface DashboardSummary {
 
 export function useDashboard() {
   const { activeOrganization, activeWorkspace } = useTenantStore();
-  const orgId = activeOrganization?._id || '';
-  const wsId = activeWorkspace?._id || '';
+  const orgId = activeOrganization?._id || (activeOrganization as any)?.id || '';
+  const wsId = activeWorkspace?._id || (activeWorkspace as any)?.id || '';
 
   return useQuery<DashboardSummary>({
     queryKey: ['dashboard', 'summary', orgId, wsId],

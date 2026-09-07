@@ -1,4 +1,5 @@
 import { OrganizationModel, IOrganizationDocument } from '../../database/models/organization.model';
+import { UserModel } from '../../database/models/user.model';
 import { OrganizationMembershipModel } from '../../database/models/organization-membership.model';
 import { WorkspaceModel } from '../../database/models/workspace.model';
 import { WorkspaceMembershipModel } from '../../database/models/workspace-membership.model';
@@ -112,10 +113,28 @@ export class OrganizationService {
    * Retrieves all organizations that the user belongs to.
    */
   async getUserOrganizations(userId: string) {
-    const memberships = await OrganizationMembershipModel.find({
+    let memberships = await OrganizationMembershipModel.find({
       userId,
       status: 'active',
     }).sort({ joinedAt: -1 });
+
+    // Auto-provision default organization & workspace if user has none
+    if (memberships.length === 0) {
+      const user = await UserModel.findById(userId);
+      if (user) {
+        try {
+          await this.createOrganization(userId, user.email, {
+            name: `${user.firstName || 'My'}'s Organization`,
+          });
+          memberships = await OrganizationMembershipModel.find({
+            userId,
+            status: 'active',
+          }).sort({ joinedAt: -1 });
+        } catch {
+          // Continue if already created
+        }
+      }
+    }
 
     const orgIds = memberships.map((m) => m.organizationId);
     const orgs = await OrganizationModel.find({
@@ -130,6 +149,7 @@ export class OrganizationService {
         const org = orgMap.get(m.organizationId);
         if (!org) return null;
         return {
+          _id: org._id.toString(),
           id: org._id.toString(),
           name: org.name,
           slug: org.slug,

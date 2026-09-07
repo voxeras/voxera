@@ -104,6 +104,7 @@ export class WorkspaceService {
       }).sort({ createdAt: 1 });
 
       return allWorkspaces.map((w) => ({
+        _id: w._id.toString(),
         id: w._id.toString(),
         organizationId: w.organizationId,
         name: w.name,
@@ -132,6 +133,7 @@ export class WorkspaceService {
     const roleMap = new Map(wsMemberships.map((m) => [m.workspaceId, m.workspaceRole]));
 
     return workspaces.map((w) => ({
+      _id: w._id.toString(),
       id: w._id.toString(),
       organizationId: w.organizationId,
       name: w.name,

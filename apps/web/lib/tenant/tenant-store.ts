@@ -20,10 +20,14 @@ interface TenantState {
 export const useTenantStore = create<TenantState>((set, get) => {
   // Wire up apiClient with tenant context getter
   apiClient.configure({
-    getTenantContext: () => ({
-      organizationId: get().activeOrganization?._id || null,
-      workspaceId: get().activeWorkspace?._id || null,
-    }),
+    getTenantContext: () => {
+      const activeOrg = get().activeOrganization;
+      const activeWs = get().activeWorkspace;
+      return {
+        organizationId: activeOrg?._id || (activeOrg as any)?.id || null,
+        workspaceId: activeWs?._id || (activeWs as any)?.id || null,
+      };
+    },
   });
 
   return {
