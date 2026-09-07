@@ -11,6 +11,8 @@ import {
   verifyEmailSchema,
   resendVerificationSchema,
   sessionIdParamSchema,
+  updateOnboardingStepSchema,
+  updateChecklistSchema,
 } from '@voxera/validation';
 
 const router: Router = Router();
@@ -102,6 +104,25 @@ router.get('/google', (req, res, next) =>
 
 router.get('/google/callback', (req, res, next) =>
   authController.handleGoogleCallback(req, res, next)
+);
+
+// User Onboarding & Checklist
+router.patch(
+  '/onboarding',
+  authenticate,
+  validate(updateOnboardingStepSchema, 'body'),
+  (req, res, next) => authController.updateOnboarding(req, res, next)
+);
+
+router.post('/onboarding/complete', authenticate, (req, res, next) =>
+  authController.completeOnboarding(req, res, next)
+);
+
+router.patch(
+  '/onboarding/checklist',
+  authenticate,
+  validate(updateChecklistSchema, 'body'),
+  (req, res, next) => authController.updateChecklist(req, res, next)
 );
 
 export default router;

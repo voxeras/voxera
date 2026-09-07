@@ -41,9 +41,14 @@ export async function authenticate(
       email: user.email,
       firstName: user.firstName,
       lastName: user.lastName,
+      avatar: user.avatar,
       status: user.status,
       platformRole: user.platformRole,
       emailVerified: user.emailVerified,
+      onboardingCompleted: user.onboardingCompleted ?? false,
+      onboardingStep: user.onboardingStep ?? 1,
+      onboardingMetadata: user.onboardingMetadata,
+      checklistDismissed: user.checklistDismissed ?? false,
     };
     req.sessionId = payload.sessionId;
 

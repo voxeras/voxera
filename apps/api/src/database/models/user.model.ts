@@ -31,6 +31,10 @@ const UserSchema = new Schema<IUserDocument>(
       inApp: { type: Boolean, default: true },
       push: { type: Boolean, default: false },
     },
+    onboardingCompleted: { type: Boolean, default: false },
+    onboardingStep: { type: Number, default: 1 },
+    onboardingMetadata: { type: Schema.Types.Mixed, default: {} },
+    checklistDismissed: { type: Boolean, default: false },
     deletedAt: { type: Date, default: null },
   },
   {

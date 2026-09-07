@@ -11,7 +11,7 @@ import { LoadingState } from '@voxera/ui';
 
 export default function AppLayout({ children }: { children: React.ReactNode }) {
   const router = useRouter();
-  const { status, isInitialized } = useAuthStore();
+  const { status, isInitialized, user } = useAuthStore();
   const {
     activeOrganization,
     activeWorkspace,
@@ -23,12 +23,16 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
 
   const [isLoadingTenants, setIsLoadingTenants] = React.useState(false);
 
-  // Auth Guard
+  // Auth & Onboarding Guard
   React.useEffect(() => {
-    if (isInitialized && status === 'unauthenticated') {
-      router.push('/login');
+    if (isInitialized) {
+      if (status === 'unauthenticated') {
+        router.push('/login');
+      } else if (status === 'authenticated' && user && user.onboardingCompleted === false) {
+        router.push('/onboarding');
+      }
     }
-  }, [isInitialized, status, router]);
+  }, [isInitialized, status, user, router]);
 
   // Load organizations on authentication
   React.useEffect(() => {

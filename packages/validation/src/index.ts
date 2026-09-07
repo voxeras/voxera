@@ -24,4 +24,5 @@ export * from './developer';
 export * from './audit';
 export * from './billing';
 export * from './enterprise';
+export * from './onboarding';
 

@@ -1,4 +1,4 @@
-// Authentication and tenant context types
+import type { OnboardingMetadata } from './models';
 
 export interface AuthenticatedUser {
   id: string;
@@ -8,6 +8,11 @@ export interface AuthenticatedUser {
   status: UserStatus;
   platformRole: PlatformRole;
   emailVerified: boolean;
+  avatar?: string | null;
+  onboardingCompleted?: boolean;
+  onboardingStep?: number;
+  onboardingMetadata?: OnboardingMetadata;
+  checklistDismissed?: boolean;
 }
 
 export interface TenantContext {

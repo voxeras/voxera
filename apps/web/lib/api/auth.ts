@@ -82,4 +82,26 @@ export const authApi = {
     const base = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000';
     return `${base}/api/v1/auth/google${returnUrl ? `?returnUrl=${encodeURIComponent(returnUrl)}` : ''}`;
   },
+
+  async updateOnboarding(data: {
+    step?: number;
+    role?: 'creator' | 'small_business' | 'agency' | 'enterprise' | 'other';
+    companySize?: string;
+    primaryGoals?: string[];
+    intendedChannels?: string[];
+    organizationName?: string;
+    workspaceName?: string;
+    timezone?: string;
+    skip?: boolean;
+  }): Promise<{ user: User }> {
+    return apiClient.patch<{ user: User }>('/api/v1/auth/onboarding', data);
+  },
+
+  async completeOnboarding(): Promise<{ user: User }> {
+    return apiClient.post<{ user: User }>('/api/v1/auth/onboarding/complete', {});
+  },
+
+  async updateChecklist(data: { dismissed?: boolean }): Promise<{ user: User }> {
+    return apiClient.patch<{ user: User }>('/api/v1/auth/onboarding/checklist', data);
+  },
 };

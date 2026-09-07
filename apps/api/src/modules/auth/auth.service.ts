@@ -12,10 +12,16 @@ import { oAuthStateService } from './oauth/oauth-state.service';
 import { ConflictError } from '../../common/errors/conflict-error';
 import { UnauthorizedError } from '../../common/errors/unauthorized-error';
 import { ForbiddenError } from '../../common/errors/forbidden-error';
+import { OrganizationModel } from '../../database/models/organization.model';
+import { OrganizationMembershipModel } from '../../database/models/organization-membership.model';
+import { WorkspaceModel } from '../../database/models/workspace.model';
+import { organizationService } from '../organizations/organization.service';
 import type {
   RegisterInput,
   LoginInput,
   ResetPasswordInput,
+  UpdateOnboardingStepInput,
+  UpdateChecklistInput,
 } from '@voxera/validation';
 import type { AuthenticatedUser } from '@voxera/types';
 
@@ -41,9 +47,14 @@ export class AuthService {
       email: user.email,
       firstName: user.firstName,
       lastName: user.lastName,
+      avatar: user.avatar,
       status: user.status,
       platformRole: user.platformRole,
       emailVerified: user.emailVerified,
+      onboardingCompleted: user.onboardingCompleted ?? false,
+      onboardingStep: user.onboardingStep ?? 1,
+      onboardingMetadata: user.onboardingMetadata,
+      checklistDismissed: user.checklistDismissed ?? false,
     };
   }
 
@@ -464,6 +475,124 @@ export class AuthService {
       refreshToken,
       sessionId: session._id.toString(),
       expiresIn: 900,
+    };
+  }
+
+  /**
+   * Updates onboarding step and metadata for a user.
+   */
+  async updateOnboarding(
+    userId: string,
+    input: UpdateOnboardingStepInput
+  ): Promise<{ user: AuthenticatedUser }> {
+    const user = await UserModel.findById(userId);
+    if (!user || user.deletedAt) {
+      throw new UnauthorizedError('User not found');
+    }
+
+    if (input.timezone) {
+      user.timezone = input.timezone;
+    }
+
+    if (input.step !== undefined) {
+      user.onboardingStep = input.step;
+    }
+
+    const currentMeta = user.onboardingMetadata || {};
+    user.onboardingMetadata = {
+      ...currentMeta,
+      role: input.role || currentMeta.role,
+      companySize: input.companySize || currentMeta.companySize,
+      primaryGoals: input.primaryGoals || currentMeta.primaryGoals,
+      intendedChannels: input.intendedChannels || currentMeta.intendedChannels,
+    };
+
+    if (input.skip) {
+      user.onboardingCompleted = true;
+      user.onboardingMetadata.skippedAt = new Date();
+    }
+
+    // Handle Organization & Workspace creation/update if provided
+    if (input.organizationName || input.workspaceName) {
+      const membership = await OrganizationMembershipModel.findOne({
+        userId: user._id.toString(),
+        orgRole: 'owner',
+      });
+
+      if (membership) {
+        if (input.organizationName) {
+          await OrganizationModel.findByIdAndUpdate(membership.organizationId, {
+            name: input.organizationName,
+          });
+        }
+        if (input.workspaceName) {
+          await WorkspaceModel.findOneAndUpdate(
+            { organizationId: membership.organizationId },
+            { name: input.workspaceName }
+          );
+        }
+      } else if (input.organizationName) {
+        const { organization } = await organizationService.createOrganization(
+          user._id.toString(),
+          user.email,
+          { name: input.organizationName }
+        );
+        if (input.workspaceName) {
+          await WorkspaceModel.findOneAndUpdate(
+            { organizationId: organization._id.toString() },
+            { name: input.workspaceName }
+          );
+        }
+      }
+    }
+
+    await user.save();
+
+    return {
+      user: this.mapUser(user),
+    };
+  }
+
+  /**
+   * Completes onboarding flow for a user.
+   */
+  async completeOnboarding(userId: string): Promise<{ user: AuthenticatedUser }> {
+    const user = await UserModel.findById(userId);
+    if (!user || user.deletedAt) {
+      throw new UnauthorizedError('User not found');
+    }
+
+    user.onboardingCompleted = true;
+    user.onboardingStep = 4;
+    user.onboardingMetadata = {
+      ...(user.onboardingMetadata || {}),
+      completedAt: new Date(),
+    };
+
+    await user.save();
+
+    return {
+      user: this.mapUser(user),
+    };
+  }
+
+  /**
+   * Updates getting started checklist status.
+   */
+  async updateChecklist(
+    userId: string,
+    input: UpdateChecklistInput
+  ): Promise<{ user: AuthenticatedUser }> {
+    const user = await UserModel.findById(userId);
+    if (!user || user.deletedAt) {
+      throw new UnauthorizedError('User not found');
+    }
+
+    user.checklistDismissed = input.dismissed ?? true;
+    await user.save();
+
+    return {
+      user: this.mapUser(user),
     };
   }
 }

@@ -8,6 +8,7 @@ import { useDashboard } from '../../../lib/query/hooks/use-dashboard';
 import { KpiCard } from '../../../components/dashboard/kpi-card';
 import { UpcomingPosts } from '../../../components/dashboard/upcoming-posts';
 import { ActivityTimeline } from '../../../components/dashboard/activity-timeline';
+import { OnboardingChecklist } from '../../../components/dashboard/onboarding-checklist';
 import { Button, Spinner } from '@voxera/ui';
 
 export default function HomePage() {
@@ -53,6 +54,13 @@ export default function HomePage() {
           </Link>
         </div>
       </div>
+
+      {/* Getting Started Interactive Checklist */}
+      <OnboardingChecklist
+        accountsCount={summary?.connectedAccountsCount ?? 0}
+        draftsCount={summary?.draftsCount ?? 0}
+        scheduledCount={summary?.scheduledTodayCount ?? 0}
+      />
 
       {/* Operational Summary KPI Cards */}
       {isLoading ? (

@@ -248,6 +248,36 @@ export class AuthController extends BaseController {
       next(error);
     }
   }
+
+  async updateOnboarding(req: Request, res: Response, next: NextFunction): Promise<void> {
+    try {
+      if (!req.user) throw new UnauthorizedError('Authentication required');
+      const result = await this.auth.updateOnboarding(req.user.id, req.body);
+      this.ok(res, result);
+    } catch (error) {
+      next(error);
+    }
+  }
+
+  async completeOnboarding(req: Request, res: Response, next: NextFunction): Promise<void> {
+    try {
+      if (!req.user) throw new UnauthorizedError('Authentication required');
+      const result = await this.auth.completeOnboarding(req.user.id);
+      this.ok(res, result);
+    } catch (error) {
+      next(error);
+    }
+  }
+
+  async updateChecklist(req: Request, res: Response, next: NextFunction): Promise<void> {
+    try {
+      if (!req.user) throw new UnauthorizedError('Authentication required');
+      const result = await this.auth.updateChecklist(req.user.id, req.body);
+      this.ok(res, result);
+    } catch (error) {
+      next(error);
+    }
+  }
 }
 
 export const authController = new AuthController();

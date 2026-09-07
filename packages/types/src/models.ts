@@ -40,6 +40,19 @@ export interface User extends SoftDeletableDocument {
   mfaSecret: EncryptedField | null;
   platformRole: PlatformRole;
   notificationPreferences: NotificationPreferences;
+  onboardingCompleted?: boolean;
+  onboardingStep?: number;
+  onboardingMetadata?: OnboardingMetadata;
+  checklistDismissed?: boolean;
+}
+
+export interface OnboardingMetadata {
+  role?: string;
+  companySize?: string;
+  primaryGoals?: string[];
+  intendedChannels?: string[];
+  skippedAt?: Date | string | null;
+  completedAt?: Date | string | null;
 }
 
 export interface NotificationPreferences {
