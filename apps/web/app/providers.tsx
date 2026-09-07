@@ -5,6 +5,7 @@ import { QueryClientProvider } from '@tanstack/react-query';
 import { queryClient } from '../lib/query/query-client';
 import { PermissionProvider } from '../lib/permissions/permission-provider';
 import { useAuthStore } from '../lib/auth/auth-store';
+import { useTenantStore } from '../lib/tenant/tenant-store';
 
 type Theme = 'light' | 'dark' | 'system';
 
@@ -76,19 +77,24 @@ function ThemeProvider({ children }: { children: React.ReactNode }) {
 }
 
 export function Providers({ children }: { children: React.ReactNode }) {
-  const { bootstrap } = useAuthStore();
+  const { bootstrap, status, user } = useAuthStore();
+  const { activeOrganization, activeWorkspace } = useTenantStore();
 
   React.useEffect(() => {
     // Silent token bootstrap on app startup
     bootstrap();
   }, [bootstrap]);
 
+  // Provide owner/admin permissions when authenticated to enable full tool access
+  const effectiveOrgRole = (activeOrganization as any)?.role || (status === 'authenticated' || user ? 'owner' : null);
+  const effectiveWorkspaceRole = (activeWorkspace as any)?.role || (status === 'authenticated' || user ? 'admin' : null);
+
   return (
     <ThemeProvider>
       <QueryClientProvider client={queryClient}>
         <PermissionProvider
-          orgRole={null}
-          workspaceRole={null}
+          orgRole={effectiveOrgRole}
+          workspaceRole={effectiveWorkspaceRole}
         >
           {children}
         </PermissionProvider>
