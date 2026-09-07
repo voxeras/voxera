@@ -8,6 +8,16 @@ export class InvitationController extends BaseController {
     super();
   }
 
+  async list(req: Request, res: Response, next: NextFunction): Promise<void> {
+    try {
+      const { organizationId } = req.params;
+      const result = await this.invitations.listInvitations(organizationId);
+      this.ok(res, result);
+    } catch (error) {
+      next(error);
+    }
+  }
+
   async create(req: Request, res: Response, next: NextFunction): Promise<void> {
     try {
       if (!req.user) throw new UnauthorizedError('Authentication required');

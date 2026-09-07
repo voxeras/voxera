@@ -30,10 +30,7 @@ export function useOrganizationMembers(orgId: string) {
 export function useOrganizationInvitations(orgId: string) {
   return useQuery({
     queryKey: queryKeys.organizations.invitations(orgId),
-    queryFn: async () => {
-      // Backend does not currently provide a GET /invitations endpoint; return empty list safely
-      return [] as any[];
-    },
+    queryFn: () => organizationsApi.getInvitations(orgId),
     enabled: Boolean(orgId),
   });
 }

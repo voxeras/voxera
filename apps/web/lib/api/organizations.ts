@@ -60,6 +60,10 @@ export const organizationsApi = {
     return apiClient.post<{ message: string }>(`/api/v1/organizations/${orgId}/leave`, {});
   },
 
+  async getInvitations(orgId: string): Promise<any[]> {
+    return apiClient.get<any[]>(`/api/v1/organizations/${orgId}/invitations`);
+  },
+
   async inviteMember(orgId: string, data: InviteMemberInput): Promise<{ message: string; invitation: unknown }> {
     return apiClient.post<{ message: string; invitation: unknown }>(
       `/api/v1/organizations/${orgId}/invitations`,

@@ -100,6 +100,14 @@ router.delete(
 );
 
 // Organization Invitations Endpoints
+router.get(
+  '/:organizationId/invitations',
+  authenticate,
+  resolveTenantContext({ requireOrg: true }),
+  requirePermission('members:read'),
+  (req, res, next) => invitationController.list(req, res, next)
+);
+
 router.post(
   '/:organizationId/invitations',
   authenticate,

@@ -298,6 +298,17 @@ export class InvitationService {
 
     return { message: 'Invitation revoked successfully' };
   }
+
+  /**
+   * Lists all organization invitations (pending, accepted, expired, revoked).
+   */
+  async listInvitations(organizationId: string) {
+    const invitations = await OrganizationInvitationModel.find({
+      organizationId,
+    }).sort({ createdAt: -1 });
+
+    return invitations;
+  }
 }
 
 export const invitationService = new InvitationService();
