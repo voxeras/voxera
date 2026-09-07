@@ -1,5 +1,7 @@
 import path from 'path';
 import crypto from 'crypto';
+import { S3Client, PutObjectCommand } from '@aws-sdk/client-s3';
+import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
 import type { MediaType } from '@voxera/types';
 import { config } from '../../config';
 
@@ -11,12 +13,28 @@ export interface PresignedUploadResult {
 }
 
 export class StorageService {
-  private readonly endpoint: string;
+  private readonly s3Client: S3Client | null = null;
   private readonly bucket: string;
+  private readonly region: string;
+  private readonly cdnUrl?: string;
+  private readonly endpoint?: string;
 
   constructor() {
-    this.endpoint = config.s3.endpoint || 'http://localhost:9000';
     this.bucket = config.s3.bucket || 'voxera-media';
+    this.region = config.s3.region || 'ap-south-1';
+    this.cdnUrl = config.s3.cdnUrl ? config.s3.cdnUrl.replace(/\/+$/, '') : undefined;
+    this.endpoint = config.s3.endpoint;
+
+    if (config.s3.accessKeyId && config.s3.secretAccessKey) {
+      this.s3Client = new S3Client({
+        region: this.region,
+        credentials: {
+          accessKeyId: config.s3.accessKeyId,
+          secretAccessKey: config.s3.secretAccessKey,
+        },
+        ...(this.endpoint ? { endpoint: this.endpoint, forcePathStyle: true } : {}),
+      });
+    }
   }
 
   /**
@@ -48,15 +66,39 @@ export class StorageService {
   }
 
   /**
-   * Generates a presigned direct upload URL.
+   * Generates a presigned direct upload URL using AWS S3 SDK or fallback endpoint.
    */
-  generatePresignedUploadUrl(
+  async generatePresignedUploadUrl(
     storageKey: string,
     mimeType: string,
     expiresInSeconds: number = 900 // 15 minutes
-  ): PresignedUploadResult {
+  ): Promise<PresignedUploadResult> {
     const expiresAt = new Date(Date.now() + expiresInSeconds * 1000);
-    const uploadUrl = `${this.endpoint}/${this.bucket}/${storageKey}`;
+
+    if (this.s3Client && this.bucket) {
+      const command = new PutObjectCommand({
+        Bucket: this.bucket,
+        Key: storageKey,
+        ContentType: mimeType,
+      });
+
+      const uploadUrl = await getSignedUrl(this.s3Client, command, {
+        expiresIn: expiresInSeconds,
+      });
+
+      return {
+        uploadUrl,
+        storageKey,
+        headers: {
+          'Content-Type': mimeType,
+        },
+        expiresAt,
+      };
+    }
+
+    // Fallback if local MinIO or mock endpoint
+    const base = this.endpoint || `https://${this.bucket}.s3.${this.region}.amazonaws.com`;
+    const uploadUrl = `${base}/${this.bucket ? `${this.bucket}/` : ''}${storageKey}`;
 
     return {
       uploadUrl,
@@ -69,10 +111,18 @@ export class StorageService {
   }
 
   /**
-   * Generates a public / CDN / S3 read URL for an asset.
+   * Generates a fast CDN / S3 read URL for an asset.
    */
   getReadUrl(storageKey: string): string {
-    return `${this.endpoint}/${this.bucket}/${storageKey}`;
+    if (this.cdnUrl) {
+      return `${this.cdnUrl}/${storageKey}`;
+    }
+
+    if (this.endpoint) {
+      return `${this.endpoint}/${this.bucket}/${storageKey}`;
+    }
+
+    return `https://${this.bucket}.s3.${this.region}.amazonaws.com/${storageKey}`;
   }
 }
 

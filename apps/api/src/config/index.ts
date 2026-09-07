@@ -29,9 +29,11 @@ const configSchema = z.object({
   RATE_LIMIT_MAX: z.string().default('100').transform((val) => parseInt(val, 10)),
   S3_ENDPOINT: z.string().optional(),
   S3_BUCKET: z.string().optional(),
-  S3_REGION: z.string().optional(),
+  S3_REGION: z.string().optional().default('ap-south-1'),
   S3_ACCESS_KEY_ID: z.string().optional(),
   S3_SECRET_ACCESS_KEY: z.string().optional(),
+  S3_CDN_URL: z.string().optional(),
+  CDN_URL: z.string().optional(),
   SENDGRID_API_KEY: z.string().optional(),
   SENDGRID_FROM_EMAIL: z.string().email().optional(),
   // Phase 8 — AI Providers
@@ -81,9 +83,10 @@ export const config = {
   s3: {
     endpoint: parsed.data.S3_ENDPOINT,
     bucket: parsed.data.S3_BUCKET,
-    region: parsed.data.S3_REGION,
+    region: parsed.data.S3_REGION || 'ap-south-1',
     accessKeyId: parsed.data.S3_ACCESS_KEY_ID,
     secretAccessKey: parsed.data.S3_SECRET_ACCESS_KEY,
+    cdnUrl: parsed.data.S3_CDN_URL || parsed.data.CDN_URL,
   },
   sendgrid: {
     apiKey: parsed.data.SENDGRID_API_KEY,

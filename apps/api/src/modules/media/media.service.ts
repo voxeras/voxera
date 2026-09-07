@@ -68,7 +68,7 @@ export class MediaService {
       input.originalFilename
     );
 
-    const presigned = storageService.generatePresignedUploadUrl(
+    const presigned = await storageService.generatePresignedUploadUrl(
       storageKey,
       input.mimeType,
       900 // 15 minutes
