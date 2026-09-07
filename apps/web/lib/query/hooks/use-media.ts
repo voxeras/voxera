@@ -44,15 +44,20 @@ export function useUploadMedia() {
       // Step 1: Request presigned S3 upload session
       const session = await mediaApi.createUploadSession({
         filename: file.name,
+        originalFilename: file.name,
         mimeType: file.type || 'application/octet-stream',
         sizeBytes: file.size,
+        expectedSizeBytes: file.size,
       });
 
+      const resolvedSessionId = session.sessionId || (session as any)._id || (session as any).id;
+      const resolvedUploadUrl = session.uploadUrl || (session as any).presignedUploadUrl;
+
       // Step 2: Upload file directly to S3 / MinIO storage
-      if (session.uploadUrl) {
+      if (resolvedUploadUrl) {
         await new Promise<void>((resolve, reject) => {
           const xhr = new XMLHttpRequest();
-          xhr.open('PUT', session.uploadUrl);
+          xhr.open('PUT', resolvedUploadUrl);
           xhr.setRequestHeader('Content-Type', file.type || 'application/octet-stream');
 
           xhr.upload.onprogress = (e) => {
@@ -77,7 +82,7 @@ export function useUploadMedia() {
 
       // Step 3: Confirm upload session and register asset record
       const asset = await mediaApi.confirmUpload({
-        sessionId: session.sessionId,
+        sessionId: resolvedSessionId,
         originalFilename: file.name,
         mimeType: file.type || 'application/octet-stream',
         sizeBytes: file.size,

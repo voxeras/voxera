@@ -14,7 +14,18 @@ export class MediaController extends BaseController {
         req.tenantContext,
         req.body
       );
-      this.created(res, session);
+
+      const sessionObj = session.toObject ? session.toObject() : session;
+      const responseData = {
+        ...sessionObj,
+        sessionId: session._id.toString(),
+        id: session._id.toString(),
+        uploadUrl: session.presignedUploadUrl,
+        presignedUploadUrl: session.presignedUploadUrl,
+        expiresInSeconds: 900,
+      };
+
+      this.created(res, responseData);
     } catch (error) {
       next(error);
     }
@@ -24,7 +35,7 @@ export class MediaController extends BaseController {
     try {
       if (!req.tenantContext) throw new UnauthorizedError('Tenant context required');
 
-      const { sessionId } = req.params;
+      const sessionId = req.params.sessionId || req.query.sessionId as string;
       const session = await mediaService.getUploadSession(req.tenantContext, sessionId);
       this.ok(res, session);
     } catch (error) {
@@ -37,7 +48,7 @@ export class MediaController extends BaseController {
       if (!req.user) throw new UnauthorizedError('Authentication required');
       if (!req.tenantContext) throw new UnauthorizedError('Tenant context required');
 
-      const { sessionId } = req.params;
+      const sessionId = req.params.sessionId || req.body?.sessionId || req.body?.id || req.body?._id;
       const asset = await mediaService.completeUploadSession(
         req.user.id,
         req.tenantContext,

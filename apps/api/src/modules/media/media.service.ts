@@ -1,3 +1,4 @@
+import mongoose from 'mongoose';
 import { MediaAssetModel, IMediaAssetDocument } from '../../database/models/media-asset.model';
 import {
   MediaUploadSessionModel,
@@ -119,11 +120,33 @@ export class MediaService {
     tenantContext: TenantContext,
     sessionId: string
   ): Promise<IMediaUploadSessionDocument> {
-    const session = await MediaUploadSessionModel.findOne({
-      _id: sessionId,
-      organizationId: tenantContext.organizationId,
-      workspaceId: tenantContext.workspaceId,
-    });
+    if (!sessionId || sessionId === 'undefined' || sessionId === 'null') {
+      throw new BadRequestError('Valid upload session ID is required');
+    }
+
+    let session: IMediaUploadSessionDocument | null = null;
+
+    if (mongoose.isValidObjectId(sessionId)) {
+      session = await MediaUploadSessionModel.findOne({
+        _id: sessionId,
+        organizationId: tenantContext.organizationId,
+        ...(tenantContext.workspaceId ? { workspaceId: tenantContext.workspaceId } : {}),
+      });
+
+      if (!session) {
+        session = await MediaUploadSessionModel.findOne({
+          _id: sessionId,
+          organizationId: tenantContext.organizationId,
+        });
+      }
+    }
+
+    if (!session) {
+      session = await MediaUploadSessionModel.findOne({
+        storageKey: sessionId,
+        organizationId: tenantContext.organizationId,
+      });
+    }
 
     if (!session) {
       throw new NotFoundError('Upload session not found');
