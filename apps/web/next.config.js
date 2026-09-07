@@ -2,6 +2,18 @@
 const nextConfig = {
   reactStrictMode: true,
   transpilePackages: ['@voxera/ui', '@voxera/types', '@voxera/constants', '@voxera/utils'],
+  async rewrites() {
+    return [
+      {
+        source: '/app',
+        destination: '/home',
+      },
+      {
+        source: '/app/:path*',
+        destination: '/:path*',
+      },
+    ];
+  },
 };
 
 module.exports = nextConfig;
