@@ -25,6 +25,9 @@ const configSchema = z.object({
     .default(isTest ? JSON.stringify({ '1': '0'.repeat(64) }) : ''),
   ENCRYPTION_ACTIVE_KEY_VERSION: z.string().default('1'),
   CORS_ORIGIN: z.string().default('*'),
+  APP_URL: z.string().optional(),
+  WEB_URL: z.string().optional(),
+  FRONTEND_URL: z.string().optional(),
   RATE_LIMIT_WINDOW_MS: z.string().default('60000').transform((val) => parseInt(val, 10)),
   RATE_LIMIT_MAX: z.string().default('100').transform((val) => parseInt(val, 10)),
   S3_ENDPOINT: z.string().optional(),
@@ -79,6 +82,21 @@ export const config = {
     activeKeyVersion: parsed.data.ENCRYPTION_ACTIVE_KEY_VERSION,
   },
   corsOrigin: parsed.data.CORS_ORIGIN,
+  appUrl: (() => {
+    if (parsed.data.APP_URL) return parsed.data.APP_URL.replace(/\/+$/, '');
+    if (parsed.data.WEB_URL) return parsed.data.WEB_URL.replace(/\/+$/, '');
+    if (parsed.data.FRONTEND_URL) return parsed.data.FRONTEND_URL.replace(/\/+$/, '');
+    const cors = parsed.data.CORS_ORIGIN || '';
+    if (cors && cors !== '*') {
+      const firstOrigin = cors.split(',')[0].trim();
+      if (firstOrigin.startsWith('http')) {
+        return firstOrigin.replace(/\/+$/, '');
+      }
+    }
+    return parsed.data.NODE_ENV === 'production'
+      ? 'https://voxera-web-nine.vercel.app'
+      : 'http://localhost:3000';
+  })(),
   rateLimiting: {
     windowMs: parsed.data.RATE_LIMIT_WINDOW_MS,
     max: parsed.data.RATE_LIMIT_MAX,

@@ -44,7 +44,7 @@ export class EmailService implements IEmailService {
   }
 
   async sendVerificationEmail(email: string, token: string, firstName: string): Promise<boolean> {
-    const verifyUrl = `${config.corsOrigin}/auth/verify-email?token=${token}`;
+    const verifyUrl = `${config.appUrl}/verify-email?token=${token}`;
     const html = `
       <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
         <h2>Welcome to Voxera, ${firstName}!</h2>
@@ -66,7 +66,7 @@ export class EmailService implements IEmailService {
   }
 
   async sendPasswordResetEmail(email: string, token: string, firstName: string): Promise<boolean> {
-    const resetUrl = `${config.corsOrigin}/auth/reset-password?token=${token}`;
+    const resetUrl = `${config.appUrl}/reset-password?token=${token}`;
     const html = `
       <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
         <h2>Password Reset Request</h2>
@@ -95,7 +95,7 @@ export class EmailService implements IEmailService {
     token: string,
     inviterName: string
   ): Promise<boolean> {
-    const inviteUrl = `${config.corsOrigin}/invitations/${token}`;
+    const inviteUrl = `${config.appUrl}/invitations/${token}`;
     const html = `
       <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
         <h2>Join ${orgName} on Voxera</h2>
