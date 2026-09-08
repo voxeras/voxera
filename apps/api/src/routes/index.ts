@@ -1,5 +1,6 @@
 import { Router, Request, Response } from 'express';
 import { formatPrometheusMetrics, defaultMetricsRegistry } from '@voxera/observability';
+import { config } from '../config';
 
 import healthRoutes from '../modules/health/health.routes';
 import authRoutes from '../modules/auth/auth.routes';
@@ -68,6 +69,19 @@ router.use('/health', healthRoutes);
 // Auth routes
 router.use('/api/v1/auth', authRoutes);
 router.use('/auth', authRoutes);
+
+// Web redirects for email action links if accessed directly on API domain
+router.get('/invitations/:token', (req: Request, res: Response) => {
+  res.redirect(`${config.appUrl}/invitations/${req.params.token}`);
+});
+router.get('/verify-email', (req: Request, res: Response) => {
+  const token = req.query.token ? `?token=${req.query.token}` : '';
+  res.redirect(`${config.appUrl}/verify-email${token}`);
+});
+router.get('/reset-password', (req: Request, res: Response) => {
+  const token = req.query.token ? `?token=${req.query.token}` : '';
+  res.redirect(`${config.appUrl}/reset-password${token}`);
+});
 
 // Organization routes
 router.use('/api/v1/organizations', organizationRoutes);
