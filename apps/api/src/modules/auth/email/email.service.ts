@@ -1,5 +1,6 @@
 import { EmailProvider } from './email.provider';
 import { SendGridEmailProvider } from './sendgrid.provider';
+import { ResendEmailProvider } from './resend.provider';
 import { MockEmailProvider } from './mock.provider';
 import { config } from '../../../config/index';
 
@@ -25,6 +26,8 @@ export class EmailService implements IEmailService {
       this.provider = provider;
     } else if (config.nodeEnv === 'test') {
       this.provider = new MockEmailProvider();
+    } else if (config.email?.resendApiKey) {
+      this.provider = new ResendEmailProvider();
     } else if (config.sendgrid.apiKey) {
       this.provider = new SendGridEmailProvider();
     } else {

@@ -35,7 +35,10 @@ const configSchema = z.object({
   S3_CDN_URL: z.string().optional(),
   CDN_URL: z.string().optional(),
   SENDGRID_API_KEY: z.string().optional(),
-  SENDGRID_FROM_EMAIL: z.string().email().optional(),
+  SENDGRID_FROM_EMAIL: z.string().optional(),
+  RESEND_API_KEY: z.string().optional(),
+  RESEND_FROM_EMAIL: z.string().optional(),
+  EMAIL_FROM: z.string().optional(),
   // Phase 8 — AI Providers
   OPENAI_API_KEY: z.string().optional(),
   ANTHROPIC_API_KEY: z.string().optional(),
@@ -90,7 +93,16 @@ export const config = {
   },
   sendgrid: {
     apiKey: parsed.data.SENDGRID_API_KEY,
-    fromEmail: parsed.data.SENDGRID_FROM_EMAIL,
+    fromEmail: parsed.data.SENDGRID_FROM_EMAIL || parsed.data.EMAIL_FROM || 'noreply@voxera.io',
+  },
+  email: {
+    sendgridApiKey: parsed.data.SENDGRID_API_KEY,
+    resendApiKey: parsed.data.RESEND_API_KEY,
+    fromEmail:
+      parsed.data.RESEND_FROM_EMAIL ||
+      parsed.data.SENDGRID_FROM_EMAIL ||
+      parsed.data.EMAIL_FROM ||
+      'noreply@voxera.io',
   },
   // Phase 8 — AI Providers
   ai: {
