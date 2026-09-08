@@ -25,7 +25,7 @@ export default function MediaDetailPage() {
     return (
       <div className="rounded-2xl border border-slate-200 bg-white p-8 text-center dark:border-slate-800 dark:bg-slate-900">
         <h2 className="text-base font-bold text-slate-900 dark:text-white">Media Asset Not Found</h2>
-        <Button variant="outline" size="sm" className="mt-4" onClick={() => router.push('/app/media')}>
+        <Button variant="outline" size="sm" className="mt-4" onClick={() => router.push('/')}>
           Return to Media Library
         </Button>
       </div>
@@ -35,7 +35,7 @@ export default function MediaDetailPage() {
   const handleDelete = async () => {
     if (confirm('Delete this asset permanently?')) {
       await deleteMutation.mutateAsync(assetId);
-      router.push('/app/media');
+      router.push('/');
     }
   };
 
@@ -43,7 +43,7 @@ export default function MediaDetailPage() {
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-3">
-          <Button variant="ghost" size="sm" onClick={() => router.push('/app/media')}>
+          <Button variant="ghost" size="sm" onClick={() => router.push('/')}>
             ← Back
           </Button>
           <h1 className="text-xl font-black tracking-tight text-slate-900 dark:text-white truncate max-w-md">

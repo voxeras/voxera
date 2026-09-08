@@ -78,7 +78,7 @@ export function OrganizationCard({
           </Button>
         )}
         <Link
-          href={`/app/organizations/${organization._id}`}
+          href={`/`}
           className={!isActive && onSelect ? 'flex-1' : 'w-full'}
         >
           <Button variant="outline" size="sm" className="w-full text-xs">

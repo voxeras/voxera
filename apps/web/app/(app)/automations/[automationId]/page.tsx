@@ -25,7 +25,7 @@ export default function AutomationDetailPage() {
     return (
       <div className="rounded-2xl border border-slate-200 bg-white p-8 text-center dark:border-slate-800 dark:bg-slate-900">
         <h2 className="text-base font-bold text-slate-900 dark:text-white">Rule Not Found</h2>
-        <Button variant="outline" size="sm" className="mt-4" onClick={() => router.push('/app/automations')}>
+        <Button variant="outline" size="sm" className="mt-4" onClick={() => router.push('/')}>
           Return to Automations
         </Button>
       </div>
@@ -53,7 +53,7 @@ export default function AutomationDetailPage() {
           <Button
             variant="outline"
             size="sm"
-            onClick={() => router.push(`/app/automations/${automationId}/runs`)}
+            onClick={() => router.push(`/`)}
             className="text-xs"
           >
             View Run History ({rule.stats?.runsCount || 0})
@@ -61,7 +61,7 @@ export default function AutomationDetailPage() {
           <Button
             variant="default"
             size="sm"
-            onClick={() => router.push(`/app/automations/${automationId}/edit`)}
+            onClick={() => router.push(`/`)}
             className="text-xs"
           >
             Edit Workflow

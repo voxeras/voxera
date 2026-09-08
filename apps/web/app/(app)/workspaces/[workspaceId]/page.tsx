@@ -30,7 +30,7 @@ export default function WorkspaceDetailPage() {
     return (
       <div className="rounded-2xl border border-slate-200 bg-white p-8 text-center dark:border-slate-800 dark:bg-slate-900">
         <h2 className="text-base font-bold text-slate-900 dark:text-white">Workspace Not Found</h2>
-        <Button variant="outline" size="sm" className="mt-4" onClick={() => router.push('/app/workspaces')}>
+        <Button variant="outline" size="sm" className="mt-4" onClick={() => router.push('/')}>
           Return to Workspaces
         </Button>
       </div>
@@ -40,7 +40,7 @@ export default function WorkspaceDetailPage() {
   const handleDelete = async () => {
     try {
       await deleteMutation.mutateAsync(workspaceId);
-      router.push('/app/workspaces');
+      router.push('/');
     } catch (err: any) {
       alert(err.message || 'Failed to delete workspace');
     }
@@ -70,7 +70,7 @@ export default function WorkspaceDetailPage() {
         <Button
           variant="outline"
           size="sm"
-          onClick={() => router.push(`/app/workspaces/${workspaceId}/settings`)}
+          onClick={() => router.push(`/`)}
         >
           Workspace Settings
         </Button>
@@ -85,7 +85,7 @@ export default function WorkspaceDetailPage() {
           <Button
             variant="outline"
             size="sm"
-            onClick={() => router.push('/app/social')}
+            onClick={() => router.push('/')}
             className="text-xs"
           >
             Manage Channels

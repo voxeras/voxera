@@ -18,7 +18,7 @@ export default function CalendarPage() {
           </p>
         </div>
 
-        <Link href="/app/compose">
+        <Link href="/">
           <Button variant="default" size="sm" className="font-semibold shadow-xs">
             + Schedule Post
           </Button>

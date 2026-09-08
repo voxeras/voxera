@@ -7,7 +7,7 @@ export default function AnalyticsIndexPage() {
   const router = useRouter();
 
   useEffect(() => {
-    router.replace('/app/analytics/overview');
+    router.replace('/analytics/overview');
   }, [router]);
 
   return null;

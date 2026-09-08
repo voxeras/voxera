@@ -29,12 +29,12 @@ export default function ListeningMainPage() {
         </div>
 
         <div className="flex items-center gap-2">
-          <Link href="/app/listening/alerts">
+          <Link href="/">
             <Button variant="outline" size="sm" className="text-xs">
               Spike Alerts
             </Button>
           </Link>
-          <Link href="/app/listening/streams">
+          <Link href="/">
             <Button variant="default" size="sm" className="font-semibold text-xs shadow-xs">
               Manage Streams
             </Button>

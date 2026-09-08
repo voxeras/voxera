@@ -18,7 +18,7 @@ export default function InboxPage() {
           </p>
         </div>
 
-        <Link href="/app/inbox/saved">
+        <Link href="/">
           <Button variant="outline" size="sm" className="text-xs">
             Saved Responses
           </Button>

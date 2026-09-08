@@ -20,7 +20,7 @@ export function NotFoundPage() {
       </p>
 
       <div className="mt-6">
-        <Link href="/app/home">
+        <Link href="/">
           <Button variant="default" size="sm">
             Return to Dashboard
           </Button>

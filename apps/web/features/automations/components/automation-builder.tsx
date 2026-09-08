@@ -66,7 +66,7 @@ export function AutomationBuilder({ initialRule }: AutomationBuilderProps) {
           actions,
         });
       }
-      router.push('/app/automations');
+      router.push('/');
     } catch (err: any) {
       alert(err.message || 'Failed to save automation rule');
     }
@@ -142,7 +142,7 @@ export function AutomationBuilder({ initialRule }: AutomationBuilderProps) {
 
       {/* Footer Controls */}
       <div className="flex items-center justify-end gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-xs dark:border-slate-800 dark:bg-slate-900">
-        <Button variant="outline" size="sm" type="button" onClick={() => router.push('/app/automations')}>
+        <Button variant="outline" size="sm" type="button" onClick={() => router.push('/')}>
           Cancel
         </Button>
         <Button

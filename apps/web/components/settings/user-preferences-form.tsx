@@ -5,7 +5,7 @@ import { Select, Button } from '@voxera/ui';
 
 export function UserPreferencesForm() {
   const [theme, setTheme] = React.useState('system');
-  const [defaultLanding, setDefaultLanding] = React.useState('/app/home');
+  const [defaultLanding, setDefaultLanding] = React.useState('/');
   const [calendarView, setCalendarView] = React.useState('month');
   const [density, setDensity] = React.useState('comfortable');
   const [saved, setSaved] = React.useState(false);
@@ -102,10 +102,10 @@ export function UserPreferencesForm() {
             value={defaultLanding}
             onChange={(e: any) => setDefaultLanding(e.target.value)}
             options={[
-              { value: '/app/home', label: 'Dashboard Overview' },
-              { value: '/app/planner', label: 'Content Planner' },
-              { value: '/app/calendar', label: 'Publishing Calendar' },
-              { value: '/app/compose', label: 'Universal Composer' },
+              { value: '/', label: 'Dashboard Overview' },
+              { value: '/', label: 'Content Planner' },
+              { value: '/', label: 'Publishing Calendar' },
+              { value: '/', label: 'Universal Composer' },
             ]}
           />
 

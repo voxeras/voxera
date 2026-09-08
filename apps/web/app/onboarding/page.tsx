@@ -1106,7 +1106,7 @@ export default function OnboardingPage() {
             {/* Launchpad Option Cards */}
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-8">
               <div
-                onClick={() => handleFinalLaunch('/app/compose?ai=true')}
+                onClick={() => handleFinalLaunch('/')}
                 className="p-5 rounded-2xl border-2 border-primary-200 dark:border-primary-900/50 bg-primary-50/50 dark:bg-primary-950/30 hover:border-primary-500 transition-all cursor-pointer flex flex-col justify-between group text-left"
               >
                 <div>
@@ -1126,7 +1126,7 @@ export default function OnboardingPage() {
               </div>
 
               <div
-                onClick={() => handleFinalLaunch('/app/calendar')}
+                onClick={() => handleFinalLaunch('/')}
                 className="p-5 rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/30 hover:border-slate-300 dark:hover:border-slate-700 transition-all cursor-pointer flex flex-col justify-between group text-left"
               >
                 <div>

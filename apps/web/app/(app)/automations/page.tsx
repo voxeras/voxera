@@ -20,7 +20,7 @@ export default function AutomationsIndexPage() {
           </p>
         </div>
 
-        <Link href="/app/automations/create">
+        <Link href="/">
           <Button variant="default" size="sm" className="font-semibold shadow-xs">
             + New Automation Rule
           </Button>
@@ -81,17 +81,17 @@ export default function AutomationsIndexPage() {
               </div>
 
               <div className="mt-4 flex items-center gap-2 border-t border-slate-100 pt-3 dark:border-slate-800">
-                <Link href={`/app/automations/${rule.id}`} className="flex-1">
+                <Link href={`/`} className="flex-1">
                   <Button variant="default" size="sm" className="w-full text-xs">
                     View
                   </Button>
                 </Link>
-                <Link href={`/app/automations/${rule.id}/runs`}>
+                <Link href={`/`}>
                   <Button variant="outline" size="sm" className="text-xs">
                     History
                   </Button>
                 </Link>
-                <Link href={`/app/automations/${rule.id}/edit`}>
+                <Link href={`/`}>
                   <Button variant="outline" size="sm" className="text-xs">
                     Edit
                   </Button>

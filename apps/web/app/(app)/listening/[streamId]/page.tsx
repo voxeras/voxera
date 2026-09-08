@@ -27,7 +27,7 @@ export default function StreamDetailPage() {
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between rounded-2xl border border-slate-200 bg-white p-6 shadow-xs dark:border-slate-800 dark:bg-slate-900">
         <div>
           <div className="flex items-center gap-3">
-            <Button variant="ghost" size="sm" onClick={() => router.push('/app/listening/streams')}>
+            <Button variant="ghost" size="sm" onClick={() => router.push('/')}>
               ← Streams
             </Button>
             <h1 className="text-xl font-black text-slate-900 dark:text-white sm:text-2xl">

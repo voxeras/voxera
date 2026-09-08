@@ -31,7 +31,7 @@ export const notificationsApi = {
           title: 'Approval Required',
           message: 'Alex Johnson requested review for "Summer Campaign Reel #2".',
           read: false,
-          deepLink: '/app/approvals',
+          deepLink: '/',
           createdAt: new Date(Date.now() - 1000 * 60 * 10).toISOString(),
         },
         {
@@ -40,7 +40,7 @@ export const notificationsApi = {
           title: 'Publication Succeeded',
           message: 'Post "Product Feature Deepdive" published to 3 channels.',
           read: false,
-          deepLink: '/app/publishing',
+          deepLink: '/',
           createdAt: new Date(Date.now() - 1000 * 60 * 45).toISOString(),
         },
         {
@@ -49,7 +49,7 @@ export const notificationsApi = {
           title: 'New High Priority DM',
           message: 'Sarah Connor sent a message on Instagram HQ.',
           read: true,
-          deepLink: '/app/inbox/conv-1',
+          deepLink: '/',
           createdAt: new Date(Date.now() - 1000 * 60 * 120).toISOString(),
         },
         {
@@ -58,7 +58,7 @@ export const notificationsApi = {
           title: 'New Device Session',
           message: 'Signed in from Chrome on macOS in San Francisco, CA.',
           read: true,
-          deepLink: '/app/settings/security',
+          deepLink: '/',
           createdAt: new Date(Date.now() - 1000 * 60 * 360).toISOString(),
         },
       ];

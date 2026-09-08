@@ -14,7 +14,7 @@ export default function ListeningStreamsPage() {
     <div className="space-y-6">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex items-center gap-3">
-          <Link href="/app/listening">
+          <Link href="/">
             <Button variant="ghost" size="sm">
               ← Back to Feed
             </Button>
@@ -104,7 +104,7 @@ export default function ListeningStreamsPage() {
               </div>
 
               <div className="mt-4 flex items-center gap-2 border-t border-slate-100 pt-3 dark:border-slate-800">
-                <Link href={`/app/listening/${stream.id}`} className="flex-1">
+                <Link href={`/`} className="flex-1">
                   <Button variant="default" size="sm" className="w-full text-xs">
                     View Stream Feed
                   </Button>

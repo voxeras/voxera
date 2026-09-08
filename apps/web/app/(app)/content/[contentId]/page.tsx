@@ -29,7 +29,7 @@ export default function ContentDetailPage() {
     return (
       <div className="rounded-2xl border border-slate-200 bg-white p-8 text-center dark:border-slate-800 dark:bg-slate-900">
         <h2 className="text-base font-bold text-slate-900 dark:text-white">Content Item Not Found</h2>
-        <Button variant="outline" size="sm" className="mt-4" onClick={() => router.push('/app/content')}>
+        <Button variant="outline" size="sm" className="mt-4" onClick={() => router.push('/')}>
           Return to Content Library
         </Button>
       </div>
@@ -39,7 +39,7 @@ export default function ContentDetailPage() {
   const handleDelete = async () => {
     if (confirm('Are you sure you want to delete this content item and its linked publications?')) {
       await deleteMutation.mutateAsync(contentId);
-      router.push('/app/content');
+      router.push('/');
     }
   };
 
@@ -48,7 +48,7 @@ export default function ContentDetailPage() {
       {/* Top Header */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex items-center gap-3">
-          <Button variant="ghost" size="sm" onClick={() => router.push('/app/content')}>
+          <Button variant="ghost" size="sm" onClick={() => router.push('/')}>
             ← Back
           </Button>
           <div>

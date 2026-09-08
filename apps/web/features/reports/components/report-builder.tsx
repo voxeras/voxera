@@ -126,7 +126,7 @@ export function ReportBuilder({ initialReport }: ReportBuilderProps) {
           sections,
         });
       }
-      router.push('/app/reports');
+      router.push('/');
     } catch (err: any) {
       alert(err.message || 'Failed to save report');
     }

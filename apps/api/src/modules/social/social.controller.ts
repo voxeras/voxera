@@ -4,6 +4,7 @@ import { providerRegistry } from './provider-registry.service';
 import { socialOAuthService } from './social-oauth.service';
 import { socialAccountService } from './social-account.service';
 import { UnauthorizedError } from '../../common/errors/unauthorized-error';
+import { config } from '../../config';
 
 export class SocialController extends BaseController {
   /**
@@ -57,11 +58,7 @@ export class SocialController extends BaseController {
 
       const result = await socialOAuthService.handleCallback(provider, code, state);
 
-      const frontendUrl =
-        process.env.FRONTEND_URL ||
-        (process.env.CORS_ORIGIN && process.env.CORS_ORIGIN !== '*'
-          ? process.env.CORS_ORIGIN
-          : 'https://voxera-web-nine.vercel.app');
+      const frontendUrl = config.appUrl;
 
       if (req.headers.accept?.includes('text/html') || !req.headers.accept?.includes('application/json')) {
         return res.redirect(`${frontendUrl}/social?connectionSessionId=${result.sessionId}&provider=${provider}`);

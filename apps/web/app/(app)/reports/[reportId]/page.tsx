@@ -27,7 +27,7 @@ export default function ReportDetailPage() {
     return (
       <div className="rounded-2xl border border-slate-200 bg-white p-8 text-center dark:border-slate-800 dark:bg-slate-900">
         <h2 className="text-base font-bold text-slate-900 dark:text-white">Report Not Found</h2>
-        <Button variant="outline" size="sm" className="mt-4" onClick={() => router.push('/app/reports')}>
+        <Button variant="outline" size="sm" className="mt-4" onClick={() => router.push('/')}>
           Return to Reports
         </Button>
       </div>
@@ -37,14 +37,14 @@ export default function ReportDetailPage() {
   return (
     <div className="space-y-6">
       <div className="flex items-center gap-3">
-        <Button variant="ghost" size="sm" onClick={() => router.push('/app/reports')}>
+        <Button variant="ghost" size="sm" onClick={() => router.push('/')}>
           ← Back to Reports
         </Button>
       </div>
 
       <ReportPreview
         report={report}
-        onEdit={() => router.push(`/app/reports/${reportId}/edit`)}
+        onEdit={() => router.push(`/`)}
         onSchedule={() => setIsScheduleModalOpen(true)}
       />
 

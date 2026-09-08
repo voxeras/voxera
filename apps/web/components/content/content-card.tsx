@@ -46,7 +46,7 @@ export function ContentCard({ item, onDelete }: ContentCardProps) {
       </div>
 
       <div className="mt-4 flex gap-2 border-t border-slate-100 pt-3 dark:border-slate-800">
-        <Link href={`/app/content/${item._id}`} className="flex-1">
+        <Link href={`/`} className="flex-1">
           <Button variant="outline" size="sm" className="w-full text-xs">
             Inspect Details
           </Button>

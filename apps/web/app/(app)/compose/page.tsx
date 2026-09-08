@@ -117,7 +117,7 @@ export default function ComposePage() {
       }
 
       setIsSubmitting(false);
-      router.push('/app/content');
+      router.push('/');
     } catch (err: any) {
       setIsSubmitting(false);
       alert(err.message || 'Operation failed');

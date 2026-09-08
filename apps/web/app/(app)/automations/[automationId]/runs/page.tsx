@@ -17,7 +17,7 @@ export default function AutomationRunsPage() {
   return (
     <div className="space-y-6">
       <div className="flex items-center gap-3">
-        <Button variant="ghost" size="sm" onClick={() => router.push(`/app/automations/${automationId}`)}>
+        <Button variant="ghost" size="sm" onClick={() => router.push(`/`)}>
           ← Back to Rule
         </Button>
         <div>

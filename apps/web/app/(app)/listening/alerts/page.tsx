@@ -14,7 +14,7 @@ export default function ListeningAlertsPage() {
     <div className="space-y-6">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex items-center gap-3">
-          <Link href="/app/listening">
+          <Link href="/">
             <Button variant="ghost" size="sm">
               ← Back to Feed
             </Button>

@@ -14,7 +14,7 @@ export default function SavedRepliesPage() {
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-3">
-          <Button variant="ghost" size="sm" onClick={() => router.push('/app/inbox')}>
+          <Button variant="ghost" size="sm" onClick={() => router.push('/')}>
             ← Back to Inbox
           </Button>
           <div>

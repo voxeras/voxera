@@ -33,7 +33,7 @@ export function ForbiddenPage({
       </p>
 
       <div className="mt-6 flex items-center gap-3">
-        <Link href="/app/home">
+        <Link href="/">
           <Button variant="default" size="sm">
             Go to Dashboard
           </Button>

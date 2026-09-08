@@ -42,7 +42,7 @@ export function UpcomingPosts({ publications }: UpcomingPostsProps) {
       })}
 
       <div className="p-3 text-center border-t border-slate-100 dark:border-slate-800">
-        <Link href="/app/publishing" className="text-xs font-semibold text-primary-600 hover:underline">
+        <Link href="/" className="text-xs font-semibold text-primary-600 hover:underline">
           View All Queue Items →
         </Link>
       </div>

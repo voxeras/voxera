@@ -26,7 +26,7 @@ export function StreamBuilder() {
         excludedKeywords: excluded ? excluded.split(',').map((k) => k.trim()).filter(Boolean) : [],
         providers: ['twitter', 'linkedin', 'facebook'],
       });
-      router.push('/app/listening/streams');
+      router.push('/');
     } catch (err: any) {
       alert(err.message || 'Failed to create listening stream');
     }
@@ -65,7 +65,7 @@ export function StreamBuilder() {
       />
 
       <div className="flex justify-end gap-2 pt-3 border-t border-slate-100 dark:border-slate-800">
-        <Button variant="outline" size="sm" type="button" onClick={() => router.push('/app/listening')}>
+        <Button variant="outline" size="sm" type="button" onClick={() => router.push('/')}>
           Cancel
         </Button>
         <Button

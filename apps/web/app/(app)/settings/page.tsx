@@ -7,7 +7,7 @@ export default function SettingsIndexPage() {
   const router = useRouter();
 
   useEffect(() => {
-    router.replace('/app/settings/profile');
+    router.replace('/settings/profile');
   }, [router]);
 
   return null;

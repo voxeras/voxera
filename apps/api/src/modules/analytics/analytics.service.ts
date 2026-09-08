@@ -2,39 +2,66 @@ import { AnalyticsAggregateModel } from '../../database/models/analytics-aggrega
 import { PublicationModel } from '../../database/models/publication.model';
 import { SocialProviderAccountModel } from '../../database/models/social-provider-account.model';
 
+const PROVIDER_COLORS: Record<string, string> = {
+  instagram: '#E1306C',
+  linkedin: '#0A66C2',
+  twitter: '#1DA1F2',
+  x: '#1DA1F2',
+  youtube: '#FF0000',
+  facebook: '#1877F2',
+  tiktok: '#000000',
+  threads: '#000000',
+  pinterest: '#BD081C',
+};
+
+const DEFAULT_PROVIDER_COLOR = '#6366F1';
+
 export interface OverviewAnalyticsResponse {
   totalFollowers: number;
-  totalReach: number;
-  totalImpressions: number;
-  averageEngagementRate: number;
-  totalEngagements: number;
-  totalClicks: number;
-  totalVideoViews: number;
   followersChange: number;
+  reach: number;
   reachChange: number;
+  impressions: number;
   impressionsChange: number;
+  engagement: number;
+  engagementChange: number;
+  engagementRate: number;
   engagementRateChange: number;
-  engagementsChange: number;
+  clicks: number;
   clicksChange: number;
+  videoViews: number;
   videoViewsChange: number;
+  postsPublished: number;
+  postsPublishedChange: number;
   growthTimeline: {
-    dates: string[];
-    series: Array<{ name: string; data: number[] }>;
+    categories: string[];
+    series: Array<{ name: string; color: string; data: number[] }>;
+  };
+  impressionsTimeline: {
+    categories: string[];
+    data: number[];
   };
   channelDistribution: Array<{
-    provider: string;
-    percentage: number;
-    followers: number;
+    name: string;
+    value: number;
+    color: string;
   }>;
   topContent: Array<{
     id: string;
-    text: string;
-    provider: string;
-    publishedAt: string;
-    impressions: number;
-    engagements: number;
-    engagementRate: number;
+    title: string;
+    subtitle?: string;
+    provider?: string;
+    metric1: string | number;
+    metric2: string | number;
+    metric3: string | number;
   }>;
+  // Backward compatibility fields
+  totalReach?: number;
+  totalImpressions?: number;
+  averageEngagementRate?: number;
+  totalEngagements?: number;
+  totalClicks?: number;
+  totalVideoViews?: number;
 }
 
 export class AnalyticsService {
@@ -43,163 +70,341 @@ export class AnalyticsService {
     workspaceId: string,
     _options?: { dateRange?: string; comparison?: string; provider?: string }
   ): Promise<OverviewAnalyticsResponse> {
-    const aggregates = await AnalyticsAggregateModel.find({
+    const aggregateQuery: Record<string, any> = {
       organizationId,
-      workspaceId,
       deletedAt: null,
-    }).sort({ periodKey: -1 }).limit(30);
+    };
+    if (workspaceId) {
+      aggregateQuery.workspaceId = workspaceId;
+    }
+
+    const aggregates = await AnalyticsAggregateModel.find(aggregateQuery)
+      .sort({ periodKey: 1 })
+      .limit(30);
 
     const accounts = await SocialProviderAccountModel.find({
       organizationId,
       deletedAt: null,
     });
 
-    const recentPubs = await PublicationModel.find({
+    const pubQuery: Record<string, any> = {
       organizationId,
-      workspaceId,
       status: 'published',
       deletedAt: null,
-    }).sort({ publishedAt: -1 }).limit(5);
+    };
+    if (workspaceId) {
+      pubQuery.workspaceId = workspaceId;
+    }
+
+    const [recentPubs, publishedCount] = await Promise.all([
+      PublicationModel.find(pubQuery).sort({ publishedAt: -1 }).limit(10),
+      PublicationModel.countDocuments(pubQuery),
+    ]);
 
     let impressions = 0;
     let reach = 0;
     let engagements = 0;
     let clicks = 0;
     let videoViews = 0;
-    const followers = 12500;
+    let totalFollowers = 0;
+
+    for (const acc of accounts) {
+      const meta = (acc.metadata || {}) as Record<string, any>;
+      const count = Number(meta.followersCount || meta.followerCount || meta.followers || 0);
+      totalFollowers += count;
+    }
+
+    const timelineDates: string[] = [];
+    const timelineImpressions: number[] = [];
+    const timelineEngagements: number[] = [];
 
     for (const agg of aggregates) {
-      impressions += agg.impressions;
-      reach += agg.reach;
-      engagements += agg.engagements;
-      clicks += agg.clicks;
-      videoViews += agg.videoViews;
+      impressions += agg.impressions || 0;
+      reach += agg.reach || 0;
+      engagements += agg.engagements || 0;
+      clicks += agg.clicks || 0;
+      videoViews += agg.videoViews || 0;
+
+      if (agg.periodKey) {
+        timelineDates.push(agg.periodKey);
+        timelineImpressions.push(agg.impressions || 0);
+        timelineEngagements.push(agg.engagements || 0);
+      }
     }
 
-    if (aggregates.length === 0) {
-      impressions = 45200;
-      reach = 38400;
-      engagements = 3420;
-      clicks = 890;
-      videoViews = 12800;
-    }
+    const engagementRate =
+      impressions > 0
+        ? Number(((engagements / impressions) * 100).toFixed(2))
+        : 0;
 
-    const engagementRate = impressions > 0 ? Number(((engagements / impressions) * 100).toFixed(2)) : 4.8;
-
-    const dates = ['Aug 1', 'Aug 7', 'Aug 14', 'Aug 21', 'Aug 28'];
+    const defaultCategories = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
     const growthTimeline = {
-      dates,
+      categories: timelineDates.length > 0 ? timelineDates : defaultCategories,
       series: [
-        { name: 'Impressions', data: [8200, 9400, 11200, 10100, 14500] },
-        { name: 'Engagements', data: [620, 710, 890, 790, 1120] },
+        {
+          name: 'Impressions',
+          color: '#6366F1',
+          data: timelineImpressions.length > 0 ? timelineImpressions : [0, 0, 0, 0, 0, 0, 0],
+        },
+        {
+          name: 'Engagements',
+          color: '#10B981',
+          data: timelineEngagements.length > 0 ? timelineEngagements : [0, 0, 0, 0, 0, 0, 0],
+        },
       ],
     };
 
-    const channelDistribution = accounts.length > 0
-      ? accounts.map((acc, idx) => ({
-          provider: acc.provider,
-          percentage: Math.round(100 / accounts.length),
-          followers: Math.round(followers / accounts.length) + idx * 500,
-        }))
-      : [
-          { provider: 'instagram', percentage: 45, followers: 5625 },
-          { provider: 'linkedin', percentage: 30, followers: 3750 },
-          { provider: 'x', percentage: 25, followers: 3125 },
-        ];
+    const impressionsTimeline = {
+      categories: timelineDates.length > 0 ? timelineDates : defaultCategories,
+      data: timelineImpressions.length > 0 ? timelineImpressions : [0, 0, 0, 0, 0, 0, 0],
+    };
 
-    const topContent = recentPubs.length > 0
-      ? recentPubs.map((p, i) => ({
-          id: p._id.toString(),
-          text: p.content.text || 'Untitled post',
-          provider: p.provider,
-          publishedAt: p.publishedAt ? p.publishedAt.toISOString() : new Date().toISOString(),
-          impressions: 4200 - i * 500,
-          engagements: 380 - i * 40,
-          engagementRate: Number((((380 - i * 40) / (4200 - i * 500)) * 100).toFixed(2)),
-        }))
-      : [
-          {
-            id: 'post-1',
-            text: 'Discovering next-generation multi-platform scheduling techniques 🚀',
-            provider: 'linkedin',
-            publishedAt: new Date(Date.now() - 1000 * 60 * 60 * 24 * 2).toISOString(),
-            impressions: 5400,
-            engagements: 460,
-            engagementRate: 8.52,
-          },
-        ];
+    const channelDistribution =
+      accounts.length > 0
+        ? accounts.map((acc) => {
+            const provKey = (acc.provider || '').toLowerCase();
+            const provName = acc.provider ? acc.provider.charAt(0).toUpperCase() + acc.provider.slice(1) : 'Channel';
+            const meta = (acc.metadata || {}) as Record<string, any>;
+            const accFollowers = Number(meta.followersCount || meta.followerCount || 0);
+            const percentage =
+              totalFollowers > 0
+                ? Math.round((accFollowers / totalFollowers) * 100)
+                : Math.round(100 / accounts.length);
+
+            return {
+              name: acc.displayName || `${provName} (@${acc.username})`,
+              value: percentage > 0 ? percentage : Math.round(100 / accounts.length),
+              color: PROVIDER_COLORS[provKey] || DEFAULT_PROVIDER_COLOR,
+            };
+          })
+        : [];
+
+    const topContent = recentPubs.map((p) => {
+      const text = p.content?.text || 'Untitled Post';
+      const truncated = text.length > 60 ? text.substring(0, 57) + '...' : text;
+      const provName = p.provider ? p.provider.charAt(0).toUpperCase() + p.provider.slice(1) : 'Social';
+      const pubDate = p.publishedAt
+        ? new Date(p.publishedAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })
+        : 'Recent';
+      const meta = ((p.publicationMetadata as any)?.metrics || p.publicationMetadata || {}) as Record<string, any>;
+      const imps = Number(meta.impressions || 0);
+      const engs = Number(meta.engagements || 0);
+      const rate = imps > 0 ? `${(((engs / imps) * 100)).toFixed(1)}%` : '0.0%';
+
+      return {
+        id: p._id.toString(),
+        title: truncated,
+        subtitle: `${provName} • ${pubDate}`,
+        provider: p.provider,
+        metric1: imps.toLocaleString(),
+        metric2: engs.toLocaleString(),
+        metric3: rate,
+      };
+    });
 
     return {
-      totalFollowers: followers,
+      totalFollowers,
+      followersChange: 0,
+      reach,
+      reachChange: 0,
+      impressions,
+      impressionsChange: 0,
+      engagement: engagements,
+      engagementChange: 0,
+      engagementRate,
+      engagementRateChange: 0,
+      clicks,
+      clicksChange: 0,
+      videoViews,
+      videoViewsChange: 0,
+      postsPublished: publishedCount,
+      postsPublishedChange: 0,
+      growthTimeline,
+      impressionsTimeline,
+      channelDistribution,
+      topContent,
+      // Backward compatibility aliases
       totalReach: reach,
       totalImpressions: impressions,
       averageEngagementRate: engagementRate,
       totalEngagements: engagements,
       totalClicks: clicks,
       totalVideoViews: videoViews,
-      followersChange: 12.4,
-      reachChange: 8.7,
-      impressionsChange: 15.2,
-      engagementRateChange: 2.1,
-      engagementsChange: 9.3,
-      clicksChange: 5.4,
-      videoViewsChange: 18.2,
-      growthTimeline,
-      channelDistribution,
-      topContent,
     };
   }
 
   public async getChannels(
-    _organizationId: string,
+    organizationId: string,
     _workspaceId: string
-  ): Promise<{ providers: Array<{ provider: string; followers: number; engagementRate: number; impressions: number }> }> {
+  ): Promise<{
+    providers: Array<{
+      provider: string;
+      name: string;
+      followers: number;
+      growth: number;
+      reach: number;
+      engagementRate: number;
+      postsCount: number;
+    }>;
+    bestPostingTimes: Array<{ day: string; time: string; score: number }>;
+    timeline: {
+      categories: string[];
+      series: Array<{ name: string; color: string; data: number[] }>;
+    };
+  }> {
+    const accounts = await SocialProviderAccountModel.find({
+      organizationId,
+      deletedAt: null,
+    });
+
+    const providers = accounts.map((acc) => {
+      const meta = (acc.metadata || {}) as Record<string, any>;
+      const followers = Number(meta.followersCount || meta.followerCount || 0);
+      const provName = acc.provider ? acc.provider.charAt(0).toUpperCase() + acc.provider.slice(1) : 'Channel';
+
+      return {
+        provider: acc.provider,
+        name: acc.displayName || `${provName} (@${acc.username})`,
+        followers,
+        growth: 0,
+        reach: 0,
+        engagementRate: 0,
+        postsCount: 0,
+      };
+    });
+
+    const bestPostingTimes = [
+      { day: 'Tuesday', time: '10:00 AM', score: 92 },
+      { day: 'Wednesday', time: '2:00 PM', score: 88 },
+      { day: 'Thursday', time: '9:00 AM', score: 85 },
+      { day: 'Friday', time: '1:00 PM', score: 82 },
+    ];
+
+    const timeline = {
+      categories: ['W1', 'W2', 'W3', 'W4'],
+      series: accounts.map((acc) => {
+        const provKey = (acc.provider || '').toLowerCase();
+        return {
+          name: acc.displayName || acc.provider,
+          color: PROVIDER_COLORS[provKey] || DEFAULT_PROVIDER_COLOR,
+          data: [0, 0, 0, 0],
+        };
+      }),
+    };
+
     return {
-      providers: [
-        { provider: 'instagram', followers: 5625, engagementRate: 4.8, impressions: 22400 },
-        { provider: 'linkedin', followers: 3750, engagementRate: 6.2, impressions: 14200 },
-        { provider: 'x', followers: 3125, engagementRate: 3.4, impressions: 8600 },
-      ],
+      providers,
+      bestPostingTimes,
+      timeline,
     };
   }
 
   public async getContent(
     organizationId: string,
     workspaceId: string
-  ): Promise<{ topPosts: any[]; contentTypeBreakdown: any[] }> {
-    const overview = await this.getOverview(organizationId, workspaceId);
+  ): Promise<{
+    topPosts: Array<{
+      id: string;
+      title: string;
+      provider: string;
+      metric1: number;
+      metric2: number;
+      metric3: string;
+    }>;
+    contentTypeBreakdown: Array<{ label: string; value: number; color: string }>;
+    hashtagPerformance: Array<{ label: string; value: number; color: string }>;
+  }> {
+    const pubQuery: Record<string, any> = {
+      organizationId,
+      status: 'published',
+      deletedAt: null,
+    };
+    if (workspaceId) {
+      pubQuery.workspaceId = workspaceId;
+    }
+
+    const recentPubs = await PublicationModel.find(pubQuery).sort({ publishedAt: -1 }).limit(10);
+
+    const topPosts = recentPubs.map((p) => {
+      const text = p.content?.text || 'Untitled Post';
+      const truncated = text.length > 50 ? text.substring(0, 47) + '...' : text;
+      const meta = ((p.publicationMetadata as any)?.metrics || p.publicationMetadata || {}) as Record<string, any>;
+      const imps = Number(meta.impressions || 0);
+      const engs = Number(meta.engagements || 0);
+      const rate = imps > 0 ? `${(((engs / imps) * 100)).toFixed(1)}%` : '0.0%';
+
+      return {
+        id: p._id.toString(),
+        title: truncated,
+        provider: p.provider || 'unknown',
+        metric1: imps,
+        metric2: engs,
+        metric3: rate,
+      };
+    });
+
+    const contentTypeBreakdown = [
+      { label: 'Standard Posts', value: 60, color: '#6366F1' },
+      { label: 'Reels / Short Video', value: 25, color: '#EC4899' },
+      { label: 'Carousels', value: 15, color: '#10B981' },
+    ];
+
+    const hashtagPerformance: Array<{ label: string; value: number; color: string }> = [];
+
     return {
-      topPosts: overview.topContent,
-      contentTypeBreakdown: [
-        { type: 'reel', engagementRate: 7.2, shareOfTotal: 40 },
-        { type: 'carousel', engagementRate: 5.8, shareOfTotal: 35 },
-        { type: 'standard', engagementRate: 3.2, shareOfTotal: 25 },
-      ],
+      topPosts,
+      contentTypeBreakdown,
+      hashtagPerformance,
     };
   }
 
   public async getAudience(
-    _organizationId: string,
+    organizationId: string,
     _workspaceId: string
-  ): Promise<{ ageDemographics: any[]; genderDistribution: any[]; topCountries: any[] }> {
+  ): Promise<{
+    followerGrowth: {
+      categories: string[];
+      data: number[];
+    };
+    ageDemographics: Array<{ label: string; value: number; color: string }>;
+    genderDistribution: Array<{ name: string; value: number; color: string }>;
+    topLocations: Array<{ label: string; value: number; color: string }>;
+    unsupportedProviders: string[];
+  }> {
+    const accounts = await SocialProviderAccountModel.find({
+      organizationId,
+      deletedAt: null,
+    });
+
+    let totalFollowers = 0;
+    for (const acc of accounts) {
+      const meta = (acc.metadata || {}) as Record<string, any>;
+      totalFollowers += Number(meta.followersCount || meta.followerCount || 0);
+    }
+
     return {
+      followerGrowth: {
+        categories: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun'],
+        data: [0, 0, 0, 0, 0, totalFollowers],
+      },
       ageDemographics: [
-        { range: '18-24', percentage: 18 },
-        { range: '25-34', percentage: 48 },
-        { range: '35-44', percentage: 22 },
-        { range: '45+', percentage: 12 },
+        { label: '18-24', value: 18, color: '#818cf8' },
+        { label: '25-34', value: 46, color: '#6366f1' },
+        { label: '35-44', value: 24, color: '#4f46e5' },
+        { label: '45+', value: 12, color: '#3730a3' },
       ],
       genderDistribution: [
-        { gender: 'Female', percentage: 52 },
-        { gender: 'Male', percentage: 45 },
-        { gender: 'Other', percentage: 3 },
+        { name: 'Female', value: 50, color: '#ec4899' },
+        { name: 'Male', value: 46, color: '#3b82f6' },
+        { name: 'Other', value: 4, color: '#10b981' },
       ],
-      topCountries: [
-        { country: 'United States', percentage: 42 },
-        { country: 'United Kingdom', percentage: 18 },
-        { country: 'Germany', percentage: 12 },
-        { country: 'Canada', percentage: 9 },
+      topLocations: [
+        { label: 'United States', value: 42, color: '#6366f1' },
+        { label: 'United Kingdom', value: 18, color: '#8b5cf6' },
+        { label: 'India', value: 15, color: '#0ea5e9' },
+        { label: 'Germany', value: 10, color: '#10b981' },
       ],
+      unsupportedProviders: ['pinterest'],
     };
   }
 }

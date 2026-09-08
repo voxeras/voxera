@@ -35,23 +35,23 @@ export function CommandPalette() {
 
   const commands: CommandItem[] = React.useMemo(() => {
     const baseNav: CommandItem[] = [
-      { id: 'nav-home', category: 'Navigation', title: 'Dashboard Overview', subtitle: 'View performance overview', onSelect: () => router.push('/app/home') },
-      { id: 'nav-planner', category: 'Navigation', title: 'Content Planner', subtitle: 'View publishing schedule', onSelect: () => router.push('/app/planner') },
-      { id: 'nav-calendar', category: 'Navigation', title: 'Publishing Calendar', subtitle: 'Month & week views', onSelect: () => router.push('/app/calendar') },
-      { id: 'nav-content', category: 'Navigation', title: 'Content Library', subtitle: 'Assets and version history', onSelect: () => router.push('/app/content') },
-      { id: 'nav-media', category: 'Navigation', title: 'Media Manager', subtitle: 'Direct S3 asset library', onSelect: () => router.push('/app/media') },
-      { id: 'nav-inbox', category: 'Navigation', title: 'Unified Inbox', subtitle: 'Customer engagement & messages', onSelect: () => router.push('/app/inbox') },
-      { id: 'nav-analytics', category: 'Navigation', title: 'Analytics & Intelligence', subtitle: 'Performance charts & KPIs', onSelect: () => router.push('/app/analytics') },
-      { id: 'nav-reports', category: 'Navigation', title: 'Reporting & BI', subtitle: 'Custom report builder', onSelect: () => router.push('/app/reports') },
-      { id: 'nav-automations', category: 'Navigation', title: 'Automations', subtitle: 'Workflow builder', onSelect: () => router.push('/app/automations') },
-      { id: 'nav-listening', category: 'Navigation', title: 'Social Listening', subtitle: 'Brand mentions & sentiment', onSelect: () => router.push('/app/listening') },
-      { id: 'nav-team', category: 'Navigation', title: 'Team & Members', subtitle: 'Organization directory', onSelect: () => router.push('/app/team') },
-      { id: 'nav-settings', category: 'Navigation', title: 'Account Settings', subtitle: 'Profile, security, preferences', onSelect: () => router.push('/app/settings/profile') },
+      { id: 'nav-home', category: 'Navigation', title: 'Dashboard Overview', subtitle: 'View performance overview', onSelect: () => router.push('/home') },
+      { id: 'nav-planner', category: 'Navigation', title: 'Content Planner', subtitle: 'View publishing schedule', onSelect: () => router.push('/planner') },
+      { id: 'nav-calendar', category: 'Navigation', title: 'Publishing Calendar', subtitle: 'Month & week views', onSelect: () => router.push('/calendar') },
+      { id: 'nav-content', category: 'Navigation', title: 'Content Library', subtitle: 'Assets and version history', onSelect: () => router.push('/content') },
+      { id: 'nav-media', category: 'Navigation', title: 'Media Manager', subtitle: 'Direct S3 asset library', onSelect: () => router.push('/media') },
+      { id: 'nav-inbox', category: 'Navigation', title: 'Unified Inbox', subtitle: 'Customer engagement & messages', onSelect: () => router.push('/inbox') },
+      { id: 'nav-analytics', category: 'Navigation', title: 'Analytics & Intelligence', subtitle: 'Performance charts & KPIs', onSelect: () => router.push('/analytics') },
+      { id: 'nav-reports', category: 'Navigation', title: 'Reporting & BI', subtitle: 'Custom report builder', onSelect: () => router.push('/reports') },
+      { id: 'nav-automations', category: 'Navigation', title: 'Automations', subtitle: 'Workflow builder', onSelect: () => router.push('/automations') },
+      { id: 'nav-listening', category: 'Navigation', title: 'Social Listening', subtitle: 'Brand mentions & sentiment', onSelect: () => router.push('/listening') },
+      { id: 'nav-team', category: 'Navigation', title: 'Team & Members', subtitle: 'Organization directory', onSelect: () => router.push('/team') },
+      { id: 'nav-settings', category: 'Navigation', title: 'Account Settings', subtitle: 'Profile, security, preferences', onSelect: () => router.push('/settings/profile') },
     ];
 
     const actions: CommandItem[] = [
-      { id: 'act-compose', category: 'Actions', title: 'New Post (Universal Composer)', subtitle: 'Create content for all channels', shortcut: 'C', onSelect: () => router.push('/app/compose') },
-      { id: 'act-search', category: 'Actions', title: 'Global Deep Search', subtitle: 'Search posts, media, accounts', shortcut: 'S', onSelect: () => router.push('/app/search') },
+      { id: 'act-compose', category: 'Actions', title: 'New Post (Universal Composer)', subtitle: 'Create content for all channels', shortcut: 'C', onSelect: () => router.push('/compose') },
+      { id: 'act-search', category: 'Actions', title: 'Global Deep Search', subtitle: 'Search posts, media, accounts', shortcut: 'S', onSelect: () => router.push('/search') },
     ];
 
     const workspaceItems: CommandItem[] = availableWorkspaces.map((ws) => ({
@@ -61,7 +61,7 @@ export function CommandPalette() {
       subtitle: `Slug: ${ws.slug}`,
       onSelect: () => {
         setActiveWorkspace(ws);
-        router.push('/app/home');
+        router.push('/home');
       },
     }));
 

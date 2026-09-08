@@ -20,7 +20,7 @@ export default function ReportsIndexPage() {
           </p>
         </div>
 
-        <Link href="/app/reports/create">
+        <Link href="/">
           <Button variant="default" size="sm" className="font-semibold shadow-xs">
             + Create New Report
           </Button>
@@ -71,12 +71,12 @@ export default function ReportsIndexPage() {
               </div>
 
               <div className="mt-4 flex items-center gap-2 border-t border-slate-100 pt-3 dark:border-slate-800">
-                <Link href={`/app/reports/${report.id}`} className="flex-1">
+                <Link href={`/`} className="flex-1">
                   <Button variant="default" size="sm" className="w-full text-xs">
                     View Report
                   </Button>
                 </Link>
-                <Link href={`/app/reports/${report.id}/edit`}>
+                <Link href={`/`}>
                   <Button variant="outline" size="sm" className="text-xs">
                     Edit
                   </Button>

@@ -52,7 +52,7 @@ export default function OrganizationDetailPage() {
     return (
       <div className="rounded-2xl border border-slate-200 bg-white p-8 text-center dark:border-slate-800 dark:bg-slate-900">
         <h2 className="text-base font-bold text-slate-900 dark:text-white">Organization Not Found</h2>
-        <Button variant="outline" size="sm" className="mt-4" onClick={() => router.push('/app/organizations')}>
+        <Button variant="outline" size="sm" className="mt-4" onClick={() => router.push('/')}>
           Return to Organizations
         </Button>
       </div>
@@ -70,7 +70,7 @@ export default function OrganizationDetailPage() {
   const handleDeleteOrg = async () => {
     try {
       await deleteOrgMutation.mutateAsync(orgId);
-      router.push('/app/organizations');
+      router.push('/');
     } catch (err: any) {
       alert(err.message || 'Failed to delete organization');
     }
@@ -79,7 +79,7 @@ export default function OrganizationDetailPage() {
   const handleLeaveOrg = async () => {
     try {
       await leaveOrgMutation.mutateAsync(orgId);
-      router.push('/app/organizations');
+      router.push('/');
     } catch (err: any) {
       alert(err.message || 'Failed to leave organization');
     }
@@ -109,7 +109,7 @@ export default function OrganizationDetailPage() {
           <Button
             variant="outline"
             size="sm"
-            onClick={() => router.push(`/app/organizations/${orgId}/settings`)}
+            onClick={() => router.push(`/`)}
           >
             Org Settings
           </Button>

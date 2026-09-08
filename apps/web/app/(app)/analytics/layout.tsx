@@ -9,10 +9,10 @@ export default function AnalyticsLayout({ children }: { children: React.ReactNod
   const pathname = usePathname();
 
   const tabs = [
-    { href: '/app/analytics/overview', label: 'Executive Overview' },
-    { href: '/app/analytics/social', label: 'Channel Performance' },
-    { href: '/app/analytics/content', label: 'Content Intelligence' },
-    { href: '/app/analytics/audience', label: 'Audience & Demographics' },
+    { href: '/analytics/overview', label: 'Executive Overview' },
+    { href: '/analytics/social', label: 'Channel Performance' },
+    { href: '/analytics/content', label: 'Content Intelligence' },
+    { href: '/analytics/audience', label: 'Audience & Demographics' },
   ];
 
   return (

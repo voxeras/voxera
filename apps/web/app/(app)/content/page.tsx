@@ -44,7 +44,7 @@ export default function ContentLibraryPage() {
           </p>
         </div>
 
-        <Link href="/app/compose">
+        <Link href="/">
           <Button variant="default" size="sm" className="font-semibold shadow-xs">
             + Create Post
           </Button>
@@ -84,7 +84,7 @@ export default function ContentLibraryPage() {
           description="Create your first social media post in the Universal Composer."
           action={{
             label: 'Open Composer',
-            onClick: () => (window.location.href = '/app/compose'),
+            onClick: () => (window.location.href = '/'),
           }}
         />
       ) : (

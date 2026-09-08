@@ -13,9 +13,9 @@ export default function SettingsLayout({
   const pathname = usePathname();
 
   const navItems = [
-    { href: '/app/settings/profile', label: 'My Profile' },
-    { href: '/app/settings/security', label: 'Security & Sessions' },
-    { href: '/app/settings/preferences', label: 'Application Preferences' },
+    { href: '/settings/profile', label: 'My Profile' },
+    { href: '/settings/security', label: 'Security & Sessions' },
+    { href: '/settings/preferences', label: 'Application Preferences' },
   ];
 
   return (
