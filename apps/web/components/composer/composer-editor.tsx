@@ -115,27 +115,48 @@ export function ComposerEditor({
         </div>
 
         {attachedMedia.length > 0 ? (
-          <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
-            {attachedMedia.map((asset) => (
-              <div
-                key={asset._id}
-                className="group relative flex aspect-video items-center justify-center overflow-hidden rounded-lg border border-slate-200 bg-slate-100 dark:border-slate-800 dark:bg-slate-800"
-              >
-                <div className="p-2 text-center text-[10px] text-slate-500 truncate w-full">
-                  {asset.originalFilename}
-                </div>
-                <button
-                  type="button"
-                  onClick={() => onRemoveMedia(asset._id)}
-                  className="absolute top-1 right-1 rounded-full bg-slate-900/80 p-1 text-white opacity-0 transition group-hover:opacity-100 hover:bg-error-600"
-                  title="Remove media"
+          <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 md:grid-cols-4">
+            {attachedMedia.map((asset) => {
+              const previewUrl = asset.thumbnailUrl || asset.url;
+              return (
+                <div
+                  key={asset._id}
+                  className="group relative flex aspect-video items-center justify-center overflow-hidden rounded-xl border border-slate-200 bg-slate-900 shadow-2xs dark:border-slate-800"
                 >
-                  <svg className="h-3 w-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-                  </svg>
-                </button>
-              </div>
-            ))}
+                  {previewUrl ? (
+                    <img
+                      src={previewUrl}
+                      alt={asset.originalFilename}
+                      className="h-full w-full object-cover"
+                    />
+                  ) : (
+                    <div className="flex flex-col items-center justify-center p-2 text-center text-slate-400">
+                      <svg className="h-6 w-6 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                      </svg>
+                      <span className="mt-1 text-[10px] truncate max-w-[100px]">{asset.originalFilename}</span>
+                    </div>
+                  )}
+
+                  {/* Gradient Overlay & Filename */}
+                  <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 via-black/40 to-transparent p-1.5 text-[10px] font-medium text-white truncate">
+                    {asset.originalFilename}
+                  </div>
+
+                  {/* Remove Button */}
+                  <button
+                    type="button"
+                    onClick={() => onRemoveMedia(asset._id)}
+                    className="absolute top-1.5 right-1.5 rounded-full bg-slate-900/90 p-1 text-white opacity-0 transition group-hover:opacity-100 hover:bg-error-600 shadow-xs"
+                    title="Remove media"
+                  >
+                    <svg className="h-3.5 w-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                    </svg>
+                  </button>
+                </div>
+              );
+            })}
           </div>
         ) : (
           <div

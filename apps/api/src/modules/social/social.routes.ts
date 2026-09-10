@@ -95,6 +95,16 @@ router.get(
   (req: Request, res: Response, next: NextFunction) => socialController.getAccount(req, res, next)
 );
 
+// GET /api/v1/social/accounts/:socialAccountId/connections — List workspace connections
+router.get(
+  '/accounts/:socialAccountId/connections',
+  authenticate,
+  resolveTenantContext,
+  requirePermission('social_accounts:read'),
+  validate(socialAccountIdParamSchema, 'params'),
+  (req: Request, res: Response, next: NextFunction) => socialController.getConnections(req, res, next)
+);
+
 // POST /api/v1/social/accounts/:socialAccountId/workspaces — Assign to additional workspace
 router.post(
   '/accounts/:socialAccountId/workspaces',

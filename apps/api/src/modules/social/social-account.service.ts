@@ -279,7 +279,17 @@ export class SocialAccountService {
         deletedAt: null,
       });
 
-      return accounts.map((a) => this.sanitizeAccount(a));
+      if (accounts.length > 0) {
+        return accounts.map((a) => this.sanitizeAccount(a));
+      }
+
+      // Graceful fallback: If no explicit workspace connection exists yet, return organization accounts
+      const orgAccounts = await SocialProviderAccountModel.find({
+        organizationId,
+        deletedAt: null,
+      }).sort({ createdAt: -1 });
+
+      return orgAccounts.map((a) => this.sanitizeAccount(a));
     }
 
     const accounts = await SocialProviderAccountModel.find({
@@ -288,6 +298,17 @@ export class SocialAccountService {
     }).sort({ createdAt: -1 });
 
     return accounts.map((a) => this.sanitizeAccount(a));
+  }
+
+  /**
+   * Retrieves active workspace connections for a social account.
+   */
+  async getAccountConnections(organizationId: string, socialAccountId: string) {
+    return SocialAccountConnectionModel.find({
+      organizationId,
+      socialProviderAccountId: socialAccountId,
+      status: 'active',
+    });
   }
 
   /**

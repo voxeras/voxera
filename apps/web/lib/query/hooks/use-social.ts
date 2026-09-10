@@ -41,17 +41,23 @@ export function useWorkspaceSocialConnections() {
   return useQuery({
     queryKey: queryKeys.social.connections(orgId, wsId),
     queryFn: async () => {
-      if (!orgId || !wsId) return [];
+      if (!orgId) return [];
       const accounts = await socialApi.listAccounts();
+      if (!accounts || accounts.length === 0) return [];
+
       const connectionPromises = accounts.map(async (acc) => {
-        const conns = await socialApi.getConnections(acc._id);
-        const wsConn = conns.find((c) => c.workspaceId === wsId && c.status === 'active');
-        return wsConn ? { account: acc, connection: wsConn } : null;
+        try {
+          const conns = await socialApi.getConnections(acc._id);
+          const wsConn = conns?.find((c) => c.workspaceId === wsId && c.status === 'active');
+          return { account: acc, connection: wsConn || { workspaceId: wsId, status: 'active' } };
+        } catch {
+          return { account: acc, connection: { workspaceId: wsId, status: 'active' } };
+        }
       });
       const results = await Promise.all(connectionPromises);
-      return results.filter(Boolean) as Array<{ account: SocialProviderAccount; connection: any }>;
+      return results as Array<{ account: SocialProviderAccount; connection: any }>;
     },
-    enabled: Boolean(orgId && wsId),
+    enabled: Boolean(orgId),
   });
 }
 

@@ -2,85 +2,237 @@
 
 import * as React from 'react';
 import { ProviderBadge } from '@voxera/ui';
+import { FacebookPreview } from './previews/facebook-preview';
+import { InstagramPreview } from './previews/instagram-preview';
+import { YouTubePreview } from './previews/youtube-preview';
+import { LinkedInPreview } from './previews/linkedin-preview';
+import { XPreview } from './previews/x-preview';
+import { TikTokPreview } from './previews/tiktok-preview';
+import { ThreadsPreview } from './previews/threads-preview';
+import { PinterestPreview } from './previews/pinterest-preview';
 
 export interface PlatformPreviewsProps {
   provider: string;
   accountName?: string;
   accountHandle?: string;
+  profilePictureUrl?: string | null;
   text: string;
   mediaUrls?: string[];
   linkPreview?: { title: string; description: string; image?: string | null };
+  onSelectProvider?: (provider: string) => void;
+  availableProviders?: string[];
 }
 
+const SUPPORTED_PREVIEW_PROVIDERS = [
+  { id: 'facebook', label: 'Facebook', iconColor: '#1877F2' },
+  { id: 'instagram', label: 'Instagram', iconColor: '#E1306C' },
+  { id: 'youtube', label: 'YouTube', iconColor: '#FF0000' },
+  { id: 'linkedin', label: 'LinkedIn', iconColor: '#0A66C2' },
+  { id: 'twitter', label: 'X (Twitter)', iconColor: '#000000' },
+  { id: 'tiktok', label: 'TikTok', iconColor: '#000000' },
+  { id: 'threads', label: 'Threads', iconColor: '#000000' },
+  { id: 'pinterest', label: 'Pinterest', iconColor: '#E60023' },
+];
+
 export function PlatformPreviews({
-  provider,
-  accountName = 'Voxera Brand',
+  provider = 'instagram',
+  accountName = 'Voxera',
   accountHandle = 'voxera_hq',
+  profilePictureUrl,
   text,
   mediaUrls = [],
   linkPreview,
+  onSelectProvider,
+  availableProviders,
 }: PlatformPreviewsProps) {
-  const displayText = text || 'Your post copy will appear here...';
+  // Normalize provider alias (e.g. 'x' -> 'twitter')
+  const initialProvider = provider === 'x' ? 'twitter' : provider.toLowerCase();
+  const [activePlatform, setActivePlatform] = React.useState<string>(initialProvider || 'instagram');
+  const [deviceViewport, setDeviceViewport] = React.useState<'mobile' | 'desktop'>('mobile');
+  const [instaMode, setInstaMode] = React.useState<'feed' | 'reel'>('feed');
+  const [youtubeMode, setYoutubeMode] = React.useState<'community' | 'video'>('community');
+
+  // Synchronize when outer provider changes
+  React.useEffect(() => {
+    if (provider) {
+      const normalized = provider === 'x' ? 'twitter' : provider.toLowerCase();
+      setActivePlatform(normalized);
+    }
+  }, [provider]);
+
+  const handleSwitchPlatform = (pId: string) => {
+    setActivePlatform(pId);
+    if (onSelectProvider) {
+      onSelectProvider(pId);
+    }
+  };
+
+  const renderActivePreview = () => {
+    const commonProps = {
+      accountName,
+      accountHandle,
+      profilePictureUrl,
+      text,
+      mediaUrls,
+      linkPreview,
+    };
+
+    switch (activePlatform) {
+      case 'facebook':
+        return <FacebookPreview {...commonProps} />;
+      case 'instagram':
+        return <InstagramPreview {...commonProps} mode={instaMode} />;
+      case 'youtube':
+        return <YouTubePreview {...commonProps} mode={youtubeMode} />;
+      case 'linkedin':
+        return <LinkedInPreview {...commonProps} />;
+      case 'twitter':
+      case 'x':
+        return <XPreview {...commonProps} />;
+      case 'tiktok':
+        return <TikTokPreview {...commonProps} />;
+      case 'threads':
+        return <ThreadsPreview {...commonProps} />;
+      case 'pinterest':
+        return <PinterestPreview {...commonProps} />;
+      default:
+        return <InstagramPreview {...commonProps} />;
+    }
+  };
 
   return (
-    <div className="flex flex-col rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900">
-      <div className="flex items-center justify-between border-b border-slate-100 pb-3 dark:border-slate-800">
-        <div className="flex items-center gap-2">
-          <ProviderBadge provider={provider} />
-          <span className="text-xs font-semibold capitalize text-slate-700 dark:text-slate-300">
-            {provider} Feed Preview
-          </span>
+    <div className="space-y-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+      {/* Header & Controls */}
+      <div className="flex flex-col gap-3 border-b border-slate-100 pb-3 dark:border-slate-800 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <h3 className="text-sm font-bold text-slate-900 dark:text-white">
+            Live Platform Feed Preview
+          </h3>
+          <p className="text-[11px] text-slate-400">
+            Real-time multi-network rendering engine
+          </p>
         </div>
-        <span className="text-[11px] text-slate-400">Desktop & Mobile Mock</span>
+
+        {/* Viewport Toggle */}
+        <div className="flex items-center gap-1 rounded-lg bg-slate-100 p-1 dark:bg-slate-800">
+          <button
+            type="button"
+            onClick={() => setDeviceViewport('mobile')}
+            className={`flex items-center gap-1 rounded-md px-2 py-1 text-[11px] font-semibold transition ${
+              deviceViewport === 'mobile'
+                ? 'bg-white text-slate-900 shadow-2xs dark:bg-slate-900 dark:text-white'
+                : 'text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white'
+            }`}
+          >
+            <svg className="h-3.5 w-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 18h.01M8 21h8a2 2 0 002-2V5a2 2 0 00-2-2H8a2 2 0 00-2 2v16a2 2 0 002 2z" />
+            </svg>
+            Mobile
+          </button>
+          <button
+            type="button"
+            onClick={() => setDeviceViewport('desktop')}
+            className={`flex items-center gap-1 rounded-md px-2 py-1 text-[11px] font-semibold transition ${
+              deviceViewport === 'desktop'
+                ? 'bg-white text-slate-900 shadow-2xs dark:bg-slate-900 dark:text-white'
+                : 'text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white'
+            }`}
+          >
+            <svg className="h-3.5 w-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
+            </svg>
+            Desktop
+          </button>
+        </div>
       </div>
 
-      {/* Preview Card Body */}
-      <div className="mt-4 rounded-xl border border-slate-200 bg-slate-50/50 p-4 dark:border-slate-800 dark:bg-slate-950/40">
-        {/* Author Header */}
-        <div className="flex items-center gap-3">
-          <div className="flex h-9 w-9 items-center justify-center rounded-full bg-primary-600 font-bold text-xs text-white">
-            {accountName.charAt(0)}
-          </div>
-          <div className="flex flex-col">
-            <span className="text-xs font-bold text-slate-900 dark:text-white">
-              {accountName}
-            </span>
-            <span className="text-[11px] text-slate-400">
-              @{accountHandle} • Just now
-            </span>
-          </div>
+      {/* Platform Selector Tabs */}
+      <div className="flex gap-1.5 overflow-x-auto pb-1 scrollbar-thin">
+        {SUPPORTED_PREVIEW_PROVIDERS.map((p) => {
+          const isActive = activePlatform === p.id;
+          const isConnected = availableProviders ? availableProviders.includes(p.id) || (p.id === 'twitter' && availableProviders.includes('x')) : true;
+
+          return (
+            <button
+              key={p.id}
+              type="button"
+              onClick={() => handleSwitchPlatform(p.id)}
+              className={`flex shrink-0 items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-semibold transition ${
+                isActive
+                  ? 'border-primary-600 bg-primary-50 text-primary-900 dark:border-primary-500 dark:bg-primary-950/50 dark:text-primary-200 shadow-xs'
+                  : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50 hover:text-slate-900 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-400 dark:hover:bg-slate-800'
+              }`}
+            >
+              <ProviderBadge provider={p.id === 'twitter' ? 'x' : (p.id as any)} />
+              <span>{p.label}</span>
+              {isConnected && (
+                <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" title="Connected Account" />
+              )}
+            </button>
+          );
+        })}
+      </div>
+
+      {/* Format Mode Selectors for Instagram & YouTube */}
+      {activePlatform === 'instagram' && (
+        <div className="flex items-center gap-2 border-t border-slate-100 pt-2 text-xs dark:border-slate-800">
+          <span className="text-[11px] font-semibold text-slate-400">Layout Mode:</span>
+          <button
+            type="button"
+            onClick={() => setInstaMode('feed')}
+            className={`rounded-lg px-2.5 py-1 text-xs font-medium transition ${
+              instaMode === 'feed'
+                ? 'bg-slate-900 text-white dark:bg-white dark:text-slate-900'
+                : 'text-slate-600 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-800'
+            }`}
+          >
+            Square Feed Post (1:1)
+          </button>
+          <button
+            type="button"
+            onClick={() => setInstaMode('reel')}
+            className={`rounded-lg px-2.5 py-1 text-xs font-medium transition ${
+              instaMode === 'reel'
+                ? 'bg-slate-900 text-white dark:bg-white dark:text-slate-900'
+                : 'text-slate-600 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-800'
+            }`}
+          >
+            Reel / Story (9:16)
+          </button>
         </div>
+      )}
 
-        {/* Text Content */}
-        <p className="mt-3 whitespace-pre-wrap text-xs leading-relaxed text-slate-800 dark:text-slate-200">
-          {displayText}
-        </p>
+      {activePlatform === 'youtube' && (
+        <div className="flex items-center gap-2 border-t border-slate-100 pt-2 text-xs dark:border-slate-800">
+          <span className="text-[11px] font-semibold text-slate-400">Post Type:</span>
+          <button
+            type="button"
+            onClick={() => setYoutubeMode('community')}
+            className={`rounded-lg px-2.5 py-1 text-xs font-medium transition ${
+              youtubeMode === 'community'
+                ? 'bg-slate-900 text-white dark:bg-white dark:text-slate-900'
+                : 'text-slate-600 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-800'
+            }`}
+          >
+            Community Post
+          </button>
+          <button
+            type="button"
+            onClick={() => setYoutubeMode('video')}
+            className={`rounded-lg px-2.5 py-1 text-xs font-medium transition ${
+              youtubeMode === 'video'
+                ? 'bg-slate-900 text-white dark:bg-white dark:text-slate-900'
+                : 'text-slate-600 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-800'
+            }`}
+          >
+            Video / Shorts
+          </button>
+        </div>
+      )}
 
-        {/* Media Attachments Preview */}
-        {mediaUrls.length > 0 && (
-          <div className={`mt-3 grid gap-2 overflow-hidden rounded-lg ${mediaUrls.length > 1 ? 'grid-cols-2' : 'grid-cols-1'}`}>
-            {mediaUrls.map((url, idx) => (
-              <div key={idx} className="relative aspect-video w-full overflow-hidden rounded-md bg-slate-200 dark:bg-slate-800">
-                <img src={url} alt={`Media ${idx + 1}`} className="h-full w-full object-cover" />
-              </div>
-            ))}
-          </div>
-        )}
-
-        {/* Link Preview */}
-        {linkPreview && mediaUrls.length === 0 && (
-          <div className="mt-3 overflow-hidden rounded-lg border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
-            {linkPreview.image && (
-              <div className="aspect-video w-full bg-slate-100 dark:bg-slate-800">
-                <img src={linkPreview.image} alt={linkPreview.title} className="h-full w-full object-cover" />
-              </div>
-            )}
-            <div className="p-3">
-              <h5 className="text-xs font-bold text-slate-900 dark:text-white">{linkPreview.title}</h5>
-              <p className="mt-0.5 line-clamp-2 text-[11px] text-slate-500 dark:text-slate-400">{linkPreview.description}</p>
-            </div>
-          </div>
-        )}
+      {/* Main Preview Container */}
+      <div className={`overflow-x-auto rounded-xl bg-slate-50/70 p-4 dark:bg-slate-950/40 ${deviceViewport === 'desktop' ? 'p-6' : 'p-2 sm:p-4'}`}>
+        {renderActivePreview()}
       </div>
     </div>
   );

@@ -2,7 +2,7 @@
 
 import * as React from 'react';
 import { useRouter } from 'next/navigation';
-import { useWorkspaceSocialConnections } from '../../../lib/query/hooks/use-social';
+import { useSocialAccounts, useWorkspaceSocialConnections } from '../../../lib/query/hooks/use-social';
 import { useCreateContent } from '../../../lib/query/hooks/use-content';
 import { useCreatePublication, usePublishImmediately, useSchedulePublication } from '../../../lib/query/hooks/use-publications';
 import { ComposerEditor } from '../../../components/composer/composer-editor';
@@ -14,7 +14,9 @@ import type { MediaAssetRecord } from '../../../lib/api/media';
 
 export default function ComposePage() {
   const router = useRouter();
-  const { data: connections = [], isLoading: loadingAccounts } = useWorkspaceSocialConnections();
+  const { data: orgAccounts = [], isLoading: loadingOrgAccounts } = useSocialAccounts();
+  const { data: connections = [], isLoading: loadingConnections } = useWorkspaceSocialConnections();
+
   const createContentMutation = useCreateContent();
   const createPubMutation = useCreatePublication();
   const publishNowMutation = usePublishImmediately();
@@ -26,15 +28,46 @@ export default function ComposePage() {
   const [attachedMedia, setAttachedMedia] = React.useState<MediaAssetRecord[]>([]);
   const [selectedAccountIds, setSelectedAccountIds] = React.useState<string[]>([]);
   const [variants, setVariants] = React.useState<Record<string, { text?: string; mediaIds?: string[]; providerSpecific?: Record<string, unknown> }>>({});
+  const [previewProvider, setPreviewProvider] = React.useState<string>('instagram');
   const [isScheduleModalOpen, setIsScheduleModalOpen] = React.useState(false);
   const [isSubmitting, setIsSubmitting] = React.useState(false);
 
-  const availableAccounts = React.useMemo(() => connections.map((c) => c.account), [connections]);
+  // Combine workspace connections and organization accounts seamlessly
+  const availableAccounts = React.useMemo(() => {
+    const fromConnections = connections.map((c) => c.account);
+    const combined = [...fromConnections];
+
+    for (const orgAcc of orgAccounts) {
+      if (!combined.some((a) => a._id === orgAcc._id)) {
+        combined.push(orgAcc);
+      }
+    }
+    return combined;
+  }, [connections, orgAccounts]);
+
+  // Auto-select connected accounts on initial load if none selected
+  React.useEffect(() => {
+    if (availableAccounts.length > 0 && selectedAccountIds.length === 0) {
+      setSelectedAccountIds(availableAccounts.map((a) => a._id));
+      const firstProv = availableAccounts[0]?.provider === 'x' ? 'twitter' : availableAccounts[0]?.provider || 'instagram';
+      setPreviewProvider(firstProv);
+    }
+  }, [availableAccounts, selectedAccountIds.length]);
 
   const handleToggleAccount = (accountId: string) => {
-    setSelectedAccountIds((prev) =>
-      prev.includes(accountId) ? prev.filter((id) => id !== accountId) : [...prev, accountId]
-    );
+    setSelectedAccountIds((prev) => {
+      const next = prev.includes(accountId) ? prev.filter((id) => id !== accountId) : [...prev, accountId];
+      if (next.length > 0 && !next.some((id) => {
+        const acc = availableAccounts.find((a) => a._id === id);
+        return acc && (acc.provider === previewProvider || (previewProvider === 'twitter' && acc.provider === 'x'));
+      })) {
+        const first = availableAccounts.find((a) => a._id === next[0]);
+        if (first) {
+          setPreviewProvider(first.provider === 'x' ? 'twitter' : first.provider);
+        }
+      }
+      return next;
+    });
   };
 
   const handleUpdateVariantText = (provider: string, variantText: string) => {
@@ -124,7 +157,15 @@ export default function ComposePage() {
     }
   };
 
-  const activePreviewProvider = availableAccounts.find((a) => selectedAccountIds.includes(a._id))?.provider || 'twitter';
+  const activeAccount = availableAccounts.find(
+    (a) => a.provider === previewProvider || (previewProvider === 'twitter' && a.provider === 'x')
+  ) || availableAccounts[0];
+
+  const previewMediaUrls = attachedMedia
+    .map((a) => a.url || a.thumbnailUrl || '')
+    .filter(Boolean);
+
+  const isLoading = loadingOrgAccounts && loadingConnections && availableAccounts.length === 0;
 
   return (
     <div className="space-y-6">
@@ -168,7 +209,7 @@ export default function ComposePage() {
         </div>
       </div>
 
-      {loadingAccounts ? (
+      {isLoading ? (
         <div className="flex h-64 items-center justify-center">
           <Spinner size="lg" color="primary" />
         </div>
@@ -203,9 +244,15 @@ export default function ComposePage() {
           <div className="space-y-4 lg:col-span-5">
             <div className="sticky top-20">
               <PlatformPreviews
-                provider={activePreviewProvider}
-                text={variants[activePreviewProvider]?.text ?? text}
+                provider={previewProvider}
+                onSelectProvider={setPreviewProvider}
+                accountName={activeAccount?.displayName || activeAccount?.username || 'Voxera'}
+                accountHandle={activeAccount?.username || 'voxera_hq'}
+                profilePictureUrl={activeAccount?.profilePictureUrl || null}
+                text={variants[previewProvider]?.text ?? variants[previewProvider === 'twitter' ? 'x' : previewProvider]?.text ?? text}
+                mediaUrls={previewMediaUrls}
                 linkPreview={linkUrl ? { title: 'Link Attachment', description: linkUrl } : undefined}
+                availableProviders={availableAccounts.map((a) => a.provider)}
               />
             </div>
           </div>

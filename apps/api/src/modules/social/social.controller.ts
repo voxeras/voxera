@@ -142,6 +142,23 @@ export class SocialController extends BaseController {
   }
 
   /**
+   * GET /api/v1/social/accounts/:socialAccountId/connections
+   */
+  async getConnections(req: Request, res: Response, next: NextFunction): Promise<void> {
+    try {
+      if (!req.tenantContext) throw new UnauthorizedError('Tenant context required');
+      const { socialAccountId } = req.params;
+      const connections = await socialAccountService.getAccountConnections(
+        req.tenantContext.organizationId,
+        socialAccountId
+      );
+      this.ok(res, connections);
+    } catch (error) {
+      next(error);
+    }
+  }
+
+  /**
    * POST /api/v1/social/accounts/:socialAccountId/workspaces
    */
   async assignWorkspace(req: Request, res: Response, next: NextFunction): Promise<void> {
