@@ -191,18 +191,21 @@ export function CalendarView() {
                 );
               }
 
-              const cellDateStr = cell.date.toISOString().split('T')[0];
+              const formatYMD = (d: Date) =>
+                `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+
+              const cellDateStr = formatYMD(cell.date);
               const cellEvents = calendarData.filter((pub: any) => {
-                if (!pub.scheduledAtUtc) return false;
+                const targetDt = pub.scheduledAtUtc || pub.publishedAt;
+                if (!targetDt) return false;
                 try {
-                  return new Date(pub.scheduledAtUtc).toISOString().split('T')[0] === cellDateStr;
+                  return formatYMD(new Date(targetDt)) === cellDateStr;
                 } catch {
                   return false;
                 }
               });
 
-              const isToday =
-                new Date().toISOString().split('T')[0] === cellDateStr;
+              const isToday = formatYMD(new Date()) === cellDateStr;
 
               return (
                 <div

@@ -55,7 +55,7 @@ export default function PlannerPage() {
           </p>
         </div>
 
-        <Link href="/">
+        <Link href="/compose">
           <Button variant="default" size="sm" className="font-semibold shadow-xs">
             + New Post
           </Button>
@@ -117,7 +117,7 @@ export default function PlannerPage() {
           description="Create your first post or adjust your search filters."
           action={{
             label: 'Create Post',
-            onClick: () => (window.location.href = '/'),
+            onClick: () => (window.location.href = '/compose'),
           }}
         />
       ) : (
