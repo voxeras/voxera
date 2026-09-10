@@ -25,6 +25,15 @@ router.get(
   (req: Request, res: Response, next: NextFunction) => socialController.getProviders(req, res, next)
 );
 
+// POST /api/v1/social/sandbox/connect — Connect Sandbox / Test Channel
+router.post(
+  '/sandbox/connect',
+  authenticate,
+  resolveTenantContext,
+  requirePermission('social_accounts:connect'),
+  (req: Request, res: Response, next: NextFunction) => socialController.connectSandboxAccount(req, res, next)
+);
+
 // GET /api/v1/social/:provider/connect — Initialize OAuth flow
 router.get(
   '/:provider/connect',

@@ -547,9 +547,108 @@ export class SocialAccountService {
     return validationResult;
   }
 
+  async connectSandboxAccount(
+    organizationId: string,
+    workspaceId: string | undefined,
+    user: AuthenticatedUser,
+    data: {
+      provider: string;
+      username?: string;
+      displayName?: string;
+      profilePictureUrl?: string;
+      metadata?: Record<string, any>;
+    }
+  ) {
+    const provider = data.provider.toLowerCase();
+    const username =
+      data.username ||
+      (provider === 'youtube'
+        ? 'voxera_studio'
+        : provider === 'instagram'
+        ? 'voxera.official'
+        : `voxera_${provider}`);
+    const displayName =
+      data.displayName ||
+      (provider === 'youtube'
+        ? 'Voxera YouTube Studio'
+        : provider === 'instagram'
+        ? 'Voxera Official Instagram'
+        : `Voxera ${provider.charAt(0).toUpperCase() + provider.slice(1)}`);
+    const providerAccountId = `sb_${provider}_${randomUUID().replace(/-/g, '').slice(0, 12)}`;
+
+    // Create or reactivate canonical account
+    let canonicalAccount = await SocialProviderAccountModel.findOne({
+      organizationId,
+      provider,
+      providerAccountId,
+    });
+
+    if (!canonicalAccount) {
+      canonicalAccount = await SocialProviderAccountModel.create({
+        organizationId,
+        provider,
+        providerAccountId,
+        providerAccountType: provider === 'youtube' ? 'channel' : 'page',
+        username,
+        displayName,
+        profilePictureUrl:
+          data.profilePictureUrl ||
+          (provider === 'youtube'
+            ? 'https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?w=150&auto=format&fit=crop'
+            : 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&auto=format&fit=crop'),
+        metadata: data.metadata || {
+          followersCount: provider === 'youtube' ? 14200 : 48500,
+          subscriberCount: provider === 'youtube' ? 14200 : 0,
+          subscribersCount: provider === 'youtube' ? 14200 : 0,
+          postsCount: 124,
+          totalViews: provider === 'youtube' ? 385000 : 0,
+        },
+        capabilities: {
+          publishing: true,
+          analytics: true,
+          comments: true,
+        },
+        status: 'active',
+        connectedAt: new Date(),
+        createdBy: user.id,
+      });
+    }
+
+    let targetWorkspaceId = workspaceId;
+    if (!targetWorkspaceId) {
+      const defaultWs = await WorkspaceModel.findOne({
+        organizationId,
+        deletedAt: null,
+      });
+      targetWorkspaceId = defaultWs?._id?.toString();
+    }
+
+    if (targetWorkspaceId) {
+      await SocialAccountConnectionModel.findOneAndUpdate(
+        {
+          workspaceId: targetWorkspaceId,
+          socialProviderAccountId: canonicalAccount._id.toString(),
+        },
+        {
+          organizationId,
+          workspaceId: targetWorkspaceId,
+          socialProviderAccountId: canonicalAccount._id.toString(),
+          status: 'active',
+          connectedBy: user.id,
+          connectedAt: new Date(),
+          disconnectedAt: null,
+        },
+        { upsert: true, new: true }
+      );
+    }
+
+    return this.sanitizeAccount(canonicalAccount);
+  }
+
   private sanitizeAccount(doc: any) {
     return {
       id: doc._id.toString(),
+      _id: doc._id.toString(),
       organizationId: doc.organizationId,
       provider: doc.provider,
       providerAccountId: doc.providerAccountId,

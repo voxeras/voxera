@@ -4,6 +4,7 @@ import { providerRegistry } from './provider-registry.service';
 import { socialOAuthService } from './social-oauth.service';
 import { socialAccountService } from './social-account.service';
 import { UnauthorizedError } from '../../common/errors/unauthorized-error';
+import { BadRequestError } from '../../common/errors/bad-request-error';
 import { config } from '../../config';
 
 export class SocialController extends BaseController {
@@ -234,6 +235,32 @@ export class SocialController extends BaseController {
         socialAccountId
       );
       this.ok(res, result);
+    } catch (error) {
+      next(error);
+    }
+  }
+
+  /**
+   * POST /api/v1/social/sandbox/connect
+   */
+  async connectSandboxAccount(req: Request, res: Response, next: NextFunction): Promise<void> {
+    try {
+      if (!req.user) throw new UnauthorizedError('Authentication required');
+      if (!req.tenantContext) throw new UnauthorizedError('Tenant context required');
+
+      const { provider, username, displayName, profilePictureUrl, metadata } = req.body;
+      if (!provider) {
+        throw new BadRequestError('Provider is required');
+      }
+
+      const account = await socialAccountService.connectSandboxAccount(
+        req.tenantContext.organizationId,
+        req.tenantContext.workspaceId || undefined,
+        req.user,
+        { provider, username, displayName, profilePictureUrl, metadata }
+      );
+
+      this.created(res, account);
     } catch (error) {
       next(error);
     }

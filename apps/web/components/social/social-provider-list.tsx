@@ -1,7 +1,7 @@
 'use client';
 
 import * as React from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { ProviderBadge, Button, Dialog } from '@voxera/ui';
 import { SOCIAL_PROVIDERS } from '@voxera/constants';
 import { socialApi } from '../../lib/api/social';
@@ -101,6 +101,22 @@ export function SocialProviderList() {
     }
   };
 
+  const queryClient = useQueryClient();
+  const [isConnectingSandbox, setIsConnectingSandbox] = React.useState(false);
+
+  const handleConnectSandbox = async (provider: string) => {
+    try {
+      setIsConnectingSandbox(true);
+      await socialApi.connectSandboxAccount({ provider });
+      await queryClient.invalidateQueries({ queryKey: ['social', 'accounts'] });
+      setSetupModalProvider(null);
+    } catch (err: any) {
+      alert(err.message || 'Failed to connect sandbox channel');
+    } finally {
+      setIsConnectingSandbox(false);
+    }
+  };
+
   const selectedEnvVars = setupModalProvider ? PROVIDER_ENV_MAP[setupModalProvider.toLowerCase()] : null;
 
   return (
@@ -165,9 +181,19 @@ export function SocialProviderList() {
         }
         description="OAuth credentials are required on the server to enable channel linking."
         footer={
-          <Button variant="default" size="sm" onClick={() => setSetupModalProvider(null)}>
-            Got it
-          </Button>
+          <div className="flex items-center justify-between w-full gap-2">
+            <Button
+              variant="outline"
+              size="sm"
+              isLoading={isConnectingSandbox}
+              onClick={() => setupModalProvider && handleConnectSandbox(setupModalProvider)}
+            >
+              Connect Sandbox {setupModalProvider ? setupModalProvider.charAt(0).toUpperCase() + setupModalProvider.slice(1) : 'Channel'}
+            </Button>
+            <Button variant="default" size="sm" onClick={() => setSetupModalProvider(null)}>
+              Got it
+            </Button>
+          </div>
         }
       >
         <div className="space-y-4 text-xs">

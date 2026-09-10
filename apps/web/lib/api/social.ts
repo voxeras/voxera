@@ -59,4 +59,14 @@ export const socialApi = {
   ): Promise<any> {
     return apiClient.post<any>(`/api/v1/social/connection-sessions/${sessionId}/confirm`, data);
   },
+
+  async connectSandboxAccount(data: {
+    provider: string;
+    username?: string;
+    displayName?: string;
+    profilePictureUrl?: string;
+    metadata?: Record<string, any>;
+  }): Promise<SocialProviderAccount> {
+    return apiClient.post<SocialProviderAccount>('/api/v1/social/sandbox/connect', data);
+  },
 };
