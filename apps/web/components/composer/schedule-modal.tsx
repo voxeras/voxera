@@ -39,7 +39,17 @@ export function ScheduleModal({
 
   const [date, setDate] = React.useState(defaultDateStr);
   const [time, setTime] = React.useState('10:00');
-  const [timezone, setTimezone] = React.useState(defaultTimezone);
+  const [timezone, setTimezone] = React.useState(() => {
+    try {
+      const userTz = Intl.DateTimeFormat().resolvedOptions().timeZone;
+      if (COMMON_TIMEZONES.some((t) => t.value === userTz)) {
+        return userTz;
+      }
+    } catch {
+      // fallback
+    }
+    return defaultTimezone;
+  });
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();

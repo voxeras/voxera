@@ -136,10 +136,23 @@ export default function ComposePage() {
           if (mode === 'publish_now') {
             await publishNowMutation.mutateAsync(pub._id);
           } else if (mode === 'schedule' && scheduleData) {
+            let scheduledUtcIso = `${scheduleData.date}T${scheduleData.time}:00Z`;
+            try {
+              const [year, month, day] = scheduleData.date.split('-').map(Number);
+              const [hours, minutes] = scheduleData.time.split(':').map(Number);
+              const assumedUtc = new Date(Date.UTC(year, month - 1, day, hours, minutes, 0));
+              const invdate = new Date(assumedUtc.toLocaleString('en-US', { timeZone: 'UTC' }));
+              const targetDate = new Date(assumedUtc.toLocaleString('en-US', { timeZone: scheduleData.timezone }));
+              const diff = invdate.getTime() - targetDate.getTime();
+              scheduledUtcIso = new Date(assumedUtc.getTime() + diff).toISOString();
+            } catch {
+              // fallback
+            }
+
             await scheduleMutation.mutateAsync({
               publicationId: pub._id,
               data: {
-                scheduledAt: `${scheduleData.date}T${scheduleData.time}:00Z`,
+                scheduledAt: scheduledUtcIso,
                 timezone: scheduleData.timezone,
               },
             });
