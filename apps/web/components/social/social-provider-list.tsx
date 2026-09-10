@@ -24,12 +24,27 @@ const PROVIDER_ENV_MAP: Record<string, { id: string; secret: string; callback: s
     secret: 'META_CLIENT_SECRET',
     callback: 'META_REDIRECT_URI',
   },
+  instagram: {
+    id: 'META_CLIENT_ID',
+    secret: 'META_CLIENT_SECRET',
+    callback: 'META_REDIRECT_URI',
+  },
+  facebook: {
+    id: 'META_CLIENT_ID',
+    secret: 'META_CLIENT_SECRET',
+    callback: 'META_REDIRECT_URI',
+  },
   linkedin: {
     id: 'LINKEDIN_CLIENT_ID',
     secret: 'LINKEDIN_CLIENT_SECRET',
     callback: 'LINKEDIN_REDIRECT_URI',
   },
   x: {
+    id: 'X_CLIENT_ID',
+    secret: 'X_CLIENT_SECRET',
+    callback: 'X_REDIRECT_URI',
+  },
+  twitter: {
     id: 'X_CLIENT_ID',
     secret: 'X_CLIENT_SECRET',
     callback: 'X_REDIRECT_URI',
