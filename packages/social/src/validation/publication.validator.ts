@@ -231,7 +231,7 @@ export class PublicationValidator {
     }
 
     if (input.provider === 'youtube') {
-      if (videos.length === 0) {
+      if (videos.length === 0 && targetType !== 'post' && targetType !== 'community') {
         errors.push({
           code: 'YOUTUBE_VIDEO_REQUIRED',
           field: 'mediaAssetIds',

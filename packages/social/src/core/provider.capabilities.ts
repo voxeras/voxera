@@ -32,13 +32,26 @@ export function createDefaultCapabilities(
 }
 
 export function resolveAccountCapabilities(
-  provider: SocialProvider,
-  accountType: SocialAccountType,
+  provider: SocialProvider | string,
+  accountType: SocialAccountType | string,
   grantedScopes: string[] = []
 ): AccountCapabilities {
-  switch (provider) {
+  const normProvider =
+    provider === 'instagram' || provider === 'facebook'
+      ? 'meta'
+      : provider === 'twitter'
+      ? 'x'
+      : provider;
+  const normAccountType =
+    provider === 'instagram'
+      ? 'instagram_business'
+      : provider === 'facebook'
+      ? 'facebook_page'
+      : accountType;
+
+  switch (normProvider) {
     case 'meta':
-      if (accountType === 'instagram_business' || accountType === 'instagram_creator') {
+      if (normAccountType === 'instagram_business' || normAccountType === 'instagram_creator') {
         return createDefaultCapabilities({
           'content.publish': true,
           'content.text': true,
@@ -126,6 +139,8 @@ export function resolveAccountCapabilities(
     case 'youtube':
       return createDefaultCapabilities({
         'content.publish': true,
+        'content.text': true,
+        'content.image': true,
         'content.video': true,
         'content.short_video': true, // Shorts
         'comments.read': true,
@@ -134,9 +149,9 @@ export function resolveAccountCapabilities(
         'webhooks.receive': true,
         'credential.refresh': true,
         maxTextLength: 5000,
-        maxImages: 0,
+        maxImages: 4,
         maxVideoLengthSeconds: 43200,
-        supportedMediaTypes: ['video/mp4', 'video/quicktime', 'video/avi'],
+        supportedMediaTypes: ['image/jpeg', 'image/png', 'video/mp4', 'video/quicktime', 'video/avi'],
       });
 
     case 'tiktok':

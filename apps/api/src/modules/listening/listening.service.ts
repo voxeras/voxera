@@ -1,15 +1,20 @@
 import { ListeningQueryModel } from '../../database/models/listening-query.model';
 import { ListeningMatchModel } from '../../database/models/listening-match.model';
 import { ListeningAlertRuleModel } from '../../database/models/listening-alert-rule.model';
+import { WorkspaceModel } from '../../database/models/workspace.model';
 import { MockAiProvider } from '@voxera/ai';
 
 export class ListeningService {
   private readonly ai = new MockAiProvider();
 
   public async listStreams(organizationId: string, workspaceId: string) {
+    if (!workspaceId) {
+      const defaultWs = await WorkspaceModel.findOne({ organizationId, deletedAt: null });
+      if (defaultWs) workspaceId = defaultWs._id.toString();
+    }
     let streams = await ListeningQueryModel.find({
       organizationId,
-      workspaceId,
+      ...(workspaceId ? { workspaceId } : {}),
       deletedAt: null,
     }).sort({ createdAt: -1 });
 
@@ -76,7 +81,12 @@ export class ListeningService {
     workspaceId: string,
     filters?: { streamId?: string; sentiment?: string }
   ) {
-    const query: any = { organizationId, workspaceId, deletedAt: null };
+    if (!workspaceId) {
+      const defaultWs = await WorkspaceModel.findOne({ organizationId, deletedAt: null });
+      if (defaultWs) workspaceId = defaultWs._id.toString();
+    }
+    const query: any = { organizationId, deletedAt: null };
+    if (workspaceId) query.workspaceId = workspaceId;
     if (filters?.streamId && filters.streamId !== 'all') query.queryId = filters.streamId;
     if (filters?.sentiment && filters.sentiment !== 'all') query.sentiment = filters.sentiment;
 

@@ -1,6 +1,7 @@
 import { SocialConversationModel } from '../../database/models/social-conversation.model';
 import { SocialMessageModel } from '../../database/models/social-message.model';
 import { CannedReplyModel } from '../../database/models/canned-reply.model';
+import { WorkspaceModel } from '../../database/models/workspace.model';
 import { NotFoundError } from '../../common/errors';
 
 export class InboxService {
@@ -9,7 +10,12 @@ export class InboxService {
     workspaceId: string,
     filters?: { status?: string; priority?: string; provider?: string; search?: string }
   ) {
-    const query: any = { organizationId, workspaceId, deletedAt: null };
+    if (!workspaceId) {
+      const defaultWs = await WorkspaceModel.findOne({ organizationId, deletedAt: null });
+      if (defaultWs) workspaceId = defaultWs._id.toString();
+    }
+    const query: any = { organizationId, deletedAt: null };
+    if (workspaceId) query.workspaceId = workspaceId;
     if (filters?.status && filters.status !== 'all') query.status = filters.status;
     if (filters?.priority && filters.priority !== 'all') query.priority = filters.priority;
     if (filters?.provider && filters.provider !== 'all') query.provider = filters.provider;

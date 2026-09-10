@@ -12,6 +12,7 @@ import {
   SocialAccountOwnedByAnotherOrganizationError,
   SocialConnectionSessionNotFoundError,
   SocialConnectionSessionExpiredError,
+  resolveAccountCapabilities,
 } from '@voxera/social';
 import { ForbiddenError } from '../../common/errors/forbidden-error';
 import { NotFoundError } from '../../common/errors/not-found-error';
@@ -603,11 +604,14 @@ export class SocialAccountService {
           postsCount: 124,
           totalViews: provider === 'youtube' ? 385000 : 0,
         },
-        capabilities: {
-          publishing: true,
-          analytics: true,
-          comments: true,
-        },
+        capabilities: resolveAccountCapabilities(
+          provider,
+          provider === 'youtube'
+            ? 'youtube_channel'
+            : provider === 'instagram'
+            ? 'instagram_business'
+            : 'page'
+        ),
         status: 'active',
         connectedAt: new Date(),
         createdBy: user.id,
