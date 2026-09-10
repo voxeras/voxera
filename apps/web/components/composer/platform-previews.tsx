@@ -45,20 +45,54 @@ export function PlatformPreviews({
   onSelectProvider,
   availableProviders,
 }: PlatformPreviewsProps) {
+  // Only consider connected providers
+  const connectedProvidersList = React.useMemo(() => {
+    if (!availableProviders || availableProviders.length === 0) {
+      return [];
+    }
+    return SUPPORTED_PREVIEW_PROVIDERS.filter((p) => {
+      return (
+        availableProviders.includes(p.id) ||
+        (p.id === 'twitter' && (availableProviders.includes('x') || availableProviders.includes('twitter'))) ||
+        (p.id === 'x' && (availableProviders.includes('twitter') || availableProviders.includes('x')))
+      );
+    });
+  }, [availableProviders]);
+
   // Normalize provider alias (e.g. 'x' -> 'twitter')
   const initialProvider = provider === 'x' ? 'twitter' : provider.toLowerCase();
-  const [activePlatform, setActivePlatform] = React.useState<string>(initialProvider || 'instagram');
+  const [activePlatform, setActivePlatform] = React.useState<string>(() => {
+    if (connectedProvidersList.length > 0) {
+      const match = connectedProvidersList.find(
+        (p) => p.id === initialProvider || (initialProvider === 'x' && p.id === 'twitter') || (initialProvider === 'twitter' && p.id === 'x')
+      );
+      return match ? match.id : connectedProvidersList[0].id;
+    }
+    return initialProvider || 'instagram';
+  });
+
   const [deviceViewport, setDeviceViewport] = React.useState<'mobile' | 'desktop'>('mobile');
   const [instaMode, setInstaMode] = React.useState<'feed' | 'reel'>('feed');
   const [youtubeMode, setYoutubeMode] = React.useState<'community' | 'video'>('community');
 
-  // Synchronize when outer provider changes
+  // Synchronize when outer provider or connected accounts change
   React.useEffect(() => {
-    if (provider) {
+    if (connectedProvidersList.length > 0) {
       const normalized = provider === 'x' ? 'twitter' : provider.toLowerCase();
-      setActivePlatform(normalized);
+      const isConnected = connectedProvidersList.some(
+        (p) => p.id === normalized || (normalized === 'x' && p.id === 'twitter') || (normalized === 'twitter' && p.id === 'x')
+      );
+      if (isConnected) {
+        setActivePlatform(normalized === 'x' ? 'twitter' : normalized);
+      } else {
+        const fallback = connectedProvidersList[0].id;
+        setActivePlatform(fallback);
+        if (onSelectProvider) {
+          onSelectProvider(fallback);
+        }
+      }
     }
-  }, [provider]);
+  }, [provider, connectedProvidersList, onSelectProvider]);
 
   const handleSwitchPlatform = (pId: string) => {
     setActivePlatform(pId);
@@ -146,32 +180,38 @@ export function PlatformPreviews({
         </div>
       </div>
 
-      {/* Platform Selector Tabs */}
-      <div className="flex gap-1.5 overflow-x-auto pb-1 scrollbar-thin">
-        {SUPPORTED_PREVIEW_PROVIDERS.map((p) => {
-          const isActive = activePlatform === p.id;
-          const isConnected = availableProviders ? availableProviders.includes(p.id) || (p.id === 'twitter' && availableProviders.includes('x')) : true;
+      {/* Platform Selector Tabs - Only for Connected Accounts */}
+      {connectedProvidersList.length === 0 ? (
+        <div className="rounded-xl border border-dashed border-slate-200 p-6 text-center text-xs text-slate-400 dark:border-slate-800">
+          No connected accounts to preview.
+        </div>
+      ) : (
+        <div className="flex gap-1.5 overflow-x-auto pb-1 scrollbar-thin">
+          {connectedProvidersList.map((p) => {
+            const isActive =
+              activePlatform === p.id ||
+              (p.id === 'twitter' && activePlatform === 'x') ||
+              (p.id === 'x' && activePlatform === 'twitter');
 
-          return (
-            <button
-              key={p.id}
-              type="button"
-              onClick={() => handleSwitchPlatform(p.id)}
-              className={`flex shrink-0 items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-semibold transition ${
-                isActive
-                  ? 'border-primary-600 bg-primary-50 text-primary-900 dark:border-primary-500 dark:bg-primary-950/50 dark:text-primary-200 shadow-xs'
-                  : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50 hover:text-slate-900 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-400 dark:hover:bg-slate-800'
-              }`}
-            >
-              <ProviderBadge provider={p.id === 'twitter' ? 'x' : (p.id as any)} />
-              <span>{p.label}</span>
-              {isConnected && (
+            return (
+              <button
+                key={p.id}
+                type="button"
+                onClick={() => handleSwitchPlatform(p.id)}
+                className={`flex shrink-0 items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-semibold transition ${
+                  isActive
+                    ? 'border-primary-600 bg-primary-50 text-primary-900 dark:border-primary-500 dark:bg-primary-950/50 dark:text-primary-200 shadow-xs'
+                    : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50 hover:text-slate-900 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-400 dark:hover:bg-slate-800'
+                }`}
+              >
+                <ProviderBadge provider={p.id === 'twitter' ? 'x' : (p.id as any)} />
+                <span>{p.label}</span>
                 <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" title="Connected Account" />
-              )}
-            </button>
-          );
-        })}
-      </div>
+              </button>
+            );
+          })}
+        </div>
+      )}
 
       {/* Format Mode Selectors for Instagram & YouTube */}
       {activePlatform === 'instagram' && (

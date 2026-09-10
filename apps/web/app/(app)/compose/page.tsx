@@ -158,14 +158,59 @@ export default function ComposePage() {
   };
 
   const activeAccount = availableAccounts.find(
-    (a) => a.provider === previewProvider || (previewProvider === 'twitter' && a.provider === 'x')
+    (a) =>
+      a.provider === previewProvider ||
+      (previewProvider === 'twitter' && a.provider === 'x') ||
+      (previewProvider === 'x' && a.provider === 'twitter')
   ) || availableAccounts[0];
 
   const previewMediaUrls = attachedMedia
     .map((a) => a.url || a.thumbnailUrl || '')
     .filter(Boolean);
 
-  const isLoading = loadingOrgAccounts && loadingConnections && availableAccounts.length === 0;
+  const isLoading = (loadingOrgAccounts || loadingConnections) && availableAccounts.length === 0;
+
+  if (isLoading) {
+    return (
+      <div className="flex min-h-[60vh] items-center justify-center">
+        <Spinner size="lg" color="primary" />
+      </div>
+    );
+  }
+
+  if (availableAccounts.length === 0) {
+    return (
+      <div className="flex min-h-[70vh] flex-col items-center justify-center p-4">
+        <div className="mx-auto max-w-md space-y-6 rounded-3xl border border-slate-200 bg-white p-8 text-center shadow-sm dark:border-slate-800 dark:bg-slate-900 sm:p-10">
+          <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-primary-50 text-primary-600 dark:bg-primary-950/50 dark:text-primary-400">
+            <svg className="h-8 w-8" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.75} d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1" />
+            </svg>
+          </div>
+
+          <div className="space-y-2">
+            <h2 className="text-xl font-black tracking-tight text-slate-900 dark:text-white sm:text-2xl">
+              Connect your account to use this
+            </h2>
+            <p className="text-sm text-slate-500 dark:text-slate-400">
+              To compose, preview, and publish posts, you need to connect at least one social media channel to your workspace.
+            </p>
+          </div>
+
+          <div className="pt-2">
+            <Button
+              variant="default"
+              size="lg"
+              className="w-full font-semibold shadow-md"
+              onClick={() => router.push('/social')}
+            >
+              Connect Social Accounts
+            </Button>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-6">
@@ -209,12 +254,7 @@ export default function ComposePage() {
         </div>
       </div>
 
-      {isLoading ? (
-        <div className="flex h-64 items-center justify-center">
-          <Spinner size="lg" color="primary" />
-        </div>
-      ) : (
-        <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
           {/* Left / Center Column: Editor & Platform Overrides */}
           <div className="space-y-6 lg:col-span-7">
             <PlatformVariants
@@ -257,7 +297,6 @@ export default function ComposePage() {
             </div>
           </div>
         </div>
-      )}
 
       {isScheduleModalOpen && (
         <ScheduleModal
