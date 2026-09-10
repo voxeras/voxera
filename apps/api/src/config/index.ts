@@ -83,19 +83,29 @@ export const config = {
   },
   corsOrigin: parsed.data.CORS_ORIGIN,
   appUrl: (() => {
-    if (parsed.data.APP_URL) return parsed.data.APP_URL.replace(/\/+$/, '');
-    if (parsed.data.WEB_URL) return parsed.data.WEB_URL.replace(/\/+$/, '');
-    if (parsed.data.FRONTEND_URL) return parsed.data.FRONTEND_URL.replace(/\/+$/, '');
-    const cors = parsed.data.CORS_ORIGIN || '';
-    if (cors && cors !== '*') {
-      const firstOrigin = cors.split(',')[0].trim();
-      if (firstOrigin.startsWith('http')) {
-        return firstOrigin.replace(/\/+$/, '');
+    let url = '';
+    if (parsed.data.APP_URL) url = parsed.data.APP_URL.replace(/\/+$/, '');
+    else if (parsed.data.WEB_URL) url = parsed.data.WEB_URL.replace(/\/+$/, '');
+    else if (parsed.data.FRONTEND_URL) url = parsed.data.FRONTEND_URL.replace(/\/+$/, '');
+    else {
+      const cors = parsed.data.CORS_ORIGIN || '';
+      if (cors && cors !== '*') {
+        const firstOrigin = cors.split(',')[0].trim();
+        if (firstOrigin.startsWith('http')) {
+          url = firstOrigin.replace(/\/+$/, '');
+        }
       }
     }
-    return parsed.data.NODE_ENV === 'production'
-      ? 'https://voxera-web-nine.vercel.app'
-      : 'http://localhost:3000';
+    if (!url) {
+      url =
+        parsed.data.NODE_ENV === 'production'
+          ? 'https://voxera-web-nine.vercel.app'
+          : 'http://localhost:3000';
+    }
+    if (url.includes('voxera-web.vercel.app') && !url.includes('voxera-web-nine.vercel.app')) {
+      url = url.replace('voxera-web.vercel.app', 'voxera-web-nine.vercel.app');
+    }
+    return url;
   })(),
   rateLimiting: {
     windowMs: parsed.data.RATE_LIMIT_WINDOW_MS,
