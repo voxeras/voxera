@@ -14,6 +14,7 @@ import {
   contentPublicationRoutes,
   publicationRoutes,
 } from '../modules/publications/publication.routes';
+import { publishingRouter } from '../modules/publishing/publishing.routes';
 import { mediaRoutes } from '../modules/media/media.routes';
 import {
   approvalWorkflowRoutes,
@@ -107,6 +108,7 @@ router.use('/api/v1/content', contentRoutes);
 
 // Phase 5 Publications routes
 router.use('/api/v1/publications', publicationRoutes);
+router.use('/api/v1/publishing', publishingRouter);
 
 // Phase 5 Media routes
 router.use('/api/v1/media', mediaRoutes);

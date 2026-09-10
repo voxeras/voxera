@@ -511,9 +511,13 @@ export class AuthService {
       currency: input.currency || currentMeta.currency,
     };
 
-    if (input.skip) {
+    if (input.skip || input.step === 5 || (input as any).completed) {
       user.onboardingCompleted = true;
-      user.onboardingMetadata.skippedAt = new Date();
+      if (input.skip) {
+        user.onboardingMetadata.skippedAt = new Date();
+      } else {
+        user.onboardingMetadata.completedAt = new Date();
+      }
     }
 
     let resolvedOrgId: string | null = null;
