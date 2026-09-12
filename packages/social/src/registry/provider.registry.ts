@@ -37,7 +37,13 @@ export class ProviderRegistry {
    * Throws SocialProviderNotSupportedError if provider is unknown.
    */
   get(provider: SocialProvider | string): SocialProviderAdapter {
-    const adapter = this.adapters.get(provider as SocialProvider);
+    const norm =
+      provider === 'instagram' || provider === 'facebook'
+        ? 'meta'
+        : provider === 'twitter'
+        ? 'x'
+        : provider;
+    const adapter = this.adapters.get(norm as SocialProvider);
     if (!adapter) {
       throw new SocialProviderNotSupportedError(`Social provider '${provider}' is not supported`);
     }
@@ -61,7 +67,13 @@ export class ProviderRegistry {
    * Checks if a provider key is supported.
    */
   isSupported(provider: string): provider is SocialProvider {
-    return this.adapters.has(provider as SocialProvider);
+    const norm =
+      provider === 'instagram' || provider === 'facebook'
+        ? 'meta'
+        : provider === 'twitter'
+        ? 'x'
+        : provider;
+    return this.adapters.has(norm as SocialProvider);
   }
 
   /**

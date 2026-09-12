@@ -87,6 +87,17 @@ export function SocialProviderList() {
     return map;
   }, [providersData]);
 
+  const getProviderInfo = React.useCallback(
+    (provider: string): ProviderInfo | undefined => {
+      const key = provider.toLowerCase();
+      if (providersList.has(key)) return providersList.get(key);
+      if (key === 'instagram' || key === 'facebook') return providersList.get('meta');
+      if (key === 'twitter') return providersList.get('x');
+      return undefined;
+    },
+    [providersList]
+  );
+
   const handleConnect = async (provider: string, isConfigured: boolean) => {
     if (!isConfigured) {
       setSetupModalProvider(provider);
@@ -138,7 +149,7 @@ export function SocialProviderList() {
     <>
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {SOCIAL_PROVIDERS.map((provider) => {
-          const info = providersList.get(provider.toLowerCase());
+          const info = getProviderInfo(provider);
           const isConfigured = info ? info.isConfigured : false;
 
           return (
