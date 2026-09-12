@@ -108,11 +108,19 @@ export class YouTubeProviderAdapter extends BaseSocialProviderAdapter<ProviderBa
 
       const data: any = await res.json();
 
-      if (!res.ok || !data.items) {
+      if (!res.ok) {
         throw new SocialOAuthFailedError('Failed to discover YouTube channels', data);
       }
 
-      const accounts: DiscoveredSocialAccount[] = (data.items || []).map((item: any) => {
+      const items = data.items || [];
+      if (items.length === 0) {
+        throw new SocialOAuthFailedError(
+          'No YouTube channel was found on this Google account. Please create a channel at https://www.youtube.com/create_channel and try connecting again.',
+          data
+        );
+      }
+
+      const accounts: DiscoveredSocialAccount[] = items.map((item: any) => {
         const snippet = item.snippet || {};
         const thumbnail =
           snippet.thumbnails?.default?.url || snippet.thumbnails?.high?.url || null;
