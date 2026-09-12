@@ -14,11 +14,20 @@ export default function SocialAccountsPage() {
   const searchParams = useSearchParams();
   const connectionSessionId = searchParams.get('connectionSessionId');
   const providerParam = searchParams.get('provider');
+  const errorParam = searchParams.get('error');
+  const errorCodeParam = searchParams.get('errorCode');
   const { activeWorkspace } = useTenantStore();
   const { data: accounts = [], isLoading, refetch } = useSocialAccounts();
   const disconnectMutation = useDisconnectSocialAccount();
   const [isConfirming, setIsConfirming] = React.useState(false);
   const [successMessage, setSuccessMessage] = React.useState<string | null>(null);
+  const [errorMessage, setErrorMessage] = React.useState<string | null>(errorParam);
+
+  React.useEffect(() => {
+    if (errorParam) {
+      setErrorMessage(errorParam);
+    }
+  }, [errorParam]);
 
   // Auto-confirm session if redirected back from OAuth callback
   React.useEffect(() => {
@@ -82,6 +91,55 @@ export default function SocialAccountsPage() {
             >
               ✕
             </button>
+          </div>
+        )}
+
+        {errorMessage && (
+          <div className="mt-3 rounded-2xl bg-rose-50/90 p-4 border border-rose-200 text-xs text-rose-900 dark:bg-rose-950/40 dark:border-rose-900/60 dark:text-rose-200 space-y-3 shadow-xs">
+            <div className="flex items-start justify-between gap-3">
+              <div className="flex items-center gap-2">
+                <span className="text-base">⚠️</span>
+                <span className="font-bold text-slate-900 dark:text-white capitalize">
+                  {providerParam ? `${providerParam} Connection Alert` : 'Channel Connection Notice'}
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  setErrorMessage(null);
+                  router.replace('/social');
+                }}
+                className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 text-sm font-bold"
+              >
+                ✕
+              </button>
+            </div>
+
+            <p className="text-[12px] leading-relaxed opacity-90">{errorMessage}</p>
+
+            {(providerParam === 'youtube' || errorMessage.toLowerCase().includes('youtube')) && (
+              <div className="pt-2 flex flex-wrap items-center gap-2 border-t border-rose-200/60 dark:border-rose-900/40">
+                <a
+                  href="https://www.youtube.com/create_channel"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-rose-600 text-white font-semibold hover:bg-rose-700 transition shadow-xs"
+                >
+                  <span>📺 Create YouTube Channel</span>
+                  <span className="text-[10px]">↗</span>
+                </a>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setErrorMessage(null);
+                    router.replace('/social');
+                  }}
+                  className="px-3 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 font-medium hover:bg-white/60 dark:hover:bg-slate-800/60 transition"
+                >
+                  Dismiss
+                </button>
+              </div>
+            )}
           </div>
         )}
       </div>

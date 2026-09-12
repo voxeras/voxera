@@ -53,20 +53,35 @@ export class SocialController extends BaseController {
    * GET /api/v1/social/:provider/callback
    */
   async callback(req: Request, res: Response, next: NextFunction): Promise<void> {
+    const { provider } = req.params;
+    const frontendUrl = config.appUrl;
+    const isHtmlFlow =
+      req.headers.accept?.includes('text/html') || !req.headers.accept?.includes('application/json');
+
     try {
-      const { provider } = req.params;
       const { code, state } = req.query as { code: string; state: string };
 
       const result = await socialOAuthService.handleCallback(provider, code, state);
 
-      const frontendUrl = config.appUrl;
-
-      if (req.headers.accept?.includes('text/html') || !req.headers.accept?.includes('application/json')) {
-        return res.redirect(`${frontendUrl}/social?connectionSessionId=${result.sessionId}&provider=${provider}`);
+      if (isHtmlFlow) {
+        return res.redirect(
+          `${frontendUrl}/social?connectionSessionId=${result.sessionId}&provider=${provider}`
+        );
       }
 
       this.ok(res, result);
-    } catch (error) {
+    } catch (error: any) {
+      if (isHtmlFlow) {
+        const errorMsg =
+          error?.message ||
+          `Failed to link ${provider} account. Please verify credentials and try again.`;
+        const errorCode = error?.code || 'SOCIAL_OAUTH_FAILED';
+        return res.redirect(
+          `${frontendUrl}/social?error=${encodeURIComponent(errorMsg)}&errorCode=${encodeURIComponent(
+            errorCode
+          )}&provider=${provider}`
+        );
+      }
       next(error);
     }
   }
