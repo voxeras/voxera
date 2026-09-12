@@ -9,13 +9,12 @@ import { ConnectedAccountCard } from '../../../components/social/connected-accou
 import { socialApi } from '../../../lib/api/social';
 import { Spinner, EmptyState } from '@voxera/ui';
 
-export default function SocialAccountsPage() {
+function SocialAccountsContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const connectionSessionId = searchParams.get('connectionSessionId');
   const providerParam = searchParams.get('provider');
   const errorParam = searchParams.get('error');
-  const errorCodeParam = searchParams.get('errorCode');
   const { activeWorkspace } = useTenantStore();
   const { data: accounts = [], isLoading, refetch } = useSocialAccounts();
   const disconnectMutation = useDisconnectSocialAccount();
@@ -182,5 +181,19 @@ export default function SocialAccountsPage() {
         <SocialProviderList />
       </div>
     </div>
+  );
+}
+
+export default function SocialAccountsPage() {
+  return (
+    <React.Suspense
+      fallback={
+        <div className="flex h-64 items-center justify-center">
+          <Spinner size="lg" color="primary" />
+        </div>
+      }
+    >
+      <SocialAccountsContent />
+    </React.Suspense>
   );
 }
