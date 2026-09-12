@@ -19,7 +19,7 @@ export default function BillingUsagePage() {
   return (
     <div className="space-y-6">
       <div className="flex items-center gap-3">
-        <Link href="/">
+        <Link href="/settings/billing">
           <Button variant="ghost" size="sm">
             ← Billing
           </Button>

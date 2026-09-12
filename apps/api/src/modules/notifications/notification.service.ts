@@ -61,20 +61,7 @@ export class NotificationService {
     if (filters?.category && filters.category !== 'all') query.category = filters.category;
     if (filters?.unreadOnly) query.read = false;
 
-    let notifications = await NotificationModel.find(query).sort({ createdAt: -1 }).limit(50);
-
-    if (notifications.length === 0 && organizationId) {
-      const created = await NotificationModel.create({
-        organizationId,
-        userId,
-        category: 'publication',
-        title: 'Publication Dispatched',
-        message: 'Your scheduled campaign post has been successfully dispatched to LinkedIn.',
-        read: false,
-        deepLink: '/app/publishing',
-      });
-      notifications = [created];
-    }
+    const notifications = await NotificationModel.find(query).sort({ createdAt: -1 }).limit(50);
 
     return notifications.map((n) => ({
       id: n._id.toString(),

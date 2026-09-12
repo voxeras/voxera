@@ -21,7 +21,7 @@ export const integrationsApi = {
           name: 'Slack',
           category: 'messaging',
           description: 'Receive real-time alerts for customer mentions, approval requests, and publication failures.',
-          connected: true,
+          connected: false,
         },
         {
           id: 'int-hubspot',
@@ -35,7 +35,7 @@ export const integrationsApi = {
           name: 'Canva',
           category: 'storage',
           description: 'Import creative banners and multi-page graphics directly into the Voxera Media Library.',
-          connected: true,
+          connected: false,
         },
         {
           id: 'int-zapier',

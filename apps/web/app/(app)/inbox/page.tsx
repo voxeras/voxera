@@ -18,9 +18,9 @@ export default function InboxPage() {
           </p>
         </div>
 
-        <Link href="/">
+        <Link href="/social">
           <Button variant="outline" size="sm" className="text-xs">
-            Saved Responses
+            Manage Channels
           </Button>
         </Link>
       </div>

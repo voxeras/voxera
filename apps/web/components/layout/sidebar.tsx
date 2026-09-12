@@ -264,18 +264,23 @@ export function Sidebar({ isCollapsed = false, onToggleCollapse, className }: Si
             href={item.href}
             title={isCollapsed ? item.name : undefined}
             className={cn(
-              'group flex items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-xs font-medium transition-all duration-150',
+              'group relative flex items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-xs font-medium transition-all duration-150',
               isActive
-                ? 'bg-primary-50 text-primary-700 font-semibold dark:bg-primary-950/50 dark:text-primary-300 shadow-2xs'
-                : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-100',
+                ? 'bg-slate-100 text-slate-950 font-semibold dark:bg-slate-800/80 dark:text-white shadow-2xs'
+                : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-slate-900/60 dark:hover:text-slate-100',
               item.highlight && !isActive && 'text-primary-600 dark:text-primary-400 font-semibold',
               isCollapsed && 'justify-center px-2'
             )}
           >
-            {item.icon}
+            {isActive && (
+              <span className="absolute left-0 top-1.5 bottom-1.5 w-0.5 rounded-r-full bg-primary-600 dark:bg-primary-400" />
+            )}
+            <span className={cn('transition-colors', isActive ? 'text-primary-600 dark:text-primary-400' : 'text-slate-400 group-hover:text-slate-600 dark:text-slate-500 dark:group-hover:text-slate-300')}>
+              {item.icon}
+            </span>
             {!isCollapsed && <span className="truncate">{item.name}</span>}
             {!isCollapsed && item.badge && (
-              <span className="ml-auto rounded-full bg-slate-200 px-1.5 py-0.5 text-[10px] font-bold text-slate-700 dark:bg-slate-800 dark:text-slate-300">
+              <span className="ml-auto rounded-full bg-slate-200/80 px-1.5 py-0.2 text-[10px] font-bold text-slate-700 dark:bg-slate-800 dark:text-slate-300">
                 {item.badge}
               </span>
             )}
@@ -287,28 +292,33 @@ export function Sidebar({ isCollapsed = false, onToggleCollapse, className }: Si
   return (
     <aside
       className={cn(
-        'flex flex-col border-r border-slate-200 bg-white transition-all duration-200 dark:border-slate-800 dark:bg-slate-950',
-        isCollapsed ? 'w-16' : 'w-64',
+        'flex flex-col border-r border-slate-200/80 bg-white transition-all duration-200 dark:border-slate-800/80 dark:bg-slate-950',
+        isCollapsed ? 'w-16' : 'w-60',
         className
       )}
     >
       {/* Brand Header */}
-      <div className="flex h-14 items-center justify-between border-b border-slate-200 px-4 dark:border-slate-800">
+      <div className="flex h-14 items-center justify-between border-b border-slate-200/80 px-4 dark:border-slate-800/80">
         <Link href="/home" className="flex items-center gap-2.5">
-          <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary-600 font-bold text-white shadow-xs">
+          <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-gradient-to-br from-primary-500 to-primary-700 font-black text-white shadow-xs text-sm">
             V
           </div>
           {!isCollapsed && (
-            <span className="text-base font-bold tracking-tight text-slate-900 dark:text-white">
-              Voxera
-            </span>
+            <div className="flex items-center gap-1.5">
+              <span className="text-sm font-bold tracking-tight text-slate-900 dark:text-white">
+                Voxera
+              </span>
+              <span className="rounded-md bg-primary-50 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider text-primary-600 dark:bg-primary-950/60 dark:text-primary-400">
+                Studio
+              </span>
+            </div>
           )}
         </Link>
         {onToggleCollapse && (
           <button
             type="button"
             onClick={onToggleCollapse}
-            className="rounded p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-600 dark:hover:bg-slate-800 dark:hover:text-slate-200"
+            className="rounded-lg p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-600 dark:hover:bg-slate-800 dark:hover:text-slate-200 transition-colors"
             aria-label={isCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
           >
             <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -319,7 +329,7 @@ export function Sidebar({ isCollapsed = false, onToggleCollapse, className }: Si
       </div>
 
       {/* Navigation Sections */}
-      <div className="flex-1 overflow-y-auto px-3 py-3 space-y-4">
+      <div className="flex-1 overflow-y-auto px-2.5 py-3 space-y-4">
         {sections.map((section) => {
           const visibleItems = section.items.filter((item) => !item.permission || hasPermission(item.permission));
           if (visibleItems.length === 0) return null;

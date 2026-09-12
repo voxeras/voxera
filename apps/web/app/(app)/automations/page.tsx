@@ -20,7 +20,7 @@ export default function AutomationsIndexPage() {
           </p>
         </div>
 
-        <Link href="/">
+        <Link href="/automations/create">
           <Button variant="default" size="sm" className="font-semibold shadow-xs">
             + New Automation Rule
           </Button>

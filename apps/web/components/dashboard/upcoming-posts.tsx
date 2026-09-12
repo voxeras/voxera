@@ -13,7 +13,14 @@ export function UpcomingPosts({ publications }: UpcomingPostsProps) {
     return (
       <EmptyState
         title="No scheduled posts"
-        description="Your upcoming scheduled publishing queue will appear here."
+        description="Your upcoming scheduled publishing queue will appear here. Create a post to schedule content."
+        action={
+          <Link href="/compose">
+            <span className="inline-flex items-center justify-center rounded-lg bg-primary-600 px-3 py-1.5 text-xs font-semibold text-white shadow-xs hover:bg-primary-500">
+              + Schedule a Post
+            </span>
+          </Link>
+        }
       />
     );
   }
@@ -42,7 +49,7 @@ export function UpcomingPosts({ publications }: UpcomingPostsProps) {
       })}
 
       <div className="p-3 text-center border-t border-slate-100 dark:border-slate-800">
-        <Link href="/" className="text-xs font-semibold text-primary-600 hover:underline">
+        <Link href="/calendar" className="text-xs font-semibold text-primary-600 hover:text-primary-500 hover:underline">
           View All Queue Items →
         </Link>
       </div>

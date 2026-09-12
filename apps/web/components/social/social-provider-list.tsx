@@ -3,7 +3,6 @@
 import * as React from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { ProviderBadge, Button, Dialog } from '@voxera/ui';
-import { SOCIAL_PROVIDERS } from '@voxera/constants';
 import { socialApi } from '../../lib/api/social';
 
 interface ProviderInfo {

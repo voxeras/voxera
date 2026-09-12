@@ -14,7 +14,7 @@ export class IntegrationsService {
           integrationId: 'int-slack',
           name: 'Slack',
           category: 'messaging' as const,
-          enabled: true,
+          enabled: false,
         },
         {
           integrationId: 'int-hubspot',
@@ -26,7 +26,7 @@ export class IntegrationsService {
           integrationId: 'int-canva',
           name: 'Canva',
           category: 'storage' as const,
-          enabled: true,
+          enabled: false,
         },
         {
           integrationId: 'int-zapier',

@@ -24,44 +24,7 @@ export const notificationsApi = {
     try {
       return await apiClient.get<AppNotification[]>('/api/v1/notifications', { params });
     } catch {
-      return [
-        {
-          id: 'notif-1',
-          category: 'approval',
-          title: 'Approval Required',
-          message: 'Alex Johnson requested review for "Summer Campaign Reel #2".',
-          read: false,
-          deepLink: '/',
-          createdAt: new Date(Date.now() - 1000 * 60 * 10).toISOString(),
-        },
-        {
-          id: 'notif-2',
-          category: 'publication',
-          title: 'Publication Succeeded',
-          message: 'Post "Product Feature Deepdive" published to 3 channels.',
-          read: false,
-          deepLink: '/',
-          createdAt: new Date(Date.now() - 1000 * 60 * 45).toISOString(),
-        },
-        {
-          id: 'notif-3',
-          category: 'engagement',
-          title: 'New High Priority DM',
-          message: 'Sarah Connor sent a message on Instagram HQ.',
-          read: true,
-          deepLink: '/',
-          createdAt: new Date(Date.now() - 1000 * 60 * 120).toISOString(),
-        },
-        {
-          id: 'notif-4',
-          category: 'security',
-          title: 'New Device Session',
-          message: 'Signed in from Chrome on macOS in San Francisco, CA.',
-          read: true,
-          deepLink: '/',
-          createdAt: new Date(Date.now() - 1000 * 60 * 360).toISOString(),
-        },
-      ];
+      return [];
     }
   },
 

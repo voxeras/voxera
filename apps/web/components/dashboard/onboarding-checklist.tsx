@@ -34,7 +34,7 @@ export function OnboardingChecklist({
       title: 'Connect your first social channel',
       desc: 'Link YouTube, Instagram, LinkedIn, or X to schedule posts and collect metrics.',
       completed: accountsCount > 0,
-      href: '/',
+      href: '/social',
       actionText: 'Connect Channel',
       icon: (
         <svg className="h-5 w-5 text-red-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -47,7 +47,7 @@ export function OnboardingChecklist({
       title: 'Create or schedule your first post',
       desc: 'Use AI writer or upload custom media to craft a high-impact post.',
       completed: draftsCount > 0 || scheduledCount > 0,
-      href: '/',
+      href: '/compose',
       actionText: 'Create Post',
       icon: (
         <svg className="h-5 w-5 text-purple-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">

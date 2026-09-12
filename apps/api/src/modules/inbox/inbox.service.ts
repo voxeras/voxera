@@ -27,53 +27,7 @@ export class InboxService {
       ];
     }
 
-    let conversations = await SocialConversationModel.find(query).sort({ lastMessageAt: -1 }).limit(50);
-
-    // If none exist yet, seed initial conversation
-    if (conversations.length === 0 && !filters?.search) {
-      const created = await SocialConversationModel.create({
-        organizationId,
-        workspaceId,
-        socialProviderAccountId: 'acc-instagram',
-        provider: 'instagram',
-        providerConversationId: `ig-conv-${Date.now()}`,
-        customer: {
-          id: 'cust-1',
-          name: 'Sarah Jenkins',
-          handle: '@sarah.creates',
-          avatarUrl: 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=120',
-          email: 'sarah@creativestudio.design',
-          tags: ['VIP Client', 'Creator'],
-          notes: ['Reached out regarding enterprise multi-platform pricing.'],
-        },
-        lastMessageText: 'Can you tell me more about your scheduled publishing reliability?',
-        lastMessageAt: new Date(),
-        status: 'open',
-        priority: 'high',
-        assignedToUserId: null,
-        unreadCount: 1,
-      });
-
-      await SocialMessageModel.create({
-        organizationId,
-        workspaceId,
-        conversationId: created._id.toString(),
-        provider: 'instagram',
-        providerMessageId: `msg-${Date.now()}`,
-        direction: 'incoming',
-        author: {
-          id: 'cust-1',
-          name: 'Sarah Jenkins',
-          handle: '@sarah.creates',
-          isAgent: false,
-        },
-        content: 'Can you tell me more about your scheduled publishing reliability?',
-        isInternalNote: false,
-        sentAt: new Date(),
-      });
-
-      conversations = [created];
-    }
+    const conversations = await SocialConversationModel.find(query).sort({ lastMessageAt: -1 }).limit(50);
 
     return conversations.map((c) => ({
       id: c._id.toString(),
@@ -196,23 +150,6 @@ export class InboxService {
       workspaceId,
       deletedAt: null,
     }).sort({ shortcut: 1 });
-
-    if (replies.length === 0) {
-      return [
-        {
-          id: 'rep-1',
-          shortcut: '/pricing',
-          title: 'Enterprise Tier Overview',
-          content: 'Hello! You can view our multi-tier team packages at voxera.com/pricing.',
-        },
-        {
-          id: 'rep-2',
-          shortcut: '/status',
-          title: 'Publishing Health Status',
-          content: 'All connected provider publishing engines are operating with 99.99% uptime.',
-        },
-      ];
-    }
 
     return replies.map((r) => ({
       id: r._id.toString(),

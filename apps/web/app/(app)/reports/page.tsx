@@ -20,7 +20,7 @@ export default function ReportsIndexPage() {
           </p>
         </div>
 
-        <Link href="/">
+        <Link href="/reports/create">
           <Button variant="default" size="sm" className="font-semibold shadow-xs">
             + Create New Report
           </Button>

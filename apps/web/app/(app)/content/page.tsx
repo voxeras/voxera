@@ -44,7 +44,7 @@ export default function ContentLibraryPage() {
           </p>
         </div>
 
-        <Link href="/">
+        <Link href="/compose">
           <Button variant="default" size="sm" className="font-semibold shadow-xs">
             + Create Post
           </Button>

@@ -163,7 +163,13 @@ export default function ComposePage() {
       }
 
       setIsSubmitting(false);
-      router.push('/');
+      if (mode === 'schedule') {
+        router.push('/calendar');
+      } else if (mode === 'publish_now') {
+        router.push('/publishing');
+      } else {
+        router.push('/planner');
+      }
     } catch (err: any) {
       setIsSubmitting(false);
       alert(err.message || 'Operation failed');

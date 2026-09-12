@@ -4,45 +4,11 @@ import { NotFoundError } from '../../common/errors';
 
 export class ReportsService {
   public async listReports(organizationId: string, workspaceId: string) {
-    let reports = await ReportModel.find({
+    const reports = await ReportModel.find({
       organizationId,
       workspaceId,
       deletedAt: null,
     }).sort({ createdAt: -1 });
-
-    if (reports.length === 0) {
-      const created = await ReportModel.create({
-        organizationId,
-        workspaceId,
-        title: 'Executive Monthly Social Review',
-        description: 'Comprehensive KPI breakdown of brand impressions, net audience acquisition, and engagement velocity.',
-        templateType: 'executive',
-        dateRange: '30d',
-        sections: [
-          {
-            id: 'sec-1',
-            title: 'Executive KPIs',
-            description: 'Core brand growth metrics',
-            blocks: [
-              {
-                id: 'blk-1',
-                type: 'metric',
-                title: 'Total Audience Reach',
-                config: { metric: 'totalReach', change: '+12.4%' },
-              },
-              {
-                id: 'blk-2',
-                type: 'chart',
-                title: 'Weekly Engagement Trajectory',
-                config: { chartType: 'line' },
-              },
-            ],
-          },
-        ],
-        createdBy: 'system',
-      });
-      reports = [created];
-    }
 
     return reports.map((r) => ({
       id: r._id.toString(),
