@@ -13,56 +13,57 @@ interface ProviderInfo {
   features?: Record<string, boolean>;
 }
 
+export const DISTINCT_PROVIDERS = [
+  'instagram',
+  'facebook',
+  'threads',
+  'youtube',
+  'linkedin',
+  'x',
+  'tiktok',
+  'pinterest',
+];
+
 const PROVIDER_ENV_MAP: Record<string, { id: string; secret: string; callback: string }> = {
-  youtube: {
-    id: 'YOUTUBE_CLIENT_ID',
-    secret: 'YOUTUBE_CLIENT_SECRET',
-    callback: 'YOUTUBE_REDIRECT_URI',
-  },
-  meta: {
-    id: 'META_CLIENT_ID',
-    secret: 'META_CLIENT_SECRET',
-    callback: 'META_REDIRECT_URI',
-  },
   instagram: {
-    id: 'META_CLIENT_ID',
-    secret: 'META_CLIENT_SECRET',
-    callback: 'META_REDIRECT_URI',
+    id: 'INSTAGRAM_CLIENT_ID (or META_CLIENT_ID)',
+    secret: 'INSTAGRAM_CLIENT_SECRET (or META_CLIENT_SECRET)',
+    callback: 'https://voxera-api-wuvl.onrender.com/api/v1/social/instagram/callback',
   },
   facebook: {
-    id: 'META_CLIENT_ID',
-    secret: 'META_CLIENT_SECRET',
-    callback: 'META_REDIRECT_URI',
-  },
-  linkedin: {
-    id: 'LINKEDIN_CLIENT_ID',
-    secret: 'LINKEDIN_CLIENT_SECRET',
-    callback: 'LINKEDIN_REDIRECT_URI',
-  },
-  x: {
-    id: 'X_CLIENT_ID',
-    secret: 'X_CLIENT_SECRET',
-    callback: 'X_REDIRECT_URI',
-  },
-  twitter: {
-    id: 'X_CLIENT_ID',
-    secret: 'X_CLIENT_SECRET',
-    callback: 'X_REDIRECT_URI',
-  },
-  tiktok: {
-    id: 'TIKTOK_CLIENT_ID',
-    secret: 'TIKTOK_CLIENT_SECRET',
-    callback: 'TIKTOK_REDIRECT_URI',
-  },
-  pinterest: {
-    id: 'PINTEREST_CLIENT_ID',
-    secret: 'PINTEREST_CLIENT_SECRET',
-    callback: 'PINTEREST_REDIRECT_URI',
+    id: 'FACEBOOK_CLIENT_ID (or META_CLIENT_ID)',
+    secret: 'FACEBOOK_CLIENT_SECRET (or META_CLIENT_SECRET)',
+    callback: 'https://voxera-api-wuvl.onrender.com/api/v1/social/facebook/callback',
   },
   threads: {
     id: 'THREADS_CLIENT_ID',
     secret: 'THREADS_CLIENT_SECRET',
-    callback: 'THREADS_REDIRECT_URI',
+    callback: 'https://voxera-api-wuvl.onrender.com/api/v1/social/threads/callback',
+  },
+  youtube: {
+    id: 'YOUTUBE_CLIENT_ID',
+    secret: 'YOUTUBE_CLIENT_SECRET',
+    callback: 'https://voxera-api-wuvl.onrender.com/api/v1/social/youtube/callback',
+  },
+  linkedin: {
+    id: 'LINKEDIN_CLIENT_ID',
+    secret: 'LINKEDIN_CLIENT_SECRET',
+    callback: 'https://voxera-api-wuvl.onrender.com/api/v1/social/linkedin/callback',
+  },
+  x: {
+    id: 'X_CLIENT_ID',
+    secret: 'X_CLIENT_SECRET',
+    callback: 'https://voxera-api-wuvl.onrender.com/api/v1/social/x/callback',
+  },
+  tiktok: {
+    id: 'TIKTOK_CLIENT_ID',
+    secret: 'TIKTOK_CLIENT_SECRET',
+    callback: 'https://voxera-api-wuvl.onrender.com/api/v1/social/tiktok/callback',
+  },
+  pinterest: {
+    id: 'PINTEREST_CLIENT_ID',
+    secret: 'PINTEREST_CLIENT_SECRET',
+    callback: 'https://voxera-api-wuvl.onrender.com/api/v1/social/pinterest/callback',
   },
 };
 
@@ -148,7 +149,7 @@ export function SocialProviderList() {
   return (
     <>
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        {SOCIAL_PROVIDERS.map((provider) => {
+        {DISTINCT_PROVIDERS.map((provider) => {
           const info = getProviderInfo(provider);
           const isConfigured = info ? info.isConfigured : false;
 

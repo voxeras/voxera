@@ -1,11 +1,13 @@
 export type SocialProvider =
   | 'meta'
+  | 'instagram'
+  | 'facebook'
+  | 'threads'
   | 'linkedin'
   | 'x'
   | 'youtube'
   | 'tiktok'
-  | 'pinterest'
-  | 'threads';
+  | 'pinterest';
 
 export interface ProviderBaseConfig {
   clientId: string;

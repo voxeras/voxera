@@ -52,9 +52,7 @@ export class MetaProviderAdapter extends BaseSocialProviderAdapter<MetaProviderC
     const defaultScopes = [
       'pages_show_list',
       'pages_read_engagement',
-      'pages_manage_posts',
       'instagram_basic',
-      'instagram_content_publish',
     ];
     const scopes = params.scopes?.length ? params.scopes : defaultScopes;
 
