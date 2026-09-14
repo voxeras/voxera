@@ -16,7 +16,13 @@ export class ProviderRegistry {
   private readonly adapters = new Map<SocialProvider, SocialProviderAdapter>();
 
   constructor(configs: ProviderConfigs = {}) {
-    this.register(new MetaProviderAdapter(configs.meta));
+    const metaConfig = configs.meta || {};
+    const fbConfig = { ...metaConfig, ...(configs.facebook || {}) };
+    const igConfig = { ...metaConfig, ...(configs.instagram || {}) };
+
+    this.register(new MetaProviderAdapter(metaConfig, 'meta', 'Meta (Facebook & Instagram)'));
+    this.register(new MetaProviderAdapter(fbConfig, 'facebook', 'Facebook'));
+    this.register(new MetaProviderAdapter(igConfig, 'instagram', 'Instagram'));
     this.register(new LinkedInProviderAdapter(configs.linkedin));
     this.register(new XProviderAdapter(configs.x));
     this.register(new YouTubeProviderAdapter(configs.youtube));
@@ -37,12 +43,16 @@ export class ProviderRegistry {
    * Throws SocialProviderNotSupportedError if provider is unknown.
    */
   get(provider: SocialProvider | string): SocialProviderAdapter {
+    const p = (provider || '').toLowerCase() as SocialProvider;
+    if (this.adapters.has(p)) {
+      return this.adapters.get(p)!;
+    }
     const norm =
-      provider === 'instagram' || provider === 'facebook'
+      p === 'instagram' || p === 'facebook'
         ? 'meta'
-        : provider === 'twitter'
+        : p === 'twitter'
         ? 'x'
-        : provider;
+        : p;
     const adapter = this.adapters.get(norm as SocialProvider);
     if (!adapter) {
       throw new SocialProviderNotSupportedError(`Social provider '${provider}' is not supported`);
@@ -67,12 +77,14 @@ export class ProviderRegistry {
    * Checks if a provider key is supported.
    */
   isSupported(provider: string): provider is SocialProvider {
+    const p = (provider || '').toLowerCase() as SocialProvider;
+    if (this.adapters.has(p)) return true;
     const norm =
-      provider === 'instagram' || provider === 'facebook'
+      p === 'instagram' || p === 'facebook'
         ? 'meta'
-        : provider === 'twitter'
+        : p === 'twitter'
         ? 'x'
-        : provider;
+        : p;
     return this.adapters.has(norm as SocialProvider);
   }
 

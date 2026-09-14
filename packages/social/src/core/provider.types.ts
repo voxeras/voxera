@@ -5,6 +5,7 @@ export type SocialProvider =
   | 'threads'
   | 'linkedin'
   | 'x'
+  | 'twitter'
   | 'youtube'
   | 'tiktok'
   | 'pinterest';

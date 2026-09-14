@@ -9,6 +9,9 @@ export const socialProviderEnum = z.enum([
   'tiktok',
   'pinterest',
   'threads',
+  'instagram',
+  'facebook',
+  'twitter',
 ]);
 
 export const connectSocialQuerySchema = z.object({

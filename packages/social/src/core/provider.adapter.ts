@@ -68,7 +68,7 @@ export interface SocialProviderAdapter {
 }
 
 export abstract class BaseSocialProviderAdapter<
-  TConfig extends ProviderBaseConfig = ProviderBaseConfig,
+  TConfig extends Partial<ProviderBaseConfig> = Partial<ProviderBaseConfig>,
 > implements SocialProviderAdapter
 {
   constructor(

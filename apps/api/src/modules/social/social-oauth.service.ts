@@ -39,7 +39,7 @@ export class SocialOAuthService {
       userId: user.id,
       organizationId: tenantContext.organizationId,
       intendedWorkspaceIds: workspaceIds || (tenantContext.workspaceId ? [tenantContext.workspaceId] : []),
-      provider: adapter.provider,
+      provider: (provider.toLowerCase() || adapter.provider) as any,
       nonce,
       issuedAt: Date.now(),
       expiresAt: Date.now() + this.STATE_TTL_MS,
@@ -88,7 +88,17 @@ export class SocialOAuthService {
   async handleCallback(provider: string, code: string, stateString: string) {
     const statePayload = this.verifyState(stateString);
 
-    if (statePayload.provider !== provider) {
+    const norm = (p: string) =>
+      p === 'instagram' || p === 'facebook'
+        ? 'meta'
+        : p === 'twitter'
+        ? 'x'
+        : (p || '').toLowerCase();
+
+    if (
+      statePayload.provider !== provider &&
+      norm(statePayload.provider) !== norm(provider)
+    ) {
       throw new SocialOAuthStateInvalidError('OAuth state provider mismatch');
     }
 
