@@ -292,24 +292,24 @@ export function Sidebar({ isCollapsed = false, onToggleCollapse, className }: Si
   return (
     <aside
       className={cn(
-        'flex flex-col border-r border-slate-200/80 bg-white transition-all duration-200 dark:border-slate-800/80 dark:bg-slate-950',
-        isCollapsed ? 'w-16' : 'w-60',
+        'flex flex-col border-r border-slate-200/80 bg-white/95 backdrop-blur-xl transition-all duration-200 dark:border-slate-800/80 dark:bg-slate-950/95 shadow-sm',
+        isCollapsed ? 'w-16' : 'w-64',
         className
       )}
     >
       {/* Brand Header */}
       <div className="flex h-14 items-center justify-between border-b border-slate-200/80 px-4 dark:border-slate-800/80">
         <Link href="/home" className="flex items-center gap-2.5">
-          <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-gradient-to-br from-primary-500 to-primary-700 font-black text-white shadow-xs text-sm">
+          <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-gradient-to-tr from-indigo-500 via-purple-500 to-pink-500 font-black text-white shadow-md shadow-indigo-500/20 text-xs">
             V
           </div>
           {!isCollapsed && (
             <div className="flex items-center gap-1.5">
-              <span className="text-sm font-bold tracking-tight text-slate-900 dark:text-white">
+              <span className="text-sm font-black tracking-tight text-slate-900 dark:text-white">
                 Voxera
               </span>
-              <span className="rounded-md bg-primary-50 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider text-primary-600 dark:bg-primary-950/60 dark:text-primary-400">
-                Studio
+              <span className="rounded-full bg-indigo-500/10 border border-indigo-500/20 px-1.5 py-0.2 text-[9px] font-extrabold uppercase tracking-wider text-indigo-600 dark:text-indigo-400">
+                PRO
               </span>
             </div>
           )}
@@ -327,6 +327,19 @@ export function Sidebar({ isCollapsed = false, onToggleCollapse, className }: Si
           </button>
         )}
       </div>
+
+      {/* Quick Action Compose */}
+      {!isCollapsed && (
+        <div className="px-3 pt-3 pb-1">
+          <Link
+            href="/compose"
+            className="flex items-center justify-center gap-2 w-full py-2 px-3 rounded-xl bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-500 hover:to-purple-500 text-white text-xs font-bold shadow-md shadow-indigo-500/20 transition transform active:scale-98"
+          >
+            <span className="text-sm">+</span>
+            <span>Create Post</span>
+          </Link>
+        </div>
+      )}
 
       {/* Navigation Sections */}
       <div className="flex-1 overflow-y-auto px-2.5 py-3 space-y-4">

@@ -25,33 +25,40 @@ export default function HomePage() {
 
   return (
     <div className="space-y-6">
-      {/* Header with Quick Actions */}
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <h1 className="text-xl font-black tracking-tight text-slate-900 dark:text-white sm:text-2xl">
-            {greeting}, {user?.firstName || 'Creator'}
-          </h1>
-          <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
-            Workspace: <span className="font-semibold text-slate-700 dark:text-slate-300">{activeWorkspace?.name || 'Workspace'}</span> ({activeOrganization?.name || 'Organization'})
-          </p>
-        </div>
+      {/* Executive Command Banner */}
+      <div className="relative overflow-hidden rounded-3xl border border-indigo-500/20 bg-gradient-to-r from-slate-900 via-indigo-950/60 to-slate-900 p-6 sm:p-8 shadow-xl text-white">
+        <div className="absolute top-0 right-0 -mt-8 -mr-8 h-48 w-48 rounded-full bg-indigo-500/20 blur-3xl pointer-events-none" />
+        <div className="relative z-10 flex flex-col gap-6 sm:flex-row sm:items-center sm:justify-between">
+          <div className="space-y-1.5">
+            <div className="inline-flex items-center gap-2 rounded-full bg-indigo-500/10 border border-indigo-500/30 px-3 py-1 text-[11px] font-bold text-indigo-300">
+              <span className="h-1.5 w-1.5 rounded-full bg-indigo-400 animate-pulse" />
+              <span>Executive Command Center</span>
+            </div>
+            <h1 className="text-2xl sm:text-3xl font-black tracking-tight text-white">
+              {greeting}, {user?.firstName || 'Creator'} 👋
+            </h1>
+            <p className="text-xs text-slate-300">
+              Active Workspace: <span className="font-bold text-white">{activeWorkspace?.name || 'Main Workspace'}</span> &bull; {activeOrganization?.name || 'Organization'}
+            </p>
+          </div>
 
-        <div className="flex flex-wrap items-center gap-2">
-          <Link href="/compose">
-            <Button variant="default" size="sm" className="shadow-xs font-semibold">
-              + Create Post
-            </Button>
-          </Link>
-          <Link href="/media">
-            <Button variant="outline" size="sm">
-              Upload Media
-            </Button>
-          </Link>
-          <Link href="/social">
-            <Button variant="ghost" size="sm">
-              Connect Channel
-            </Button>
-          </Link>
+          <div className="flex flex-wrap items-center gap-2.5">
+            <Link href="/compose">
+              <Button size="sm" className="bg-gradient-to-r from-indigo-500 to-purple-600 hover:from-indigo-400 hover:to-purple-500 text-white font-bold shadow-lg shadow-indigo-500/30 rounded-xl text-xs h-9 px-4">
+                + Create Post
+              </Button>
+            </Link>
+            <Link href="/social">
+              <Button variant="outline" size="sm" className="border-white/10 bg-white/5 hover:bg-white/10 text-white text-xs font-semibold rounded-xl h-9">
+                Manage Channels
+              </Button>
+            </Link>
+            <Link href="/analytics">
+              <Button variant="outline" size="sm" className="border-white/10 bg-white/5 hover:bg-white/10 text-white text-xs font-semibold rounded-xl h-9">
+                View Analytics
+              </Button>
+            </Link>
+          </div>
         </div>
       </div>
 

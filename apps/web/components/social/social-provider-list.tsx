@@ -155,36 +155,40 @@ export function SocialProviderList() {
           return (
             <div
               key={provider}
-              className="flex flex-col justify-between rounded-2xl border border-slate-200 bg-white p-5 shadow-xs transition hover:border-slate-300 hover:shadow-md dark:border-slate-800 dark:bg-slate-900"
+              className="group relative flex flex-col justify-between rounded-3xl border border-slate-200/90 bg-white p-5 shadow-xs transition-all duration-200 hover:-translate-y-0.5 hover:border-indigo-400/50 hover:shadow-md dark:border-slate-800/90 dark:bg-slate-900/90 dark:hover:border-indigo-500/40"
             >
               <div className="space-y-3">
                 <div className="flex items-center justify-between">
                   <ProviderBadge provider={provider} />
                   <span
-                    className={`text-[10px] font-semibold uppercase tracking-wider rounded-full px-2 py-0.5 ${
+                    className={`text-[10px] font-bold uppercase tracking-wider rounded-full px-2.5 py-0.5 border ${
                       isConfigured
-                        ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300'
-                        : 'bg-amber-50 text-amber-700 dark:bg-amber-950/50 dark:text-amber-300'
+                        ? 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/50 dark:border-emerald-900/60 dark:text-emerald-300'
+                        : 'bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-950/50 dark:border-amber-900/60 dark:text-amber-300'
                     }`}
                   >
                     {isConfigured ? 'Ready' : 'Setup Required'}
                   </span>
                 </div>
                 <div>
-                  <h4 className="text-sm font-bold capitalize text-slate-900 dark:text-white">
+                  <h4 className="text-sm font-black capitalize text-slate-900 dark:text-white">
                     {provider}
                   </h4>
-                  <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+                  <p className="mt-1 text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
                     Connect your brand page, profile, or creator channel.
                   </p>
                 </div>
               </div>
 
-              <div className="mt-5 pt-3 border-t border-slate-100 dark:border-slate-800">
+              <div className="mt-5 pt-3 border-t border-slate-100 dark:border-slate-800/80">
                 <Button
-                  variant={isConfigured ? 'outline' : 'secondary'}
+                  variant={isConfigured ? 'default' : 'secondary'}
                   size="sm"
-                  className="w-full text-xs font-semibold"
+                  className={`w-full text-xs font-bold rounded-xl ${
+                    isConfigured
+                      ? 'bg-indigo-600 hover:bg-indigo-500 text-white shadow-xs'
+                      : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300'
+                  }`}
                   isLoading={connectingProvider === provider}
                   onClick={() => handleConnect(provider, isConfigured)}
                 >
