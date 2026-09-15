@@ -62,7 +62,10 @@ export class MetaProviderAdapter extends BaseSocialProviderAdapter<MetaProviderC
         tokenRefresh: true,
         accountDiscovery: true,
       },
-      documentationUrl: 'https://developers.facebook.com/docs/graph-api',
+      documentationUrl:
+        this.provider === 'instagram'
+          ? 'https://developers.facebook.com/docs/instagram-platform/instagram-api-with-instagram-login'
+          : 'https://developers.facebook.com/docs/graph-api',
     };
   }
 
@@ -70,6 +73,19 @@ export class MetaProviderAdapter extends BaseSocialProviderAdapter<MetaProviderC
     const clientId = this.config?.clientId || '';
     const redirectUri = params.redirectUri || this.config?.redirectUri || '';
     const scopes = params.scopes?.length ? params.scopes : this.defaultOauthScopes();
+
+    if (this.provider === 'instagram') {
+      const query = new URLSearchParams({
+        client_id: clientId,
+        redirect_uri: redirectUri,
+        state: params.state,
+        response_type: 'code',
+        scope: scopes.join(','),
+        enable_fb_login: '0',
+        force_authentication: '1',
+      });
+      return `https://www.instagram.com/oauth/authorize?${query.toString()}`;
+    }
 
     const query = new URLSearchParams({
       client_id: clientId,
@@ -83,6 +99,10 @@ export class MetaProviderAdapter extends BaseSocialProviderAdapter<MetaProviderC
   }
 
   async exchangeAuthorizationCode(params: OAuthCallbackParams): Promise<OAuthTokens> {
+    if (this.provider === 'instagram') {
+      return this.exchangeInstagramAuthorizationCode(params);
+    }
+
     const clientId = this.config?.clientId || '';
     const clientSecret = this.config?.clientSecret || '';
     const redirectUri = params.redirectUri || this.config?.redirectUri || '';
@@ -132,7 +152,64 @@ export class MetaProviderAdapter extends BaseSocialProviderAdapter<MetaProviderC
     }
   }
 
+  private async exchangeInstagramAuthorizationCode(params: OAuthCallbackParams): Promise<OAuthTokens> {
+    const clientId = this.config?.clientId || '';
+    const clientSecret = this.config?.clientSecret || '';
+    const redirectUri = params.redirectUri || this.config?.redirectUri || '';
+
+    try {
+      const shortLivedRes = await fetch('https://api.instagram.com/oauth/access_token', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: new URLSearchParams({
+          client_id: clientId,
+          client_secret: clientSecret,
+          grant_type: 'authorization_code',
+          redirect_uri: redirectUri,
+          code: params.code,
+        }),
+      });
+      const shortLivedRaw: any = await shortLivedRes.json();
+      const shortLived = Array.isArray(shortLivedRaw?.data) ? shortLivedRaw.data[0] : shortLivedRaw;
+
+      if (!shortLivedRes.ok || shortLived?.error || !shortLived?.access_token) {
+        throw new SocialOAuthFailedError(
+          shortLived?.error_message ||
+            shortLived?.error?.message ||
+            'Failed to exchange authorization code with Instagram',
+          shortLivedRaw
+        );
+      }
+
+      const longLivedQuery = new URLSearchParams({
+        grant_type: 'ig_exchange_token',
+        client_secret: clientSecret,
+        access_token: shortLived.access_token,
+      });
+      const longLivedRes = await fetch(
+        `https://graph.instagram.com/access_token?${longLivedQuery.toString()}`
+      );
+      const longLivedData: any = await longLivedRes.json();
+      const finalToken =
+        longLivedRes.ok && longLivedData.access_token ? longLivedData : shortLived;
+
+      return {
+        accessToken: finalToken.access_token,
+        expiresIn: finalToken.expires_in || 5184000,
+        tokenType: finalToken.token_type || 'bearer',
+        rawResponse: { ...shortLived, ...finalToken },
+      };
+    } catch (error: any) {
+      if (error instanceof SocialOAuthFailedError) throw error;
+      throw new SocialOAuthFailedError(error.message || 'Instagram OAuth network failure', error);
+    }
+  }
+
   async discoverAccounts(params: DiscoverAccountsParams): Promise<DiscoveryResult> {
+    if (this.provider === 'instagram') {
+      return this.discoverInstagramLoginAccounts(params);
+    }
+
     const accessToken = params.credentials.accessToken;
     const url = `https://graph.facebook.com/${this.apiVersion}/me/accounts?fields=id,name,category,link,picture,access_token,instagram_business_account{id,username,name,profile_picture_url}&access_token=${accessToken}`;
 
@@ -255,7 +332,99 @@ export class MetaProviderAdapter extends BaseSocialProviderAdapter<MetaProviderC
     }
   }
 
+  private async discoverInstagramLoginAccounts(
+    params: DiscoverAccountsParams
+  ): Promise<DiscoveryResult> {
+    const accessToken = params.credentials.accessToken;
+    const url = `https://graph.instagram.com/${this.apiVersion}/me?fields=id,user_id,username,name,account_type,profile_picture_url&access_token=${encodeURIComponent(accessToken)}`;
+
+    try {
+      const res = await fetch(url);
+      const data: any = await res.json();
+
+      if (!res.ok || data.error || !data.id) {
+        throw new SocialOAuthFailedError(
+          data.error?.message ||
+            'No Instagram Professional account was found. Switch the account to Professional or Creator in Instagram settings, then try Connect Instagram again.',
+          data
+        );
+      }
+
+      const igUserId = String(data.user_id || data.id);
+      const accountType =
+        String(data.account_type || '').toUpperCase() === 'MEDIA_CREATOR'
+          ? 'instagram_creator'
+          : 'instagram_business';
+      const scopes = params.requestedScopes?.length
+        ? params.requestedScopes
+        : this.defaultOauthScopes();
+
+      const account: DiscoveredSocialAccount = {
+        provider: 'instagram',
+        providerAccountId: igUserId,
+        providerAccountType: accountType,
+        username: data.username || igUserId,
+        displayName: data.name || data.username || 'Instagram Account',
+        profilePictureUrl: data.profile_picture_url || null,
+        profileUrl: `https://instagram.com/${data.username || ''}`,
+        metadata: {
+          instagramId: igUserId,
+          accountType: data.account_type || accountType,
+        },
+        capabilities: resolveAccountCapabilities('instagram', accountType, scopes),
+        requiresDedicatedToken: true,
+      };
+
+      return {
+        accounts: [account],
+        primaryCredentials: {
+          ...params.credentials,
+          scopes: scopes.length || params.credentials.scopes?.length ? scopes : this.defaultOauthScopes(),
+        },
+        accountCredentialsMap: {
+          [igUserId]: {
+            accessToken,
+            credentialType: 'access_token',
+            scopes,
+          },
+        },
+      };
+    } catch (error: any) {
+      if (error instanceof SocialOAuthFailedError) throw error;
+      throw new SocialOAuthFailedError(error.message || 'Error querying Instagram Graph API', error);
+    }
+  }
+
   async refreshCredentials(credentials: RawCredentials): Promise<RawCredentials> {
+    if (this.provider === 'instagram') {
+      try {
+        const query = new URLSearchParams({
+          grant_type: 'ig_refresh_token',
+          access_token: credentials.accessToken,
+        });
+        const res = await fetch(`https://graph.instagram.com/refresh_access_token?${query.toString()}`);
+        const data: any = await res.json();
+
+        if (!res.ok || data.error || !data.access_token) {
+          throw new SocialCredentialExpiredError(
+            data.error?.message || 'Instagram token refresh failed',
+            data
+          );
+        }
+
+        const expiresIn = data.expires_in || 5184000;
+        return {
+          ...credentials,
+          accessToken: data.access_token,
+          expiresAt: new Date(Date.now() + expiresIn * 1000),
+          refreshAfter: new Date(Date.now() + (expiresIn - 7 * 86400) * 1000),
+        };
+      } catch (error: any) {
+        if (error instanceof SocialCredentialExpiredError) throw error;
+        throw new SocialCredentialExpiredError(error.message || 'Failed to refresh Instagram token');
+      }
+    }
+
     const clientId = this.config?.clientId || '';
     const clientSecret = this.config?.clientSecret || '';
 
@@ -297,8 +466,9 @@ export class MetaProviderAdapter extends BaseSocialProviderAdapter<MetaProviderC
     credentials: RawCredentials
   ): Promise<{ isValid: boolean; error?: string }> {
     try {
+      const meHost = this.provider === 'instagram' ? 'graph.instagram.com' : 'graph.facebook.com';
       const res = await fetch(
-        `https://graph.facebook.com/${this.apiVersion}/me?fields=id,name&access_token=${credentials.accessToken}`
+        `https://${meHost}/${this.apiVersion}/me?fields=id,name,username&access_token=${credentials.accessToken}`
       );
       const data: any = await res.json();
 
@@ -406,7 +576,8 @@ export class MetaProviderAdapter extends BaseSocialProviderAdapter<MetaProviderC
     accessToken: string,
     params: Record<string, string> = {}
   ): Promise<any> {
-    const url = new URL(`https://graph.facebook.com/${this.apiVersion}${path}`);
+    const host = this.provider === 'instagram' ? 'graph.instagram.com' : 'graph.facebook.com';
+    const url = new URL(`https://${host}/${this.apiVersion}${path}`);
     const body = { ...params, access_token: accessToken };
 
     let response: Response;
@@ -693,7 +864,14 @@ export class MetaProviderAdapter extends BaseSocialProviderAdapter<MetaProviderC
       'pages_messaging',
       'pages_read_user_content',
     ];
-    const instagram = [
+    const instagramLogin = [
+      'instagram_business_basic',
+      'instagram_business_content_publish',
+      'instagram_business_manage_messages',
+      'instagram_business_manage_comments',
+      'instagram_business_manage_insights',
+    ];
+    const instagramViaFacebook = [
       'instagram_basic',
       'instagram_content_publish',
       'instagram_manage_comments',
@@ -703,7 +881,7 @@ export class MetaProviderAdapter extends BaseSocialProviderAdapter<MetaProviderC
       'pages_read_engagement',
     ];
     if (this.provider === 'facebook') return facebook;
-    if (this.provider === 'instagram') return instagram;
-    return Array.from(new Set([...facebook, ...instagram]));
+    if (this.provider === 'instagram') return instagramLogin;
+    return Array.from(new Set([...facebook, ...instagramViaFacebook]));
   }
 }

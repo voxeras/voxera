@@ -235,7 +235,7 @@ export function SocialProviderList() {
             </p>
           </div>
 
-          {setupModalProvider === 'facebook' || setupModalProvider === 'instagram' ? (
+          {setupModalProvider === 'facebook' ? (
             <div className="rounded-lg border border-sky-200 bg-sky-50 p-3.5 text-[11px] text-sky-950 dark:border-sky-900 dark:bg-sky-950/40 dark:text-sky-100">
               <p className="font-semibold">Facebook Developer Console (required)</p>
               <ol className="mt-2 list-decimal space-y-1 pl-4 opacity-90">
@@ -252,6 +252,29 @@ export function SocialProviderList() {
                 Also add App Domain <span className="font-mono">voxera-api-wuvl.onrender.com</span> and
                 your web app domain. If the app is in Development mode, add your Facebook user as an
                 Admin/Developer/Tester.
+              </p>
+            </div>
+          ) : null}
+
+          {setupModalProvider === 'instagram' ? (
+            <div className="rounded-lg border border-sky-200 bg-sky-50 p-3.5 text-[11px] text-sky-950 dark:border-sky-900 dark:bg-sky-950/40 dark:text-sky-100">
+              <p className="font-semibold">Instagram Login (not Facebook Login)</p>
+              <ol className="mt-2 list-decimal space-y-1 pl-4 opacity-90">
+                <li>
+                  Open your app at developers.facebook.com → Instagram → API setup with Instagram
+                  login.
+                </li>
+                <li>Copy the Instagram App ID and App Secret into Render env vars.</li>
+                <li>
+                  Under Valid OAuth Redirect URIs, add this URL exactly (no trailing slash):
+                </li>
+              </ol>
+              <code className="mt-2 block break-all rounded-md bg-white/80 px-2 py-1.5 font-mono text-[10px] dark:bg-slate-950/60">
+                {selectedEnvVars?.callback}
+              </code>
+              <p className="mt-2 opacity-90">
+                Connect Instagram uses instagram.com, not facebook.com. The Instagram account must be
+                Professional or Creator.
               </p>
             </div>
           ) : null}

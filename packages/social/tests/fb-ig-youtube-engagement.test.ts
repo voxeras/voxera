@@ -33,18 +33,21 @@ describe('Product: Facebook + Instagram + YouTube engagement', () => {
       expect(scope).toContain('pages_read_engagement');
     });
 
-    it('Instagram connect asks for publish, messages, comments, and insights', async () => {
+    it('Instagram connect uses Instagram Login, not Facebook Login', async () => {
       const instagram = new MetaProviderAdapter(
         { clientId: 'app', clientSecret: 'secret', redirectUri: 'http://localhost/cb' },
         'instagram',
         'Instagram'
       );
       const url = await instagram.getAuthorizationUrl({ state: 'st' });
+      expect(url).toContain('instagram.com/oauth/authorize');
+      expect(url).toContain('enable_fb_login=0');
+      expect(url).not.toContain('facebook.com');
       const scope = new URL(url).searchParams.get('scope') || '';
-      expect(scope).toContain('instagram_content_publish');
-      expect(scope).toContain('instagram_manage_messages');
-      expect(scope).toContain('instagram_manage_comments');
-      expect(scope).toContain('instagram_manage_insights');
+      expect(scope).toContain('instagram_business_content_publish');
+      expect(scope).toContain('instagram_business_manage_messages');
+      expect(scope).toContain('instagram_business_manage_comments');
+      expect(scope).toContain('instagram_business_manage_insights');
     });
 
     it('combined Meta connect is the union of Facebook and Instagram scopes', async () => {
@@ -88,6 +91,12 @@ describe('Product: Facebook + Instagram + YouTube engagement', () => {
       expect(fb['messages.reply']).toBe(true);
       expect(ig['messages.read']).toBe(true);
       expect(ig['messages.reply']).toBe(true);
+
+      const igLogin = resolveAccountCapabilities('instagram', 'instagram_business', [
+        'instagram_business_manage_messages',
+      ]);
+      expect(igLogin['messages.read']).toBe(true);
+      expect(igLogin['messages.reply']).toBe(true);
     });
   });
 

@@ -63,8 +63,12 @@ export function resolveAccountCapabilities(
           'comments.read': true,
           'comments.reply': true,
           'comments.moderate': true,
-          'messages.read': grantedScopes.includes('instagram_manage_messages'),
-          'messages.reply': grantedScopes.includes('instagram_manage_messages'),
+          'messages.read':
+            grantedScopes.includes('instagram_manage_messages') ||
+            grantedScopes.includes('instagram_business_manage_messages'),
+          'messages.reply':
+            grantedScopes.includes('instagram_manage_messages') ||
+            grantedScopes.includes('instagram_business_manage_messages'),
           'mentions.read': true,
           'analytics.read': true,
           'webhooks.receive': true,

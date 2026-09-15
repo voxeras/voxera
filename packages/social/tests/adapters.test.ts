@@ -28,6 +28,51 @@ describe('Social Provider Adapters (Phase 4 Suite)', () => {
       expect(url).toContain('state=signed-state-123');
     });
 
+    it('should send Instagram connect to Instagram Login instead of Facebook', async () => {
+      const instagram = new MetaProviderAdapter(
+        {
+          clientId: 'ig-app-id',
+          clientSecret: 'ig-app-secret',
+          redirectUri: 'http://localhost:3000/api/v1/social/instagram/callback',
+        },
+        'instagram',
+        'Instagram'
+      );
+      const url = await instagram.getAuthorizationUrl({ state: 'signed-state-123' });
+      expect(url).toContain('instagram.com/oauth/authorize');
+      expect(url).toContain('enable_fb_login=0');
+      expect(url).not.toContain('facebook.com');
+    });
+
+    it('should discover the Instagram Professional account from Instagram Login', async () => {
+      const instagram = new MetaProviderAdapter(
+        { clientId: 'ig-app-id', clientSecret: 'ig-secret' },
+        'instagram',
+        'Instagram'
+      );
+
+      global.fetch = jest.fn().mockResolvedValue({
+        ok: true,
+        json: async () => ({
+          id: '17841',
+          user_id: '17841',
+          username: 'acme_brand_ig',
+          name: 'Acme Brand Instagram',
+          account_type: 'BUSINESS',
+          profile_picture_url: 'https://cdn.ig.com/igpic.jpg',
+        }),
+      } as any);
+
+      const result = await instagram.discoverAccounts({
+        credentials: { accessToken: 'ig-user-token' },
+      });
+
+      expect(result.accounts).toHaveLength(1);
+      expect(result.accounts[0].provider).toBe('instagram');
+      expect(result.accounts[0].username).toBe('acme_brand_ig');
+      expect(result.accountCredentialsMap?.['17841'].accessToken).toBe('ig-user-token');
+    });
+
     it('should discover both Facebook Pages and linked Instagram Business accounts', async () => {
       const mockGraphResponse = {
         data: [
