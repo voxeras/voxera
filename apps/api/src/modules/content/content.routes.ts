@@ -56,6 +56,17 @@ router.patch(
   (req: Request, res: Response, next: NextFunction) => contentController.update(req, res, next)
 );
 
+// PUT /api/v1/content/:contentId — Alias for PATCH (BUG-004 FIX: was returning 404 instead of updating)
+router.put(
+  '/:contentId',
+  authenticate,
+  resolveTenantContext,
+  requirePermission('content:update'),
+  validate(contentIdParamSchema, 'params'),
+  validate(updateContentItemSchema, 'body'),
+  (req: Request, res: Response, next: NextFunction) => contentController.update(req, res, next)
+);
+
 // DELETE /api/v1/content/:contentId — Soft delete content item
 router.delete(
   '/:contentId',

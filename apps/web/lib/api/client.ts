@@ -121,9 +121,35 @@ class ApiClient {
       headers.set('x-request-id', randomId);
     }
 
-    // Auth header injection
+    // Auth header injection — with proactive refresh if token is about to expire (BUG-009 FIX)
     if (!options.skipAuth && this.getAccessTokenFn) {
-      const token = this.getAccessTokenFn();
+      let token = this.getAccessTokenFn();
+
+      // Proactively refresh if token will expire within 60 seconds
+      if (token && !options._retry && path !== '/api/v1/auth/refresh' && path !== '/api/v1/auth/login') {
+        try {
+          const parts = token.split('.');
+          if (parts.length === 3) {
+            const payload = JSON.parse(
+              typeof Buffer !== 'undefined'
+                ? Buffer.from(parts[1], 'base64').toString('utf8')
+                : atob(parts[1])
+            );
+            const expiresIn = payload.exp * 1000 - Date.now();
+            if (expiresIn < 60000 && expiresIn > 0 && !this.isRefreshing) {
+              // Token expires in < 60s — refresh proactively
+              this.isRefreshing = true;
+              const refreshed = await this.refreshAccessToken();
+              this.isRefreshing = false;
+              this.onTokenRefreshed(refreshed);
+              if (refreshed) token = refreshed;
+            }
+          }
+        } catch {
+          // Ignore parse errors — the reactive 401 handler will catch it
+        }
+      }
+
       if (token) {
         headers.set('Authorization', `Bearer ${token}`);
       }

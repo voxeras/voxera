@@ -74,6 +74,20 @@ pubRouter.post(
     publicationController.bulkValidate(req, res, next)
 );
 
+// POST /api/v1/publications — Create publication (contentId supplied in body)
+// BUG-001/002 FIX: Clients can POST { contentItemId, socialProviderAccountId, body } directly
+pubRouter.post(
+  '/',
+  authenticate,
+  resolveTenantContext,
+  requirePermission('publications:create'),
+  validate(createPublicationSchema, 'body'),
+  (req: Request, res: Response, next: NextFunction) => {
+    req.params.contentId = req.body.contentItemId || req.body.contentId || '';
+    publicationController.create(req, res, next);
+  }
+);
+
 // GET /api/v1/publications — Workspace publication listing
 pubRouter.get(
   '/',

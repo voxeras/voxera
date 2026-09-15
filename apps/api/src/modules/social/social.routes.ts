@@ -45,6 +45,16 @@ router.get(
   (req: Request, res: Response, next: NextFunction) => socialController.connect(req, res, next)
 );
 
+// POST /api/v1/social/:provider/connect — Initialize OAuth flow (POST alias, BUG-003 FIX)
+router.post(
+  '/:provider/connect',
+  authenticate,
+  resolveTenantContext,
+  requirePermission('social_accounts:connect'),
+  validate(socialProviderParamSchema, 'params'),
+  (req: Request, res: Response, next: NextFunction) => socialController.connect(req, res, next)
+);
+
 // GET /api/v1/social/connect/:provider — Initialize OAuth flow (alias)
 router.get(
   '/connect/:provider',
@@ -53,6 +63,16 @@ router.get(
   requirePermission('social_accounts:connect'),
   validate(socialProviderParamSchema, 'params'),
   validate(connectSocialQuerySchema, 'query'),
+  (req: Request, res: Response, next: NextFunction) => socialController.connect(req, res, next)
+);
+
+// POST /api/v1/social/connect/:provider — Initialize OAuth flow (POST alias, BUG-003 FIX)
+router.post(
+  '/connect/:provider',
+  authenticate,
+  resolveTenantContext,
+  requirePermission('social_accounts:connect'),
+  validate(socialProviderParamSchema, 'params'),
   (req: Request, res: Response, next: NextFunction) => socialController.connect(req, res, next)
 );
 

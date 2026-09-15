@@ -19,4 +19,12 @@ router.get(
   (req: Request, res: Response, next: NextFunction) => controller.list(req, res, next)
 );
 
+// BUG-006 FIX: /api/v1/audit/logs alias (was returning 404)
+router.get(
+  '/logs',
+  requirePermission('audit_logs:read'),
+  validate(listAuditLogsSchema, 'query'),
+  (req: Request, res: Response, next: NextFunction) => controller.list(req, res, next)
+);
+
 export default router;

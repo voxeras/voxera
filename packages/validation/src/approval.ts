@@ -10,8 +10,14 @@ export const approvalRequestIdParamSchema = z.object({
 });
 
 export const actorDefinitionSchema = z.object({
-  type: z.enum(['user', 'org_role', 'workspace_role']),
-  id: z.string().min(1).trim(),
+  // BUG-008 FIX: Clear enum values with helpful error message
+  type: z.enum(['user', 'org_role', 'workspace_role'], {
+    errorMap: () => ({
+      message:
+        "Actor type must be 'user' (specific user by ID), 'org_role' (e.g. 'owner','admin','member'), or 'workspace_role' (e.g. 'manager','editor','contributor')",
+    }),
+  }),
+  id: z.string().min(1, 'Actor id is required (userId, org role name, or workspace role name)').trim(),
 });
 
 export const workflowStepConfigSchema = z.object({

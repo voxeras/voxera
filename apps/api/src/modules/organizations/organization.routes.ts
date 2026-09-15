@@ -14,6 +14,8 @@ import {
   updateOrgMemberSchema,
   createInvitationSchema,
   createWorkspaceSchema,
+  addWorkspaceMemberSchema,
+  updateWorkspaceMemberSchema,
 } from '@voxera/validation';
 
 const router: Router = Router();
@@ -149,6 +151,45 @@ router.get(
   resolveTenantContext({ requireOrg: true }),
   requirePermission('workspaces:read'),
   (req, res, next) => workspaceController.list(req, res, next)
+);
+
+// BUG-005 FIX: Nested workspace member routes under org hierarchy
+// GET /api/v1/organizations/:orgId/workspaces/:workspaceId/members
+router.get(
+  '/:organizationId/workspaces/:workspaceId/members',
+  authenticate,
+  resolveTenantContext({ requireWorkspace: true }),
+  requirePermission('workspaces:read'),
+  (req, res, next) => workspaceController.listMembers(req, res, next)
+);
+
+// POST /api/v1/organizations/:orgId/workspaces/:workspaceId/members
+router.post(
+  '/:organizationId/workspaces/:workspaceId/members',
+  authenticate,
+  resolveTenantContext({ requireWorkspace: true }),
+  requirePermission('workspaces:manage_members'),
+  validate(addWorkspaceMemberSchema, 'body'),
+  (req, res, next) => workspaceController.addMember(req, res, next)
+);
+
+// PATCH /api/v1/organizations/:orgId/workspaces/:workspaceId/members/:memberId
+router.patch(
+  '/:organizationId/workspaces/:workspaceId/members/:memberId',
+  authenticate,
+  resolveTenantContext({ requireWorkspace: true }),
+  requirePermission('workspaces:manage_members'),
+  validate(updateWorkspaceMemberSchema, 'body'),
+  (req, res, next) => workspaceController.updateMemberRole(req, res, next)
+);
+
+// DELETE /api/v1/organizations/:orgId/workspaces/:workspaceId/members/:memberId
+router.delete(
+  '/:organizationId/workspaces/:workspaceId/members/:memberId',
+  authenticate,
+  resolveTenantContext({ requireWorkspace: true }),
+  requirePermission('workspaces:manage_members'),
+  (req, res, next) => workspaceController.removeMember(req, res, next)
 );
 
 export default router;

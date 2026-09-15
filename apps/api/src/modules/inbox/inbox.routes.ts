@@ -47,7 +47,7 @@ router.patch(
   (req: Request, res: Response, next: NextFunction) => controller.updateConversation(req, res, next)
 );
 
-// Canned Replies
+// Canned Replies (canonical route)
 router.get(
   '/saved-replies',
   requirePermission('inbox:read'),
@@ -55,6 +55,19 @@ router.get(
 );
 router.post(
   '/saved-replies',
+  requirePermission('inbox:create'),
+  validate(cannedReplySchema, 'body'),
+  (req: Request, res: Response, next: NextFunction) => controller.createCannedReply(req, res, next)
+);
+
+// BUG-007 FIX: /canned-replies alias (was returning 404, QA used this route)
+router.get(
+  '/canned-replies',
+  requirePermission('inbox:read'),
+  (req: Request, res: Response, next: NextFunction) => controller.listCannedReplies(req, res, next)
+);
+router.post(
+  '/canned-replies',
   requirePermission('inbox:create'),
   validate(cannedReplySchema, 'body'),
   (req: Request, res: Response, next: NextFunction) => controller.createCannedReply(req, res, next)
