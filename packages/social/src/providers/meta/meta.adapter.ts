@@ -230,39 +230,37 @@ export class MetaProviderAdapter extends BaseSocialProviderAdapter<MetaProviderC
       const pages = data.data || [];
 
       for (const page of pages) {
-        // 1. Add Facebook Page
-        if (this.provider !== 'instagram') {
-          const pageAccount: DiscoveredSocialAccount = {
-            provider: 'facebook',
-            providerAccountId: page.id,
-            providerAccountType: 'facebook_page',
-            username: page.id,
-            displayName: page.name,
-            profilePictureUrl: page.picture?.data?.url || null,
-            profileUrl: page.link || `https://facebook.com/${page.id}`,
-            metadata: {
-              pageId: page.id,
-              category: page.category,
-            },
-            capabilities: resolveAccountCapabilities(
-              'facebook',
-              'facebook_page',
-              params.requestedScopes?.length ? params.requestedScopes : this.defaultOauthScopes()
-            ),
-            requiresDedicatedToken: true,
+        // Instagram Login discovery is handled above; this path is Facebook / combined Meta.
+        const pageAccount: DiscoveredSocialAccount = {
+          provider: 'facebook',
+          providerAccountId: page.id,
+          providerAccountType: 'facebook_page',
+          username: page.id,
+          displayName: page.name,
+          profilePictureUrl: page.picture?.data?.url || null,
+          profileUrl: page.link || `https://facebook.com/${page.id}`,
+          metadata: {
+            pageId: page.id,
+            category: page.category,
+          },
+          capabilities: resolveAccountCapabilities(
+            'facebook',
+            'facebook_page',
+            params.requestedScopes?.length ? params.requestedScopes : this.defaultOauthScopes()
+          ),
+          requiresDedicatedToken: true,
+        };
+
+        accounts.push(pageAccount);
+
+        if (page.access_token) {
+          accountCredentialsMap[page.id] = {
+            accessToken: page.access_token,
+            credentialType: 'page_access_token',
+            scopes: params.requestedScopes?.length
+              ? params.requestedScopes
+              : this.defaultOauthScopes(),
           };
-
-          accounts.push(pageAccount);
-
-          if (page.access_token) {
-            accountCredentialsMap[page.id] = {
-              accessToken: page.access_token,
-              credentialType: 'page_access_token',
-              scopes: params.requestedScopes?.length
-                ? params.requestedScopes
-                : this.defaultOauthScopes(),
-            };
-          }
         }
 
         // 2. Add Connected Instagram Business/Creator Account if present
@@ -303,16 +301,11 @@ export class MetaProviderAdapter extends BaseSocialProviderAdapter<MetaProviderC
       }
 
       if (accounts.length === 0) {
-        if (this.provider === 'facebook') {
-          throw new SocialOAuthFailedError(
-            'No Facebook Pages were found on this Facebook account. Please create or manage a Facebook Page at https://www.facebook.com/pages/create and try connecting again.'
-          );
-        }
-        if (this.provider === 'instagram') {
-          throw new SocialOAuthFailedError(
-            'No Instagram Professional or Creator accounts were found connected to your Facebook Pages. Please switch your Instagram account to Professional/Creator and link it to your Facebook Page in Instagram Settings > Account > Linked Accounts.'
-          );
-        }
+        throw new SocialOAuthFailedError(
+          this.provider === 'facebook'
+            ? 'No Facebook Pages were found on this Facebook account. Please create or manage a Facebook Page at https://www.facebook.com/pages/create and try connecting again.'
+            : 'No Facebook Pages or linked Instagram Professional accounts were found. Create a Facebook Page and, if needed, link an Instagram Professional account, then try again.'
+        );
       }
 
       return {
