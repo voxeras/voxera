@@ -38,6 +38,10 @@ export class MetaProviderAdapter extends BaseSocialProviderAdapter<MetaProviderC
     this.apiVersion = config?.graphApiVersion || config?.apiVersion || 'v20.0';
   }
 
+  private usesInstagramLogin(): boolean {
+    return this.provider === 'instagram' && this.config?.useInstagramLogin === true;
+  }
+
   getInfo(): ProviderInfo {
     return {
       provider: this.provider,
@@ -74,15 +78,13 @@ export class MetaProviderAdapter extends BaseSocialProviderAdapter<MetaProviderC
     const redirectUri = params.redirectUri || this.config?.redirectUri || '';
     const scopes = params.scopes?.length ? params.scopes : this.defaultOauthScopes();
 
-    if (this.provider === 'instagram') {
+    if (this.usesInstagramLogin()) {
       const query = new URLSearchParams({
         client_id: clientId,
         redirect_uri: redirectUri,
-        state: params.state,
         response_type: 'code',
         scope: scopes.join(','),
-        enable_fb_login: '0',
-        force_authentication: '1',
+        state: params.state,
       });
       return `https://www.instagram.com/oauth/authorize?${query.toString()}`;
     }
@@ -99,7 +101,7 @@ export class MetaProviderAdapter extends BaseSocialProviderAdapter<MetaProviderC
   }
 
   async exchangeAuthorizationCode(params: OAuthCallbackParams): Promise<OAuthTokens> {
-    if (this.provider === 'instagram') {
+    if (this.usesInstagramLogin()) {
       return this.exchangeInstagramAuthorizationCode(params);
     }
 
@@ -206,7 +208,7 @@ export class MetaProviderAdapter extends BaseSocialProviderAdapter<MetaProviderC
   }
 
   async discoverAccounts(params: DiscoverAccountsParams): Promise<DiscoveryResult> {
-    if (this.provider === 'instagram') {
+    if (this.usesInstagramLogin()) {
       return this.discoverInstagramLoginAccounts(params);
     }
 
@@ -230,37 +232,38 @@ export class MetaProviderAdapter extends BaseSocialProviderAdapter<MetaProviderC
       const pages = data.data || [];
 
       for (const page of pages) {
-        // Instagram Login discovery is handled above; this path is Facebook / combined Meta.
-        const pageAccount: DiscoveredSocialAccount = {
-          provider: 'facebook',
-          providerAccountId: page.id,
-          providerAccountType: 'facebook_page',
-          username: page.id,
-          displayName: page.name,
-          profilePictureUrl: page.picture?.data?.url || null,
-          profileUrl: page.link || `https://facebook.com/${page.id}`,
-          metadata: {
-            pageId: page.id,
-            category: page.category,
-          },
-          capabilities: resolveAccountCapabilities(
-            'facebook',
-            'facebook_page',
-            params.requestedScopes?.length ? params.requestedScopes : this.defaultOauthScopes()
-          ),
-          requiresDedicatedToken: true,
-        };
-
-        accounts.push(pageAccount);
-
-        if (page.access_token) {
-          accountCredentialsMap[page.id] = {
-            accessToken: page.access_token,
-            credentialType: 'page_access_token',
-            scopes: params.requestedScopes?.length
-              ? params.requestedScopes
-              : this.defaultOauthScopes(),
+        if (this.provider !== 'instagram') {
+          const pageAccount: DiscoveredSocialAccount = {
+            provider: 'facebook',
+            providerAccountId: page.id,
+            providerAccountType: 'facebook_page',
+            username: page.id,
+            displayName: page.name,
+            profilePictureUrl: page.picture?.data?.url || null,
+            profileUrl: page.link || `https://facebook.com/${page.id}`,
+            metadata: {
+              pageId: page.id,
+              category: page.category,
+            },
+            capabilities: resolveAccountCapabilities(
+              'facebook',
+              'facebook_page',
+              params.requestedScopes?.length ? params.requestedScopes : this.defaultOauthScopes()
+            ),
+            requiresDedicatedToken: true,
           };
+
+          accounts.push(pageAccount);
+
+          if (page.access_token) {
+            accountCredentialsMap[page.id] = {
+              accessToken: page.access_token,
+              credentialType: 'page_access_token',
+              scopes: params.requestedScopes?.length
+                ? params.requestedScopes
+                : this.defaultOauthScopes(),
+            };
+          }
         }
 
         // 2. Add Connected Instagram Business/Creator Account if present
@@ -301,10 +304,18 @@ export class MetaProviderAdapter extends BaseSocialProviderAdapter<MetaProviderC
       }
 
       if (accounts.length === 0) {
+        if (this.provider === 'facebook') {
+          throw new SocialOAuthFailedError(
+            'No Facebook Pages were found on this Facebook account. Please create or manage a Facebook Page at https://www.facebook.com/pages/create and try connecting again.'
+          );
+        }
+        if (this.provider === 'instagram') {
+          throw new SocialOAuthFailedError(
+            'No Instagram Professional or Creator accounts were found connected to your Facebook Pages. Switch the Instagram account to Professional/Creator and link it to a Facebook Page, then try connecting again.'
+          );
+        }
         throw new SocialOAuthFailedError(
-          this.provider === 'facebook'
-            ? 'No Facebook Pages were found on this Facebook account. Please create or manage a Facebook Page at https://www.facebook.com/pages/create and try connecting again.'
-            : 'No Facebook Pages or linked Instagram Professional accounts were found. Create a Facebook Page and, if needed, link an Instagram Professional account, then try again.'
+          'No Facebook Pages or linked Instagram Professional accounts were found. Create a Facebook Page and, if needed, link an Instagram Professional account, then try again.'
         );
       }
 
@@ -389,7 +400,7 @@ export class MetaProviderAdapter extends BaseSocialProviderAdapter<MetaProviderC
   }
 
   async refreshCredentials(credentials: RawCredentials): Promise<RawCredentials> {
-    if (this.provider === 'instagram') {
+    if (this.usesInstagramLogin()) {
       try {
         const query = new URLSearchParams({
           grant_type: 'ig_refresh_token',
@@ -459,7 +470,7 @@ export class MetaProviderAdapter extends BaseSocialProviderAdapter<MetaProviderC
     credentials: RawCredentials
   ): Promise<{ isValid: boolean; error?: string }> {
     try {
-      const meHost = this.provider === 'instagram' ? 'graph.instagram.com' : 'graph.facebook.com';
+      const meHost = this.usesInstagramLogin() ? 'graph.instagram.com' : 'graph.facebook.com';
       const res = await fetch(
         `https://${meHost}/${this.apiVersion}/me?fields=id,name,username&access_token=${credentials.accessToken}`
       );
@@ -569,7 +580,7 @@ export class MetaProviderAdapter extends BaseSocialProviderAdapter<MetaProviderC
     accessToken: string,
     params: Record<string, string> = {}
   ): Promise<any> {
-    const host = this.provider === 'instagram' ? 'graph.instagram.com' : 'graph.facebook.com';
+    const host = this.usesInstagramLogin() ? 'graph.instagram.com' : 'graph.facebook.com';
     const url = new URL(`https://${host}/${this.apiVersion}${path}`);
     const body = { ...params, access_token: accessToken };
 
@@ -874,7 +885,9 @@ export class MetaProviderAdapter extends BaseSocialProviderAdapter<MetaProviderC
       'pages_read_engagement',
     ];
     if (this.provider === 'facebook') return facebook;
-    if (this.provider === 'instagram') return instagramLogin;
+    if (this.provider === 'instagram') {
+      return this.usesInstagramLogin() ? instagramLogin : instagramViaFacebook;
+    }
     return Array.from(new Set([...facebook, ...instagramViaFacebook]));
   }
 }

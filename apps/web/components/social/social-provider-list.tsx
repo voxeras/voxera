@@ -25,8 +25,8 @@ export const DISTINCT_PROVIDERS = [
 
 const PROVIDER_ENV_MAP: Record<string, { id: string; secret: string; callback: string }> = {
   instagram: {
-    id: 'INSTAGRAM_CLIENT_ID (or META_CLIENT_ID)',
-    secret: 'INSTAGRAM_CLIENT_SECRET (or META_CLIENT_SECRET)',
+    id: 'INSTAGRAM_CLIENT_ID (Instagram App ID, not Facebook App ID)',
+    secret: 'INSTAGRAM_CLIENT_SECRET',
     callback: 'https://voxera-api-wuvl.onrender.com/api/v1/social/instagram/callback',
   },
   facebook: {
@@ -258,23 +258,28 @@ export function SocialProviderList() {
 
           {setupModalProvider === 'instagram' ? (
             <div className="rounded-lg border border-sky-200 bg-sky-50 p-3.5 text-[11px] text-sky-950 dark:border-sky-900 dark:bg-sky-950/40 dark:text-sky-100">
-              <p className="font-semibold">Instagram Login (not Facebook Login)</p>
+              <p className="font-semibold">Instagram App ID (different from Facebook App ID)</p>
               <ol className="mt-2 list-decimal space-y-1 pl-4 opacity-90">
                 <li>
-                  Open your app at developers.facebook.com → Instagram → API setup with Instagram
-                  login.
+                  Open developers.facebook.com → your app → Instagram → API setup with Instagram
+                  login → Business login settings.
                 </li>
-                <li>Copy the Instagram App ID and App Secret into Render env vars.</li>
                 <li>
-                  Under Valid OAuth Redirect URIs, add this URL exactly (no trailing slash):
+                  Copy the Instagram App ID and Instagram App Secret. Do not reuse the Facebook App
+                  ID at the top of the dashboard — that produces Instagram’s “page isn’t available”
+                  screen.
+                </li>
+                <li>
+                  Under OAuth redirect URIs, add this URL exactly (no trailing slash):
                 </li>
               </ol>
               <code className="mt-2 block break-all rounded-md bg-white/80 px-2 py-1.5 font-mono text-[10px] dark:bg-slate-950/60">
                 {selectedEnvVars?.callback}
               </code>
               <p className="mt-2 opacity-90">
-                Connect Instagram uses instagram.com, not facebook.com. The Instagram account must be
-                Professional or Creator.
+                Until those Instagram App credentials are set, Connect Instagram uses Facebook Login
+                so the account can still be linked. The Instagram account must be Professional or
+                Creator and linked to a Facebook Page.
               </p>
             </div>
           ) : null}

@@ -18,6 +18,8 @@ export interface ProviderBaseConfig {
   webhookSecret?: string;
   webhookVerifyToken?: string;
   apiVersion?: string;
+  /** Instagram Login (instagram.com) requires the Instagram App ID, not the Facebook App ID. */
+  useInstagramLogin?: boolean;
   additionalSettings?: Record<string, unknown>;
 }
 

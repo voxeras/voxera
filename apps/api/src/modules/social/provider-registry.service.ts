@@ -11,6 +11,9 @@ export function createProviderRegistry(): ProviderRegistry {
       ? 'https://voxera-api-wuvl.onrender.com'
       : 'http://localhost:4000');
 
+  const instagramAppId = process.env.INSTAGRAM_CLIENT_ID || process.env.INSTAGRAM_APP_ID || '';
+  const metaAppId = process.env.META_CLIENT_ID || process.env.FACEBOOK_CLIENT_ID || '';
+
   const configs: ProviderConfigs = {
     meta: {
       clientId: process.env.META_CLIENT_ID || '',
@@ -21,10 +24,15 @@ export function createProviderRegistry(): ProviderRegistry {
       webhookVerifyToken: process.env.META_WEBHOOK_VERIFY_TOKEN || 'voxera-meta-verify-token',
     },
     instagram: {
-      clientId: process.env.INSTAGRAM_CLIENT_ID || process.env.META_CLIENT_ID || '',
-      clientSecret: process.env.INSTAGRAM_CLIENT_SECRET || process.env.META_CLIENT_SECRET || '',
+      clientId: instagramAppId || metaAppId,
+      clientSecret:
+        process.env.INSTAGRAM_CLIENT_SECRET ||
+        process.env.INSTAGRAM_APP_SECRET ||
+        process.env.META_CLIENT_SECRET ||
+        '',
       redirectUri:
         process.env.INSTAGRAM_REDIRECT_URI || `${apiBaseUrl}/api/v1/social/instagram/callback`,
+      useInstagramLogin: Boolean(instagramAppId && instagramAppId !== metaAppId),
       webhookSecret:
         process.env.INSTAGRAM_WEBHOOK_SECRET || process.env.META_WEBHOOK_APP_SECRET || process.env.META_CLIENT_SECRET || '',
       webhookVerifyToken:

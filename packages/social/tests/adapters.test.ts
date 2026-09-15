@@ -28,25 +28,26 @@ describe('Social Provider Adapters (Phase 4 Suite)', () => {
       expect(url).toContain('state=signed-state-123');
     });
 
-    it('should send Instagram connect to Instagram Login instead of Facebook', async () => {
+    it('should send Instagram connect to Instagram Login when Instagram App ID is set', async () => {
       const instagram = new MetaProviderAdapter(
         {
           clientId: 'ig-app-id',
           clientSecret: 'ig-app-secret',
           redirectUri: 'http://localhost:3000/api/v1/social/instagram/callback',
+          useInstagramLogin: true,
         },
         'instagram',
         'Instagram'
       );
       const url = await instagram.getAuthorizationUrl({ state: 'signed-state-123' });
       expect(url).toContain('instagram.com/oauth/authorize');
-      expect(url).toContain('enable_fb_login=0');
       expect(url).not.toContain('facebook.com');
+      expect(url).not.toContain('enable_fb_login');
     });
 
     it('should discover the Instagram Professional account from Instagram Login', async () => {
       const instagram = new MetaProviderAdapter(
-        { clientId: 'ig-app-id', clientSecret: 'ig-secret' },
+        { clientId: 'ig-app-id', clientSecret: 'ig-secret', useInstagramLogin: true },
         'instagram',
         'Instagram'
       );
