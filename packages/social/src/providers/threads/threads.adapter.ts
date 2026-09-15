@@ -6,6 +6,8 @@ import type { RawCredentials } from '../../core/credential.types';
 import type { DiscoveredSocialAccount } from '../../core/account.types';
 import { resolveAccountCapabilities } from '../../core/provider.capabilities';
 import { SocialOAuthFailedError, SocialCredentialExpiredError } from '../../core/errors';
+import { categorizeHttpStatus, publishFailure, readJson } from '../../core/provider-http';
+import type { PublishInput, PublishResult } from '../../core/publishing.types';
 
 export class ThreadsProviderAdapter extends BaseSocialProviderAdapter<ProviderBaseConfig> {
   constructor(config?: ProviderBaseConfig) {
@@ -182,39 +184,60 @@ export class ThreadsProviderAdapter extends BaseSocialProviderAdapter<ProviderBa
     }
   }
 
-  async publish(_input: import('../../core/publishing.types').PublishInput): Promise<import('../../core/publishing.types').PublishResult> {
-    const executionPlan: import('../../core/publishing.types').PublishExecutionStep[] = [];
-
+  async publish(input: PublishInput): Promise<PublishResult> {
     try {
-      executionPlan.push({ step: 'create_threads_container', status: 'processing' });
-      const containerId = `th_container_${Date.now()}`;
-      executionPlan[0].status = 'completed';
-      executionPlan[0].providerStepId = containerId;
+      const params: Record<string, string> = {
+        media_type: input.media?.[0]?.url ? 'IMAGE' : 'TEXT',
+        text: input.content.text,
+        access_token: input.credentials.accessToken,
+      };
+      if (input.media?.[0]?.url) params.image_url = input.media[0].url;
 
-      executionPlan.push({ step: 'publish_threads_container', status: 'processing' });
-      const threadsPostId = `th_post_${Date.now()}`;
-      executionPlan[1].status = 'completed';
-      executionPlan[1].providerStepId = threadsPostId;
+      const createRes = await fetch(
+        `https://graph.threads.net/v1.0/${input.account.providerAccountId}/threads`,
+        { method: 'POST', body: new URLSearchParams(params) }
+      );
+      const created = await readJson(createRes);
+      if (!createRes.ok) {
+        return publishFailure(
+          'THREADS_PUBLISH_FAILED',
+          created.error?.message || 'Threads container create failed',
+          categorizeHttpStatus(createRes.status),
+          created
+        );
+      }
+
+      const publishRes = await fetch(
+        `https://graph.threads.net/v1.0/${input.account.providerAccountId}/threads_publish`,
+        {
+          method: 'POST',
+          body: new URLSearchParams({
+            creation_id: created.id,
+            access_token: input.credentials.accessToken,
+          }),
+        }
+      );
+      const published = await readJson(publishRes);
+      if (!publishRes.ok) {
+        return publishFailure(
+          'THREADS_PUBLISH_FAILED',
+          published.error?.message || 'Threads publish failed',
+          categorizeHttpStatus(publishRes.status),
+          published
+        );
+      }
 
       return {
         success: true,
-        providerPublicationId: threadsPostId,
-        providerPublicationUrl: `https://www.threads.net/post/${threadsPostId}`,
-        executionPlan,
+        providerPublicationId: published.id,
+        providerPublicationUrl: `https://www.threads.net/@${input.account.username || 'user'}/post/${published.id}`,
+        executionPlan: [
+          { step: 'create_threads_container', status: 'completed', providerStepId: created.id },
+          { step: 'publish_threads_container', status: 'completed', providerStepId: published.id },
+        ],
       };
     } catch (error: any) {
-      return {
-        success: false,
-        providerPublicationId: null,
-        providerPublicationUrl: null,
-        executionPlan,
-        error: {
-          code: 'THREADS_PUBLISH_FAILED',
-          message: error.message || 'Threads publish failed',
-          category: 'transient',
-          rawError: error,
-        },
-      };
+      return publishFailure('THREADS_PUBLISH_FAILED', error.message, 'transient', error);
     }
   }
 }

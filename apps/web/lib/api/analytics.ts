@@ -119,6 +119,29 @@ export const analyticsApi = {
     return apiClient.get<ContentPerformanceData>('/api/v1/analytics/content', { params });
   },
 
+  async getLatestPosts(params?: { provider?: string }): Promise<{
+    items: Array<{
+      publicationId: string;
+      provider: string;
+      providerPublicationId?: string | null;
+      publishedAt?: string | Date | null;
+      contentPreview?: string;
+      insights?: {
+        impressions?: number;
+        reach?: number;
+        engagements?: number;
+        likes?: number;
+        comments?: number;
+        shares?: number;
+        videoViews?: number;
+        fetchedAt?: string;
+      };
+      error?: string;
+    }>;
+  }> {
+    return apiClient.get('/api/v1/analytics/posts/latest', { params });
+  },
+
   async getAudience(params?: { dateRange?: string; provider?: string }): Promise<AudienceAnalyticsData> {
     return apiClient.get<AudienceAnalyticsData>('/api/v1/analytics/audience', { params });
   },

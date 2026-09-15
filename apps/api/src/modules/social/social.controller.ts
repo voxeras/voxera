@@ -5,6 +5,7 @@ import { socialOAuthService } from './social-oauth.service';
 import { socialAccountService } from './social-account.service';
 import { UnauthorizedError } from '../../common/errors/unauthorized-error';
 import { BadRequestError } from '../../common/errors/bad-request-error';
+import { ForbiddenError } from '../../common/errors/forbidden-error';
 import { config } from '../../config';
 
 export class SocialController extends BaseController {
@@ -29,7 +30,10 @@ export class SocialController extends BaseController {
       if (!req.tenantContext) throw new UnauthorizedError('Tenant context required');
 
       const { provider } = req.params;
-      const { workspaceIds, scopes } = req.query as any;
+      const query = req.query as any;
+      const body = (req.body || {}) as any;
+      const workspaceIds = body.workspaceIds ?? query.workspaceIds;
+      const scopes = body.scopes ?? query.scopes;
 
       const result = await socialOAuthService.getAuthorizationUrl(
         provider,
@@ -264,6 +268,9 @@ export class SocialController extends BaseController {
       if (!req.tenantContext) throw new UnauthorizedError('Tenant context required');
 
       const { provider, username, displayName, profilePictureUrl, metadata } = req.body;
+      if (config.nodeEnv === 'production') {
+        throw new ForbiddenError('Sandbox social accounts are disabled in production');
+      }
       if (!provider) {
         throw new BadRequestError('Provider is required');
       }

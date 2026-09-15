@@ -15,6 +15,12 @@ import type {
   PublishStatusResult,
   ReconciliationInput,
   ReconciliationResult,
+  SendReplyInput,
+  SendReplyResult,
+  FetchPostInsightsInput,
+  PostInsights,
+  ListRecentCommentsInput,
+  ProviderInboxComment,
 } from './publishing.types';
 
 export interface SocialProviderAdapter {
@@ -47,6 +53,15 @@ export interface SocialProviderAdapter {
 
   /** Executes publication to the destination social network */
   publish(input: PublishInput): Promise<PublishResult>;
+
+  /** Sends an inbox reply to an existing provider conversation */
+  sendReply?(input: SendReplyInput): Promise<SendReplyResult>;
+
+  /** Fetches live insights for a published post/video */
+  fetchPostInsights?(input: FetchPostInsightsInput): Promise<PostInsights>;
+
+  /** Polls recent comments for inbox ingest (YouTube and similar) */
+  listRecentComments?(input: ListRecentCommentsInput): Promise<ProviderInboxComment[]>;
 
   /** Retrieves the live processing or published status from the provider */
   getPublishStatus(input: PublishStatusInput): Promise<PublishStatusResult>;

@@ -3,6 +3,7 @@ import { BaseController } from '../../common/base/base-controller';
 import { publicationService } from './publication.service';
 import { publishingService } from '../publishing/publishing.service';
 import { publicationSchedulerService } from '../publishing/publication-scheduler.service';
+import { insightsService } from '../analytics/insights.service';
 import { UnauthorizedError } from '../../common/errors/unauthorized-error';
 
 export class PublicationController extends BaseController {
@@ -254,6 +255,17 @@ export class PublicationController extends BaseController {
         publicationId
       );
       this.ok(res, attempts);
+    } catch (error) {
+      next(error);
+    }
+  }
+
+  async getInsights(req: Request, res: Response, next: NextFunction): Promise<void> {
+    try {
+      if (!req.tenantContext) throw new UnauthorizedError('Tenant context required');
+      const { publicationId } = req.params;
+      const result = await insightsService.getPublicationInsights(req.tenantContext, publicationId);
+      this.ok(res, result);
     } catch (error) {
       next(error);
     }

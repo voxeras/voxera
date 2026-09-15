@@ -6,6 +6,8 @@ import type { RawCredentials } from '../../core/credential.types';
 import type { DiscoveredSocialAccount } from '../../core/account.types';
 import { resolveAccountCapabilities } from '../../core/provider.capabilities';
 import { SocialOAuthFailedError, SocialCredentialExpiredError } from '../../core/errors';
+import { categorizeHttpStatus, publishFailure, readJson } from '../../core/provider-http';
+import type { PublishInput, PublishResult, SendReplyInput, SendReplyResult } from '../../core/publishing.types';
 
 export class XProviderAdapter extends BaseSocialProviderAdapter<ProviderBaseConfig> {
   constructor(config?: ProviderBaseConfig) {
@@ -42,8 +44,8 @@ export class XProviderAdapter extends BaseSocialProviderAdapter<ProviderBaseConf
       redirect_uri: redirectUri,
       scope: scopes.join(' '),
       state: params.state,
-      code_challenge: params.codeChallenge || 'challenge',
-      code_challenge_method: params.codeChallengeMethod || 'plain',
+      code_challenge: params.codeChallenge || '',
+      code_challenge_method: params.codeChallengeMethod || 'S256',
     });
 
     return `https://twitter.com/i/oauth2/authorize?${query.toString()}`;
@@ -60,7 +62,7 @@ export class XProviderAdapter extends BaseSocialProviderAdapter<ProviderBaseConf
       code: params.code,
       grant_type: 'authorization_code',
       redirect_uri: redirectUri,
-      code_verifier: params.codeVerifier || 'challenge',
+      code_verifier: params.codeVerifier || '',
     };
 
     try {
@@ -197,48 +199,72 @@ export class XProviderAdapter extends BaseSocialProviderAdapter<ProviderBaseConf
     }
   }
 
-  async publish(input: import('../../core/publishing.types').PublishInput): Promise<import('../../core/publishing.types').PublishResult> {
-    const executionPlan: import('../../core/publishing.types').PublishExecutionStep[] = [];
-    const thread = input.thread || [];
-
+  async publish(input: PublishInput): Promise<PublishResult> {
+    const executionPlan: PublishResult['executionPlan'] = [];
     try {
-      // 1. Publish Root Tweet
-      executionPlan.push({ step: 'publish_root_tweet', status: 'processing' });
-      const rootTweetId = `x_tweet_${Date.now()}`;
-      executionPlan[0].status = 'completed';
-      executionPlan[0].providerStepId = rootTweetId;
+      const root = await this.postTweet(input.credentials.accessToken, input.content.text, undefined);
+      executionPlan.push({
+        step: 'publish_root_tweet',
+        status: 'completed',
+        providerStepId: root.id,
+      });
 
-      // 2. Publish Thread Items sequentially if present
-      const partialSuccess = false;
-
-      for (let i = 0; i < thread.length; i++) {
-        const stepName = `publish_thread_item_${i + 1}`;
-        executionPlan.push({ step: stepName, status: 'processing' });
-        const childTweetId = `x_tweet_${Date.now()}_${i + 1}`;
-        executionPlan[executionPlan.length - 1].status = 'completed';
-        executionPlan[executionPlan.length - 1].providerStepId = childTweetId;
+      let lastId = root.id;
+      const thread = [...(input.thread || [])].sort((a, b) => a.position - b.position);
+      for (let i = 0; i < thread.length; i += 1) {
+        const item = await this.postTweet(input.credentials.accessToken, thread[i].text, lastId);
+        executionPlan.push({
+          step: `publish_thread_item_${i + 1}`,
+          status: 'completed',
+          providerStepId: item.id,
+        });
+        lastId = item.id;
       }
 
       return {
         success: true,
-        providerPublicationId: rootTweetId,
-        providerPublicationUrl: `https://x.com/i/status/${rootTweetId}`,
-        partialSuccess,
+        providerPublicationId: root.id,
+        providerPublicationUrl: `https://x.com/${input.account.username || 'i'}/status/${root.id}`,
         executionPlan,
       };
     } catch (error: any) {
-      return {
-        success: false,
-        providerPublicationId: null,
-        providerPublicationUrl: null,
-        executionPlan,
-        error: {
-          code: 'X_PUBLISH_FAILED',
-          message: error.message || 'X post failed',
-          category: 'transient',
-          rawError: error,
-        },
-      };
+      return publishFailure(
+        'X_PUBLISH_FAILED',
+        error.message || 'X publish failed',
+        error.status ? categorizeHttpStatus(error.status) : 'transient',
+        error.data
+      );
     }
+  }
+
+  async sendReply(input: SendReplyInput): Promise<SendReplyResult> {
+    const tweet = await this.postTweet(
+      input.credentials.accessToken,
+      input.text,
+      input.providerConversationId
+    );
+    return { providerMessageId: tweet.id };
+  }
+
+  private async postTweet(accessToken: string, text: string, replyTo?: string) {
+    const body: Record<string, unknown> = { text };
+    if (replyTo) body.reply = { in_reply_to_tweet_id: replyTo };
+
+    const res = await fetch('https://api.twitter.com/2/tweets', {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${accessToken}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify(body),
+    });
+    const data = await readJson(res);
+    if (!res.ok || data.errors) {
+      const error: any = new Error(data.detail || data.errors?.[0]?.message || 'X tweet failed');
+      error.status = res.status;
+      error.data = data;
+      throw error;
+    }
+    return { id: data.data?.id as string };
   }
 }

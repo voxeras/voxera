@@ -21,7 +21,9 @@ services:
       - key: WEB_URL
         sync: false
       - key: CORS_ORIGIN
-        value: "*"
+        sync: false
+      - key: INTERNAL_WORKER_SECRET
+        generateValue: true
       - key: MONGODB_URI
         sync: false
       - key: REDIS_URL
@@ -58,6 +60,10 @@ services:
       - key: ENCRYPTION_ACTIVE_KEY_VERSION
         value: "1"
       - key: ENCRYPTION_KEYS
+        sync: false
+      - key: API_URL
+        sync: false
+      - key: INTERNAL_WORKER_SECRET
         sync: false
       - key: OPENAI_API_KEY
         sync: false

@@ -1,8 +1,12 @@
 import { SocialConversationModel } from '../../database/models/social-conversation.model';
 import { SocialMessageModel } from '../../database/models/social-message.model';
 import { CannedReplyModel } from '../../database/models/canned-reply.model';
-import { WorkspaceModel } from '../../database/models/workspace.model';
+import { SocialProviderAccountModel } from '../../database/models/social-provider-account.model';
+import { SocialProviderCredentialModel } from '../../database/models/social-provider-credential.model';
 import { NotFoundError } from '../../common/errors';
+import { BadRequestError } from '../../common/errors/bad-request-error';
+import { encryptionService } from '../../common/services/encryption.service';
+import { providerRegistry } from '../social/provider-registry.service';
 
 export class InboxService {
   public async listConversations(
@@ -11,11 +15,9 @@ export class InboxService {
     filters?: { status?: string; priority?: string; provider?: string; search?: string }
   ) {
     if (!workspaceId) {
-      const defaultWs = await WorkspaceModel.findOne({ organizationId, deletedAt: null });
-      if (defaultWs) workspaceId = defaultWs._id.toString();
+      throw new BadRequestError('Workspace context is required');
     }
-    const query: any = { organizationId, deletedAt: null };
-    if (workspaceId) query.workspaceId = workspaceId;
+    const query: any = { organizationId, workspaceId, deletedAt: null };
     if (filters?.status && filters.status !== 'all') query.status = filters.status;
     if (filters?.priority && filters.priority !== 'all') query.priority = filters.priority;
     if (filters?.provider && filters.provider !== 'all') query.provider = filters.provider;
@@ -75,20 +77,69 @@ export class InboxService {
     actor: { id: string; name: string },
     data: { content: string; isInternalNote?: boolean }
   ) {
+    if (!workspaceId) {
+      throw new BadRequestError('Workspace context is required');
+    }
+
     const conv = await SocialConversationModel.findOne({
       _id: conversationId,
       organizationId,
+      workspaceId,
       deletedAt: null,
     });
 
     if (!conv) throw new NotFoundError('Conversation not found');
+
+    let providerMessageId = `note-${Date.now()}`;
+    let deliveryStatus: 'pending' | 'sent' | 'delivered' | 'failed' = 'delivered';
+
+    if (!data.isInternalNote) {
+      const account = await SocialProviderAccountModel.findOne({
+        _id: conv.socialProviderAccountId,
+        organizationId,
+        deletedAt: null,
+      });
+      if (!account) throw new NotFoundError('Social account not found for this conversation');
+
+      const credentialDoc = await SocialProviderCredentialModel.findOne({
+        socialProviderAccountId: account._id.toString(),
+        organizationId,
+      });
+      if (!credentialDoc) {
+        throw new BadRequestError('No credentials available to send this reply');
+      }
+
+      const adapter = providerRegistry.get(conv.provider as any);
+      if (!adapter.sendReply) {
+        throw new BadRequestError(`Live inbox replies are not implemented for ${conv.provider}`);
+      }
+
+      const reply = await adapter.sendReply({
+        credentials: {
+          accessToken: encryptionService.decrypt(credentialDoc.encryptedValue),
+          credentialType: credentialDoc.credentialType,
+        },
+        account: {
+          id: account._id.toString(),
+          providerAccountId: account.providerAccountId,
+          providerAccountType: account.providerAccountType,
+          username: account.username,
+          displayName: account.displayName,
+        },
+        providerConversationId: conv.providerConversationId,
+        customerId: conv.customer?.id,
+        text: data.content,
+      });
+      providerMessageId = reply.providerMessageId;
+      deliveryStatus = 'sent';
+    }
 
     const msg = await SocialMessageModel.create({
       organizationId,
       workspaceId,
       conversationId,
       provider: conv.provider,
-      providerMessageId: `msg-${Date.now()}`,
+      providerMessageId,
       direction: 'outgoing',
       author: {
         id: actor.id,
@@ -98,7 +149,7 @@ export class InboxService {
       content: data.content,
       isInternalNote: Boolean(data.isInternalNote),
       sentAt: new Date(),
-      deliveryStatus: 'delivered',
+      deliveryStatus,
     });
 
     if (!data.isInternalNote) {
@@ -145,6 +196,9 @@ export class InboxService {
   }
 
   public async listCannedReplies(organizationId: string, workspaceId: string) {
+    if (!workspaceId) {
+      throw new BadRequestError('Workspace context is required');
+    }
     const replies = await CannedReplyModel.find({
       organizationId,
       workspaceId,
@@ -165,6 +219,9 @@ export class InboxService {
     userId: string,
     data: { shortcut: string; title: string; content: string }
   ) {
+    if (!workspaceId) {
+      throw new BadRequestError('Workspace context is required');
+    }
     const reply = await CannedReplyModel.create({
       organizationId,
       workspaceId,

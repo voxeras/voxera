@@ -11,10 +11,16 @@ import type {
 } from '../../core/webhook.types';
 import type { DiscoveredSocialAccount } from '../../core/account.types';
 import { resolveAccountCapabilities } from '../../core/provider.capabilities';
-import {
-  SocialOAuthFailedError,
-  SocialCredentialExpiredError,
-} from '../../core/errors';
+import { SocialOAuthFailedError, SocialCredentialExpiredError } from '../../core/errors';
+import type {
+  ErrorCategory,
+  FetchPostInsightsInput,
+  PostInsights,
+  PublishInput,
+  PublishResult,
+  SendReplyInput,
+  SendReplyResult,
+} from '../../core/publishing.types';
 
 export interface MetaProviderConfig extends Partial<ProviderBaseConfig> {
   graphApiVersion?: string;
@@ -63,13 +69,7 @@ export class MetaProviderAdapter extends BaseSocialProviderAdapter<MetaProviderC
   async getAuthorizationUrl(params: OAuthAuthorizationParams): Promise<string> {
     const clientId = this.config?.clientId || '';
     const redirectUri = params.redirectUri || this.config?.redirectUri || '';
-    const defaultScopes =
-      this.provider === 'facebook'
-        ? ['pages_show_list', 'pages_read_engagement', 'pages_manage_posts']
-        : this.provider === 'instagram'
-        ? ['instagram_basic', 'pages_show_list', 'pages_read_engagement', 'instagram_content_publish']
-        : ['pages_show_list', 'pages_read_engagement', 'instagram_basic'];
-    const scopes = params.scopes?.length ? params.scopes : defaultScopes;
+    const scopes = params.scopes?.length ? params.scopes : this.defaultOauthScopes();
 
     const query = new URLSearchParams({
       client_id: clientId,
@@ -167,7 +167,11 @@ export class MetaProviderAdapter extends BaseSocialProviderAdapter<MetaProviderC
               pageId: page.id,
               category: page.category,
             },
-            capabilities: resolveAccountCapabilities('facebook', 'facebook_page', params.requestedScopes),
+            capabilities: resolveAccountCapabilities(
+              'facebook',
+              'facebook_page',
+              params.requestedScopes?.length ? params.requestedScopes : this.defaultOauthScopes()
+            ),
             requiresDedicatedToken: true,
           };
 
@@ -177,7 +181,9 @@ export class MetaProviderAdapter extends BaseSocialProviderAdapter<MetaProviderC
             accountCredentialsMap[page.id] = {
               accessToken: page.access_token,
               credentialType: 'page_access_token',
-              scopes: params.requestedScopes,
+              scopes: params.requestedScopes?.length
+                ? params.requestedScopes
+                : this.defaultOauthScopes(),
             };
           }
         }
@@ -200,7 +206,7 @@ export class MetaProviderAdapter extends BaseSocialProviderAdapter<MetaProviderC
             capabilities: resolveAccountCapabilities(
               'instagram',
               'instagram_business',
-              params.requestedScopes
+              params.requestedScopes?.length ? params.requestedScopes : this.defaultOauthScopes()
             ),
             requiresDedicatedToken: true,
           };
@@ -211,7 +217,9 @@ export class MetaProviderAdapter extends BaseSocialProviderAdapter<MetaProviderC
             accountCredentialsMap[ig.id] = {
               accessToken: page.access_token,
               credentialType: 'page_access_token',
-              scopes: params.requestedScopes,
+              scopes: params.requestedScopes?.length
+                ? params.requestedScopes
+                : this.defaultOauthScopes(),
             };
           }
         }
@@ -232,7 +240,13 @@ export class MetaProviderAdapter extends BaseSocialProviderAdapter<MetaProviderC
 
       return {
         accounts,
-        primaryCredentials: params.credentials,
+        primaryCredentials: {
+          ...params.credentials,
+          scopes:
+            params.requestedScopes?.length || params.credentials.scopes?.length
+              ? params.requestedScopes || params.credentials.scopes
+              : this.defaultOauthScopes(),
+        },
         accountCredentialsMap,
       };
     } catch (error: any) {
@@ -339,80 +353,184 @@ export class MetaProviderAdapter extends BaseSocialProviderAdapter<MetaProviderC
     const events: NormalizedWebhookEvent[] = [];
     const entries = payload?.entry || [];
 
+    const objectType = String(payload?.object || '').toLowerCase();
+    const eventProvider =
+      objectType === 'instagram' || this.provider === 'instagram' ? 'instagram' : 'facebook';
+
     for (const entry of entries) {
       const entryId = entry.id;
-      const timestamp = entry.time ? new Date(entry.time) : new Date();
+      const timestamp = entry.time ? new Date(entry.time * 1000) : new Date();
 
       if (entry.changes) {
         for (const change of entry.changes) {
           events.push({
-            provider: 'meta',
-            providerEventId: `${entryId}_${change.field}_${timestamp.getTime()}`,
+            provider: eventProvider,
+            providerEventId: `${entryId}_${change.field}_${change.value?.comment_id || change.value?.id || timestamp.getTime()}`,
             providerAccountId: entryId,
-            eventType: `meta.${payload.object || 'page'}.${change.field}`,
+            eventType: `${eventProvider}.${change.field}`,
             timestamp,
-            payload: change.value || {},
+            payload: { ...(change.value || {}), field: change.field },
             rawEvent: change,
           });
         }
-      } else if (entry.messaging) {
-        for (const msg of entry.messaging) {
-          events.push({
-            provider: 'meta',
-            providerEventId: `msg_${msg.message?.mid || timestamp.getTime()}`,
-            providerAccountId: entryId,
-            eventType: 'meta.messaging',
-            timestamp,
-            payload: msg,
-            rawEvent: msg,
-          });
-        }
+      }
+
+      const messaging = entry.messaging || entry.standby || [];
+      for (const msg of messaging) {
+        events.push({
+          provider: eventProvider,
+          providerEventId: `msg_${msg.message?.mid || msg.timestamp || timestamp.getTime()}`,
+          providerAccountId: entryId,
+          eventType: `${eventProvider}.messaging`,
+          timestamp: msg.timestamp ? new Date(Number(msg.timestamp)) : timestamp,
+          payload: msg,
+          rawEvent: msg,
+        });
       }
     }
 
     return events;
   }
 
-  async publish(input: import('../../core/publishing.types').PublishInput): Promise<import('../../core/publishing.types').PublishResult> {
+  private categorizeGraphError(data: any, status: number): ErrorCategory {
+    const code = Number(data?.error?.code);
+    if (status === 401 || code === 190 || code === 102) return 'credential';
+    if (status === 429 || [4, 17, 32, 613, 80004].includes(code)) return 'rate_limited';
+    if (status >= 400 && status < 500) return 'provider_rejected';
+    return 'transient';
+  }
+
+  private async graphRequest(
+    method: 'GET' | 'POST',
+    path: string,
+    accessToken: string,
+    params: Record<string, string> = {}
+  ): Promise<any> {
+    const url = new URL(`https://graph.facebook.com/${this.apiVersion}${path}`);
+    const body = { ...params, access_token: accessToken };
+
+    let response: Response;
+    if (method === 'GET') {
+      for (const [key, value] of Object.entries(body)) {
+        url.searchParams.set(key, value);
+      }
+      response = await fetch(url.toString());
+    } else {
+      response = await fetch(url.toString(), {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: new URLSearchParams(body),
+      });
+    }
+
+    const data: any = await response.json().catch(() => ({}));
+    if (!response.ok || data.error) {
+      const error: any = new Error(data.error?.message || 'Meta Graph API request failed');
+      error.graph = data;
+      error.status = response.status;
+      throw error;
+    }
+    return data;
+  }
+
+  private async waitForInstagramContainer(containerId: string, accessToken: string): Promise<void> {
+    for (let attempt = 0; attempt < 12; attempt += 1) {
+      const status = await this.graphRequest('GET', `/${containerId}`, accessToken, {
+        fields: 'status_code,status',
+      });
+      const code = String(status.status_code || '').toUpperCase();
+      if (!code || code === 'FINISHED') return;
+      if (code === 'ERROR' || code === 'EXPIRED') {
+        throw new Error(status.status || 'Instagram media container failed');
+      }
+      await new Promise((resolve) => setTimeout(resolve, 2000));
+    }
+    throw new Error('Timed out waiting for Instagram media container');
+  }
+
+  async publish(input: PublishInput): Promise<PublishResult> {
     const isInstagram = input.account.providerAccountType.includes('instagram');
     const accountId = input.account.providerAccountId;
-    const executionPlan: import('../../core/publishing.types').PublishExecutionStep[] = [];
+    const accessToken = input.credentials.accessToken;
+    const executionPlan: PublishResult['executionPlan'] = [];
+    const caption = [input.content.text, ...(input.content.hashtags || []).map((tag) =>
+      tag.startsWith('#') ? tag : `#${tag}`
+    )]
+      .filter(Boolean)
+      .join(' ');
 
     try {
       if (isInstagram) {
-        // Step 1: Create Instagram container
-        executionPlan.push({ step: 'create_ig_container', status: 'processing' });
-        const containerId = `ig_container_${Date.now()}_${Math.random().toString(36).substring(7)}`;
-        executionPlan[0].status = 'completed';
-        executionPlan[0].providerStepId = containerId;
+        const media = input.media?.[0];
+        if (!media?.url) {
+          return {
+            success: false,
+            providerPublicationId: null,
+            providerPublicationUrl: null,
+            executionPlan,
+            error: {
+              code: 'META_MEDIA_REQUIRED',
+              message: 'Instagram publishing requires a publicly reachable image or video URL',
+              category: 'validation',
+            },
+          };
+        }
 
-        // Step 2: Publish container
+        executionPlan.push({ step: 'create_ig_container', status: 'processing' });
+        const containerParams: Record<string, string> = { caption };
+        if (media.mediaType === 'video') {
+          containerParams.media_type = 'REELS';
+          containerParams.video_url = media.url;
+        } else {
+          containerParams.image_url = media.url;
+        }
+
+        const container = await this.graphRequest('POST', `/${accountId}/media`, accessToken, containerParams);
+        executionPlan[0].status = 'completed';
+        executionPlan[0].providerStepId = container.id;
+
+        if (media.mediaType === 'video') {
+          executionPlan.push({ step: 'wait_ig_container', status: 'processing' });
+          await this.waitForInstagramContainer(container.id, accessToken);
+          executionPlan[1].status = 'completed';
+          executionPlan[1].providerStepId = container.id;
+        }
+
         executionPlan.push({ step: 'publish_ig_container', status: 'processing' });
-        const postPublicationId = `ig_post_${Date.now()}`;
-        executionPlan[1].status = 'completed';
-        executionPlan[1].providerStepId = postPublicationId;
+        const published = await this.graphRequest('POST', `/${accountId}/media_publish`, accessToken, {
+          creation_id: container.id,
+        });
+        executionPlan[executionPlan.length - 1].status = 'completed';
+        executionPlan[executionPlan.length - 1].providerStepId = published.id;
+
+        let permalink = `https://instagram.com/${input.account.username || ''}`;
+        try {
+          const details = await this.graphRequest('GET', `/${published.id}`, accessToken, {
+            fields: 'permalink',
+          });
+          if (details.permalink) permalink = details.permalink;
+        } catch {
+          // Permalink lookup is best-effort
+        }
 
         return {
           success: true,
-          providerPublicationId: postPublicationId,
-          providerPublicationUrl: `https://instagram.com/p/${postPublicationId}`,
+          providerPublicationId: published.id,
+          providerPublicationUrl: permalink,
           executionPlan,
         };
-      } else {
-        // Facebook Page publishing
-        if (input.media && input.media.length > 0) {
-          executionPlan.push({
-            step: 'upload_fb_media',
-            status: 'completed',
-            providerStepId: `fb_media_${Date.now()}`,
-          });
-        }
+      }
 
-        executionPlan.push({ step: 'publish_fb_feed', status: 'processing' });
-        const postId = `${accountId}_${Date.now()}`;
-        executionPlan[executionPlan.length - 1].status = 'completed';
-        executionPlan[executionPlan.length - 1].providerStepId = postId;
-
+      if (input.media?.[0]?.url && input.media[0].mediaType !== 'video') {
+        executionPlan.push({ step: 'upload_fb_media', status: 'processing' });
+        const photo = await this.graphRequest('POST', `/${accountId}/photos`, accessToken, {
+          url: input.media[0].url,
+          caption,
+          published: 'true',
+        });
+        executionPlan[0].status = 'completed';
+        executionPlan[0].providerStepId = photo.post_id || photo.id;
+        const postId = photo.post_id || photo.id;
         return {
           success: true,
           providerPublicationId: postId,
@@ -420,7 +538,26 @@ export class MetaProviderAdapter extends BaseSocialProviderAdapter<MetaProviderC
           executionPlan,
         };
       }
+
+      executionPlan.push({ step: 'publish_fb_feed', status: 'processing' });
+      const feedParams: Record<string, string> = { message: caption || input.content.text };
+      if (input.content.linkUrl) feedParams.link = input.content.linkUrl;
+      const feed = await this.graphRequest('POST', `/${accountId}/feed`, accessToken, feedParams);
+      executionPlan[0].status = 'completed';
+      executionPlan[0].providerStepId = feed.id;
+
+      return {
+        success: true,
+        providerPublicationId: feed.id,
+        providerPublicationUrl: `https://facebook.com/${feed.id}`,
+        executionPlan,
+      };
     } catch (error: any) {
+      const last = executionPlan[executionPlan.length - 1];
+      if (last && last.status === 'processing') {
+        last.status = 'failed';
+        last.error = error.message;
+      }
       return {
         success: false,
         providerPublicationId: null,
@@ -429,10 +566,144 @@ export class MetaProviderAdapter extends BaseSocialProviderAdapter<MetaProviderC
         error: {
           code: 'META_PUBLISH_FAILED',
           message: error.message || 'Meta publish request failed',
-          category: 'transient',
-          rawError: error,
+          category: this.categorizeGraphError(error.graph, error.status || 500),
+          rawError: error.graph || error,
         },
       };
     }
+  }
+
+  async sendReply(input: SendReplyInput): Promise<SendReplyResult> {
+    const conversationId = input.providerConversationId || '';
+    if (conversationId.startsWith('comment:')) {
+      const commentId = conversationId.slice('comment:'.length);
+      const result = await this.graphRequest(
+        'POST',
+        `/${commentId}/comments`,
+        input.credentials.accessToken,
+        { message: input.text }
+      );
+      return { providerMessageId: result.id || result.message_id };
+    }
+
+    const pageId = input.account.providerAccountId;
+    const recipientId = input.customerId || conversationId;
+    const result = await this.graphRequest(
+      'POST',
+      `/${pageId}/messages`,
+      input.credentials.accessToken,
+      {
+        recipient: JSON.stringify({ id: recipientId }),
+        message: JSON.stringify({ text: input.text }),
+      }
+    );
+    return { providerMessageId: result.message_id || result.id };
+  }
+
+  async fetchPostInsights(input: FetchPostInsightsInput): Promise<PostInsights> {
+    const accessToken = input.credentials.accessToken;
+    const postId = input.providerPublicationId;
+    const isInstagram = input.account.providerAccountType.includes('instagram');
+    const raw: Record<string, number> = {};
+
+    if (isInstagram) {
+      try {
+        const media = await this.graphRequest('GET', `/${postId}`, accessToken, {
+          fields: 'like_count,comments_count,media_type',
+        });
+        raw.likes = Number(media.like_count || 0);
+        raw.comments = Number(media.comments_count || 0);
+      } catch {
+        // Media fields can lag immediately after publish
+      }
+
+      try {
+        const insights = await this.graphRequest('GET', `/${postId}/insights`, accessToken, {
+          metric: 'impressions,reach,saved,likes,comments,shares,plays,total_interactions,views',
+        });
+        for (const item of insights.data || []) {
+          const value = Number(item.values?.[0]?.value || 0);
+          raw[String(item.name)] = value;
+        }
+      } catch {
+        // Insight metrics vary by media type and age
+      }
+    } else {
+      try {
+        const post = await this.graphRequest('GET', `/${postId}`, accessToken, {
+          fields: 'shares,likes.summary(true),comments.summary(true)',
+        });
+        raw.likes = Number(post.likes?.summary?.total_count || 0);
+        raw.comments = Number(post.comments?.summary?.total_count || 0);
+        raw.shares = Number(post.shares?.count || 0);
+      } catch {
+        // Post engagement fields are best-effort
+      }
+
+      try {
+        const insights = await this.graphRequest('GET', `/${postId}/insights`, accessToken, {
+          metric: 'post_impressions,post_impressions_unique,post_engaged_users,post_clicks',
+        });
+        for (const item of insights.data || []) {
+          const value = Number(item.values?.[0]?.value || 0);
+          raw[String(item.name)] = value;
+        }
+      } catch {
+        // Insights may be empty for new posts
+      }
+    }
+
+    const impressions = raw.impressions || raw.post_impressions || raw.views || raw.plays || 0;
+    const reach = raw.reach || raw.post_impressions_unique || 0;
+    const likes = raw.likes || 0;
+    const comments = raw.comments || 0;
+    const shares = raw.shares || 0;
+    const clicks = raw.post_clicks || raw.clicks || 0;
+    const saves = raw.saved || 0;
+    const videoViews = raw.plays || raw.views || raw.video_views || 0;
+    const engagements =
+      raw.total_interactions ||
+      raw.post_engaged_users ||
+      raw.engagement ||
+      likes + comments + shares + saves;
+
+    return {
+      provider: isInstagram ? 'instagram' : 'facebook',
+      providerPublicationId: postId,
+      fetchedAt: new Date().toISOString(),
+      impressions,
+      reach,
+      engagements,
+      likes,
+      comments,
+      shares,
+      clicks,
+      videoViews,
+      saves,
+      raw,
+    };
+  }
+
+  private defaultOauthScopes(): string[] {
+    const facebook = [
+      'pages_show_list',
+      'pages_read_engagement',
+      'pages_manage_posts',
+      'pages_manage_metadata',
+      'pages_messaging',
+      'pages_read_user_content',
+    ];
+    const instagram = [
+      'instagram_basic',
+      'instagram_content_publish',
+      'instagram_manage_comments',
+      'instagram_manage_insights',
+      'instagram_manage_messages',
+      'pages_show_list',
+      'pages_read_engagement',
+    ];
+    if (this.provider === 'facebook') return facebook;
+    if (this.provider === 'instagram') return instagram;
+    return Array.from(new Set([...facebook, ...instagram]));
   }
 }

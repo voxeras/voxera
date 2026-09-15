@@ -13,6 +13,8 @@ const configSchema = z.object({
   // Encryption
   encryptionKeys: z.string().transform((val) => JSON.parse(val) as Record<string, string>),
   encryptionActiveKeyVersion: z.coerce.number(),
+  apiUrl: z.string().default('http://localhost:4000'),
+  internalWorkerSecret: z.string().default('dev-internal-worker-secret'),
 });
 
 const parsed = configSchema.safeParse({
@@ -25,6 +27,8 @@ const parsed = configSchema.safeParse({
   outboxMaxDispatchAttempts: process.env.OUTBOX_MAX_DISPATCH_ATTEMPTS,
   encryptionKeys: process.env.ENCRYPTION_KEYS,
   encryptionActiveKeyVersion: process.env.ENCRYPTION_ACTIVE_KEY_VERSION,
+  apiUrl: process.env.API_URL || process.env.INTERNAL_API_URL,
+  internalWorkerSecret: process.env.INTERNAL_WORKER_SECRET,
 });
 
 if (!parsed.success) {

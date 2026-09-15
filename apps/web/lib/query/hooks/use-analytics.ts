@@ -39,6 +39,18 @@ export function useContentAnalytics(params: { dateRange?: string; provider?: str
   });
 }
 
+export function useLatestPostInsights(params: { provider?: string } = {}) {
+  const { activeOrganization, activeWorkspace } = useTenantStore();
+  const orgId = activeOrganization?._id || '';
+  const wsId = activeWorkspace?._id || '';
+
+  return useQuery({
+    queryKey: [...queryKeys.analytics.content(orgId, wsId, params), 'latest-posts'],
+    queryFn: () => analyticsApi.getLatestPosts(params),
+    enabled: Boolean(orgId),
+  });
+}
+
 export function useAudienceAnalytics(params: { dateRange?: string; provider?: string } = {}) {
   const { activeOrganization, activeWorkspace } = useTenantStore();
   const orgId = activeOrganization?._id || '';

@@ -85,27 +85,14 @@ describe('Social Worker Processors (Phase 4 Suite)', () => {
   });
 
   describe('ProcessWebhookProcessor', () => {
-    it('should process pending webhook events and update status to processed', async () => {
+    it('should process pending webhook events via the internal inbox ingest API', async () => {
+      const originalFetch = global.fetch;
+      global.fetch = jest.fn().mockResolvedValue({
+        ok: true,
+        json: async () => ({ success: true, data: { processed: 1, ingested: 1 } }),
+      }) as any;
+
       const processor = new ProcessWebhookProcessor(logger, config);
-
-      const mockEvent = {
-        _id: 'evt-doc-1',
-        provider: 'meta',
-        eventType: 'meta.page.feed',
-        organizationId: 'org-1',
-        save: jest.fn(),
-      };
-
-      mongoose.models.social_webhook_event = {
-        find: jest.fn().mockReturnValue({
-          limit: jest.fn().mockResolvedValue([mockEvent]),
-        }),
-      } as any;
-
-      mongoose.models.outbox_event = {
-        create: jest.fn().mockResolvedValue({}),
-      } as any;
-
       const mockJob: any = {
         id: 'job-webhook-1',
         data: {},
@@ -113,8 +100,11 @@ describe('Social Worker Processors (Phase 4 Suite)', () => {
 
       await (processor as any).process(mockJob, logger);
 
-      expect(mockEvent.save).toHaveBeenCalled();
-      expect(mockEvent.processingStatus).toBe('processed');
+      expect(global.fetch).toHaveBeenCalledWith(
+        expect.stringContaining('/api/v1/internal/engagement/process-webhooks'),
+        expect.any(Object)
+      );
+      global.fetch = originalFetch;
     });
   });
 });

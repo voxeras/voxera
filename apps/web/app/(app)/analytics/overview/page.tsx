@@ -1,7 +1,7 @@
 'use client';
 
 import * as React from 'react';
-import { useAnalyticsOverview } from '../../../../lib/query/hooks/use-analytics';
+import { useAnalyticsOverview, useLatestPostInsights } from '../../../../lib/query/hooks/use-analytics';
 import {
   MetricCard,
   ChartContainer,
@@ -18,6 +18,9 @@ export default function AnalyticsOverviewPage() {
   const [provider, setProvider] = React.useState('all');
 
   const { data, isLoading } = useAnalyticsOverview({ dateRange, comparison, provider });
+  const { data: latestPosts, isLoading: latestLoading } = useLatestPostInsights({
+    provider: provider === 'all' ? undefined : provider,
+  });
 
   return (
     <div className="space-y-6">
@@ -134,6 +137,41 @@ export default function AnalyticsOverviewPage() {
         </ChartContainer>
 
         <div className="space-y-3">
+          <h3 className="text-sm font-bold text-slate-900 dark:text-white">
+            Latest published post insights
+          </h3>
+          {latestLoading ? (
+            <p className="text-xs text-slate-400">Fetching live Facebook, Instagram, and YouTube metrics…</p>
+          ) : (
+            <div className="space-y-2">
+              {(latestPosts?.items || []).length === 0 ? (
+                <p className="text-xs text-slate-400">
+                  Publish to Facebook, Instagram, or YouTube, then reconnect those channels if they were linked before this update.
+                </p>
+              ) : (
+                (latestPosts?.items || []).map((item) => (
+                  <div
+                    key={item.publicationId}
+                    className="rounded-xl border border-slate-200 bg-white p-3 text-xs dark:border-slate-800 dark:bg-slate-900"
+                  >
+                    <p className="font-semibold capitalize text-slate-800 dark:text-slate-100">
+                      {item.provider}
+                    </p>
+                    <p className="mt-1 text-slate-500">{item.contentPreview || 'Published post'}</p>
+                    {item.error ? (
+                      <p className="mt-2 text-rose-500">{item.error}</p>
+                    ) : (
+                      <div className="mt-2 grid grid-cols-3 gap-2 text-slate-600 dark:text-slate-300">
+                        <span>Impr. {(item.insights?.impressions || 0).toLocaleString()}</span>
+                        <span>Eng. {(item.insights?.engagements || 0).toLocaleString()}</span>
+                        <span>Views {(item.insights?.videoViews || 0).toLocaleString()}</span>
+                      </div>
+                    )}
+                  </div>
+                ))
+              )}
+            </div>
+          )}
           <h3 className="text-sm font-bold text-slate-900 dark:text-white">
             Top Performing Content
           </h3>

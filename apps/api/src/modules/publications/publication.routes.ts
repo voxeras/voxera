@@ -8,6 +8,7 @@ import {
   contentIdParamSchema,
   publicationIdParamSchema,
   createPublicationSchema,
+  createPublicationFromBodySchema,
   updatePublicationSchema,
   publicationQuerySchema,
   bulkValidateSchema,
@@ -81,9 +82,9 @@ pubRouter.post(
   authenticate,
   resolveTenantContext,
   requirePermission('publications:create'),
-  validate(createPublicationSchema, 'body'),
+  validate(createPublicationFromBodySchema, 'body'),
   (req: Request, res: Response, next: NextFunction) => {
-    req.params.contentId = req.body.contentItemId || req.body.contentId || '';
+    req.params.contentId = req.body.contentItemId || req.body.contentId;
     publicationController.create(req, res, next);
   }
 );
@@ -244,6 +245,17 @@ pubRouter.get(
   validate(publicationIdParamSchema, 'params'),
   (req: Request, res: Response, next: NextFunction) =>
     publicationController.getAttempts(req, res, next)
+);
+
+// GET /api/v1/publications/:publicationId/insights — Live post insights
+pubRouter.get(
+  '/:publicationId/insights',
+  authenticate,
+  resolveTenantContext,
+  requirePermission('analytics:read'),
+  validate(publicationIdParamSchema, 'params'),
+  (req: Request, res: Response, next: NextFunction) =>
+    publicationController.getInsights(req, res, next)
 );
 
 // POST /api/v1/publications/:publicationId/retry — Manual retry

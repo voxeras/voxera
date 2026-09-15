@@ -105,3 +105,57 @@ export interface ReconciliationResult {
   providerPublicationUrl?: string;
   confidence: 'high' | 'medium' | 'low';
 }
+
+export interface SendReplyInput {
+  credentials: RawCredentials;
+  account: PublishAccountContext;
+  providerConversationId: string;
+  customerId?: string;
+  text: string;
+}
+
+export interface SendReplyResult {
+  providerMessageId: string;
+}
+
+export interface FetchPostInsightsInput {
+  account: PublishAccountContext;
+  credentials: RawCredentials;
+  providerPublicationId: string;
+}
+
+export interface PostInsights {
+  provider: string;
+  providerPublicationId: string;
+  fetchedAt: string;
+  impressions?: number;
+  reach?: number;
+  engagements?: number;
+  likes?: number;
+  comments?: number;
+  shares?: number;
+  clicks?: number;
+  videoViews?: number;
+  saves?: number;
+  raw: Record<string, number>;
+}
+
+export interface ListRecentCommentsInput {
+  account: PublishAccountContext;
+  credentials: RawCredentials;
+}
+
+export interface ProviderInboxComment {
+  provider: string;
+  providerAccountId: string;
+  providerConversationId: string;
+  providerMessageId: string;
+  customer: {
+    id: string;
+    name: string;
+    handle: string;
+  };
+  text: string;
+  sentAt: Date;
+  metadata?: Record<string, unknown>;
+}

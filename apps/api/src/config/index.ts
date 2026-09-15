@@ -24,7 +24,8 @@ const configSchema = z.object({
     .string()
     .default(isTest ? JSON.stringify({ '1': '0'.repeat(64) }) : ''),
   ENCRYPTION_ACTIVE_KEY_VERSION: z.string().default('1'),
-  CORS_ORIGIN: z.string().default('*'),
+  CORS_ORIGIN: z.string().default(isTest ? 'http://localhost:3000' : 'http://localhost:3000'),
+  INTERNAL_WORKER_SECRET: z.string().default(isTest ? 'test-internal-worker-secret' : ''),
   APP_URL: z.string().optional(),
   WEB_URL: z.string().optional(),
   FRONTEND_URL: z.string().optional(),
@@ -82,6 +83,7 @@ export const config = {
     activeKeyVersion: parsed.data.ENCRYPTION_ACTIVE_KEY_VERSION,
   },
   corsOrigin: parsed.data.CORS_ORIGIN,
+  internalWorkerSecret: parsed.data.INTERNAL_WORKER_SECRET,
   appUrl: (() => {
     let url = '';
     if (parsed.data.APP_URL) url = parsed.data.APP_URL.replace(/\/+$/, '');

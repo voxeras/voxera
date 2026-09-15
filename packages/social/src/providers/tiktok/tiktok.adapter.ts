@@ -6,6 +6,8 @@ import type { RawCredentials } from '../../core/credential.types';
 import type { DiscoveredSocialAccount } from '../../core/account.types';
 import { resolveAccountCapabilities } from '../../core/provider.capabilities';
 import { SocialOAuthFailedError, SocialCredentialExpiredError } from '../../core/errors';
+import { categorizeHttpStatus, publishFailure, readJson } from '../../core/provider-http';
+import type { PublishInput, PublishResult } from '../../core/publishing.types';
 
 export class TikTokProviderAdapter extends BaseSocialProviderAdapter<ProviderBaseConfig> {
   constructor(config?: ProviderBaseConfig) {
@@ -198,34 +200,48 @@ export class TikTokProviderAdapter extends BaseSocialProviderAdapter<ProviderBas
     }
   }
 
-  async publish(input: import('../../core/publishing.types').PublishInput): Promise<import('../../core/publishing.types').PublishResult> {
-    const executionPlan: import('../../core/publishing.types').PublishExecutionStep[] = [];
+  async publish(input: PublishInput): Promise<PublishResult> {
+    const video = input.media?.find((item) => item.mediaType === 'video') || input.media?.[0];
+    if (!video?.url) {
+      return publishFailure('TIKTOK_MEDIA_REQUIRED', 'TikTok publishing requires a video URL', 'validation');
+    }
 
     try {
-      executionPlan.push({ step: 'initiate_direct_post', status: 'processing' });
-      const publishId = `v.publish.${Date.now()}`;
-      executionPlan[0].status = 'completed';
-      executionPlan[0].providerStepId = publishId;
-
+      const res = await fetch('https://open.tiktokapis.com/v2/post/publish/video/init/', {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${input.credentials.accessToken}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          post_info: {
+            title: input.content.text.slice(0, 150),
+            privacy_level: 'SELF_ONLY',
+          },
+          source_info: {
+            source: 'PULL_FROM_URL',
+            video_url: video.url,
+          },
+        }),
+      });
+      const data = await readJson(res);
+      if (!res.ok || data.error?.code) {
+        return publishFailure(
+          'TIKTOK_PUBLISH_FAILED',
+          data.error?.message || 'TikTok publish init failed',
+          categorizeHttpStatus(res.status),
+          data
+        );
+      }
+      const publishId = data.data?.publish_id;
       return {
         success: true,
         providerPublicationId: publishId,
         providerPublicationUrl: `https://www.tiktok.com/@${input.account.username || 'user'}/video/${publishId}`,
-        executionPlan,
+        executionPlan: [{ step: 'initiate_direct_post', status: 'completed', providerStepId: publishId }],
       };
     } catch (error: any) {
-      return {
-        success: false,
-        providerPublicationId: null,
-        providerPublicationUrl: null,
-        executionPlan,
-        error: {
-          code: 'TIKTOK_PUBLISH_FAILED',
-          message: error.message || 'TikTok publish failed',
-          category: 'transient',
-          rawError: error,
-        },
-      };
+      return publishFailure('TIKTOK_PUBLISH_FAILED', error.message, 'transient', error);
     }
   }
 }

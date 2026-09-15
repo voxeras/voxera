@@ -29,7 +29,6 @@ export class AuthController extends BaseController {
       this.created(res, {
         user: result.user,
         accessToken: result.accessToken,
-        refreshToken: result.refreshToken,
         expiresIn: result.expiresIn,
       });
     } catch (error) {
@@ -45,7 +44,6 @@ export class AuthController extends BaseController {
       this.ok(res, {
         user: result.user,
         accessToken: result.accessToken,
-        refreshToken: result.refreshToken,
         expiresIn: result.expiresIn,
       });
     } catch (error) {
@@ -100,7 +98,6 @@ export class AuthController extends BaseController {
       this.ok(res, {
         user: result.user,
         accessToken: result.accessToken,
-        refreshToken: result.refreshToken,
         expiresIn: result.expiresIn,
       });
     } catch (error) {
@@ -238,11 +235,10 @@ export class AuthController extends BaseController {
         this.ok(res, {
           user: result.user,
           accessToken: result.accessToken,
-          refreshToken: result.refreshToken,
           expiresIn: result.expiresIn,
         });
       } else {
-        res.redirect(`${config.corsOrigin}/auth/callback?token=${result.accessToken}`);
+        res.redirect(`${config.appUrl}/auth/callback`);
       }
     } catch (error) {
       next(error);

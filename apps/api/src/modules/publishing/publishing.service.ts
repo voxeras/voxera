@@ -21,18 +21,10 @@ import type {
   PublishErrorCategory,
 } from '@voxera/types';
 import { storageService } from '../../common/services/storage.service';
-import { createEncryptionService } from '@voxera/utils';
-import { config } from '../../config';
+import { encryptionService } from '../../common/services/encryption.service';
 import { v4 as uuidv4 } from 'uuid';
 
 export class PublishingService {
-  private get encryptionService() {
-    return createEncryptionService({
-      keys: JSON.parse(config.encryptionKeys || '{"1":"0000000000000000000000000000000000000000000000000000000000000000"}'),
-      activeKeyVersion: parseInt(config.encryptionActiveKeyVersion || '1', 10),
-    });
-  }
-
   /**
    * Executes a publish attempt with pre-publish validation, credential decryption/refresh,
    * deterministic idempotency, multi-part thread execution, rate-limit and crash recovery.
@@ -187,9 +179,9 @@ export class PublishingService {
       throw new NotFoundError('Credentials not found for social account');
     }
 
-    const decryptedAccessToken = this.encryptionService.decrypt(credentialDoc.encryptedValue);
+    const decryptedAccessToken = encryptionService.decrypt(credentialDoc.encryptedValue);
     const rawRefreshToken = (credentialDoc.tokenMetadata as any)?.encryptedRefreshToken
-      ? this.encryptionService.decrypt((credentialDoc.tokenMetadata as any).encryptedRefreshToken)
+      ? encryptionService.decrypt((credentialDoc.tokenMetadata as any).encryptedRefreshToken)
       : null;
 
     let rawCredentials = {
@@ -216,11 +208,11 @@ export class PublishingService {
         };
 
         // Persist refreshed credentials safely
-        credentialDoc.encryptedValue = this.encryptionService.encrypt(refreshed.accessToken);
+        credentialDoc.encryptedValue = encryptionService.encrypt(refreshed.accessToken);
         if (refreshed.refreshToken) {
           credentialDoc.tokenMetadata = {
             ...(credentialDoc.tokenMetadata || {}),
-            encryptedRefreshToken: this.encryptionService.encrypt(refreshed.refreshToken),
+            encryptedRefreshToken: encryptionService.encrypt(refreshed.refreshToken),
           };
         }
         credentialDoc.expiresAt = refreshed.expiresAt || null;
@@ -322,15 +314,17 @@ export class PublishingService {
       credentials: rawCredentials,
       targetType: publication.targetType,
       content: publication.content,
-      media: mediaAssets.map((m) => ({
-        id: m._id.toString(),
-        url: storageService.getReadUrl(m.storageKey),
-        mediaType: m.mediaType,
-        mimeType: m.mimeType,
-        width: m.width || undefined,
-        height: m.height || undefined,
-        durationSeconds: m.durationSeconds,
-      })),
+      media: await Promise.all(
+        mediaAssets.map(async (m) => ({
+          id: m._id.toString(),
+          url: await storageService.getSignedReadUrl(m.storageKey),
+          mediaType: m.mediaType,
+          mimeType: m.mimeType,
+          width: m.width || undefined,
+          height: m.height || undefined,
+          durationSeconds: m.durationSeconds,
+        }))
+      ),
       thread: (publication.thread || []).map((t) => ({
         position: t.position,
         text: t.text,
@@ -514,7 +508,7 @@ export class PublishingService {
       return { reconciled: false, status: 'unresolved' };
     }
 
-    const decryptedAccessToken = this.encryptionService.decrypt(credentialDoc.encryptedValue);
+    const decryptedAccessToken = encryptionService.decrypt(credentialDoc.encryptedValue);
     const adapter = providerRegistry.get(publication.provider as any);
 
     const recon = await adapter.reconcilePublication({

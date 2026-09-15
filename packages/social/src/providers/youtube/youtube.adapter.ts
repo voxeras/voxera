@@ -6,6 +6,17 @@ import type { RawCredentials } from '../../core/credential.types';
 import type { DiscoveredSocialAccount } from '../../core/account.types';
 import { resolveAccountCapabilities } from '../../core/provider.capabilities';
 import { SocialOAuthFailedError, SocialCredentialExpiredError } from '../../core/errors';
+import { categorizeHttpStatus, publishFailure, readJson } from '../../core/provider-http';
+import type {
+  FetchPostInsightsInput,
+  ListRecentCommentsInput,
+  PostInsights,
+  ProviderInboxComment,
+  PublishInput,
+  PublishResult,
+  SendReplyInput,
+  SendReplyResult,
+} from '../../core/publishing.types';
 
 export class YouTubeProviderAdapter extends BaseSocialProviderAdapter<ProviderBaseConfig> {
   constructor(config?: ProviderBaseConfig) {
@@ -37,6 +48,7 @@ export class YouTubeProviderAdapter extends BaseSocialProviderAdapter<ProviderBa
       'https://www.googleapis.com/auth/youtube.readonly',
       'https://www.googleapis.com/auth/youtube.upload',
       'https://www.googleapis.com/auth/youtube.force-ssl',
+      'https://www.googleapis.com/auth/yt-analytics.readonly',
     ];
     const scopes = params.scopes?.length ? params.scopes : defaultScopes;
 
@@ -143,14 +155,32 @@ export class YouTubeProviderAdapter extends BaseSocialProviderAdapter<ProviderBa
           capabilities: resolveAccountCapabilities(
             'youtube',
             'youtube_channel',
-            params.requestedScopes
+            params.requestedScopes?.length
+              ? params.requestedScopes
+              : [
+                  'https://www.googleapis.com/auth/youtube.readonly',
+                  'https://www.googleapis.com/auth/youtube.upload',
+                  'https://www.googleapis.com/auth/youtube.force-ssl',
+                  'https://www.googleapis.com/auth/yt-analytics.readonly',
+                ]
           ),
         };
       });
 
       return {
         accounts,
-        primaryCredentials: params.credentials,
+        primaryCredentials: {
+          ...params.credentials,
+          scopes:
+            params.requestedScopes?.length || params.credentials.scopes?.length
+              ? params.requestedScopes || params.credentials.scopes
+              : [
+                  'https://www.googleapis.com/auth/youtube.readonly',
+                  'https://www.googleapis.com/auth/youtube.upload',
+                  'https://www.googleapis.com/auth/youtube.force-ssl',
+                  'https://www.googleapis.com/auth/yt-analytics.readonly',
+                ],
+        },
       };
     } catch (error: any) {
       if (error instanceof SocialOAuthFailedError) throw error;
@@ -216,36 +246,218 @@ export class YouTubeProviderAdapter extends BaseSocialProviderAdapter<ProviderBa
     }
   }
 
-  async publish(_input: import('../../core/publishing.types').PublishInput): Promise<import('../../core/publishing.types').PublishResult> {
-    const executionPlan: import('../../core/publishing.types').PublishExecutionStep[] = [];
+  async publish(input: PublishInput): Promise<PublishResult> {
+    const video = input.media?.find((item) => item.mediaType === 'video') || input.media?.[0];
+    if (!video?.url) {
+      return publishFailure(
+        'YOUTUBE_MEDIA_REQUIRED',
+        'YouTube publishing requires a video URL',
+        'validation'
+      );
+    }
 
     try {
-      executionPlan.push({ step: 'initiate_resumable_upload', status: 'processing' });
-      const videoId = `yt_video_${Date.now()}`;
-      executionPlan[0].status = 'completed';
-      executionPlan[0].providerStepId = videoId;
+      const mediaRes = await fetch(video.url);
+      if (!mediaRes.ok) {
+        return publishFailure('YOUTUBE_MEDIA_FETCH_FAILED', 'Could not fetch video bytes', 'media');
+      }
+      const bytes = Buffer.from(await mediaRes.arrayBuffer());
+      const snippet = {
+        title:
+          (input.providerOptions.title as string) ||
+          input.content.text.slice(0, 100) ||
+          'Untitled',
+        description: input.content.text,
+        tags: input.content.hashtags,
+      };
+      const init = await fetch(
+        'https://www.googleapis.com/upload/youtube/v3/videos?uploadType=resumable&part=snippet,status',
+        {
+          method: 'POST',
+          headers: {
+            Authorization: `Bearer ${input.credentials.accessToken}`,
+            'Content-Type': 'application/json',
+            'X-Upload-Content-Length': String(bytes.length),
+            'X-Upload-Content-Type': video.mimeType || 'video/mp4',
+          },
+          body: JSON.stringify({
+            snippet,
+            status: {
+              privacyStatus: (input.providerOptions.privacyStatus as string) || 'private',
+            },
+          }),
+        }
+      );
 
-      executionPlan.push({ step: 'set_video_metadata', status: 'completed', providerStepId: videoId });
+      if (!init.ok) {
+        const data = await readJson(init);
+        return publishFailure(
+          'YOUTUBE_PUBLISH_FAILED',
+          data.error?.message || 'YouTube resumable upload init failed',
+          categorizeHttpStatus(init.status),
+          data
+        );
+      }
+
+      const location = init.headers.get('location');
+      if (!location) {
+        return publishFailure('YOUTUBE_PUBLISH_FAILED', 'YouTube did not return an upload URL', 'transient');
+      }
+
+      const uploaded = await fetch(location, {
+        method: 'PUT',
+        headers: { 'Content-Type': video.mimeType || 'video/mp4' },
+        body: bytes,
+      });
+      const data = await readJson(uploaded);
+      if (!uploaded.ok || !data.id) {
+        return publishFailure(
+          'YOUTUBE_PUBLISH_FAILED',
+          data.error?.message || 'YouTube video upload failed',
+          categorizeHttpStatus(uploaded.status),
+          data
+        );
+      }
 
       return {
         success: true,
-        providerPublicationId: videoId,
-        providerPublicationUrl: `https://www.youtube.com/watch?v=${videoId}`,
-        executionPlan,
+        providerPublicationId: data.id,
+        providerPublicationUrl: `https://www.youtube.com/watch?v=${data.id}`,
+        executionPlan: [
+          { step: 'initiate_resumable_upload', status: 'completed', providerStepId: data.id },
+          { step: 'set_video_metadata', status: 'completed', providerStepId: data.id },
+        ],
       };
     } catch (error: any) {
-      return {
-        success: false,
-        providerPublicationId: null,
-        providerPublicationUrl: null,
-        executionPlan,
-        error: {
-          code: 'YOUTUBE_PUBLISH_FAILED',
-          message: error.message || 'YouTube publish failed',
-          category: 'transient',
-          rawError: error,
-        },
-      };
+      return publishFailure('YOUTUBE_PUBLISH_FAILED', error.message, 'transient', error);
     }
+  }
+
+  async fetchPostInsights(input: FetchPostInsightsInput): Promise<PostInsights> {
+    const videoId = input.providerPublicationId;
+    const raw: Record<string, number> = {};
+    const headers = { Authorization: `Bearer ${input.credentials.accessToken}` };
+
+    const videoRes = await fetch(
+      `https://www.googleapis.com/youtube/v3/videos?part=statistics&id=${encodeURIComponent(videoId)}`,
+      { headers }
+    );
+    const videoData: any = await videoRes.json().catch(() => ({}));
+    const stats = videoData.items?.[0]?.statistics || {};
+    raw.views = Number(stats.viewCount || 0);
+    raw.likes = Number(stats.likeCount || 0);
+    raw.comments = Number(stats.commentCount || 0);
+    raw.favorites = Number(stats.favoriteCount || 0);
+
+    const channelId = input.account.providerAccountId;
+    const endDate = new Date().toISOString().slice(0, 10);
+    const startDate = new Date(Date.now() - 28 * 86400000).toISOString().slice(0, 10);
+    try {
+      const analyticsUrl = new URL('https://youtubeanalytics.googleapis.com/v2/reports');
+      analyticsUrl.searchParams.set('ids', `channel==${channelId}`);
+      analyticsUrl.searchParams.set('startDate', startDate);
+      analyticsUrl.searchParams.set('endDate', endDate);
+      analyticsUrl.searchParams.set(
+        'metrics',
+        'views,likes,comments,shares,estimatedMinutesWatched,averageViewDuration'
+      );
+      analyticsUrl.searchParams.set('dimensions', 'video');
+      analyticsUrl.searchParams.set('filters', `video==${videoId}`);
+      const analyticsRes = await fetch(analyticsUrl.toString(), { headers });
+      const analyticsData: any = await analyticsRes.json().catch(() => ({}));
+      const row = analyticsData.rows?.[0] || [];
+      const headersList: string[] = analyticsData.columnHeaders?.map((h: any) => h.name) || [];
+      headersList.forEach((name, index) => {
+        if (name !== 'video') raw[name] = Number(row[index] || 0);
+      });
+    } catch {
+      // Analytics API is optional when only Data API stats are available
+    }
+
+    const impressions = raw.views || 0;
+    const likes = raw.likes || 0;
+    const comments = raw.comments || 0;
+    const shares = raw.shares || 0;
+
+    return {
+      provider: 'youtube',
+      providerPublicationId: videoId,
+      fetchedAt: new Date().toISOString(),
+      impressions,
+      reach: impressions,
+      engagements: likes + comments + shares,
+      likes,
+      comments,
+      shares,
+      videoViews: impressions,
+      raw,
+    };
+  }
+
+  async listRecentComments(input: ListRecentCommentsInput): Promise<ProviderInboxComment[]> {
+    const channelId = input.account.providerAccountId;
+    const url = new URL('https://www.googleapis.com/youtube/v3/commentThreads');
+    url.searchParams.set('part', 'snippet');
+    url.searchParams.set('allThreadsRelatedToChannelId', channelId);
+    url.searchParams.set('maxResults', '50');
+    url.searchParams.set('order', 'time');
+
+    const res = await fetch(url.toString(), {
+      headers: { Authorization: `Bearer ${input.credentials.accessToken}` },
+    });
+    const data: any = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      return [];
+    }
+
+    const comments: ProviderInboxComment[] = [];
+    for (const item of data.items || []) {
+      const top = item.snippet?.topLevelComment?.snippet || {};
+      const commentId = item.snippet?.topLevelComment?.id || item.id;
+      const text = top.textOriginal || top.textDisplay;
+      if (!commentId || !text) continue;
+      comments.push({
+        provider: 'youtube',
+        providerAccountId: channelId,
+        providerConversationId: `comment:${commentId}`,
+        providerMessageId: commentId,
+        customer: {
+          id: top.authorChannelId?.value || top.authorDisplayName || 'unknown',
+          name: top.authorDisplayName || 'YouTube viewer',
+          handle: top.authorDisplayName || 'youtube',
+        },
+        text,
+        sentAt: top.publishedAt ? new Date(top.publishedAt) : new Date(),
+        metadata: {
+          kind: 'comment',
+          videoId: item.snippet?.videoId,
+        },
+      });
+    }
+    return comments;
+  }
+
+  async sendReply(input: SendReplyInput): Promise<SendReplyResult> {
+    const parentId = input.providerConversationId.startsWith('comment:')
+      ? input.providerConversationId.slice('comment:'.length)
+      : input.providerConversationId;
+    const res = await fetch('https://www.googleapis.com/youtube/v3/comments?part=snippet', {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${input.credentials.accessToken}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        snippet: {
+          parentId,
+          textOriginal: input.text,
+        },
+      }),
+    });
+    const data: any = await res.json().catch(() => ({}));
+    if (!res.ok || !data.id) {
+      throw new Error(data.error?.message || 'YouTube comment reply failed');
+    }
+    return { providerMessageId: data.id };
   }
 }

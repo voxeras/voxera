@@ -1,28 +1,31 @@
 import cors from 'cors';
 import { config } from '../../config/index';
 
+function allowedOrigins(): string[] {
+  const origins = new Set<string>();
+  for (const raw of config.corsOrigin.split(',')) {
+    const origin = raw.trim();
+    if (origin && origin !== '*') origins.add(origin.replace(/\/+$/, ''));
+  }
+  if (config.appUrl) origins.add(config.appUrl.replace(/\/+$/, ''));
+  if (config.nodeEnv !== 'production') {
+    origins.add('http://localhost:3000');
+    origins.add('http://127.0.0.1:3000');
+  }
+  return Array.from(origins);
+}
+
 export const corsMiddleware = cors({
   origin: (origin, callback) => {
-    // Allow non-browser requests (e.g. mobile apps, curl, server-to-server)
+    // Non-browser clients (curl, workers, mobile) send no Origin
     if (!origin) return callback(null, true);
 
-    if (config.corsOrigin === '*') {
+    const allowed = allowedOrigins();
+    if (allowed.includes(origin)) {
       return callback(null, true);
     }
 
-    const allowedOrigins = config.corsOrigin.split(',').map((o) => o.trim());
-    if (
-      allowedOrigins.includes(origin) ||
-      origin.endsWith('.vercel.app') ||
-      origin.includes('localhost') ||
-      origin.includes('127.0.0.1') ||
-      origin.includes('voxera')
-    ) {
-      return callback(null, true);
-    }
-
-    // Default to allowing origin with credentials
-    return callback(null, true);
+    return callback(new Error(`CORS origin not allowed: ${origin}`));
   },
   credentials: true,
   methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS', 'HEAD'],

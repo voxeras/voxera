@@ -1,6 +1,6 @@
 import path from 'path';
 import crypto from 'crypto';
-import { S3Client, PutObjectCommand } from '@aws-sdk/client-s3';
+import { S3Client, PutObjectCommand, GetObjectCommand } from '@aws-sdk/client-s3';
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
 import type { MediaType } from '@voxera/types';
 import { config } from '../../config';
@@ -123,6 +123,22 @@ export class StorageService {
     }
 
     return `https://${this.bucket}.s3.${this.region}.amazonaws.com/${storageKey}`;
+  }
+
+  async getSignedReadUrl(storageKey: string, expiresInSeconds: number = 3600): Promise<string> {
+    if (this.cdnUrl) {
+      return this.getReadUrl(storageKey);
+    }
+
+    if (this.s3Client && this.bucket) {
+      const command = new GetObjectCommand({
+        Bucket: this.bucket,
+        Key: storageKey,
+      });
+      return getSignedUrl(this.s3Client, command, { expiresIn: expiresInSeconds });
+    }
+
+    return this.getReadUrl(storageKey);
   }
 }
 

@@ -26,9 +26,11 @@ export function createProviderRegistry(): ProviderRegistry {
       redirectUri:
         process.env.INSTAGRAM_REDIRECT_URI || `${apiBaseUrl}/api/v1/social/instagram/callback`,
       webhookSecret:
-        process.env.INSTAGRAM_WEBHOOK_SECRET || process.env.META_CLIENT_SECRET || '',
+        process.env.INSTAGRAM_WEBHOOK_SECRET || process.env.META_WEBHOOK_APP_SECRET || process.env.META_CLIENT_SECRET || '',
       webhookVerifyToken:
-        process.env.INSTAGRAM_WEBHOOK_VERIFY_TOKEN || 'voxera-instagram-verify-token',
+        process.env.INSTAGRAM_WEBHOOK_VERIFY_TOKEN ||
+        process.env.META_WEBHOOK_VERIFY_TOKEN ||
+        'voxera-instagram-verify-token',
     },
     facebook: {
       clientId: process.env.FACEBOOK_CLIENT_ID || process.env.META_CLIENT_ID || '',
@@ -36,9 +38,11 @@ export function createProviderRegistry(): ProviderRegistry {
       redirectUri:
         process.env.FACEBOOK_REDIRECT_URI || `${apiBaseUrl}/api/v1/social/facebook/callback`,
       webhookSecret:
-        process.env.FACEBOOK_WEBHOOK_SECRET || process.env.META_CLIENT_SECRET || '',
+        process.env.FACEBOOK_WEBHOOK_SECRET || process.env.META_WEBHOOK_APP_SECRET || process.env.META_CLIENT_SECRET || '',
       webhookVerifyToken:
-        process.env.FACEBOOK_WEBHOOK_VERIFY_TOKEN || 'voxera-facebook-verify-token',
+        process.env.FACEBOOK_WEBHOOK_VERIFY_TOKEN ||
+        process.env.META_WEBHOOK_VERIFY_TOKEN ||
+        'voxera-facebook-verify-token',
     },
     linkedin: {
       clientId: process.env.LINKEDIN_CLIENT_ID || '',

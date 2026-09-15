@@ -46,18 +46,23 @@ function clearClientSessionData() {
   }
 }
 
+function decodeJwtPayload(token: string): { exp?: number } {
+  const parts = token.split('.');
+  if (parts.length !== 3) throw new Error('Invalid JWT');
+  const b64 = parts[1].replace(/-/g, '+').replace(/_/g, '/');
+  const padded = b64 + '='.repeat((4 - (b64.length % 4)) % 4);
+  const jsonStr =
+    typeof window !== 'undefined' && window.atob
+      ? window.atob(padded)
+      : Buffer.from(padded, 'base64').toString('utf8');
+  return JSON.parse(jsonStr);
+}
+
 function isJwtExpired(token: string | null): boolean {
   if (!token) return true;
   try {
-    const parts = token.split('.');
-    if (parts.length !== 3) return true;
-    const jsonStr =
-      typeof window !== 'undefined' && window.atob
-        ? window.atob(parts[1])
-        : Buffer.from(parts[1], 'base64').toString('utf8');
-    const payload = JSON.parse(jsonStr);
+    const payload = decodeJwtPayload(token);
     if (!payload.exp) return false;
-    // Buffer by 30 seconds
     return Date.now() >= payload.exp * 1000 - 30000;
   } catch {
     return true;
@@ -111,20 +116,19 @@ export const useAuthStore = create<AuthState>()(
           set({ user, status: user ? 'authenticated' : 'unauthenticated' });
         },
 
-        login: (user, accessToken, refreshToken) => {
+        login: (user, accessToken) => {
           set({
             user,
             accessToken,
-            refreshToken: refreshToken || null,
+            refreshToken: null,
             status: 'authenticated',
             isInitialized: true,
           });
         },
 
         logout: async () => {
-          const currentRefreshToken = get().refreshToken;
           try {
-            await authApi.logout(currentRefreshToken ? { refreshToken: currentRefreshToken } : undefined);
+            await authApi.logout();
           } catch {
             // Continue clearing local state even if backend logout throws
           }
@@ -142,58 +146,46 @@ export const useAuthStore = create<AuthState>()(
 
         bootstrap: async () => {
           const currentToken = get().accessToken;
-          const currentRefreshToken = get().refreshToken;
           const currentUser = get().user;
 
-          // If we already have an unexpired access token and user in storage, session is immediately ready
           if (currentToken && currentUser && !isJwtExpired(currentToken)) {
             set({ status: 'authenticated', isInitialized: true });
             return true;
           }
 
-          // If token is expired or missing, attempt refresh if we have a refresh token or previous access token
-          if (currentRefreshToken || currentToken) {
-            set({ status: 'loading' });
-            try {
-              const res = await apiClient.post<{ accessToken: string; refreshToken?: string; user?: User }>(
-                '/api/v1/auth/refresh',
-                currentRefreshToken ? { refreshToken: currentRefreshToken } : {},
-                { skipAuth: true }
-              );
+          set({ status: 'loading' });
+          try {
+            const res = await apiClient.post<{ accessToken: string; user?: User }>(
+              '/api/v1/auth/refresh',
+              {},
+              { skipAuth: true }
+            );
 
-              const newAccessToken = res?.accessToken;
-              const newRefreshToken = res?.refreshToken;
-
-              if (newAccessToken) {
-                let user: User | null = res?.user || null;
-                if (!user && (currentUser || newAccessToken)) {
-                  try {
-                    const meRes = await apiClient.get<{ user: User }>('/api/v1/auth/me', {
-                      headers: { Authorization: `Bearer ${newAccessToken}` },
-                    });
-                    user = meRes?.user || (meRes as any)?.data?.user || null;
-                  } catch {
-                    // Ignore if me endpoint fails
-                  }
+            const newAccessToken = res?.accessToken;
+            if (newAccessToken) {
+              let user: User | null = res?.user || currentUser || null;
+              if (!user) {
+                try {
+                  const meRes = await apiClient.get<{ user: User }>('/api/v1/auth/me', {
+                    headers: { Authorization: `Bearer ${newAccessToken}` },
+                  });
+                  user = meRes?.user || (meRes as any)?.data?.user || null;
+                } catch {
+                  // Ignore if me endpoint fails
                 }
-
-                set({
-                  accessToken: newAccessToken,
-                  refreshToken: newRefreshToken || currentRefreshToken,
-                  user: user || currentUser,
-                  status: 'authenticated',
-                  isInitialized: true,
-                });
-                return true;
               }
-            } catch {
-              // Refresh failed
-            }
-          }
 
-          if (currentToken && currentUser) {
-            set({ status: 'authenticated', isInitialized: true });
-            return true;
+              set({
+                accessToken: newAccessToken,
+                refreshToken: null,
+                user,
+                status: 'authenticated',
+                isInitialized: true,
+              });
+              return true;
+            }
+          } catch {
+            // Refresh failed
           }
 
           set({
@@ -211,8 +203,6 @@ export const useAuthStore = create<AuthState>()(
       name: 'voxera-auth-storage',
       partialize: (state) => ({
         user: state.user,
-        accessToken: state.accessToken,
-        refreshToken: state.refreshToken,
       }),
     }
   )

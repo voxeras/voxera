@@ -2,6 +2,7 @@ import { SocialWebhookEventModel } from '../../../database/models/social-webhook
 import { SocialProviderAccountModel } from '../../../database/models/social-provider-account.model';
 import { OutboxEventModel } from '../../../database/models/outbox-event.model';
 import { providerRegistry, ProviderRegistry } from '../provider-registry.service';
+import { inboxIngestService } from '../../inbox/inbox-ingest.service';
 import { EVENT_TYPES } from '@voxera/constants';
 import { SocialWebhookSignatureInvalidError } from '@voxera/social';
 import type {
@@ -70,9 +71,16 @@ export class SocialWebhookService {
       // Resolve organizationId if account ID is known
       let organizationId: string | null = null;
       if (event.providerAccountId) {
+        const related =
+          event.provider === 'facebook' ||
+          event.provider === 'instagram' ||
+          event.provider === 'meta'
+            ? ['facebook', 'instagram', 'meta']
+            : [event.provider];
         const account = await SocialProviderAccountModel.findOne({
-          provider: event.provider,
+          provider: { $in: related },
           providerAccountId: event.providerAccountId,
+          deletedAt: null,
         });
         if (account) {
           organizationId = account.organizationId;
@@ -99,6 +107,15 @@ export class SocialWebhookService {
       );
 
       eventIds.push(doc._id.toString());
+
+      try {
+        await inboxIngestService.ingestNormalizedEvent(event);
+        doc.processingStatus = 'processed';
+        doc.processedAt = new Date();
+        await doc.save();
+      } catch {
+        // Worker retries pending events if live ingest fails
+      }
 
       // Write transactional outbox event
       await OutboxEventModel.create({

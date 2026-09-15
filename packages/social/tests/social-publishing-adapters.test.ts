@@ -13,6 +13,66 @@ describe('Social Publishing Adapters (Phase 6 Suite)', () => {
       pinterest: { clientId: 'pin-client', clientSecret: 'pin-secret' },
       threads: { clientId: 'th-client', clientSecret: 'th-secret' },
     });
+
+    global.fetch = jest.fn(async (input: any, init?: any) => {
+      const url = String(input);
+      if (url.includes('graph.facebook.com') && url.includes('/media_publish')) {
+        return jsonRes({ id: 'ig_media_1' });
+      }
+      if (url.includes('graph.facebook.com') && url.includes('/media')) {
+        return jsonRes({ id: 'ig_container_1' });
+      }
+      if (url.includes('graph.facebook.com') && url.includes('/photos')) {
+        return jsonRes({ id: 'fb_photo_1', post_id: 'page-12345_99' });
+      }
+      if (url.includes('graph.facebook.com') && url.includes('/feed')) {
+        return jsonRes({ id: 'page-12345_99' });
+      }
+      if (url.includes('graph.facebook.com')) {
+        return jsonRes({ id: 'ig_media_1', permalink: 'https://instagram.com/p/real' });
+      }
+      if (url.includes('api.twitter.com/2/tweets')) {
+        const body = JSON.parse(init?.body || '{}');
+        const id = body.reply ? `x_tweet_reply_${body.reply.in_reply_to_tweet_id}` : 'x_tweet_root';
+        return jsonRes({ data: { id } });
+      }
+      if (url.includes('api.linkedin.com/v2/ugcPosts')) {
+        return jsonRes({ id: 'urn:li:share:1' });
+      }
+      if (url.includes('upload/youtube/v3/videos')) {
+        return {
+          ok: true,
+          status: 200,
+          headers: { get: (name: string) => (name === 'location' ? 'https://youtube.upload/session' : null) },
+          json: async () => ({}),
+        } as any;
+      }
+      if (url.includes('youtube.upload/session') || url.includes('cdn') || url.includes('http://cdn')) {
+        if (init?.method === 'PUT') {
+          return jsonRes({ id: 'yt123' });
+        }
+        return {
+          ok: true,
+          status: 200,
+          arrayBuffer: async () => new Uint8Array([1, 2, 3]).buffer,
+          json: async () => ({}),
+          headers: { get: () => null },
+        } as any;
+      }
+      if (url.includes('open.tiktokapis.com')) {
+        return jsonRes({ data: { publish_id: 'tt1' } });
+      }
+      if (url.includes('api.pinterest.com/v5/pins')) {
+        return jsonRes({ id: 'pin1', link: 'https://pinterest.com/pin/pin1' });
+      }
+      if (url.includes('graph.threads.net') && url.includes('threads_publish')) {
+        return jsonRes({ id: 'th_pub_1' });
+      }
+      if (url.includes('graph.threads.net')) {
+        return jsonRes({ id: 'th_container_1' });
+      }
+      return jsonRes({ id: 'generic' });
+    }) as any;
   });
 
   it('should execute Meta Facebook Page publishing and return post ID', async () => {
@@ -55,7 +115,7 @@ describe('Social Publishing Adapters (Phase 6 Suite)', () => {
     });
 
     expect(result.success).toBe(true);
-    expect(result.providerPublicationId).toContain('ig_post_');
+    expect(result.providerPublicationId).toBe('ig_media_1');
     expect(result.executionPlan?.some((s) => s.step === 'create_ig_container')).toBe(true);
     expect(result.executionPlan?.some((s) => s.step === 'publish_ig_container')).toBe(true);
   });
@@ -81,8 +141,8 @@ describe('Social Publishing Adapters (Phase 6 Suite)', () => {
     });
 
     expect(result.success).toBe(true);
-    expect(result.providerPublicationId).toContain('x_tweet_');
-    expect(result.executionPlan).toHaveLength(3); // 1 root + 2 thread items
+    expect(result.providerPublicationId).toBe('x_tweet_root');
+    expect(result.executionPlan).toHaveLength(3);
     expect(result.executionPlan?.[1].step).toBe('publish_thread_item_1');
     expect(result.executionPlan?.[2].step).toBe('publish_thread_item_2');
   });
@@ -111,6 +171,7 @@ describe('Social Publishing Adapters (Phase 6 Suite)', () => {
       idempotencyKey: 'idem-yt',
     });
     expect(youtube.success).toBe(true);
+    expect(youtube.providerPublicationId).toBe('yt123');
 
     const tiktok = await registry.get('tiktok').publish({
       account: { id: 'a6', providerAccountId: 'tt-acc', providerAccountType: 'tiktok_creator' },
@@ -149,3 +210,12 @@ describe('Social Publishing Adapters (Phase 6 Suite)', () => {
     expect(threads.success).toBe(true);
   });
 });
+
+function jsonRes(data: unknown) {
+  return {
+    ok: true,
+    status: 200,
+    headers: { get: () => null },
+    json: async () => data,
+  } as any;
+}

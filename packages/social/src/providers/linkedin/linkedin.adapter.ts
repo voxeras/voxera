@@ -6,6 +6,8 @@ import type { RawCredentials } from '../../core/credential.types';
 import type { DiscoveredSocialAccount } from '../../core/account.types';
 import { resolveAccountCapabilities } from '../../core/provider.capabilities';
 import { SocialOAuthFailedError, SocialCredentialExpiredError } from '../../core/errors';
+import { categorizeHttpStatus, publishFailure, readJson } from '../../core/provider-http';
+import type { PublishInput, PublishResult } from '../../core/publishing.types';
 
 export class LinkedInProviderAdapter extends BaseSocialProviderAdapter<ProviderBaseConfig> {
   constructor(config?: ProviderBaseConfig) {
@@ -222,34 +224,61 @@ export class LinkedInProviderAdapter extends BaseSocialProviderAdapter<ProviderB
     }
   }
 
-  async publish(_input: import('../../core/publishing.types').PublishInput): Promise<import('../../core/publishing.types').PublishResult> {
-    const executionPlan: import('../../core/publishing.types').PublishExecutionStep[] = [];
+  async publish(input: PublishInput): Promise<PublishResult> {
+    const authorUrn = input.account.providerAccountType.includes('organization')
+      ? `urn:li:organization:${input.account.providerAccountId}`
+      : `urn:li:person:${input.account.providerAccountId}`;
+
+    const body = {
+      author: authorUrn,
+      lifecycleState: 'PUBLISHED',
+      specificContent: {
+        'com.linkedin.ugc.ShareContent': {
+          shareCommentary: { text: input.content.text },
+          shareMediaCategory: input.media?.[0]?.url ? 'ARTICLE' : 'NONE',
+          ...(input.content.linkUrl
+            ? {
+                media: [
+                  {
+                    status: 'READY',
+                    originalUrl: input.content.linkUrl,
+                  },
+                ],
+              }
+            : {}),
+        },
+      },
+      visibility: { 'com.linkedin.ugc.MemberNetworkVisibility': 'PUBLIC' },
+    };
 
     try {
-      executionPlan.push({ step: 'create_ugc_post', status: 'processing' });
-      const publicationId = `urn:li:share:${Date.now()}`;
-      executionPlan[0].status = 'completed';
-      executionPlan[0].providerStepId = publicationId;
-
+      const res = await fetch('https://api.linkedin.com/v2/ugcPosts', {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${input.credentials.accessToken}`,
+          'Content-Type': 'application/json',
+          'X-Restli-Protocol-Version': '2.0.0',
+        },
+        body: JSON.stringify(body),
+      });
+      const data = await readJson(res);
+      if (!res.ok) {
+        return publishFailure(
+          'LINKEDIN_PUBLISH_FAILED',
+          data.message || data.error || 'LinkedIn publish failed',
+          categorizeHttpStatus(res.status),
+          data
+        );
+      }
+      const id = data.id || data.urn;
       return {
         success: true,
-        providerPublicationId: publicationId,
-        providerPublicationUrl: `https://www.linkedin.com/feed/update/${publicationId}`,
-        executionPlan,
+        providerPublicationId: id,
+        providerPublicationUrl: `https://www.linkedin.com/feed/update/${id}`,
+        executionPlan: [{ step: 'create_ugc_post', status: 'completed', providerStepId: id }],
       };
     } catch (error: any) {
-      return {
-        success: false,
-        providerPublicationId: null,
-        providerPublicationUrl: null,
-        executionPlan,
-        error: {
-          code: 'LINKEDIN_PUBLISH_FAILED',
-          message: error.message || 'LinkedIn publish failed',
-          category: 'transient',
-          rawError: error,
-        },
-      };
+      return publishFailure('LINKEDIN_PUBLISH_FAILED', error.message, 'transient', error);
     }
   }
 }

@@ -1,0 +1,39 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  check:
+    name: Typecheck and tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      NODE_ENV: test
+      ENCRYPTION_KEYS: '{"1":"0000000000000000000000000000000000000000000000000000000000000000"}'
+      ENCRYPTION_ACTIVE_KEY_VERSION: "1"
+      JWT_SECRET: test-secret-key-at-least-32-chars-long-1234
+      MONGODB_URI: mongodb://localhost:27017/voxera_test
+      REDIS_URL: redis://localhost:6379
+      INTERNAL_WORKER_SECRET: test-internal-worker-secret
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 9.12.0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter=@voxera/social typecheck
+      - run: pnpm --filter=@voxera/validation typecheck
+      - run: pnpm --filter=@voxera/api typecheck
+      - run: pnpm --filter=@voxera/worker typecheck
+      - run: pnpm --filter=@voxera/web typecheck
+      - run: pnpm --filter=@voxera/social test
+      - run: pnpm --filter=@voxera/worker test
+      - run: pnpm --filter=@voxera/api test -- phase7-inbox.test.ts social-oauth.test.ts oauth-state.test.ts
+      - run: pnpm --filter=@voxera/web test -- auth-store.test.ts

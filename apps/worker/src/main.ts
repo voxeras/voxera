@@ -2,6 +2,10 @@ import mongoose from 'mongoose';
 import { config, logger } from './config';
 import { QueueRegistry, QUEUE_NAMES } from './shared/queue-registry';
 import { DispatchEventsProcessor } from './processors/outbox/dispatch-events.processor';
+import { PublishingProcessor } from './processors/publishing/publishing.processor';
+import { SchedulerProcessor } from './processors/scheduler/scheduler.processor';
+import { ProcessWebhookProcessor } from './processors/social/process-webhook.processor';
+import { EngagementSyncProcessor } from './processors/social/engagement-sync.processor';
 import type { BaseProcessor } from './shared/base-processor';
 
 const processors: BaseProcessor[] = [];
@@ -10,7 +14,6 @@ let queueRegistry: QueueRegistry;
 async function bootstrap(): Promise<void> {
   logger.info('Starting Voxera Worker...');
 
-  // Connect to MongoDB
   try {
     await mongoose.connect(config.mongodbUri);
     logger.info('Connected to MongoDB');
@@ -19,16 +22,22 @@ async function bootstrap(): Promise<void> {
     process.exit(1);
   }
 
-  // Initialize queue registry
   queueRegistry = new QueueRegistry(config.redisUrl);
-
-  // Register processors
   const processorConfig = { redisUrl: config.redisUrl };
 
   const outboxProcessor = new DispatchEventsProcessor(logger, processorConfig);
-  processors.push(outboxProcessor);
+  const publishingProcessor = new PublishingProcessor(logger, processorConfig);
+  const schedulerProcessor = new SchedulerProcessor(logger, processorConfig);
+  const webhookProcessor = new ProcessWebhookProcessor(logger, processorConfig);
+  const engagementSyncProcessor = new EngagementSyncProcessor(logger, processorConfig);
+  processors.push(
+    outboxProcessor,
+    publishingProcessor,
+    schedulerProcessor,
+    webhookProcessor,
+    engagementSyncProcessor
+  );
 
-  // Register repeatable job for outbox dispatching
   const outboxQueue = queueRegistry.getQueue(QUEUE_NAMES.OUTBOX_DISPATCH);
   await outboxQueue.upsertJobScheduler(
     'outbox-dispatch-scheduler',
@@ -36,7 +45,27 @@ async function bootstrap(): Promise<void> {
     { name: 'dispatch-events' },
   );
 
-  // Start all processors
+  const schedulerQueue = queueRegistry.getQueue(QUEUE_NAMES.SCHEDULER);
+  await schedulerQueue.upsertJobScheduler(
+    'due-publications-scheduler',
+    { every: 30000 },
+    { name: 'dispatch-due-publications' },
+  );
+
+  const webhookQueue = queueRegistry.getQueue(QUEUE_NAMES.SOCIAL_WEBHOOKS);
+  await webhookQueue.upsertJobScheduler(
+    'social-webhook-processor',
+    { every: 15000 },
+    { name: 'process-webhooks' },
+  );
+
+  const engagementQueue = queueRegistry.getQueue(QUEUE_NAMES.SOCIAL_SYNC_METRICS);
+  await engagementQueue.upsertJobScheduler(
+    'inbox-insights-sync',
+    { every: 300000 },
+    { name: 'sync-inbox-and-insights' },
+  );
+
   for (const processor of processors) {
     processor.start();
   }
@@ -50,17 +79,14 @@ async function bootstrap(): Promise<void> {
 async function shutdown(signal: string): Promise<void> {
   logger.info({ signal }, 'Shutting down worker...');
 
-  // Stop all processors
   for (const processor of processors) {
     await processor.stop();
   }
 
-  // Close queue registry
   if (queueRegistry) {
     await queueRegistry.closeAll();
   }
 
-  // Close MongoDB
   await mongoose.disconnect();
 
   logger.info('Worker shut down gracefully');

@@ -82,6 +82,7 @@ describe('PublicationValidator (Phase 5 Suite)', () => {
     const result = PublicationValidator.validate({
       provider: 'youtube',
       accountType: 'youtube_channel',
+      targetType: 'video',
       content: { text: 'New video overview' },
       mediaAssets: [
         {

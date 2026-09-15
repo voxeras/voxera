@@ -53,6 +53,8 @@ import securityPolicyRoutes from '../modules/security-policies/security-policy.r
 import governanceRoutes from '../modules/governance/governance.routes';
 import extendedAnalyticsRoutes from '../modules/analytics/extended-analytics.routes';
 
+import internalRoutes from '../modules/internal/internal.routes';
+
 const router: Router = Router();
 
 // Prometheus Metrics Endpoint
@@ -66,6 +68,9 @@ router.use('/scim/v2/Users', scimRoutes);
 
 // Health routes
 router.use('/health', healthRoutes);
+
+// Internal worker endpoints (secret header, no user JWT)
+router.use('/api/v1/internal', internalRoutes);
 
 // Auth routes
 router.use('/api/v1/auth', authRoutes);

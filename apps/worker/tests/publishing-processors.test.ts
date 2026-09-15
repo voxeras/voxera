@@ -5,6 +5,18 @@ import { PublishReconciliationProcessor } from '../src/processors/publishing/pub
 import { DeadLetterProcessor } from '../src/processors/publishing/dead-letter.processor';
 
 describe('Publishing Worker Processors (Phase 6 Suite)', () => {
+  const originalFetch = global.fetch;
+
+  beforeEach(() => {
+    global.fetch = jest.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({ success: true, data: { claimed: 0, results: [] } }),
+    }) as any;
+  });
+
+  afterEach(() => {
+    global.fetch = originalFetch;
+  });
   const mockLogger: any = {
     info: jest.fn(),
     warn: jest.fn(),

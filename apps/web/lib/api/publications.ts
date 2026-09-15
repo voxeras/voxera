@@ -65,6 +65,24 @@ export const publicationsApi = {
     );
   },
 
+  async getInsights(publicationId: string): Promise<{
+    provider: string;
+    providerPublicationId: string;
+    fetchedAt: string;
+    impressions?: number;
+    reach?: number;
+    engagements?: number;
+    likes?: number;
+    comments?: number;
+    shares?: number;
+    clicks?: number;
+    videoViews?: number;
+    saves?: number;
+    raw?: Record<string, number>;
+  }> {
+    return apiClient.get(`/api/v1/publications/${publicationId}/insights`);
+  },
+
   async getAttempts(publicationId: string): Promise<PublicationAttempt[]> {
     return apiClient.get<PublicationAttempt[]>(`/api/v1/publications/${publicationId}/attempts`);
   },

@@ -5,13 +5,15 @@ import {
 } from '../src/core/errors';
 
 describe('ProviderRegistry (Phase 4 Suite)', () => {
-  it('should initialize with all 7 supported providers', () => {
+  it('should initialize with all supported providers', () => {
     const registry = new ProviderRegistry();
     const providers = registry.getAll();
-    expect(providers).toHaveLength(7);
+    expect(providers.length).toBeGreaterThanOrEqual(7);
 
     const providerNames = providers.map((p) => p.provider);
     expect(providerNames).toContain('meta');
+    expect(providerNames).toContain('facebook');
+    expect(providerNames).toContain('instagram');
     expect(providerNames).toContain('linkedin');
     expect(providerNames).toContain('x');
     expect(providerNames).toContain('youtube');
@@ -62,7 +64,7 @@ describe('ProviderRegistry (Phase 4 Suite)', () => {
     });
 
     const infoList = registry.getProvidersInfo();
-    expect(infoList).toHaveLength(7);
+    expect(infoList.length).toBeGreaterThanOrEqual(7);
 
     const xInfo = infoList.find((i) => i.provider === 'x');
     expect(xInfo?.isConfigured).toBe(true);

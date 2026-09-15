@@ -25,6 +25,8 @@ export const publicationContentSchema = z.object({
 });
 
 export const createPublicationSchema = z.object({
+  contentItemId: objectIdSchema.optional(),
+  contentId: objectIdSchema.optional(),
   socialProviderAccountId: objectIdSchema,
   targetType: z
     .enum(['post', 'reel', 'story', 'thread', 'carousel', 'short', 'pin', 'video', 'article'])
@@ -35,6 +37,11 @@ export const createPublicationSchema = z.object({
   providerOptions: z.record(z.unknown()).default({}),
   publicationMetadata: z.record(z.unknown()).default({}),
 });
+
+export const createPublicationFromBodySchema = createPublicationSchema.refine(
+  (data) => Boolean(data.contentItemId || data.contentId),
+  { message: 'contentItemId is required', path: ['contentItemId'] }
+);
 
 export const updatePublicationSchema = z.object({
   targetType: z

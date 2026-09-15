@@ -6,6 +6,8 @@ import type { RawCredentials } from '../../core/credential.types';
 import type { DiscoveredSocialAccount } from '../../core/account.types';
 import { resolveAccountCapabilities } from '../../core/provider.capabilities';
 import { SocialOAuthFailedError, SocialCredentialExpiredError } from '../../core/errors';
+import { categorizeHttpStatus, publishFailure, readJson } from '../../core/provider-http';
+import type { PublishInput, PublishResult } from '../../core/publishing.types';
 
 export class PinterestProviderAdapter extends BaseSocialProviderAdapter<ProviderBaseConfig> {
   constructor(config?: ProviderBaseConfig) {
@@ -194,34 +196,48 @@ export class PinterestProviderAdapter extends BaseSocialProviderAdapter<Provider
     }
   }
 
-  async publish(_input: import('../../core/publishing.types').PublishInput): Promise<import('../../core/publishing.types').PublishResult> {
-    const executionPlan: import('../../core/publishing.types').PublishExecutionStep[] = [];
+  async publish(input: PublishInput): Promise<PublishResult> {
+    const image = input.media?.[0];
+    const boardId = input.providerOptions.boardId as string | undefined;
+    if (!image?.url || !boardId) {
+      return publishFailure(
+        'PINTEREST_MEDIA_REQUIRED',
+        'Pinterest publishing requires boardId and an image URL',
+        'validation'
+      );
+    }
 
     try {
-      executionPlan.push({ step: 'create_pin', status: 'processing' });
-      const pinId = `pin_${Date.now()}`;
-      executionPlan[0].status = 'completed';
-      executionPlan[0].providerStepId = pinId;
-
+      const res = await fetch('https://api.pinterest.com/v5/pins', {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${input.credentials.accessToken}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          board_id: boardId,
+          title: input.content.text.slice(0, 100),
+          description: input.content.text,
+          media_source: { source_type: 'image_url', url: image.url },
+        }),
+      });
+      const data = await readJson(res);
+      if (!res.ok) {
+        return publishFailure(
+          'PINTEREST_PUBLISH_FAILED',
+          data.message || 'Pinterest pin create failed',
+          categorizeHttpStatus(res.status),
+          data
+        );
+      }
       return {
         success: true,
-        providerPublicationId: pinId,
-        providerPublicationUrl: `https://www.pinterest.com/pin/${pinId}/`,
-        executionPlan,
+        providerPublicationId: data.id,
+        providerPublicationUrl: data.link || `https://www.pinterest.com/pin/${data.id}/`,
+        executionPlan: [{ step: 'create_pin', status: 'completed', providerStepId: data.id }],
       };
     } catch (error: any) {
-      return {
-        success: false,
-        providerPublicationId: null,
-        providerPublicationUrl: null,
-        executionPlan,
-        error: {
-          code: 'PINTEREST_PUBLISH_FAILED',
-          message: error.message || 'Pinterest pin creation failed',
-          category: 'transient',
-          rawError: error,
-        },
-      };
+      return publishFailure('PINTEREST_PUBLISH_FAILED', error.message, 'transient', error);
     }
   }
 }

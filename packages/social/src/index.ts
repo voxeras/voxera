@@ -7,6 +7,8 @@ export * from './core/discovery.types';
 export * from './core/webhook.types';
 export * from './core/rate-limit.types';
 export * from './core/publishing.types';
+export * from './core/unpublished-publish';
+export * from './core/provider-http';
 export * from './core/errors';
 export * from './core/provider.capabilities';
 export * from './core/provider.adapter';

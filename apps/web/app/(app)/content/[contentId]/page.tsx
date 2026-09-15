@@ -3,7 +3,7 @@
 import * as React from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { useContentItem, useDeleteContent } from '../../../../lib/query/hooks/use-content';
-import { usePublications } from '../../../../lib/query/hooks/use-publications';
+import { usePublications, usePublicationInsights } from '../../../../lib/query/hooks/use-publications';
 import { VersionHistoryDrawer } from '../../../../components/content/version-history-drawer';
 import { ContentStatusBadge, ProviderBadge, PublicationStatusBadge, Button, Spinner } from '@voxera/ui';
 
@@ -107,15 +107,7 @@ export default function ContentDetailPage() {
             ) : (
               <div className="divide-y divide-slate-100 dark:divide-slate-800">
                 {linkedPubs.map((pub: any) => (
-                  <div key={pub._id} className="flex items-center justify-between py-3">
-                    <div className="flex items-center gap-2.5">
-                      <ProviderBadge provider={pub.provider} />
-                      <span className="text-xs font-semibold capitalize text-slate-800 dark:text-slate-200">
-                        {pub.provider}
-                      </span>
-                    </div>
-                    <PublicationStatusBadge status={pub.status} />
-                  </div>
+                  <PublicationRow key={pub._id} pub={pub} />
                 ))}
               </div>
             )}
@@ -152,6 +144,34 @@ export default function ContentDetailPage() {
         onClose={() => setIsVersionDrawerOpen(false)}
         contentId={contentId}
       />
+    </div>
+  );
+}
+
+function PublicationRow({ pub }: { pub: any }) {
+  const canFetchInsights =
+    pub.status === 'published' &&
+    Boolean(pub.providerPublicationId) &&
+    ['facebook', 'instagram', 'youtube', 'meta'].includes(String(pub.provider));
+  const { data: insights } = usePublicationInsights(pub._id, canFetchInsights);
+
+  return (
+    <div className="flex items-center justify-between gap-3 py-3">
+      <div className="flex min-w-0 items-center gap-2.5">
+        <ProviderBadge provider={pub.provider} />
+        <div className="min-w-0">
+          <span className="text-xs font-semibold capitalize text-slate-800 dark:text-slate-200">
+            {pub.provider}
+          </span>
+          {insights ? (
+            <p className="truncate text-[11px] text-slate-400">
+              {(insights.impressions || 0).toLocaleString()} impressions ·{' '}
+              {(insights.engagements || 0).toLocaleString()} engagements
+            </p>
+          ) : null}
+        </div>
+      </div>
+      <PublicationStatusBadge status={pub.status} />
     </div>
   );
 }

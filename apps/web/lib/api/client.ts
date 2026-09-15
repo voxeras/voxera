@@ -63,7 +63,7 @@ class ApiClient {
       const response = await fetch(`${this.baseUrl}/api/v1/auth/refresh`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        credentials: 'include', // Includes HTTP-only refresh token cookie if supported
+        credentials: 'include',
         body: JSON.stringify(refreshToken ? { refreshToken } : {}),
       });
 
@@ -73,10 +73,9 @@ class ApiClient {
 
       const json = await response.json();
       const newAccessToken = json.data?.accessToken || json.accessToken;
-      const newRefreshToken = json.data?.refreshToken || json.refreshToken;
 
       if (this.setTokensFn) {
-        this.setTokensFn(newAccessToken || null, newRefreshToken || null);
+        this.setTokensFn(newAccessToken || null, null);
       } else if (newAccessToken && this.setAccessTokenFn) {
         this.setAccessTokenFn(newAccessToken);
       }
@@ -132,11 +131,11 @@ class ApiClient {
           if (parts.length === 3) {
             const payload = JSON.parse(
               typeof Buffer !== 'undefined'
-                ? Buffer.from(parts[1], 'base64').toString('utf8')
-                : atob(parts[1])
+                ? Buffer.from(parts[1].replace(/-/g, '+').replace(/_/g, '/'), 'base64').toString('utf8')
+                : atob(parts[1].replace(/-/g, '+').replace(/_/g, '/') + '='.repeat((4 - (parts[1].length % 4)) % 4))
             );
             const expiresIn = payload.exp * 1000 - Date.now();
-            if (expiresIn < 60000 && expiresIn > 0 && !this.isRefreshing) {
+            if (expiresIn <= 60000 && !this.isRefreshing) {
               // Token expires in < 60s — refresh proactively
               this.isRefreshing = true;
               const refreshed = await this.refreshAccessToken();

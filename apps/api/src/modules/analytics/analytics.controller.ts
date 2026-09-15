@@ -2,6 +2,7 @@ import { Request, Response, NextFunction } from 'express';
 import { BaseController } from '../../common/base/base-controller';
 import { UnauthorizedError } from '../../common/errors/unauthorized-error';
 import { AnalyticsService } from './analytics.service';
+import { insightsService } from './insights.service';
 
 export class AnalyticsController extends BaseController {
   constructor(private readonly analyticsService: AnalyticsService = new AnalyticsService()) {
@@ -35,6 +36,19 @@ export class AnalyticsController extends BaseController {
       if (!req.tenantContext) throw new UnauthorizedError('Tenant context required');
       const { organizationId, workspaceId } = req.tenantContext;
       const data = await this.analyticsService.getContent(organizationId, workspaceId || '');
+      this.ok(res, data);
+    } catch (err) {
+      next(err);
+    }
+  };
+
+  public getLatestPosts = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+    try {
+      if (!req.tenantContext) throw new UnauthorizedError('Tenant context required');
+      const data = await insightsService.getLatestPublishedInsights(
+        req.tenantContext,
+        typeof req.query.provider === 'string' ? req.query.provider : undefined
+      );
       this.ok(res, data);
     } catch (err) {
       next(err);

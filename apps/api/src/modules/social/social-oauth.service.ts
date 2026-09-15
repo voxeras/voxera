@@ -1,4 +1,4 @@
-import { createHmac, randomBytes } from 'crypto';
+import { createHmac, createHash, randomBytes } from 'crypto';
 import { providerRegistry, ProviderRegistry } from './provider-registry.service';
 import { SocialConnectionSessionModel } from '../../database/models/social-connection-session.model';
 import { OutboxEventModel } from '../../database/models/outbox-event.model';
@@ -34,6 +34,9 @@ export class SocialOAuthService {
     // Generate state payload
     const nonce = randomBytes(16).toString('hex');
     const codeVerifier = provider === 'x' ? randomBytes(32).toString('base64url') : undefined;
+    const codeChallenge = codeVerifier
+      ? createHash('sha256').update(codeVerifier).digest('base64url')
+      : undefined;
 
     const statePayload: OAuthStatePayload = {
       userId: user.id,
@@ -51,8 +54,8 @@ export class SocialOAuthService {
     const authorizationUrl = await adapter.getAuthorizationUrl({
       state: stateString,
       scopes,
-      codeChallenge: codeVerifier, // For X PKCE
-      codeChallengeMethod: codeVerifier ? 'plain' : undefined,
+      codeChallenge,
+      codeChallengeMethod: codeVerifier ? 'S256' : undefined,
     });
 
     // Write transactional outbox event
@@ -112,12 +115,16 @@ export class SocialOAuthService {
     });
 
     // 2. Discover accessible accounts
+    const grantedScopes = tokens.scope
+      ? tokens.scope.split(/[,\s]+/).filter(Boolean)
+      : undefined;
     const discovery = await adapter.discoverAccounts({
       credentials: {
         accessToken: tokens.accessToken,
         refreshToken: tokens.refreshToken,
-        scopes: tokens.scope ? tokens.scope.split(' ') : undefined,
+        scopes: grantedScopes,
       },
+      requestedScopes: grantedScopes,
       userId: statePayload.userId,
       organizationId: statePayload.organizationId,
     });

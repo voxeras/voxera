@@ -1,0 +1,266 @@
+import { SocialConversationModel } from '../../database/models/social-conversation.model';
+import { SocialMessageModel } from '../../database/models/social-message.model';
+import { SocialProviderAccountModel } from '../../database/models/social-provider-account.model';
+import { SocialAccountConnectionModel } from '../../database/models/social-account-connection.model';
+import { SocialWebhookEventModel } from '../../database/models/social-webhook-event.model';
+import { loadDecryptedCredentials } from '../social/social-credentials.helper';
+import { providerRegistry } from '../social/provider-registry.service';
+import type { NormalizedWebhookEvent, ProviderInboxComment } from '@voxera/social';
+
+export interface InboxIngestResult {
+  ingested: boolean;
+  conversationId?: string;
+  reason?: string;
+}
+
+export class InboxIngestService {
+  async ingestNormalizedEvent(event: NormalizedWebhookEvent): Promise<InboxIngestResult> {
+    const mapped = mapWebhookEventToComment(event);
+    if (!mapped) {
+      return { ingested: false, reason: 'not_an_inbox_event' };
+    }
+    return this.upsertIncoming(mapped, event.provider);
+  }
+
+  async processPendingWebhookEvents(limit = 100): Promise<{ processed: number; ingested: number }> {
+    const events = await SocialWebhookEventModel.find({ processingStatus: 'pending' })
+      .sort({ receivedAt: 1 })
+      .limit(limit);
+
+    let ingested = 0;
+    for (const doc of events) {
+      doc.processingStatus = 'processing';
+      await doc.save();
+      try {
+        const result = await this.ingestNormalizedEvent({
+          provider: doc.provider as any,
+          providerEventId: doc.providerEventId,
+          providerAccountId: doc.socialProviderAccountId || undefined,
+          eventType: doc.eventType,
+          timestamp: doc.receivedAt,
+          payload: (doc.payload || {}) as Record<string, unknown>,
+        });
+        if (result.ingested) ingested += 1;
+        doc.processingStatus = 'processed';
+        doc.processedAt = new Date();
+        await doc.save();
+      } catch {
+        doc.processingStatus = 'failed';
+        doc.retryCount = (doc.retryCount || 0) + 1;
+        await doc.save();
+      }
+    }
+
+    return { processed: events.length, ingested };
+  }
+
+  async syncProviderComments(providers: string[] = ['youtube']): Promise<{ accounts: number; comments: number }> {
+    const accounts = await SocialProviderAccountModel.find({
+      provider: { $in: providers },
+      status: 'active',
+      deletedAt: null,
+    });
+
+    let comments = 0;
+    for (const account of accounts) {
+      const adapter = providerRegistry.get(account.provider);
+      if (!adapter.listRecentComments) continue;
+
+      const credentials = await loadDecryptedCredentials(
+        account._id.toString(),
+        account.organizationId
+      );
+      if (!credentials) continue;
+
+      const recent = await adapter.listRecentComments({
+        credentials,
+        account: {
+          id: account._id.toString(),
+          providerAccountId: account.providerAccountId,
+          providerAccountType: account.providerAccountType,
+          username: account.username,
+          displayName: account.displayName,
+        },
+      });
+
+      for (const comment of recent) {
+        const result = await this.upsertIncoming(comment, account.provider);
+        if (result.ingested) comments += 1;
+      }
+    }
+
+    return { accounts: accounts.length, comments };
+  }
+
+  private async upsertIncoming(
+    comment: ProviderInboxComment,
+    fallbackProvider: string
+  ): Promise<InboxIngestResult> {
+    const account = await findAccountForInbox(comment.providerAccountId, comment.provider || fallbackProvider);
+    if (!account) {
+      return { ingested: false, reason: 'account_not_connected' };
+    }
+
+    const connection = await SocialAccountConnectionModel.findOne({
+      socialProviderAccountId: account._id.toString(),
+      organizationId: account.organizationId,
+      status: 'active',
+    });
+    if (!connection) {
+      return { ingested: false, reason: 'no_workspace_connection' };
+    }
+
+    const provider = comment.provider || account.provider;
+    const connectionWorkspaceId = connection.workspaceId;
+
+    const existing = await SocialMessageModel.findOne({
+      organizationId: account.organizationId,
+      provider,
+      providerMessageId: comment.providerMessageId,
+    });
+    if (existing) {
+      return { ingested: false, conversationId: existing.conversationId, reason: 'duplicate_message' };
+    }
+
+    const conversation = await SocialConversationModel.findOneAndUpdate(
+      {
+        organizationId: account.organizationId,
+        provider,
+        providerConversationId: comment.providerConversationId,
+      },
+      {
+        $set: {
+          workspaceId: connectionWorkspaceId,
+          socialProviderAccountId: account._id.toString(),
+          customer: {
+            id: comment.customer.id,
+            name: comment.customer.name,
+            handle: comment.customer.handle,
+          },
+          lastMessageText: comment.text.slice(0, 500),
+          lastMessageAt: comment.sentAt,
+          status: 'open',
+          metadata: comment.metadata || {},
+          deletedAt: null,
+        },
+        $setOnInsert: {
+          organizationId: account.organizationId,
+          provider,
+          providerConversationId: comment.providerConversationId,
+          priority: 'normal',
+          unreadCount: 0,
+        },
+        $inc: { unreadCount: 1 },
+      },
+      { upsert: true, new: true }
+    );
+
+    try {
+      await SocialMessageModel.create({
+        organizationId: account.organizationId,
+        workspaceId: connectionWorkspaceId,
+        conversationId: conversation._id.toString(),
+        provider,
+        providerMessageId: comment.providerMessageId,
+        direction: 'incoming',
+        author: {
+          id: comment.customer.id,
+          name: comment.customer.name,
+          handle: comment.customer.handle,
+        },
+        content: comment.text,
+        isInternalNote: false,
+        sentAt: comment.sentAt,
+        deliveryStatus: 'delivered',
+      });
+    } catch (error: any) {
+      if (error?.code !== 11000) throw error;
+      await SocialConversationModel.updateOne({ _id: conversation._id }, { $inc: { unreadCount: -1 } });
+      return { ingested: false, conversationId: conversation._id.toString(), reason: 'duplicate_message' };
+    }
+
+    return { ingested: true, conversationId: conversation._id.toString() };
+  }
+}
+
+export const inboxIngestService = new InboxIngestService();
+
+function findAccountForInbox(providerAccountId: string, provider: string) {
+  const related =
+    provider === 'facebook' || provider === 'instagram' || provider === 'meta'
+      ? ['facebook', 'instagram', 'meta']
+      : [provider];
+  return SocialProviderAccountModel.findOne({
+    providerAccountId,
+    provider: { $in: related },
+    deletedAt: null,
+    status: { $ne: 'disconnected' },
+  });
+}
+
+function mapWebhookEventToComment(event: NormalizedWebhookEvent): ProviderInboxComment | null {
+  const payload = event.payload || {};
+  const eventType = event.eventType || '';
+  const provider = String(event.provider || 'facebook');
+  const accountId = event.providerAccountId || '';
+
+  if (eventType.endsWith('.messaging') || eventType.includes('messaging')) {
+    const message = (payload.message || {}) as Record<string, any>;
+    const text = String(message.text || '').trim();
+    if (!text || message.is_echo) return null;
+    const sender = (payload.sender || {}) as Record<string, any>;
+    const senderId = String(sender.id || '');
+    if (!senderId || senderId === accountId) return null;
+
+    return {
+      provider,
+      providerAccountId: accountId,
+      providerConversationId: senderId,
+      providerMessageId: String(message.mid || event.providerEventId),
+      customer: {
+        id: senderId,
+        name: String(sender.name || 'Messenger user'),
+        handle: String(sender.username || senderId),
+      },
+      text,
+      sentAt: event.timestamp || new Date(),
+      metadata: { kind: 'message' },
+    };
+  }
+
+  const field = String(payload.field || eventType.split('.').pop() || '');
+  const item = String(payload.item || '');
+  const isComment =
+    field === 'comments' ||
+    field === 'feed' && item === 'comment' ||
+    Boolean(payload.comment_id) ||
+    (field === 'comments' && payload.text);
+
+  if (!isComment) return null;
+
+  const commentId = String(payload.comment_id || payload.id || event.providerEventId);
+  const text = String(payload.message || payload.text || '').trim();
+  if (!text || !commentId) return null;
+
+  const from = (payload.from || {}) as Record<string, any>;
+  const customerId = String(from.id || from.username || 'unknown');
+
+  const media = payload.media as { id?: string } | undefined;
+  return {
+    provider,
+    providerAccountId: accountId,
+    providerConversationId: `comment:${commentId}`,
+    providerMessageId: commentId,
+    customer: {
+      id: customerId,
+      name: String(from.name || from.username || 'Social commenter'),
+      handle: String(from.username || from.name || customerId),
+    },
+    text,
+    sentAt: event.timestamp || new Date(),
+    metadata: {
+      kind: 'comment',
+      postId: payload.post_id || media?.id,
+    },
+  };
+}

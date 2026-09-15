@@ -52,6 +52,7 @@ router.post(
   resolveTenantContext,
   requirePermission('social_accounts:connect'),
   validate(socialProviderParamSchema, 'params'),
+  validate(connectSocialQuerySchema, 'query'),
   (req: Request, res: Response, next: NextFunction) => socialController.connect(req, res, next)
 );
 
@@ -73,6 +74,7 @@ router.post(
   resolveTenantContext,
   requirePermission('social_accounts:connect'),
   validate(socialProviderParamSchema, 'params'),
+  validate(connectSocialQuerySchema, 'query'),
   (req: Request, res: Response, next: NextFunction) => socialController.connect(req, res, next)
 );
 

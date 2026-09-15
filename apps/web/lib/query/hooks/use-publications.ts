@@ -43,6 +43,18 @@ export function usePublicationAttempts(publicationId: string) {
   });
 }
 
+export function usePublicationInsights(publicationId: string, enabled = true) {
+  const { activeOrganization, activeWorkspace } = useTenantStore();
+  const orgId = activeOrganization?._id || '';
+  const wsId = activeWorkspace?._id || '';
+
+  return useQuery({
+    queryKey: [...queryKeys.publications.detail(orgId, wsId, publicationId), 'insights'],
+    queryFn: () => publicationsApi.getInsights(publicationId),
+    enabled: Boolean(orgId && wsId && publicationId && enabled),
+  });
+}
+
 export function useCreatePublication() {
   const queryClient = useQueryClient();
   const { activeOrganization, activeWorkspace } = useTenantStore();

@@ -1,6 +1,10 @@
 import { InboxService } from '../src/modules/inbox/inbox.service';
 import { SocialConversationModel } from '../src/database/models/social-conversation.model';
 import { SocialMessageModel } from '../src/database/models/social-message.model';
+import { SocialProviderAccountModel } from '../src/database/models/social-provider-account.model';
+import { SocialProviderCredentialModel } from '../src/database/models/social-provider-credential.model';
+import { providerRegistry } from '../src/modules/social/provider-registry.service';
+import { encryptionService } from '../src/common/services/encryption.service';
 
 describe('Phase 7 Unified Inbox & Engagement Service', () => {
   let service: InboxService;
@@ -42,13 +46,31 @@ describe('Phase 7 Unified Inbox & Engagement Service', () => {
     const mockConv = {
       _id: 'conv-1',
       provider: 'instagram',
+      socialProviderAccountId: 'acc-1',
+      providerConversationId: 'ig-thread-1',
       lastMessageText: 'Old',
       lastMessageAt: new Date(),
       unreadCount: 2,
+      customer: { id: 'c1' },
       save: jest.fn().mockResolvedValue(true),
     };
 
     jest.spyOn(SocialConversationModel, 'findOne').mockResolvedValue(mockConv as any);
+    jest.spyOn(SocialProviderAccountModel, 'findOne').mockResolvedValue({
+      _id: 'acc-1',
+      providerAccountId: 'ig-1',
+      providerAccountType: 'instagram_business',
+      username: 'brand',
+      displayName: 'Brand',
+    } as any);
+    jest.spyOn(SocialProviderCredentialModel, 'findOne').mockResolvedValue({
+      encryptedValue: { ciphertext: 'x' },
+      credentialType: 'page_access_token',
+    } as any);
+    jest.spyOn(encryptionService, 'decrypt').mockReturnValue('token');
+    jest.spyOn(providerRegistry, 'get').mockReturnValue({
+      sendReply: jest.fn().mockResolvedValue({ providerMessageId: 'prov-1' }),
+    } as any);
     jest.spyOn(SocialMessageModel, 'create').mockResolvedValue({
       _id: 'msg-1',
       conversationId: 'conv-1',

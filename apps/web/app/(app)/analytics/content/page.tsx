@@ -1,7 +1,7 @@
 'use client';
 
 import * as React from 'react';
-import { useContentAnalytics } from '../../../../lib/query/hooks/use-analytics';
+import { useContentAnalytics, useLatestPostInsights } from '../../../../lib/query/hooks/use-analytics';
 import {
   ChartContainer,
   BarChart,
@@ -14,6 +14,9 @@ export default function ContentAnalyticsPage() {
   const [provider, setProvider] = React.useState('all');
 
   const { data, isLoading } = useContentAnalytics({ dateRange, provider });
+  const { data: latestPosts } = useLatestPostInsights({
+    provider: provider === 'all' ? undefined : provider,
+  });
 
   return (
     <div className="space-y-6">
@@ -53,6 +56,29 @@ export default function ContentAnalyticsPage() {
             />
           )}
         </ChartContainer>
+      </div>
+
+      {/* Latest live insights */}
+      <div className="rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
+        <h3 className="mb-3 text-sm font-bold text-slate-900 dark:text-white">
+          Last published Facebook, Instagram, and YouTube posts
+        </h3>
+        <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
+          {(latestPosts?.items || []).length === 0 ? (
+            <p className="text-xs text-slate-400">No published posts with a provider id yet.</p>
+          ) : (
+            (latestPosts?.items || []).map((item) => (
+              <div key={item.publicationId} className="rounded-xl bg-slate-50 p-3 text-xs dark:bg-slate-950/40">
+                <p className="font-semibold capitalize">{item.provider}</p>
+                <p className="mt-1 text-slate-500">{item.contentPreview || 'Post'}</p>
+                <p className="mt-2 text-slate-700 dark:text-slate-300">
+                  {(item.insights?.impressions || 0).toLocaleString()} impressions ·{' '}
+                  {(item.insights?.engagements || 0).toLocaleString()} engagements
+                </p>
+              </div>
+            ))
+          )}
+        </div>
       </div>
 
       {/* Top Post Leaderboard */}
