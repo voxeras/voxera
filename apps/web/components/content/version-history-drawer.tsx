@@ -38,7 +38,7 @@ export function VersionHistoryDrawer({
   return (
     <Drawer isOpen={isOpen} onClose={onClose} title="Version Snapshot History" size="md">
       <div className="space-y-4">
-        <p className="text-xs text-slate-500">
+        <p className="mt-1 max-w-2xl text-sm text-slate-500 dark:text-slate-400">
           Every edit creates an immutable version snapshot. You can roll back to any prior version.
         </p>
 

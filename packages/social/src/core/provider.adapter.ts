@@ -78,6 +78,16 @@ export interface SocialProviderAdapter {
     rawBody: string | Buffer
   ): Promise<NormalizedWebhookEvent[]>;
 
+  /** Subscribes a connected Page or Instagram account to app webhooks */
+  subscribeAppWebhooks?(input: {
+    credentials: RawCredentials;
+    account: {
+      providerAccountId: string;
+      providerAccountType: string;
+      linkedFacebookPageId?: string;
+    };
+  }): Promise<{ subscribed: boolean; error?: string }>;
+
   /** Returns the current rate limit status for the provider */
   getRateLimitState?(account?: { id: string; providerAccountId: string }): Promise<ProviderRateLimitState | null>;
 }

@@ -25,6 +25,15 @@ router.get(
   (req: Request, res: Response, next: NextFunction) => socialController.getProviders(req, res, next)
 );
 
+// POST /api/v1/social/refresh-meta — Re-discover Facebook Pages and linked Instagram
+router.post(
+  '/refresh-meta',
+  authenticate,
+  resolveTenantContext,
+  requirePermission('social_accounts:connect'),
+  (req: Request, res: Response, next: NextFunction) => socialController.refreshMeta(req, res, next)
+);
+
 // POST /api/v1/social/sandbox/connect — Connect Sandbox / Test Channel
 router.post(
   '/sandbox/connect',

@@ -1,9 +1,12 @@
 'use client';
 
 import * as React from 'react';
-import { Textarea, Input, Button } from '@voxera/ui';
 import { MediaPickerModal } from '../media/media-picker-modal';
 import type { MediaAssetRecord } from '../../lib/api/media';
+import { providerCharLimit, providerLabel } from './provider-meta';
+
+const EMOJIS = ['😀', '🔥', '✨', '❤️', '🙌', '🎉', '📈', '💡', '✅', '🙏'];
+const SAMPLE_TAGS = ['socialmedia', 'marketing', 'voxera', 'growth'];
 
 export interface ComposerEditorProps {
   title: string;
@@ -15,6 +18,10 @@ export interface ComposerEditorProps {
   onRemoveMedia: (assetId: string) => void;
   linkUrl: string;
   onChangeLinkUrl: (val: string) => void;
+  selectedProviders: string[];
+  activeTab: string;
+  onResetVariant?: () => void;
+  isCustomized?: boolean;
 }
 
 export function ComposerEditor({
@@ -27,147 +34,185 @@ export function ComposerEditor({
   onRemoveMedia,
   linkUrl,
   onChangeLinkUrl,
+  selectedProviders,
+  activeTab,
+  onResetVariant,
+  isCustomized,
 }: ComposerEditorProps) {
   const [isMediaPickerOpen, setIsMediaPickerOpen] = React.useState(false);
+  const [showLink, setShowLink] = React.useState(Boolean(linkUrl));
+  const [showEmoji, setShowEmoji] = React.useState(false);
+  const [showTitle, setShowTitle] = React.useState(Boolean(title));
+  const textareaRef = React.useRef<HTMLTextAreaElement>(null);
 
-  const insertHashtag = (tag: string) => {
-    const space = text.length > 0 && !text.endsWith(' ') ? ' ' : '';
-    onChangeText(`${text}${space}#${tag}`);
+  const insertAtCursor = (snippet: string) => {
+    const el = textareaRef.current;
+    if (!el) {
+      onChangeText(`${text}${snippet}`);
+      return;
+    }
+    const start = el.selectionStart;
+    const end = el.selectionEnd;
+    const next = `${text.slice(0, start)}${snippet}${text.slice(end)}`;
+    onChangeText(next);
+    requestAnimationFrame(() => {
+      el.focus();
+      const pos = start + snippet.length;
+      el.setSelectionRange(pos, pos);
+    });
   };
 
-  const sampleTags = ['socialmedia', 'marketing', 'voxera', 'growth', 'enterprise'];
+  const limits = selectedProviders.map((provider) => {
+    const limit = providerCharLimit(provider);
+    return { provider, limit, remaining: limit - text.length, over: text.length > limit };
+  });
+  const tightest = limits.reduce<(typeof limits)[0] | null>(
+    (min, item) => (!min || item.remaining < min.remaining ? item : min),
+    null
+  );
 
   return (
-    <div className="space-y-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-xs dark:border-slate-800 dark:bg-slate-900">
-      <div>
-        <h3 className="text-sm font-bold text-slate-900 dark:text-white">
-          Universal Content Editor
-        </h3>
-        <p className="text-xs text-slate-500">
-          Craft your core message. Platform variants will inherit this text unless overridden.
+    <div className="flex min-h-0 flex-1 flex-col">
+      <div className="flex items-center justify-between px-1 pb-2">
+        <p className="text-sm font-semibold text-slate-900 dark:text-white">
+          {activeTab === 'all' ? 'Your post' : `${providerLabel(activeTab)} copy`}
         </p>
+        {activeTab !== 'all' && isCustomized && onResetVariant ? (
+          <button type="button" onClick={onResetVariant} className="text-xs font-medium text-indigo-600 hover:text-indigo-500">
+            Reset to original
+          </button>
+        ) : null}
       </div>
 
-      <Input
-        label="Internal Campaign / Post Title"
-        placeholder="e.g. Q3 Product Launch Announcement"
-        value={title}
-        onChange={(e) => onChangeTitle(e.target.value)}
-      />
+      <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
+        {showTitle ? (
+          <input
+            value={title}
+            onChange={(e) => onChangeTitle(e.target.value)}
+            placeholder="Post title (YouTube & internal)"
+            className="border-b border-slate-100 bg-transparent px-4 py-2.5 text-sm font-medium text-slate-900 placeholder:text-slate-400 focus:outline-none dark:border-slate-800 dark:text-white"
+          />
+        ) : null}
 
-      <div className="space-y-1.5">
-        <div className="flex items-center justify-between">
-          <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
-            Post Body
-          </label>
-          <span className="text-[11px] text-slate-400">
-            {text.length} characters
-          </span>
-        </div>
-        <Textarea
-          placeholder="What would you like to share with your audience?"
-          rows={5}
+        <textarea
+          ref={textareaRef}
           value={text}
           onChange={(e) => onChangeText(e.target.value)}
+          placeholder="Write something..."
+          className="min-h-[180px] flex-1 resize-none bg-transparent px-4 py-3 text-[15px] leading-relaxed text-slate-900 placeholder:text-slate-400 focus:outline-none dark:text-white"
         />
-      </div>
-
-      {/* Quick Hashtag Suggestions */}
-      <div className="flex flex-wrap items-center gap-1.5 pt-1">
-        <span className="text-[11px] font-medium text-slate-400">Suggested tags:</span>
-        {sampleTags.map((tag) => (
-          <button
-            key={tag}
-            type="button"
-            onClick={() => insertHashtag(tag)}
-            className="rounded-md border border-slate-200 bg-slate-50 px-2 py-0.5 text-[11px] font-medium text-slate-600 hover:bg-slate-100 hover:text-slate-900 dark:border-slate-800 dark:bg-slate-800/80 dark:text-slate-300 dark:hover:bg-slate-700"
-          >
-            #{tag}
-          </button>
-        ))}
-      </div>
-
-      {/* Link Attachment */}
-      <div className="border-t border-slate-100 pt-3 dark:border-slate-800">
-        <Input
-          label="Link Attachment (Optional)"
-          placeholder="https://voxera.com/blog/announcement"
-          value={linkUrl}
-          onChange={(e) => onChangeLinkUrl(e.target.value)}
-        />
-      </div>
-
-      {/* Media Attachments */}
-      <div className="border-t border-slate-100 pt-3 dark:border-slate-800">
-        <div className="mb-2 flex items-center justify-between">
-          <span className="text-xs font-semibold text-slate-700 dark:text-slate-300">
-            Attached Media ({attachedMedia.length})
-          </span>
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            onClick={() => setIsMediaPickerOpen(true)}
-            className="text-xs"
-          >
-            + Add Media
-          </Button>
-        </div>
 
         {attachedMedia.length > 0 ? (
-          <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 md:grid-cols-4">
+          <div className="flex gap-2 overflow-x-auto px-4 pb-3">
             {attachedMedia.map((asset) => {
               const previewUrl = asset.thumbnailUrl || asset.url;
               return (
-                <div
-                  key={asset._id}
-                  className="group relative flex aspect-video items-center justify-center overflow-hidden rounded-xl border border-slate-200 bg-slate-900 shadow-2xs dark:border-slate-800"
-                >
+                <div key={asset._id} className="group relative h-20 w-20 shrink-0 overflow-hidden rounded-xl bg-slate-100">
                   {previewUrl ? (
-                    <img
-                      src={previewUrl}
-                      alt={asset.originalFilename}
-                      className="h-full w-full object-cover"
-                    />
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src={previewUrl} alt="" className="h-full w-full object-cover" />
                   ) : (
-                    <div className="flex flex-col items-center justify-center p-2 text-center text-slate-400">
-                      <svg className="h-6 w-6 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
-                      </svg>
-                      <span className="mt-1 text-[10px] truncate max-w-[100px]">{asset.originalFilename}</span>
-                    </div>
+                    <div className="flex h-full items-center justify-center text-[10px] text-slate-400">File</div>
                   )}
-
-                  {/* Gradient Overlay & Filename */}
-                  <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 via-black/40 to-transparent p-1.5 text-[10px] font-medium text-white truncate">
-                    {asset.originalFilename}
-                  </div>
-
-                  {/* Remove Button */}
                   <button
                     type="button"
                     onClick={() => onRemoveMedia(asset._id)}
-                    className="absolute top-1.5 right-1.5 rounded-full bg-slate-900/90 p-1 text-white opacity-0 transition group-hover:opacity-100 hover:bg-error-600 shadow-xs"
-                    title="Remove media"
+                    className="absolute right-1 top-1 flex h-5 w-5 items-center justify-center rounded-full bg-black/70 text-xs text-white opacity-0 group-hover:opacity-100"
+                    aria-label="Remove media"
                   >
-                    <svg className="h-3.5 w-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-                    </svg>
+                    ×
                   </button>
                 </div>
               );
             })}
           </div>
-        ) : (
-          <div
-            onClick={() => setIsMediaPickerOpen(true)}
-            className="flex cursor-pointer flex-col items-center justify-center rounded-xl border border-dashed border-slate-200 p-4 text-center hover:border-slate-300 dark:border-slate-800 dark:hover:border-slate-700"
-          >
-            <span className="text-xs text-slate-400">
-              No media attached yet. Click to add images or videos.
-            </span>
+        ) : null}
+
+        {showLink ? (
+          <div className="border-t border-slate-100 px-4 py-2 dark:border-slate-800">
+            <input
+              value={linkUrl}
+              onChange={(e) => onChangeLinkUrl(e.target.value)}
+              placeholder="https:// Add a link"
+              className="w-full bg-transparent text-sm text-slate-700 placeholder:text-slate-400 focus:outline-none dark:text-slate-200"
+            />
           </div>
-        )}
+        ) : null}
+
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 px-3 py-2 dark:border-slate-800">
+          <div className="relative flex items-center gap-0.5">
+            <ToolbarIcon label="Add media" onClick={() => setIsMediaPickerOpen(true)}>
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.75} d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+            </ToolbarIcon>
+            <ToolbarIcon label="Add link" onClick={() => setShowLink((v) => !v)}>
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.75} d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1" />
+            </ToolbarIcon>
+            <ToolbarIcon
+              label="Add hashtag"
+              onClick={() => insertAtCursor(text && !text.endsWith(' ') ? ' #' : '#')}
+            >
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.75} d="M7 20l4-16m2 16l4-16M6 9h14M4 15h14" />
+            </ToolbarIcon>
+            <ToolbarIcon label="Emoji" onClick={() => setShowEmoji((v) => !v)}>
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.75} d="M14.828 14.828a4 4 0 01-5.656 0M9 10h.01M15 10h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+            </ToolbarIcon>
+            <ToolbarIcon label="Post title" onClick={() => setShowTitle((v) => !v)}>
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.75} d="M4 6h16M4 12h10M4 18h7" />
+            </ToolbarIcon>
+            {showEmoji ? (
+              <div className="absolute bottom-10 left-0 z-20 flex gap-1 rounded-xl border border-slate-200 bg-white p-2 shadow-card dark:border-slate-700 dark:bg-slate-900">
+                {EMOJIS.map((emoji) => (
+                  <button
+                    key={emoji}
+                    type="button"
+                    className="h-8 w-8 rounded-lg text-lg hover:bg-slate-100 dark:hover:bg-slate-800"
+                    onClick={() => {
+                      insertAtCursor(emoji);
+                      setShowEmoji(false);
+                    }}
+                  >
+                    {emoji}
+                  </button>
+                ))}
+              </div>
+            ) : null}
+          </div>
+
+          <div className="flex flex-wrap items-center gap-1.5">
+            {limits.length === 0 ? (
+              <span className="text-xs text-slate-400">{text.length} characters</span>
+            ) : (
+              limits.map((item) => (
+                <span
+                  key={item.provider}
+                  className={`rounded-full px-2 py-0.5 text-[11px] font-medium ${
+                    item.over
+                      ? 'bg-rose-50 text-rose-700 dark:bg-rose-950/50 dark:text-rose-300'
+                      : 'bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-400'
+                  }`}
+                >
+                  {providerLabel(item.provider)} {item.remaining}
+                </span>
+              ))
+            )}
+            {tightest?.over ? (
+              <span className="text-[11px] font-medium text-rose-600">Over limit</span>
+            ) : null}
+          </div>
+        </div>
+      </div>
+
+      <div className="mt-3 flex flex-wrap items-center gap-1.5">
+        {SAMPLE_TAGS.map((tag) => (
+          <button
+            key={tag}
+            type="button"
+            onClick={() => insertAtCursor(`${text && !text.endsWith(' ') ? ' ' : ''}#${tag}`)}
+            className="rounded-full bg-slate-100 px-2.5 py-1 text-[11px] font-medium text-slate-600 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300"
+          >
+            #{tag}
+          </button>
+        ))}
       </div>
 
       <MediaPickerModal
@@ -177,5 +222,29 @@ export function ComposerEditor({
         selectedAssetIds={attachedMedia.map((a) => a._id)}
       />
     </div>
+  );
+}
+
+function ToolbarIcon({
+  label,
+  onClick,
+  children,
+}: {
+  label: string;
+  onClick: () => void;
+  children: React.ReactNode;
+}) {
+  return (
+    <button
+      type="button"
+      title={label}
+      aria-label={label}
+      onClick={onClick}
+      className="rounded-lg p-2 text-slate-500 hover:bg-slate-100 hover:text-slate-900 dark:hover:bg-slate-800 dark:hover:text-white"
+    >
+      <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        {children}
+      </svg>
+    </button>
   );
 }

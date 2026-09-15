@@ -1,5 +1,5 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { mediaApi } from '../../api/media';
+import { mediaApi, putFileToPresignedUrl } from '../../api/media';
 import { useTenantStore } from '../../tenant/tenant-store';
 import { queryKeys } from '../query-keys';
 
@@ -52,32 +52,14 @@ export function useUploadMedia() {
 
       const resolvedSessionId = session.sessionId || (session as any)._id || (session as any).id;
       const resolvedUploadUrl = session.uploadUrl || (session as any).presignedUploadUrl;
+      const uploadHeaders: Record<string, string> =
+        session.uploadHeaders && Object.keys(session.uploadHeaders).length > 0
+          ? session.uploadHeaders
+          : { 'Content-Type': file.type || 'application/octet-stream' };
 
-      // Step 2: Upload file directly to S3 / MinIO storage
+      // Step 2: Upload file directly to S3 / MinIO using only signed headers
       if (resolvedUploadUrl) {
-        await new Promise<void>((resolve, reject) => {
-          const xhr = new XMLHttpRequest();
-          xhr.open('PUT', resolvedUploadUrl);
-          xhr.setRequestHeader('Content-Type', file.type || 'application/octet-stream');
-
-          xhr.upload.onprogress = (e) => {
-            if (e.lengthComputable && onProgress) {
-              const percentage = Math.round((e.loaded / e.total) * 100);
-              onProgress(percentage);
-            }
-          };
-
-          xhr.onload = () => {
-            if (xhr.status >= 200 && xhr.status < 300) {
-              resolve();
-            } else {
-              reject(new Error(`Storage upload failed with status ${xhr.status}`));
-            }
-          };
-
-          xhr.onerror = () => reject(new Error('Network error during storage upload'));
-          xhr.send(file);
-        });
+        await putFileToPresignedUrl(resolvedUploadUrl, file, uploadHeaders, onProgress);
       }
 
       // Step 3: Confirm upload session and register asset record

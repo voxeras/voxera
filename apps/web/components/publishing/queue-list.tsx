@@ -26,7 +26,7 @@ export function QueueList({
   }
 
   return (
-    <div className="divide-y divide-slate-100 rounded-2xl border border-slate-200 bg-white dark:divide-slate-800 dark:border-slate-800 dark:bg-slate-900">
+    <div className="divide-y divide-slate-100 rounded-2xl border border-slate-200/80 bg-white shadow-card dark:divide-slate-800 dark:border-slate-800 dark:bg-slate-900">
       {publications.map((pub) => {
         const previewText = pub.platformContent?.text || pub.contentItemId?.content?.text || 'Post copy';
         const scheduledTime = pub.scheduledAtUtc ? new Date(pub.scheduledAtUtc).toLocaleString() : 'Pending Immediate Queue';
@@ -37,7 +37,7 @@ export function QueueList({
               <ProviderBadge provider={pub.provider} />
               <div className="flex flex-col min-w-0">
                 <div className="flex items-center gap-2">
-                  <span className="text-xs font-bold capitalize text-slate-900 dark:text-white">
+                  <span className="text-sm font-semibold capitalize text-slate-900 dark:text-white">
                     {pub.provider} Dispatch
                   </span>
                   <PublicationStatusBadge status={pub.status} />

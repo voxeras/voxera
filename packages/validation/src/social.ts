@@ -27,10 +27,19 @@ export const connectSocialQuerySchema = z.object({
 
 export type ConnectSocialQueryInput = z.infer<typeof connectSocialQuerySchema>;
 
-export const socialCallbackQuerySchema = z.object({
-  code: z.string().min(1, 'Authorization code is required'),
-  state: z.string().min(1, 'OAuth state is required'),
-});
+export const socialCallbackQuerySchema = z
+  .object({
+    code: z.string().min(1).optional(),
+    state: z.string().min(1).optional(),
+    error: z.string().optional(),
+    error_description: z.string().optional(),
+    error_reason: z.string().optional(),
+    error_code: z.union([z.string(), z.number()]).optional(),
+  })
+  .passthrough()
+  .refine((query) => Boolean(query.error) || (Boolean(query.code) && Boolean(query.state)), {
+    message: 'Authorization code and state are required unless the provider returned an error',
+  });
 
 export type SocialCallbackQueryInput = z.infer<typeof socialCallbackQuerySchema>;
 

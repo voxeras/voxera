@@ -68,7 +68,41 @@ export class SocialController extends BaseController {
       req.headers.accept?.includes('text/html') || !req.headers.accept?.includes('application/json');
 
     try {
-      const { code, state } = req.query as { code: string; state: string };
+      const query = req.query as {
+        code?: string;
+        state?: string;
+        error?: string;
+        error_description?: string;
+        error_reason?: string;
+      };
+
+      if (query.error) {
+        const cancelled = isOAuthCancelled(query.error, query.error_reason);
+        const providerLabel = formatProviderLabel(provider);
+        const message = cancelled
+          ? `${providerLabel} connection was cancelled. No account was linked.`
+          : query.error_description?.replace(/\+/g, ' ') ||
+            `Could not connect ${providerLabel}. Please try again.`;
+        const errorCode = cancelled ? 'SOCIAL_OAUTH_CANCELLED' : 'SOCIAL_OAUTH_FAILED';
+
+        if (isHtmlFlow) {
+          const params = new URLSearchParams({
+            provider,
+            errorCode,
+            cancelled: cancelled ? '1' : '0',
+            error: message,
+          });
+          return res.redirect(`${frontendUrl}/social?${params.toString()}`);
+        }
+
+        this.ok(res, { cancelled, provider, error: query.error, errorCode, message });
+        return;
+      }
+
+      const { code, state } = query;
+      if (!code || !state) {
+        throw new BadRequestError('Authorization code and state are required');
+      }
 
       const result = await socialOAuthService.handleCallback(provider, code, state);
 
@@ -280,8 +314,18 @@ export class SocialController extends BaseController {
   }
 
   /**
-   * POST /api/v1/social/sandbox/connect
+   * POST /api/v1/social/refresh-meta
    */
+  async refreshMeta(req: Request, res: Response, next: NextFunction): Promise<void> {
+    try {
+      if (!req.user) throw new UnauthorizedError('Authentication required');
+      if (!req.tenantContext) throw new UnauthorizedError('Tenant context required');
+      const result = await socialAccountService.refreshMetaDiscovery(req.user, req.tenantContext);
+      this.ok(res, result);
+    } catch (error) {
+      next(error);
+    }
+  }
   async connectSandboxAccount(req: Request, res: Response, next: NextFunction): Promise<void> {
     try {
       if (!req.user) throw new UnauthorizedError('Authentication required');
@@ -310,3 +354,20 @@ export class SocialController extends BaseController {
 }
 
 export const socialController = new SocialController();
+
+function isOAuthCancelled(error?: string, errorReason?: string): boolean {
+  const value = `${error || ''} ${errorReason || ''}`.toLowerCase();
+  return (
+    value.includes('access_denied') ||
+    value.includes('user_denied') ||
+    value.includes('user_cancelled') ||
+    value.includes('cancelled') ||
+    value.includes('canceled')
+  );
+}
+
+function formatProviderLabel(provider: string): string {
+  if (!provider) return 'Social';
+  if (provider.toLowerCase() === 'x') return 'X';
+  return provider.charAt(0).toUpperCase() + provider.slice(1);
+}

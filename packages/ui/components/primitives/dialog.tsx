@@ -56,7 +56,7 @@ export function Dialog({
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
       {/* Backdrop */}
       <div
-        className="fixed inset-0 bg-slate-900/60 backdrop-blur-xs transition-opacity animate-in fade-in"
+        className="fixed inset-0 bg-slate-950/50 backdrop-blur-sm transition-opacity"
         onClick={onClose}
         aria-hidden="true"
       />
@@ -66,7 +66,7 @@ export function Dialog({
         role="dialog"
         aria-modal="true"
         className={cn(
-          'relative z-50 w-full rounded-xl border border-slate-200 bg-white p-6 shadow-2xl animate-in zoom-in-95 duration-150',
+          'relative z-50 w-full rounded-2xl border border-slate-200/80 bg-white p-6 shadow-2xl shadow-slate-950/10',
           'dark:border-slate-800 dark:bg-slate-900 dark:text-slate-100',
           maxWidthClasses[effectiveWidth],
           className
@@ -88,7 +88,7 @@ export function Dialog({
         {(title || description) && (
           <div className="mb-4 flex flex-col gap-1 pr-6">
             {title && (
-              <h2 className="text-lg font-semibold text-slate-900 dark:text-white">
+              <h2 className="text-lg font-semibold tracking-tight text-slate-900 dark:text-white">
                 {title}
               </h2>
             )}

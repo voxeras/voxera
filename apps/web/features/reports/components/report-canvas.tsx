@@ -40,7 +40,7 @@ export function ReportCanvas({
         <div key={section.id} className="space-y-4">
           <div className="flex items-center justify-between border-b border-slate-200 pb-2 dark:border-slate-800">
             <div>
-              <h2 className="text-base font-bold text-slate-900 dark:text-white">
+              <h2 className="text-lg font-semibold tracking-tight text-slate-900 dark:text-white">
                 {section.title}
               </h2>
               {section.description && (

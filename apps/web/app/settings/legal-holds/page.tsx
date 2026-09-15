@@ -72,7 +72,7 @@ export default function LegalHoldsPage() {
               &larr; Compliance Center
             </Link>
           </div>
-          <h1 className="text-2xl font-bold text-slate-900 dark:text-white mt-2">Legal Holds & Preservation</h1>
+          <h1 className="text-2xl font-semibold tracking-tight text-slate-900 dark:text-white mt-2">Legal Holds & Preservation</h1>
           <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">
             Create legal preservation holds that strictly override automatic data retention purges during litigation or regulatory inquiries.
           </p>

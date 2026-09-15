@@ -21,10 +21,10 @@ export default function SettingsLayout({
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-xl font-black tracking-tight text-slate-900 dark:text-white sm:text-2xl">
+        <h1 className="text-2xl font-semibold tracking-tight text-slate-900 dark:text-white">
           Account & App Settings
         </h1>
-        <p className="text-xs text-slate-500">
+        <p className="mt-1 max-w-2xl text-sm text-slate-500 dark:text-slate-400">
           Manage your personal profile, security credentials, active sessions, and local app preferences.
         </p>
       </div>
@@ -37,10 +37,9 @@ export default function SettingsLayout({
               key={item.href}
               href={item.href}
               className={cn(
-                'rounded-lg px-3 py-1.5 text-xs font-semibold transition',
                 isActive
-                  ? 'bg-primary-50 text-primary-700 dark:bg-primary-950/50 dark:text-primary-300'
-                  : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-white'
+                  ? 'rounded-xl bg-indigo-50 px-3 py-1.5 text-sm font-semibold text-indigo-700 dark:bg-indigo-950/50 dark:text-indigo-300'
+                  : 'rounded-xl px-3 py-1.5 text-sm font-medium text-slate-600 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-white'
               )}
             >
               {item.label}

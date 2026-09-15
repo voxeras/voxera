@@ -51,7 +51,7 @@ export default function OrganizationDetailPage() {
   if (!organization) {
     return (
       <div className="rounded-2xl border border-slate-200 bg-white p-8 text-center dark:border-slate-800 dark:bg-slate-900">
-        <h2 className="text-base font-bold text-slate-900 dark:text-white">Organization Not Found</h2>
+        <h2 className="text-lg font-semibold tracking-tight text-slate-900 dark:text-white">Organization Not Found</h2>
         <Button variant="outline" size="sm" className="mt-4" onClick={() => router.push('/')}>
           Return to Organizations
         </Button>
@@ -92,7 +92,7 @@ export default function OrganizationDetailPage() {
         <div className="flex items-center gap-4">
           <Avatar name={organization.name} src={organization.logo || undefined} size="lg" />
           <div className="space-y-1">
-            <h1 className="text-xl font-black text-slate-900 dark:text-white">
+            <h1 className="text-2xl font-semibold tracking-tight text-slate-900 dark:text-white">
               {organization.name}
             </h1>
             <div className="flex flex-wrap items-center gap-3 text-xs text-slate-400">

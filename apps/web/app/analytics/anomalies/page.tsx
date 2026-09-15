@@ -41,7 +41,7 @@ export default function AnomaliesCenterPage() {
               &larr; Analytics Hub
             </Link>
           </div>
-          <h1 className="text-2xl font-bold text-slate-900 dark:text-white mt-2">Anomaly Detection Center</h1>
+          <h1 className="text-2xl font-semibold tracking-tight text-slate-900 dark:text-white mt-2">Anomaly Detection Center</h1>
           <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">
             Real-time statistical anomaly alerts calculated from rolling standard deviations and Z-score baselines.
           </p>

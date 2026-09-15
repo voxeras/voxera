@@ -16,7 +16,7 @@ export default function AdminHealthPage() {
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h2 className="text-2xl font-bold text-slate-900 dark:text-white">Dependency & Infrastructure Health</h2>
+          <h2 className="text-2xl font-semibold tracking-tight text-slate-900 dark:text-white">Dependency & Infrastructure Health</h2>
           <p className="text-sm text-slate-500 dark:text-slate-400">
             Deep readiness probes with round-trip latency measurements for databases and queues.
           </p>
@@ -43,7 +43,7 @@ export default function AdminHealthPage() {
             </svg>
           </div>
           <div>
-            <h3 className="text-lg font-bold text-slate-900 dark:text-white capitalize">
+            <h3 className="text-lg font-semibold tracking-tight text-slate-900 dark:text-white capitalize">
               System State: {health?.status ?? 'Healthy'}
             </h3>
             <p className="text-xs text-slate-600 dark:text-slate-400 mt-0.5">

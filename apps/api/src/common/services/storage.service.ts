@@ -12,6 +12,28 @@ export interface PresignedUploadResult {
   expiresAt: Date;
 }
 
+export interface StorageServiceOptions {
+  s3Client?: S3Client | null;
+}
+
+/**
+ * Browser PUTs cannot send AWS SDK v3 flexible checksum headers.
+ * Signing those headers (the SDK default since 3.729) returns 403 from S3/R2/MinIO.
+ */
+export const BROWSER_S3_CLIENT_OPTIONS = {
+  requestChecksumCalculation: 'WHEN_REQUIRED' as const,
+  responseChecksumValidation: 'WHEN_REQUIRED' as const,
+};
+
+const PRESIGN_CHECKSUM_HEADERS = [
+  'x-amz-checksum-crc32',
+  'x-amz-checksum-crc32c',
+  'x-amz-checksum-sha1',
+  'x-amz-checksum-sha256',
+  'x-amz-sdk-checksum-algorithm',
+  'x-amz-checksum-algorithm',
+];
+
 export class StorageService {
   private readonly s3Client: S3Client | null = null;
   private readonly bucket: string;
@@ -19,19 +41,22 @@ export class StorageService {
   private readonly cdnUrl?: string;
   private readonly endpoint?: string;
 
-  constructor() {
+  constructor(options?: StorageServiceOptions) {
     this.bucket = config.s3.bucket || 'voxera-media';
     this.region = config.s3.region || 'ap-south-1';
     this.cdnUrl = config.s3.cdnUrl ? config.s3.cdnUrl.replace(/\/+$/, '') : undefined;
     this.endpoint = config.s3.endpoint;
 
-    if (config.s3.accessKeyId && config.s3.secretAccessKey) {
+    if (options && 's3Client' in options) {
+      this.s3Client = options.s3Client ?? null;
+    } else if (config.s3.accessKeyId && config.s3.secretAccessKey) {
       this.s3Client = new S3Client({
         region: this.region,
         credentials: {
           accessKeyId: config.s3.accessKeyId,
           secretAccessKey: config.s3.secretAccessKey,
         },
+        ...BROWSER_S3_CLIENT_OPTIONS,
         ...(this.endpoint ? { endpoint: this.endpoint, forcePathStyle: true } : {}),
       });
     }
@@ -84,6 +109,8 @@ export class StorageService {
 
       const uploadUrl = await getSignedUrl(this.s3Client, command, {
         expiresIn: expiresInSeconds,
+        signableHeaders: new Set(['host', 'content-type']),
+        unsignableHeaders: new Set(PRESIGN_CHECKSUM_HEADERS),
       });
 
       return {

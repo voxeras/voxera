@@ -29,7 +29,7 @@ export default function WorkspaceDetailPage() {
   if (!workspace) {
     return (
       <div className="rounded-2xl border border-slate-200 bg-white p-8 text-center dark:border-slate-800 dark:bg-slate-900">
-        <h2 className="text-base font-bold text-slate-900 dark:text-white">Workspace Not Found</h2>
+        <h2 className="text-lg font-semibold tracking-tight text-slate-900 dark:text-white">Workspace Not Found</h2>
         <Button variant="outline" size="sm" className="mt-4" onClick={() => router.push('/')}>
           Return to Workspaces
         </Button>
@@ -56,7 +56,7 @@ export default function WorkspaceDetailPage() {
             style={{ backgroundColor: workspace.color || '#6366f1' }}
           />
           <div>
-            <h1 className="text-xl font-black text-slate-900 dark:text-white">
+            <h1 className="text-2xl font-semibold tracking-tight text-slate-900 dark:text-white">
               {workspace.name}
             </h1>
             <div className="flex items-center gap-2 text-xs text-slate-400">
@@ -79,7 +79,7 @@ export default function WorkspaceDetailPage() {
       {/* Grid: Connected Accounts & Members */}
       <div className="space-y-4">
         <div className="flex items-center justify-between">
-          <h2 className="text-sm font-bold uppercase tracking-wider text-slate-400">
+          <h2 className="text-xs font-semibold uppercase tracking-wider text-slate-400">
             Connected Social Accounts ({connections.length})
           </h2>
           <Button
@@ -108,7 +108,7 @@ export default function WorkspaceDetailPage() {
 
       {/* Workspace Members */}
       <div className="space-y-4">
-        <h2 className="text-sm font-bold uppercase tracking-wider text-slate-400">
+        <h2 className="text-xs font-semibold uppercase tracking-wider text-slate-400">
           Workspace Members ({members.length})
         </h2>
 

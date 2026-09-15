@@ -13,7 +13,7 @@ export function ApprovalCard({ request, onReview }: ApprovalCardProps) {
   const stageName = request.stages?.[request.currentStageIndex]?.name || `Stage ${request.currentStageIndex + 1}`;
 
   return (
-    <div className="flex flex-col justify-between rounded-2xl border border-slate-200 bg-white p-5 shadow-xs transition hover:border-slate-300 hover:shadow-md dark:border-slate-800 dark:bg-slate-900">
+    <div className="flex flex-col justify-between rounded-2xl border border-slate-200/80 bg-white p-5 shadow-xs transition hover:-translate-y-0.5 hover:border-indigo-200 hover:shadow-card dark:border-slate-800 dark:bg-slate-900">
       <div className="space-y-3">
         <div className="flex items-center justify-between">
           <span className="rounded-md bg-slate-100 px-2 py-0.5 text-xs font-semibold text-slate-700 dark:bg-slate-800 dark:text-slate-300">

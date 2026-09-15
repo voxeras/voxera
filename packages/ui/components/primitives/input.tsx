@@ -3,7 +3,7 @@ import { cva, type VariantProps } from 'class-variance-authority';
 import { cn } from '../../utils/cn';
 
 const inputVariants = cva(
-  'flex w-full rounded-md border border-slate-300 bg-transparent text-sm placeholder:text-slate-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:border-transparent disabled:cursor-not-allowed disabled:opacity-50 dark:border-slate-700 dark:text-slate-50 dark:focus-visible:ring-primary-400',
+  'flex w-full rounded-xl border border-slate-200 bg-white text-sm text-slate-900 placeholder:text-slate-400 shadow-xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/40 focus-visible:border-indigo-400 disabled:cursor-not-allowed disabled:opacity-50 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-50 dark:focus-visible:ring-indigo-400/40 dark:focus-visible:border-indigo-500',
   {
     variants: {
       variant: {
@@ -49,8 +49,8 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(
 
     return (
       <div className={cn('flex flex-col gap-1.5', fullWidth && 'w-full', className)}>
-        {label && (
-          <label htmlFor={inputId} className="text-sm font-medium text-slate-900 dark:text-slate-100">
+            {label && (
+          <label htmlFor={inputId} className="text-xs font-semibold text-slate-600 dark:text-slate-300">
             {label}
           </label>
         )}

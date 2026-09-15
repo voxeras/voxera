@@ -15,7 +15,7 @@ export default function AdminRegionsPage() {
     <div className="space-y-6">
       <div className="flex justify-between items-center">
         <div>
-          <h1 className="text-xl font-bold text-slate-900 dark:text-white">Multi-Region & Data Residency Infrastructure</h1>
+          <h1 className="text-2xl font-semibold tracking-tight text-slate-900 dark:text-white">Multi-Region & Data Residency Infrastructure</h1>
           <p className="text-xs text-slate-500 mt-1">
             Global service registry, regional routing health, and cross-region failover configuration.
           </p>

@@ -12,10 +12,10 @@ export default function AuditLogsPage() {
     <Can permission="audit_logs:read" fallback={<p className="p-8 text-center text-xs text-slate-400">You do not have permission to view enterprise audit logs.</p>}>
       <div className="space-y-6">
         <div>
-          <h1 className="text-xl font-black tracking-tight text-slate-900 dark:text-white sm:text-2xl">
+          <h1 className="text-2xl font-semibold tracking-tight text-slate-900 dark:text-white">
             Enterprise Audit Logs
           </h1>
-          <p className="text-xs text-slate-500">
+          <p className="mt-1 max-w-2xl text-sm text-slate-500 dark:text-slate-400">
             Immutable, SOC2-compliant compliance ledger tracking all administrative actions and security events.
           </p>
         </div>

@@ -192,7 +192,7 @@ export function MemberDetailDrawer({
             <span className="text-xs font-bold uppercase tracking-wider text-rose-600">
               Danger Zone
             </span>
-            <p className="text-xs text-slate-500">
+            <p className="mt-1 max-w-2xl text-sm text-slate-500 dark:text-slate-400">
               Removing this user will permanently revoke their access to this organization and all contained workspaces.
             </p>
             <Button

@@ -52,7 +52,7 @@ export default function AdminFeatureFlagsPage() {
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h2 className="text-2xl font-bold text-slate-900 dark:text-white">Feature Flag Management</h2>
+          <h2 className="text-2xl font-semibold tracking-tight text-slate-900 dark:text-white">Feature Flag Management</h2>
           <p className="text-sm text-slate-500 dark:text-slate-400">
             Control feature rollouts with deterministic percentage targeting and tenant scope overrides.
           </p>
@@ -120,7 +120,7 @@ export default function AdminFeatureFlagsPage() {
       {showModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4">
           <div className="w-full max-w-md bg-white dark:bg-slate-900 rounded-2xl p-6 border border-slate-200 dark:border-slate-800 shadow-xl space-y-4">
-            <h3 className="text-lg font-bold text-slate-900 dark:text-white">Create Feature Flag</h3>
+            <h3 className="text-lg font-semibold tracking-tight text-slate-900 dark:text-white">Create Feature Flag</h3>
 
             <Input
               label="Flag Name"

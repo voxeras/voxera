@@ -42,7 +42,7 @@ export default function OrganizationSettingsPage() {
   if (!org) {
     return (
       <div className="rounded-2xl border border-slate-200 bg-white p-8 text-center dark:border-slate-800 dark:bg-slate-900">
-        <h2 className="text-base font-bold text-slate-900 dark:text-white">Organization Not Found</h2>
+        <h2 className="text-lg font-semibold tracking-tight text-slate-900 dark:text-white">Organization Not Found</h2>
         <Button variant="outline" size="sm" className="mt-4" onClick={() => router.push('/')}>
           Return to Organizations
         </Button>
@@ -91,7 +91,7 @@ export default function OrganizationSettingsPage() {
           <Button variant="ghost" size="sm" onClick={() => router.push(`/`)}>
             ← Back
           </Button>
-          <h1 className="text-xl font-black tracking-tight text-slate-900 dark:text-white">
+          <h1 className="text-2xl font-semibold tracking-tight text-slate-900 dark:text-white">
             Organization Settings: {org.name}
           </h1>
         </div>

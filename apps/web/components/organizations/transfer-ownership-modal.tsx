@@ -79,7 +79,7 @@ export function TransferOwnershipModal({
         )}
 
         {eligibleMembers.length === 0 ? (
-          <p className="text-xs text-slate-500">
+          <p className="mt-1 max-w-2xl text-sm text-slate-500 dark:text-slate-400">
             No other eligible active members found in this organization. Invite team members first before transferring ownership.
           </p>
         ) : (

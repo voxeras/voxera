@@ -114,10 +114,10 @@ export function CalendarView() {
   return (
     <div className="space-y-4">
       {/* Calendar Top Toolbar */}
-      <div className="flex flex-col gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-xs dark:border-slate-800 dark:bg-slate-900 sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex flex-col gap-3 rounded-2xl border border-slate-200/80 bg-white p-4 shadow-card dark:border-slate-800 dark:bg-slate-900 sm:flex-row sm:items-center sm:justify-between">
         {/* Left: Navigation and Date Title */}
         <div className="flex items-center gap-3">
-          <h2 className="text-base font-bold text-slate-900 dark:text-white">
+          <h2 className="text-lg font-semibold tracking-tight text-slate-900 dark:text-white">
             {monthName}
           </h2>
           <div className="flex items-center gap-1 rounded-lg border border-slate-200 bg-slate-50 p-0.5 dark:border-slate-800 dark:bg-slate-800">
@@ -172,7 +172,7 @@ export function CalendarView() {
           <Spinner size="lg" color="primary" />
         </div>
       ) : viewMode === 'month' ? (
-        <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs dark:border-slate-800 dark:bg-slate-900">
+        <div className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-card dark:border-slate-800 dark:bg-slate-900">
           {/* Day of Week Headers */}
           <div className="grid grid-cols-7 border-b border-slate-200 bg-slate-50 text-center text-xs font-semibold text-slate-600 dark:border-slate-800 dark:bg-slate-800/50 dark:text-slate-300">
             {['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map((d) => (

@@ -8,7 +8,7 @@ export default function AdminEnterprisePage() {
     <div className="space-y-6">
       <div className="flex justify-between items-center">
         <div>
-          <h1 className="text-xl font-bold text-slate-900 dark:text-white">Enterprise Identity & Security Adoption</h1>
+          <h1 className="text-2xl font-semibold tracking-tight text-slate-900 dark:text-white">Enterprise Identity & Security Adoption</h1>
           <p className="text-xs text-slate-500 mt-1">
             System-wide single sign-on connections, SCIM user sync events, and security policy enforcement rates.
           </p>

@@ -18,7 +18,7 @@ export function ConnectedAccountCard({
   const [isConfirmingDisconnect, setIsConfirmingDisconnect] = React.useState(false);
 
   return (
-    <div className="flex flex-col justify-between rounded-2xl border border-slate-200 bg-white p-5 shadow-xs transition hover:border-slate-300 hover:shadow-md dark:border-slate-800 dark:bg-slate-900">
+    <div className="flex flex-col justify-between rounded-2xl border border-slate-200/80 bg-white p-5 shadow-xs transition hover:-translate-y-0.5 hover:border-indigo-200 hover:shadow-card dark:border-slate-800 dark:bg-slate-900">
       <div className="space-y-4">
         {/* Header with Avatar and Provider */}
         <div className="flex items-center justify-between">
@@ -30,7 +30,7 @@ export function ConnectedAccountCard({
               size="md"
             />
             <div className="flex flex-col">
-              <span className="text-xs font-bold text-slate-900 dark:text-white truncate max-w-[160px]">
+              <span className="max-w-[160px] truncate text-sm font-semibold text-slate-900 dark:text-white">
                 {account.displayName || account.username}
               </span>
               <span className="text-[11px] text-slate-400">

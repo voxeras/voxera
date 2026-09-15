@@ -30,7 +30,7 @@ export default function StreamDetailPage() {
             <Button variant="ghost" size="sm" onClick={() => router.push('/')}>
               ← Streams
             </Button>
-            <h1 className="text-xl font-black text-slate-900 dark:text-white sm:text-2xl">
+            <h1 className="text-2xl font-semibold tracking-tight text-slate-900 dark:text-white">
               {stream?.name || 'Listening Stream'}
             </h1>
             <Badge variant="outline" size="sm">

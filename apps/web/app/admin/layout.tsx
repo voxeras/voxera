@@ -26,7 +26,7 @@ export default function AdminLayout({ children }: AdminLayoutProps) {
   const pathname = usePathname();
 
   return (
-    <div className="flex min-h-screen bg-slate-50 dark:bg-slate-950">
+    <div className="flex min-h-screen bg-[#f6f7fb] dark:bg-slate-950">
       {/* Platform Admin Sidebar */}
       <aside className="w-64 border-r border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 flex flex-col shrink-0">
         <div className="p-5 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
@@ -83,7 +83,7 @@ export default function AdminLayout({ children }: AdminLayoutProps) {
       <main className="flex-1 flex flex-col min-w-0 overflow-y-auto">
         <header className="h-16 border-b border-slate-200 dark:border-slate-800 bg-white/80 dark:bg-slate-900/80 backdrop-blur px-8 flex items-center justify-between sticky top-0 z-10">
           <div className="flex items-center gap-3">
-            <h1 className="text-lg font-bold text-slate-900 dark:text-white">Platform Operations Center</h1>
+            <h1 className="text-lg font-semibold tracking-tight text-slate-900 dark:text-white">Platform Operations Center</h1>
             <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-xs font-medium bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800/40">
               <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse" />
               Live Telemetry

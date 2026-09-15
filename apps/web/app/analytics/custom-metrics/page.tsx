@@ -72,7 +72,7 @@ export default function CustomMetricsPage() {
               &larr; Analytics Hub
             </Link>
           </div>
-          <h1 className="text-2xl font-bold text-slate-900 dark:text-white mt-2">Custom Computed Metrics</h1>
+          <h1 className="text-2xl font-semibold tracking-tight text-slate-900 dark:text-white mt-2">Custom Computed Metrics</h1>
           <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">
             Create customized mathematical metrics evaluated securely via sandboxed AST expression parser.
           </p>

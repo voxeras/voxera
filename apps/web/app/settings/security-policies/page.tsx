@@ -70,7 +70,7 @@ export default function SecurityPoliciesPage() {
             &larr; Enterprise Hub
           </Link>
         </div>
-        <h1 className="text-2xl font-bold text-slate-900 dark:text-white mt-2">Organization Security Policies</h1>
+        <h1 className="text-2xl font-semibold tracking-tight text-slate-900 dark:text-white mt-2">Organization Security Policies</h1>
         <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">
           Enforce IP CIDR access boundaries, strict session lifetimes, MFA requirements, and developer controls.
         </p>

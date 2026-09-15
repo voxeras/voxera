@@ -478,7 +478,7 @@ export default function OnboardingPage() {
 
   if (!isInitialized || status === 'loading') {
     return (
-      <div className="flex h-screen items-center justify-center bg-slate-50 dark:bg-slate-950">
+      <div className="flex h-screen items-center justify-center bg-[#f6f7fb] dark:bg-slate-950">
         <Spinner size="lg" color="primary" />
       </div>
     );
@@ -578,7 +578,7 @@ export default function OnboardingPage() {
         {currentStep === 1 && (
           <div className="bg-white/90 dark:bg-slate-900/90 rounded-3xl border border-slate-200/90 dark:border-slate-800/90 p-6 sm:p-10 shadow-xl shadow-slate-200/40 dark:shadow-none backdrop-blur-sm">
             <div className="mb-6 text-center sm:text-left">
-              <h2 className="text-2xl sm:text-3xl font-black tracking-tight text-slate-900 dark:text-white">
+              <h2 className="text-2xl sm:text-3xl font-semibold tracking-tight text-slate-900 dark:text-white">
                 Tell us about how you manage social media
               </h2>
               <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
@@ -697,7 +697,7 @@ export default function OnboardingPage() {
         {currentStep === 2 && (
           <div className="bg-white/90 dark:bg-slate-900/90 rounded-3xl border border-slate-200/90 dark:border-slate-800/90 p-6 sm:p-10 shadow-xl shadow-slate-200/40 dark:shadow-none backdrop-blur-sm">
             <div className="mb-6 text-center sm:text-left">
-              <h2 className="text-2xl sm:text-3xl font-black tracking-tight text-slate-900 dark:text-white">
+              <h2 className="text-2xl sm:text-3xl font-semibold tracking-tight text-slate-900 dark:text-white">
                 Configure your Brand & Default Workspace
               </h2>
               <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
@@ -791,7 +791,7 @@ export default function OnboardingPage() {
                 <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-indigo-50 dark:bg-indigo-950/40 text-indigo-700 dark:text-indigo-300 text-xs font-bold mb-2">
                   <span>🇮🇳 India-First Pricing &amp; Razorpay UPI</span>
                 </div>
-                <h2 className="text-2xl sm:text-3xl font-black tracking-tight text-slate-900 dark:text-white">
+                <h2 className="text-2xl sm:text-3xl font-semibold tracking-tight text-slate-900 dark:text-white">
                   Choose the right plan for your brand
                 </h2>
                 <p className="mt-1 text-xs sm:text-sm text-slate-500 dark:text-slate-400">
@@ -866,7 +866,7 @@ export default function OnboardingPage() {
 
                     <div>
                       <div className="mt-1">
-                        <h4 className="text-base font-black text-slate-900 dark:text-white">
+                        <h4 className="text-base font-semibold text-slate-900 dark:text-white">
                           {plan.name}
                         </h4>
                         <p className="mt-1 text-[11px] text-slate-500 dark:text-slate-400 min-h-[32px]">
@@ -987,7 +987,7 @@ export default function OnboardingPage() {
               <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 dark:text-emerald-400 text-xs font-bold mb-2">
                 <span>⚡ Live OAuth Ready</span>
               </div>
-              <h2 className="text-2xl sm:text-3xl font-black tracking-tight text-slate-900 dark:text-white">
+              <h2 className="text-2xl sm:text-3xl font-semibold tracking-tight text-slate-900 dark:text-white">
                 Connect your Social Accounts
               </h2>
               <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
@@ -1095,7 +1095,7 @@ export default function OnboardingPage() {
               <div className="inline-flex items-center justify-center h-14 w-14 rounded-2xl bg-gradient-to-tr from-amber-400 to-orange-500 text-white text-2xl shadow-lg shadow-orange-500/30 mb-4">
                 🚀
               </div>
-              <h2 className="text-2xl sm:text-3xl font-black tracking-tight text-slate-900 dark:text-white">
+              <h2 className="text-2xl sm:text-3xl font-semibold tracking-tight text-slate-900 dark:text-white">
                 You are all set to grow with Voxera!
               </h2>
               <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">

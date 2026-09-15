@@ -18,10 +18,10 @@ export default function SavedRepliesPage() {
             ← Back to Inbox
           </Button>
           <div>
-            <h1 className="text-xl font-black text-slate-900 dark:text-white sm:text-2xl">
+            <h1 className="text-2xl font-semibold tracking-tight text-slate-900 dark:text-white">
               Saved Canned Responses
             </h1>
-            <p className="text-xs text-slate-500">
+            <p className="mt-1 max-w-2xl text-sm text-slate-500 dark:text-slate-400">
               Create and manage templated macros for rapid customer support and engagement.
             </p>
           </div>

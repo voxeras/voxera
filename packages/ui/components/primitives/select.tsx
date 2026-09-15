@@ -37,7 +37,7 @@ export const Select = React.forwardRef<HTMLSelectElement, SelectProps>(
             ref={ref}
             disabled={disabled}
             className={cn(
-              'flex h-10 w-full appearance-none rounded-md border bg-white px-3 py-2 text-sm text-slate-900 shadow-sm transition-colors duration-150',
+              'flex h-10 w-full appearance-none rounded-xl border bg-white px-3 py-2 text-sm text-slate-900 shadow-xs transition-colors duration-150',
               'pr-8 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-primary-500',
               'disabled:cursor-not-allowed disabled:bg-slate-50 disabled:text-slate-500 disabled:border-slate-200',
               'dark:bg-slate-900 dark:text-slate-100 dark:border-slate-700',

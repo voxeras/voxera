@@ -39,7 +39,7 @@ export function InboxLayout({ initialConversationId }: { initialConversationId?:
   }, [conversations, initialConversationId, selectedConversation]);
 
   return (
-    <div className="flex h-[calc(100vh-140px)] overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs dark:border-slate-800 dark:bg-slate-900">
+    <div className="flex h-[calc(100vh-140px)] overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-card dark:border-slate-800 dark:bg-slate-900">
       {/* Panel 1: Conversation List (Left Panel) */}
       <div
         className={`flex flex-col w-full md:w-80 lg:w-96 border-r border-slate-200 dark:border-slate-800 ${

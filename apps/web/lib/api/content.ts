@@ -6,7 +6,7 @@ export interface CreateContentItemInput {
   contentType: 'post' | 'thread' | 'carousel' | 'story' | 'reel' | 'video';
   labels?: string[];
   tags?: string[];
-  notes?: string[];
+  notes?: string;
   campaignId?: string | null;
   metadata?: Record<string, unknown>;
 }

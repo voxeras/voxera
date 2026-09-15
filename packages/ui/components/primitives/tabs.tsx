@@ -75,7 +75,7 @@ export function Tabs({
               className={cn(
                 'flex items-center gap-2 rounded-full px-3.5 py-1.5 text-xs font-medium transition-colors duration-150',
                 isActive
-                  ? 'bg-primary-600 text-white dark:bg-primary-500'
+                  ? 'bg-indigo-600 text-white shadow-sm'
                   : 'bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-400 dark:hover:bg-slate-700',
                 tab.disabled && 'cursor-not-allowed opacity-50'
               )}

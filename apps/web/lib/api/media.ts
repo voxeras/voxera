@@ -5,6 +5,7 @@ export interface UploadSessionResponse {
   uploadUrl: string;
   storageKey: string;
   expiresInSeconds: number;
+  uploadHeaders?: Record<string, string>;
 }
 
 export interface MediaAssetRecord {
@@ -23,6 +24,50 @@ export interface MediaAssetRecord {
   durationSeconds?: number;
   processingStatus: string;
   createdAt: string;
+}
+
+/**
+ * PUT a file to a presigned S3/MinIO URL using only the headers the API signed.
+ * Extra headers (or SDK checksum headers the browser cannot send) cause 403.
+ */
+export function putFileToPresignedUrl(
+  uploadUrl: string,
+  file: Blob,
+  headers: Record<string, string> = {},
+  onProgress?: (percentage: number) => void
+): Promise<void> {
+  return new Promise((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open('PUT', uploadUrl);
+
+    const resolvedHeaders =
+      headers && Object.keys(headers).length > 0
+        ? headers
+        : { 'Content-Type': (file as File).type || 'application/octet-stream' };
+
+    for (const [key, value] of Object.entries(resolvedHeaders)) {
+      if (value) {
+        xhr.setRequestHeader(key, value);
+      }
+    }
+
+    xhr.upload.onprogress = (e) => {
+      if (e.lengthComputable && onProgress) {
+        onProgress(Math.round((e.loaded / e.total) * 100));
+      }
+    };
+
+    xhr.onload = () => {
+      if (xhr.status >= 200 && xhr.status < 300) {
+        resolve();
+      } else {
+        reject(new Error(`Storage upload failed with status ${xhr.status}`));
+      }
+    };
+
+    xhr.onerror = () => reject(new Error('Network error during storage upload'));
+    xhr.send(file);
+  });
 }
 
 export const mediaApi = {

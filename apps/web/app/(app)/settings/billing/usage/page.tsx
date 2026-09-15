@@ -25,10 +25,10 @@ export default function BillingUsagePage() {
           </Button>
         </Link>
         <div>
-          <h2 className="text-lg font-bold text-slate-900 dark:text-white">
+          <h2 className="text-lg font-semibold tracking-tight text-slate-900 dark:text-white">
             Resource Usage & Quotas
           </h2>
-          <p className="text-xs text-slate-500">
+          <p className="mt-1 max-w-2xl text-sm text-slate-500 dark:text-slate-400">
             Real-time allocation and threshold telemetry against plan limits.
           </p>
         </div>

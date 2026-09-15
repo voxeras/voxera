@@ -47,7 +47,7 @@ export function ConversationItem({
           <span
             className={`truncate text-xs ${
               unread
-                ? 'font-black text-slate-900 dark:text-white'
+                ? 'font-semibold text-slate-900 dark:text-white'
                 : 'font-semibold text-slate-700 dark:text-slate-300'
             }`}
           >

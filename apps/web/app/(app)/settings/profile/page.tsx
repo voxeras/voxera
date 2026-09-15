@@ -43,7 +43,7 @@ export default function ProfileSettingsPage() {
         <div className="flex flex-col gap-5 sm:flex-row sm:items-center">
           <Avatar name={fullName} src={user.avatar || undefined} size="lg" />
           <div className="space-y-1">
-            <h2 className="text-base font-bold text-slate-900 dark:text-white">
+            <h2 className="text-lg font-semibold tracking-tight text-slate-900 dark:text-white">
               {fullName}
             </h2>
             <div className="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400">

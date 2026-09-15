@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { authApi } from '../../../lib/api/auth';
 import { Button, Spinner } from '@voxera/ui';
+import { AuthShell } from '../../../components/layout/auth-shell';
 
 function VerifyEmailContent() {
   const searchParams = useSearchParams();
@@ -31,67 +32,64 @@ function VerifyEmailContent() {
       });
   }, [token]);
 
+  const title =
+    status === 'verifying' ? 'Verifying email' : status === 'success' ? 'Email verified' : 'Verification failed';
+  const subtitle =
+    status === 'verifying'
+      ? 'Hang on while we confirm your address.'
+      : status === 'success'
+        ? 'Your account is ready. Sign in to continue.'
+        : 'This link is invalid or has expired.';
+
   return (
-    <div className="flex min-h-screen flex-col items-center justify-center bg-slate-50 px-4 dark:bg-slate-950">
-      <div className="w-full max-w-sm space-y-6 text-center">
-        <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-primary-600 font-bold text-white text-xl shadow-md">
-          V
+    <AuthShell
+      title={title}
+      subtitle={subtitle}
+      footer={
+        <p className="text-center text-sm text-slate-500 dark:text-slate-400">
+          <Link href="/login" className="font-semibold text-indigo-600 hover:text-indigo-500 dark:text-indigo-400">
+            Back to sign in
+          </Link>
+        </p>
+      }
+    >
+      {status === 'verifying' && (
+        <div className="flex flex-col items-center gap-3 py-6">
+          <Spinner size="lg" color="primary" />
+          <p className="text-sm text-slate-600 dark:text-slate-400">{message}</p>
         </div>
+      )}
 
-        <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xl dark:border-slate-800 dark:bg-slate-900">
-          {status === 'verifying' && (
-            <div className="flex flex-col items-center gap-3 py-4">
-              <Spinner size="lg" color="primary" />
-              <p className="text-xs text-slate-600 dark:text-slate-400">{message}</p>
-            </div>
-          )}
-
-          {status === 'success' && (
-            <div className="space-y-4">
-              <div className="mx-auto flex h-10 w-10 items-center justify-center rounded-full bg-emerald-100 text-emerald-600 dark:bg-emerald-950 dark:text-emerald-400">
-                <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
-                </svg>
-              </div>
-              <h2 className="text-base font-bold text-slate-900 dark:text-white">
-                Email Verified!
-              </h2>
-              <p className="text-xs text-slate-500 dark:text-slate-400">{message}</p>
-              <Link href="/login">
-                <Button variant="default" size="md" className="w-full">
-                  Continue to Sign In
-                </Button>
-              </Link>
-            </div>
-          )}
-
-          {status === 'error' && (
-            <div className="space-y-4">
-              <div className="mx-auto flex h-10 w-10 items-center justify-center rounded-full bg-rose-100 text-rose-600 dark:bg-rose-950 dark:text-rose-400">
-                <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-                </svg>
-              </div>
-              <h2 className="text-base font-bold text-slate-900 dark:text-white">
-                Verification Failed
-              </h2>
-              <p className="text-xs text-rose-600 dark:text-rose-400">{message}</p>
-              <Link href="/login">
-                <Button variant="outline" size="md" className="w-full">
-                  Return to Sign In
-                </Button>
-              </Link>
-            </div>
-          )}
+      {status === 'success' && (
+        <div className="space-y-4">
+          <p className="text-sm text-slate-500 dark:text-slate-400">{message}</p>
+          <Link href="/login">
+            <Button variant="default" size="md" className="w-full">
+              Continue to sign in
+            </Button>
+          </Link>
         </div>
-      </div>
-    </div>
+      )}
+
+      {status === 'error' && (
+        <div className="space-y-4">
+          <div className="rounded-xl bg-rose-50 px-3 py-2.5 text-sm font-medium text-rose-700 dark:bg-rose-950/50 dark:text-rose-400">
+            {message}
+          </div>
+          <Link href="/login">
+            <Button variant="outline" size="md" className="w-full">
+              Return to sign in
+            </Button>
+          </Link>
+        </div>
+      )}
+    </AuthShell>
   );
 }
 
 export default function VerifyEmailPage() {
   return (
-    <React.Suspense fallback={<div className="min-h-screen bg-slate-50 dark:bg-slate-950" />}>
+    <React.Suspense fallback={<div className="min-h-screen bg-[#f6f7fb] dark:bg-slate-950" />}>
       <VerifyEmailContent />
     </React.Suspense>
   );

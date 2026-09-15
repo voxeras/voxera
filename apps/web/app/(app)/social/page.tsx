@@ -7,7 +7,7 @@ import { useTenantStore } from '../../../lib/tenant/tenant-store';
 import { SocialProviderList } from '../../../components/social/social-provider-list';
 import { ConnectedAccountCard } from '../../../components/social/connected-account-card';
 import { socialApi } from '../../../lib/api/social';
-import { Spinner, EmptyState } from '@voxera/ui';
+import { Spinner, EmptyState, Button } from '@voxera/ui';
 
 function SocialAccountsContent() {
   const router = useRouter();
@@ -15,18 +15,30 @@ function SocialAccountsContent() {
   const connectionSessionId = searchParams.get('connectionSessionId');
   const providerParam = searchParams.get('provider');
   const errorParam = searchParams.get('error');
+  const cancelledParam = searchParams.get('cancelled') === '1';
   const { activeWorkspace } = useTenantStore();
   const { data: accounts = [], isLoading, refetch } = useSocialAccounts();
   const disconnectMutation = useDisconnectSocialAccount();
   const [isConfirming, setIsConfirming] = React.useState(false);
+  const [isRefreshingMeta, setIsRefreshingMeta] = React.useState(false);
   const [successMessage, setSuccessMessage] = React.useState<string | null>(null);
-  const [errorMessage, setErrorMessage] = React.useState<string | null>(errorParam);
+  const [errorMessage, setErrorMessage] = React.useState<string | null>(
+    cancelledParam ? null : errorParam
+  );
+  const [cancelledMessage, setCancelledMessage] = React.useState<string | null>(
+    cancelledParam ? errorParam || 'Connection was cancelled. No account was linked.' : null
+  );
 
   React.useEffect(() => {
+    if (cancelledParam) {
+      setCancelledMessage(errorParam || 'Connection was cancelled. No account was linked.');
+      setErrorMessage(null);
+      return;
+    }
     if (errorParam) {
       setErrorMessage(errorParam);
     }
-  }, [errorParam]);
+  }, [errorParam, cancelledParam]);
 
   React.useEffect(() => {
     if (!connectionSessionId || isConfirming) return;
@@ -70,15 +82,51 @@ function SocialAccountsContent() {
     }
   };
 
+  const hasMetaAccounts = accounts.some((acc) =>
+    ['facebook', 'instagram', 'meta'].includes(String(acc.provider).toLowerCase())
+  );
+
+  const handleRefreshMeta = async () => {
+    try {
+      setIsRefreshingMeta(true);
+      const result = await socialApi.refreshMeta();
+      if (result?.sessionId) {
+        router.replace(
+          `/social?connectionSessionId=${result.sessionId}&provider=${result.provider || 'facebook'}`
+        );
+        return;
+      }
+      setErrorMessage('No Facebook Pages or Instagram accounts were returned. Try Connect Facebook again.');
+    } catch (err: any) {
+      const msg = err?.message || 'Could not refresh Facebook Pages.';
+      if (msg.toLowerCase().includes('reconnect') || msg.toLowerCase().includes('user token')) {
+        try {
+          const res = await socialApi.initiateConnect('facebook');
+          if (res?.authorizationUrl) {
+            window.location.href = res.authorizationUrl;
+            return;
+          }
+        } catch {
+          // Fall through to the message below
+        }
+      }
+      setErrorMessage(msg);
+    } finally {
+      setIsRefreshingMeta(false);
+    }
+  };
+
   return (
     <div className="space-y-8">
       {/* Header */}
       <div>
-        <h1 className="text-xl font-black tracking-tight text-slate-900 dark:text-white sm:text-2xl">
+        <h1 className="text-2xl font-semibold tracking-tight text-slate-900 dark:text-white">
           Social Accounts Hub
         </h1>
-        <p className="text-xs text-slate-500">
-          Connect and manage brand channels across all 7 supported social platforms.
+        <p className="mt-1 max-w-2xl text-sm text-slate-500 dark:text-slate-400">
+          Connect Facebook Pages with Facebook Login. Instagram Professional accounts are linked through
+          that same login unless a separate Instagram App ID is configured. Inbox uses Meta webhooks;
+          insights sync on a schedule. New Pages appear after you refresh or reconnect.
         </p>
 
         {successMessage && (
@@ -88,6 +136,22 @@ function SocialAccountsContent() {
               type="button"
               onClick={() => setSuccessMessage(null)}
               className="text-emerald-600 hover:text-emerald-800 dark:text-emerald-400"
+            >
+              ✕
+            </button>
+          </div>
+        )}
+
+        {cancelledMessage && (
+          <div className="mt-3 flex items-center justify-between rounded-xl bg-slate-50 p-3.5 border border-slate-200 text-xs font-medium text-slate-700 dark:bg-slate-900 dark:border-slate-800 dark:text-slate-200">
+            <span>{cancelledMessage}</span>
+            <button
+              type="button"
+              onClick={() => {
+                setCancelledMessage(null);
+                router.replace('/social');
+              }}
+              className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
             >
               ✕
             </button>
@@ -146,10 +210,21 @@ function SocialAccountsContent() {
 
       {/* Connected Accounts Section */}
       <div className="space-y-4">
-        <div className="flex items-center justify-between">
-          <h2 className="text-sm font-bold uppercase tracking-wider text-slate-500">
+        <div className="flex items-center justify-between gap-3">
+          <h2 className="text-xs font-semibold uppercase tracking-wider text-slate-500">
             Connected Channels ({accounts.length})
           </h2>
+          {hasMetaAccounts ? (
+            <Button
+              variant="outline"
+              size="sm"
+              className="text-xs"
+              isLoading={isRefreshingMeta}
+              onClick={handleRefreshMeta}
+            >
+              Refresh Facebook & Instagram
+            </Button>
+          ) : null}
         </div>
 
         {isLoading ? (
@@ -176,7 +251,7 @@ function SocialAccountsContent() {
 
       {/* Connect New Channel Section */}
       <div className="space-y-4">
-        <h2 className="text-sm font-bold uppercase tracking-wider text-slate-500">
+        <h2 className="text-xs font-semibold uppercase tracking-wider text-slate-500">
           Available Social Platforms
         </h2>
         <SocialProviderList />

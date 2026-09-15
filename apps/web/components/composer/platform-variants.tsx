@@ -30,12 +30,12 @@ export function PlatformVariants({
   const distinctSelectedProviders = Array.from(new Set(selectedAccounts.map((a) => a.provider)));
 
   return (
-    <div className="space-y-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-xs dark:border-slate-800 dark:bg-slate-900">
+    <div className="space-y-4 rounded-2xl border border-slate-200/80 bg-white p-5 shadow-card dark:border-slate-800 dark:bg-slate-900">
       <div>
-        <h3 className="text-sm font-bold text-slate-900 dark:text-white">
+        <h3 className="text-sm font-semibold text-slate-900 dark:text-white">
           Target Social Channels
         </h3>
-        <p className="text-xs text-slate-500">
+        <p className="mt-1 max-w-2xl text-sm text-slate-500 dark:text-slate-400">
           Select the social accounts to publish this post to.
         </p>
       </div>

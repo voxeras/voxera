@@ -60,6 +60,14 @@ export const socialApi = {
     return apiClient.post<any>(`/api/v1/social/connection-sessions/${sessionId}/confirm`, data);
   },
 
+  async refreshMeta(): Promise<{
+    sessionId: string;
+    provider: string;
+    discoveredAccounts: Array<{ providerAccountId: string; displayName?: string; provider?: string }>;
+  }> {
+    return apiClient.post(`/api/v1/social/refresh-meta`);
+  },
+
   async connectSandboxAccount(data: {
     provider: string;
     username?: string;

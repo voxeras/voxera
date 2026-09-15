@@ -9,7 +9,7 @@ export default function EnterpriseSettingsPage() {
     <div className="max-w-6xl mx-auto p-8 space-y-8">
       <div>
         <div className="flex items-center gap-3">
-          <h1 className="text-2xl font-bold text-slate-900 dark:text-white">Enterprise Platform & Identity</h1>
+          <h1 className="text-2xl font-semibold tracking-tight text-slate-900 dark:text-white">Enterprise Platform & Identity</h1>
           <Badge variant="primary">Enterprise</Badge>
         </div>
         <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">

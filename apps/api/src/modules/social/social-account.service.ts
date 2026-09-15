@@ -16,6 +16,7 @@ import {
 } from '@voxera/social';
 import { ForbiddenError } from '../../common/errors/forbidden-error';
 import { NotFoundError } from '../../common/errors/not-found-error';
+import { BadRequestError } from '../../common/errors/bad-request-error';
 import { randomUUID } from 'crypto';
 import type { AuthenticatedUser, TenantContext } from '@voxera/types';
 import type { ConfirmConnectionSessionInput } from '@voxera/validation';
@@ -148,6 +149,55 @@ export class SocialAccountService {
           },
           { upsert: true, new: true }
         );
+      }
+
+      if (
+        sessionCredentials.primary?.accessToken &&
+        ['facebook', 'instagram', 'meta'].includes(String(discoveredAcc.provider))
+      ) {
+        const encryptedUserToken = encryptionService.encrypt(sessionCredentials.primary.accessToken);
+        await SocialProviderCredentialModel.findOneAndUpdate(
+          {
+            organizationId: tenantContext.organizationId,
+            socialProviderAccountId: socialAccountId,
+            credentialType: 'user_token',
+          },
+          {
+            organizationId: tenantContext.organizationId,
+            socialProviderAccountId: socialAccountId,
+            provider: discoveredAcc.provider,
+            credentialType: 'user_token',
+            encryptedValue: encryptedUserToken,
+            encryptionKeyVersion: encryptedUserToken.keyVersion,
+            expiresAt: sessionCredentials.primary.expiresAt || cred?.expiresAt || null,
+            refreshAfter: sessionCredentials.primary.refreshAfter || cred?.refreshAfter || null,
+            scopes: sessionCredentials.primary.scopes || cred?.scopes || [],
+            tokenMetadata: {},
+            status: 'active',
+            lastValidatedAt: new Date(),
+            refreshFailureCount: 0,
+          },
+          { upsert: true, new: true }
+        );
+      }
+
+      try {
+        const adapter = this.registry.get(discoveredAcc.provider);
+        if (adapter.subscribeAppWebhooks && cred?.accessToken) {
+          await adapter.subscribeAppWebhooks({
+            credentials: cred,
+            account: {
+              providerAccountId: discoveredAcc.providerAccountId,
+              providerAccountType: discoveredAcc.providerAccountType,
+              linkedFacebookPageId:
+                typeof discoveredAcc.metadata?.linkedFacebookPageId === 'string'
+                  ? discoveredAcc.metadata.linkedFacebookPageId
+                  : undefined,
+            },
+          });
+        }
+      } catch {
+        // Page webhook subscription is best-effort so connect still succeeds
       }
 
       // 3. Create Workspace Connections
@@ -647,6 +697,85 @@ export class SocialAccountService {
     }
 
     return this.sanitizeAccount(canonicalAccount);
+  }
+
+  /**
+   * Re-discovers Facebook Pages and linked Instagram accounts using a stored user token.
+   * Creates a pending connection session so the client can confirm new Pages.
+   */
+  async refreshMetaDiscovery(user: AuthenticatedUser, tenantContext: TenantContext) {
+    const accounts = await SocialProviderAccountModel.find({
+      organizationId: tenantContext.organizationId,
+      provider: { $in: ['facebook', 'instagram', 'meta'] },
+      status: 'active',
+      deletedAt: null,
+    });
+
+    if (accounts.length === 0) {
+      throw new BadRequestError(
+        'Connect Facebook or Instagram first, then refresh to pick up new Pages.'
+      );
+    }
+
+    let adapterProvider = 'facebook';
+    let userCredentials: { accessToken: string; scopes?: string[] } | null = null;
+
+    for (const account of accounts) {
+      const userTokenDoc = await SocialProviderCredentialModel.findOne({
+        organizationId: tenantContext.organizationId,
+        socialProviderAccountId: account._id.toString(),
+        credentialType: 'user_token',
+        status: 'active',
+      });
+      if (!userTokenDoc) continue;
+
+      userCredentials = {
+        accessToken: encryptionService.decrypt(userTokenDoc.encryptedValue),
+        scopes: userTokenDoc.scopes,
+      };
+      adapterProvider = account.provider === 'instagram' ? 'instagram' : 'facebook';
+      break;
+    }
+
+    if (!userCredentials) {
+      throw new BadRequestError(
+        'Reconnect Facebook to refresh Pages. Voxera needs a Facebook user token to list Pages created after the last connect.'
+      );
+    }
+
+    const adapter = this.registry.getOrThrowIfUnconfigured(adapterProvider);
+    const discovery = await adapter.discoverAccounts({
+      credentials: {
+        accessToken: userCredentials.accessToken,
+        scopes: userCredentials.scopes,
+      },
+      requestedScopes: userCredentials.scopes,
+      userId: user.id,
+      organizationId: tenantContext.organizationId,
+    });
+
+    const sessionCredentials = {
+      primary: discovery.primaryCredentials,
+      accountMap: discovery.accountCredentialsMap || {},
+    };
+
+    const session = await SocialConnectionSessionModel.create({
+      organizationId: tenantContext.organizationId,
+      userId: user.id,
+      provider: adapter.provider,
+      encryptedTempCredentials: encryptionService.encrypt(JSON.stringify(sessionCredentials)),
+      discoveredAccounts: discovery.accounts,
+      requestedWorkspaceIds: tenantContext.workspaceId ? [tenantContext.workspaceId] : [],
+      status: 'pending',
+      expiresAt: new Date(Date.now() + 60 * 60 * 1000),
+    });
+
+    return {
+      sessionId: session._id.toString(),
+      provider: adapter.provider,
+      discoveredAccounts: discovery.accounts,
+      requestedWorkspaceIds: session.requestedWorkspaceIds,
+    };
   }
 
   private sanitizeAccount(doc: any) {

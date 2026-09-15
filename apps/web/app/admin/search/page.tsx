@@ -8,7 +8,7 @@ export default function AdminSearchPage() {
     <div className="space-y-6">
       <div className="flex justify-between items-center">
         <div>
-          <h1 className="text-xl font-bold text-slate-900 dark:text-white">Search Infrastructure & Indexing Pipeline</h1>
+          <h1 className="text-2xl font-semibold tracking-tight text-slate-900 dark:text-white">Search Infrastructure & Indexing Pipeline</h1>
           <p className="text-xs text-slate-500 mt-1">
             Search provider health, index throughput, and multi-tenant document partitions.
           </p>

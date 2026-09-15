@@ -28,12 +28,12 @@ export function KpiCard({
   };
 
   const content = (
-    <div className="group relative flex items-center justify-between rounded-2xl border border-slate-200/90 bg-white p-5 shadow-xs transition-all duration-200 hover:-translate-y-0.5 hover:border-indigo-300 hover:shadow-md dark:border-slate-800/90 dark:bg-slate-900/90 dark:hover:border-indigo-500/40 overflow-hidden">
+    <div className="group relative flex items-center justify-between overflow-hidden rounded-2xl border border-slate-200/80 bg-white p-5 shadow-xs transition-all duration-200 hover:-translate-y-0.5 hover:border-indigo-200 hover:shadow-card dark:border-slate-800 dark:bg-slate-900 dark:hover:border-indigo-500/30">
       <div className="space-y-1">
         <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">
           {title}
         </span>
-        <div className="text-2xl font-black tracking-tight text-slate-900 dark:text-white">
+        <div className="text-2xl font-semibold tracking-tight text-slate-900 dark:text-white">
           {value}
         </div>
         {subtitle && (

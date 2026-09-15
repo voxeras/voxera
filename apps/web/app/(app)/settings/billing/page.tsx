@@ -149,7 +149,7 @@ export default function BillingOverviewPage() {
       {/* Header */}
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900 dark:text-white">
+          <h1 className="text-2xl font-semibold tracking-tight text-slate-900 dark:text-white">
             Subscription & Global Billing
           </h1>
           <p className="text-sm text-slate-500 mt-1">
@@ -173,7 +173,7 @@ export default function BillingOverviewPage() {
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-100 pb-5 dark:border-slate-800">
             <div>
               <div className="flex items-center gap-3">
-                <h3 className="text-lg font-black text-slate-900 dark:text-white">
+                <h3 className="text-lg font-semibold text-slate-900 dark:text-white">
                   {subscription.planName}
                 </h3>
                 <Badge variant="success" size="sm" className="capitalize">
@@ -192,7 +192,7 @@ export default function BillingOverviewPage() {
             </div>
 
             <div className="text-left sm:text-right">
-              <span className="text-3xl font-black text-slate-900 dark:text-white">
+              <span className="text-3xl font-semibold tracking-tight text-slate-900 dark:text-white">
                 {catalog?.currencySymbol || '$'}{subscription.priceMonthly}
               </span>
               <span className="text-xs text-slate-400 font-semibold"> / month</span>
@@ -302,7 +302,7 @@ export default function BillingOverviewPage() {
 
                 <div className="mb-6">
                   <div className="flex items-baseline gap-1">
-                    <span className="text-3xl font-black text-slate-900 dark:text-white">
+                    <span className="text-3xl font-semibold tracking-tight text-slate-900 dark:text-white">
                       {billingInterval === 'yearly' ? plan.formattedYearly : plan.formattedMonthly}
                     </span>
                     <span className="text-xs text-slate-400 font-semibold">
@@ -346,7 +346,7 @@ export default function BillingOverviewPage() {
                 <h3 className="font-bold text-slate-900 dark:text-white text-lg">
                   Upgrade to {targetPlan.name}
                 </h3>
-                <p className="text-xs text-slate-500">
+                <p className="mt-1 max-w-2xl text-sm text-slate-500 dark:text-slate-400">
                   {billingInterval === 'yearly' ? targetPlan.formattedYearly : targetPlan.formattedMonthly} &bull; {catalog?.currency}
                 </p>
               </div>

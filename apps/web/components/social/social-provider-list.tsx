@@ -171,11 +171,15 @@ export function SocialProviderList() {
                   </span>
                 </div>
                 <div>
-                  <h4 className="text-sm font-black capitalize text-slate-900 dark:text-white">
+                  <h4 className="text-sm font-semibold capitalize text-slate-900 dark:text-white">
                     {provider}
                   </h4>
                   <p className="mt-1 text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
-                    Connect your brand page, profile, or creator channel.
+                    {provider === 'facebook'
+                      ? 'Connect Pages with Facebook Login. Refresh after you create a new Page.'
+                      : provider === 'instagram'
+                      ? 'Professional/Creator accounts via Facebook Login (or Instagram Login if an Instagram App ID is set).'
+                      : 'Connect your brand page, profile, or creator channel.'}
                   </p>
                 </div>
               </div>
@@ -253,6 +257,13 @@ export function SocialProviderList() {
                 your web app domain. If the app is in Development mode, add your Facebook user as an
                 Admin/Developer/Tester.
               </p>
+              <p className="mt-2 font-semibold">Webhooks (inbox)</p>
+              <p className="mt-1 opacity-90">
+                In Webhooks, use this callback and subscribe the Page to messages and feed:
+              </p>
+              <code className="mt-2 block break-all rounded-md bg-white/80 px-2 py-1.5 font-mono text-[10px] dark:bg-slate-950/60">
+                https://voxera-api-wuvl.onrender.com/api/v1/webhooks/facebook
+              </code>
             </div>
           ) : null}
 
@@ -281,6 +292,10 @@ export function SocialProviderList() {
                 so the account can still be linked. The Instagram account must be Professional or
                 Creator and linked to a Facebook Page.
               </p>
+              <p className="mt-2 font-semibold">Webhooks (inbox)</p>
+              <code className="mt-2 block break-all rounded-md bg-white/80 px-2 py-1.5 font-mono text-[10px] dark:bg-slate-950/60">
+                https://voxera-api-wuvl.onrender.com/api/v1/webhooks/instagram
+              </code>
             </div>
           ) : null}
 

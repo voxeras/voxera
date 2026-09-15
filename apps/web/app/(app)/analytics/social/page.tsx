@@ -29,7 +29,7 @@ export default function SocialAnalyticsPage() {
         {data?.providers?.map((p) => (
           <div
             key={p.provider}
-            className="flex flex-col justify-between rounded-2xl border border-slate-200 bg-white p-5 shadow-xs dark:border-slate-800 dark:bg-slate-900"
+            className="flex flex-col justify-between rounded-2xl border border-slate-200/80 bg-white p-5 shadow-xs transition hover:-translate-y-0.5 hover:shadow-card dark:border-slate-800 dark:bg-slate-900"
           >
             <div className="flex items-center justify-between">
               <span className="text-xs font-bold uppercase tracking-wider text-slate-400">
@@ -41,7 +41,7 @@ export default function SocialAnalyticsPage() {
             </div>
 
             <div className="mt-4 space-y-2">
-              <div className="text-2xl font-black text-slate-900 dark:text-white">
+              <div className="text-2xl font-semibold tracking-tight text-slate-900 dark:text-white">
                 {p.followers.toLocaleString()}
               </div>
               <div className="grid grid-cols-2 gap-2 text-[11px] text-slate-400 border-t border-slate-100 pt-2 dark:border-slate-800">

@@ -35,10 +35,10 @@ export default function WebhookSettingsPage() {
     <div className="space-y-6">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h2 className="text-lg font-bold text-slate-900 dark:text-white">
+          <h2 className="text-lg font-semibold tracking-tight text-slate-900 dark:text-white">
             Webhook Endpoints
           </h2>
-          <p className="text-xs text-slate-500">
+          <p className="mt-1 max-w-2xl text-sm text-slate-500 dark:text-slate-400">
             Receive authenticated HTTP POST callbacks when publishing and engagement events happen.
           </p>
         </div>
@@ -74,7 +74,7 @@ export default function WebhookSettingsPage() {
                   </span>
                 </div>
                 {wh.description && (
-                  <p className="text-xs text-slate-500">{wh.description}</p>
+                  <p className="mt-1 max-w-2xl text-sm text-slate-500 dark:text-slate-400">{wh.description}</p>
                 )}
                 <div className="flex flex-wrap gap-1 pt-1">
                   {wh.events.map((e) => (

@@ -135,16 +135,11 @@ export function PlatformPreviews({
   };
 
   return (
-    <div className="space-y-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900">
-      {/* Header & Controls */}
-      <div className="flex flex-col gap-3 border-b border-slate-100 pb-3 dark:border-slate-800 sm:flex-row sm:items-center sm:justify-between">
+    <div className="flex h-full min-h-0 flex-col bg-[#eef0f4] dark:bg-slate-950">
+      <div className="flex items-center justify-between border-b border-slate-200/80 bg-white px-4 py-3 dark:border-slate-800 dark:bg-slate-900">
         <div>
-          <h3 className="text-sm font-bold text-slate-900 dark:text-white">
-            Live Platform Feed Preview
-          </h3>
-          <p className="text-[11px] text-slate-400">
-            Real-time multi-network rendering engine
-          </p>
+          <h3 className="text-sm font-semibold text-slate-900 dark:text-white">Preview</h3>
+          <p className="text-[11px] text-slate-400">How this looks on each network</p>
         </div>
 
         {/* Viewport Toggle */}
@@ -186,7 +181,7 @@ export function PlatformPreviews({
           No connected accounts to preview.
         </div>
       ) : (
-        <div className="flex gap-1.5 overflow-x-auto pb-1 scrollbar-thin">
+        <div className="flex gap-1.5 overflow-x-auto px-4 py-3">
           {connectedProvidersList.map((p) => {
             const isActive =
               activePlatform === p.id ||
@@ -215,8 +210,8 @@ export function PlatformPreviews({
 
       {/* Format Mode Selectors for Instagram & YouTube */}
       {activePlatform === 'instagram' && (
-        <div className="flex items-center gap-2 border-t border-slate-100 pt-2 text-xs dark:border-slate-800">
-          <span className="text-[11px] font-semibold text-slate-400">Layout Mode:</span>
+        <div className="flex items-center gap-2 px-4 pb-1 text-xs">
+          <span className="text-[11px] font-semibold text-slate-400">Layout:</span>
           <button
             type="button"
             onClick={() => setInstaMode('feed')}
@@ -243,8 +238,8 @@ export function PlatformPreviews({
       )}
 
       {activePlatform === 'youtube' && (
-        <div className="flex items-center gap-2 border-t border-slate-100 pt-2 text-xs dark:border-slate-800">
-          <span className="text-[11px] font-semibold text-slate-400">Post Type:</span>
+        <div className="flex items-center gap-2 px-4 pb-1 text-xs">
+          <span className="text-[11px] font-semibold text-slate-400">Post type:</span>
           <button
             type="button"
             onClick={() => setYoutubeMode('community')}
@@ -271,7 +266,7 @@ export function PlatformPreviews({
       )}
 
       {/* Main Preview Container */}
-      <div className={`overflow-x-auto rounded-xl bg-slate-50/70 p-4 dark:bg-slate-950/40 ${deviceViewport === 'desktop' ? 'p-6' : 'p-2 sm:p-4'}`}>
+      <div className={`min-h-0 flex-1 overflow-y-auto p-4 ${deviceViewport === 'desktop' ? 'p-6' : 'p-3 sm:p-4'}`}>
         {renderActivePreview()}
       </div>
     </div>

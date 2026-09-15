@@ -17,7 +17,7 @@ export default function AnalyticsReportDetailPage() {
             ← Back
           </Button>
           <div>
-            <h1 className="text-xl font-black text-slate-900 dark:text-white">
+            <h1 className="text-2xl font-semibold tracking-tight text-slate-900 dark:text-white">
               Report Analysis: {reportId}
             </h1>
             <p className="text-xs text-slate-400">Custom generated intelligence dossier</p>

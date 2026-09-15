@@ -1,16 +1,18 @@
 'use client';
 
 import * as React from 'react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useSocialAccounts, useWorkspaceSocialConnections } from '../../../lib/query/hooks/use-social';
 import { useCreateContent } from '../../../lib/query/hooks/use-content';
 import { useCreatePublication, usePublishImmediately, useSchedulePublication } from '../../../lib/query/hooks/use-publications';
 import { ComposerEditor } from '../../../components/composer/composer-editor';
-import { PlatformVariants } from '../../../components/composer/platform-variants';
+import { ComposeAccountPicker } from '../../../components/composer/compose-account-picker';
 import { PlatformPreviews } from '../../../components/composer/platform-previews';
 import { ScheduleModal } from '../../../components/composer/schedule-modal';
 import { Button, Spinner } from '@voxera/ui';
 import type { MediaAssetRecord } from '../../../lib/api/media';
+import { normalizeProvider, providerLabel } from '../../../components/composer/provider-meta';
 
 export default function ComposePage() {
   const router = useRouter();
@@ -27,16 +29,17 @@ export default function ComposePage() {
   const [linkUrl, setLinkUrl] = React.useState('');
   const [attachedMedia, setAttachedMedia] = React.useState<MediaAssetRecord[]>([]);
   const [selectedAccountIds, setSelectedAccountIds] = React.useState<string[]>([]);
-  const [variants, setVariants] = React.useState<Record<string, { text?: string; mediaIds?: string[]; providerSpecific?: Record<string, unknown> }>>({});
+  const [variants, setVariants] = React.useState<
+    Record<string, { text?: string; mediaIds?: string[]; providerSpecific?: Record<string, unknown> }>
+  >({});
   const [previewProvider, setPreviewProvider] = React.useState<string>('instagram');
+  const [composeTab, setComposeTab] = React.useState<string>('all');
   const [isScheduleModalOpen, setIsScheduleModalOpen] = React.useState(false);
   const [isSubmitting, setIsSubmitting] = React.useState(false);
 
-  // Combine workspace connections and organization accounts seamlessly
   const availableAccounts = React.useMemo(() => {
     const fromConnections = connections.map((c) => c.account);
     const combined = [...fromConnections];
-
     for (const orgAcc of orgAccounts) {
       if (!combined.some((a) => a._id === orgAcc._id)) {
         combined.push(orgAcc);
@@ -45,26 +48,33 @@ export default function ComposePage() {
     return combined;
   }, [connections, orgAccounts]);
 
-  // Auto-select connected accounts on initial load if none selected
+  const selectedAccounts = availableAccounts.filter((a) => selectedAccountIds.includes(a._id));
+  const selectedProviders = Array.from(new Set(selectedAccounts.map((a) => normalizeProvider(a.provider))));
+
   React.useEffect(() => {
-    if (availableAccounts.length > 0 && selectedAccountIds.length === 0) {
-      setSelectedAccountIds(availableAccounts.map((a) => a._id));
-      const firstProv = availableAccounts[0]?.provider === 'x' ? 'twitter' : availableAccounts[0]?.provider || 'instagram';
-      setPreviewProvider(firstProv);
+    if (selectedAccounts.length === 0) return;
+    const stillValid = selectedAccounts.some(
+      (a) =>
+        a.provider === previewProvider ||
+        (previewProvider === 'twitter' && a.provider === 'x') ||
+        (previewProvider === 'x' && a.provider === 'twitter')
+    );
+    if (!stillValid) {
+      const first = selectedAccounts[0];
+      setPreviewProvider(first.provider === 'x' ? 'twitter' : first.provider);
     }
-  }, [availableAccounts, selectedAccountIds.length]);
+  }, [selectedAccounts, previewProvider]);
 
   const handleToggleAccount = (accountId: string) => {
     setSelectedAccountIds((prev) => {
       const next = prev.includes(accountId) ? prev.filter((id) => id !== accountId) : [...prev, accountId];
-      if (next.length > 0 && !next.some((id) => {
-        const acc = availableAccounts.find((a) => a._id === id);
-        return acc && (acc.provider === previewProvider || (previewProvider === 'twitter' && acc.provider === 'x'));
-      })) {
-        const first = availableAccounts.find((a) => a._id === next[0]);
-        if (first) {
-          setPreviewProvider(first.provider === 'x' ? 'twitter' : first.provider);
-        }
+      if (next.length === 0) {
+        setComposeTab('all');
+        return next;
+      }
+      const first = availableAccounts.find((a) => a._id === next[0]);
+      if (first) {
+        setPreviewProvider(first.provider === 'x' ? 'twitter' : first.provider);
       }
       return next;
     });
@@ -88,22 +98,38 @@ export default function ComposePage() {
     });
   };
 
-  // Main submission handler
-  const handleSaveAndDispatch = async (mode: 'draft' | 'publish_now' | 'schedule', scheduleData?: { date: string; time: string; timezone: string }) => {
+  const editorText =
+    composeTab === 'all' ? text : (variants[composeTab]?.text ?? variants[composeTab === 'twitter' ? 'x' : composeTab]?.text ?? text);
+
+  const handleEditorChange = (value: string) => {
+    if (composeTab === 'all') {
+      setText(value);
+      return;
+    }
+    handleUpdateVariantText(composeTab, value);
+  };
+
+  const handleSaveAndDispatch = async (
+    mode: 'draft' | 'publish_now' | 'schedule',
+    scheduleData?: { date: string; time: string; timezone: string }
+  ) => {
     if (!text.trim()) {
-      alert('Please enter post text before proceeding.');
+      alert('Write a message before posting.');
+      return;
+    }
+    if (mode !== 'draft' && selectedAccountIds.length === 0) {
+      alert('Select at least one social account.');
       return;
     }
 
     setIsSubmitting(true);
 
     try {
-      // 1. Create Content Item
       const contentItem = await createContentMutation.mutateAsync({
         title: title || text.slice(0, 30),
         contentType: 'post',
         tags: title ? [title.toLowerCase().replace(/\s+/g, '-')] : [],
-        notes: title ? [title] : [],
+        notes: title || undefined,
         metadata: {
           text,
           mediaIds: attachedMedia.map((a) => a._id),
@@ -111,14 +137,13 @@ export default function ComposePage() {
         },
       });
 
-      // 2. If accounts selected, create publications for each
       if (selectedAccountIds.length > 0) {
         const pubPromises = selectedAccountIds.map(async (accId) => {
           const acc = availableAccounts.find((a) => a._id === accId);
           if (!acc) return;
 
           const provider = acc.provider;
-          const overrideText = variants[provider]?.text;
+          const overrideText = variants[provider]?.text ?? variants[normalizeProvider(provider)]?.text;
 
           const pub = await createPubMutation.mutateAsync({
             contentItemId: contentItem._id,
@@ -176,22 +201,25 @@ export default function ComposePage() {
     }
   };
 
-  const activeAccount = availableAccounts.find(
-    (a) =>
-      a.provider === previewProvider ||
-      (previewProvider === 'twitter' && a.provider === 'x') ||
-      (previewProvider === 'x' && a.provider === 'twitter')
-  ) || availableAccounts[0];
+  const activeAccount =
+    selectedAccounts.find(
+      (a) =>
+        a.provider === previewProvider ||
+        (previewProvider === 'twitter' && a.provider === 'x') ||
+        (previewProvider === 'x' && a.provider === 'twitter')
+    ) || selectedAccounts[0];
 
-  const previewMediaUrls = attachedMedia
-    .map((a) => a.url || a.thumbnailUrl || '')
-    .filter(Boolean);
+  const previewMediaUrls = attachedMedia.map((a) => a.url || a.thumbnailUrl || '').filter(Boolean);
+  const previewText =
+    variants[previewProvider]?.text ??
+    variants[previewProvider === 'twitter' ? 'x' : previewProvider]?.text ??
+    text;
 
   const isLoading = (loadingOrgAccounts || loadingConnections) && availableAccounts.length === 0;
 
   if (isLoading) {
     return (
-      <div className="flex min-h-[60vh] items-center justify-center">
+      <div className="flex h-full items-center justify-center bg-white dark:bg-slate-950">
         <Spinner size="lg" color="primary" />
       </div>
     );
@@ -199,59 +227,32 @@ export default function ComposePage() {
 
   if (availableAccounts.length === 0) {
     return (
-      <div className="flex min-h-[70vh] flex-col items-center justify-center p-4">
-        <div className="mx-auto max-w-md space-y-6 rounded-3xl border border-slate-200 bg-white p-8 text-center shadow-sm dark:border-slate-800 dark:bg-slate-900 sm:p-10">
-          <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-primary-50 text-primary-600 dark:bg-primary-950/50 dark:text-primary-400">
-            <svg className="h-8 w-8" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.75} d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1" />
-            </svg>
-          </div>
-
-          <div className="space-y-2">
-            <h2 className="text-xl font-black tracking-tight text-slate-900 dark:text-white sm:text-2xl">
-              Connect your account to use this
-            </h2>
-            <p className="text-sm text-slate-500 dark:text-slate-400">
-              To compose, preview, and publish posts, you need to connect at least one social media channel to your workspace.
-            </p>
-          </div>
-
-          <div className="pt-2">
-            <Button
-              variant="default"
-              size="lg"
-              className="w-full font-semibold shadow-md"
-              onClick={() => router.push('/social')}
-            >
-              Connect Social Accounts
-            </Button>
-          </div>
+      <div className="flex h-full flex-col items-center justify-center bg-white p-6 dark:bg-slate-950">
+        <div className="max-w-md space-y-4 text-center">
+          <h2 className="text-2xl font-semibold tracking-tight text-slate-900 dark:text-white">
+            Select social networks
+          </h2>
+          <p className="text-sm text-slate-500 dark:text-slate-400">
+            Connect at least one account to compose, preview, and schedule posts.
+          </p>
+          <Button size="md" onClick={() => router.push('/social')}>
+            Connect accounts
+          </Button>
         </div>
       </div>
     );
   }
 
   return (
-    <div className="space-y-6">
-      {/* Header */}
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+    <div className="flex h-full min-h-0 flex-col bg-white dark:bg-slate-950">
+      <header className="flex shrink-0 items-center justify-between gap-3 border-b border-slate-200 px-4 py-3 dark:border-slate-800 sm:px-5">
         <div>
-          <h1 className="text-xl font-black tracking-tight text-slate-900 dark:text-white sm:text-2xl">
-            Universal Content Composer
-          </h1>
-          <p className="text-xs text-slate-500">
-            Create, adapt, preview, and dispatch multi-platform social media posts.
-          </p>
+          <h1 className="text-lg font-semibold tracking-tight text-slate-900 dark:text-white">Create post</h1>
+          <p className="text-xs text-slate-500">Write once, tailor per network, then post or schedule.</p>
         </div>
-
         <div className="flex flex-wrap items-center gap-2">
-          <Button
-            variant="outline"
-            size="sm"
-            disabled={isSubmitting}
-            onClick={() => handleSaveAndDispatch('draft')}
-          >
-            Save Draft
+          <Button variant="ghost" size="sm" disabled={isSubmitting} onClick={() => handleSaveAndDispatch('draft')}>
+            Save draft
           </Button>
           <Button
             variant="outline"
@@ -259,63 +260,97 @@ export default function ComposePage() {
             disabled={isSubmitting || selectedAccountIds.length === 0}
             onClick={() => setIsScheduleModalOpen(true)}
           >
-            Schedule Post
+            Schedule
           </Button>
           <Button
-            variant="default"
             size="sm"
             isLoading={isSubmitting}
             disabled={selectedAccountIds.length === 0}
             onClick={() => handleSaveAndDispatch('publish_now')}
           >
-            Publish Now
+            Post now
           </Button>
         </div>
+      </header>
+
+      <div className="shrink-0 border-b border-slate-200 dark:border-slate-800">
+        <ComposeAccountPicker
+          accounts={availableAccounts}
+          selectedAccountIds={selectedAccountIds}
+          onToggleAccount={handleToggleAccount}
+        />
       </div>
 
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-          {/* Left / Center Column: Editor & Platform Overrides */}
-          <div className="space-y-6 lg:col-span-7">
-            <PlatformVariants
-              accounts={availableAccounts}
-              selectedAccountIds={selectedAccountIds}
-              onToggleAccount={handleToggleAccount}
-              baseText={text}
-              variants={variants}
-              onUpdateVariantText={handleUpdateVariantText}
-              onResetVariant={handleResetVariant}
-            />
-
-            <ComposerEditor
-              title={title}
-              onChangeTitle={setTitle}
-              text={text}
-              onChangeText={setText}
-              attachedMedia={attachedMedia}
-              onAddMedia={(assets) => setAttachedMedia((prev) => [...prev, ...assets])}
-              onRemoveMedia={(id) => setAttachedMedia((prev) => prev.filter((a) => a._id !== id))}
-              linkUrl={linkUrl}
-              onChangeLinkUrl={setLinkUrl}
-            />
-          </div>
-
-          {/* Right Column: Live Feed Previews */}
-          <div className="space-y-4 lg:col-span-5">
-            <div className="sticky top-20">
-              <PlatformPreviews
-                provider={previewProvider}
-                onSelectProvider={setPreviewProvider}
-                accountName={activeAccount?.displayName || activeAccount?.username || 'Voxera'}
-                accountHandle={activeAccount?.username || 'voxera_hq'}
-                profilePictureUrl={activeAccount?.profilePictureUrl || null}
-                text={variants[previewProvider]?.text ?? variants[previewProvider === 'twitter' ? 'x' : previewProvider]?.text ?? text}
-                mediaUrls={previewMediaUrls}
-                linkPreview={linkUrl ? { title: 'Link Attachment', description: linkUrl } : undefined}
-                availableProviders={availableAccounts.map((a) => a.provider)}
-              />
+      <div className="grid min-h-0 flex-1 grid-cols-1 lg:grid-cols-[minmax(0,1fr)_400px]">
+        <section className="flex min-h-0 flex-col overflow-y-auto border-r border-slate-200 p-4 dark:border-slate-800 sm:p-5">
+          {selectedProviders.length > 0 ? (
+            <div className="mb-4 flex gap-1 overflow-x-auto">
+              <TabChip active={composeTab === 'all'} onClick={() => setComposeTab('all')}>
+                All networks
+              </TabChip>
+              {selectedProviders.map((provider) => (
+                <TabChip
+                  key={provider}
+                  active={composeTab === provider || (composeTab === 'twitter' && provider === 'x')}
+                  customized={Boolean(variants[provider]?.text ?? variants[provider === 'x' ? 'twitter' : provider]?.text)}
+                  onClick={() => {
+                    setComposeTab(provider);
+                    setPreviewProvider(provider === 'x' ? 'twitter' : provider);
+                  }}
+                >
+                  {providerLabel(provider)}
+                </TabChip>
+              ))}
             </div>
-          </div>
-        </div>
+          ) : (
+            <div className="mb-4 rounded-xl border border-dashed border-slate-200 px-4 py-3 text-sm text-slate-500 dark:border-slate-800">
+              Choose accounts above to customize copy per network.
+            </div>
+          )}
+
+          <ComposerEditor
+            title={title}
+            onChangeTitle={setTitle}
+            text={editorText}
+            onChangeText={handleEditorChange}
+            attachedMedia={attachedMedia}
+            onAddMedia={(assets) => setAttachedMedia((prev) => [...prev, ...assets])}
+            onRemoveMedia={(id) => setAttachedMedia((prev) => prev.filter((a) => a._id !== id))}
+            linkUrl={linkUrl}
+            onChangeLinkUrl={setLinkUrl}
+            selectedProviders={composeTab === 'all' ? selectedProviders : [composeTab]}
+            activeTab={composeTab}
+            isCustomized={composeTab !== 'all' && Boolean(variants[composeTab]?.text)}
+            onResetVariant={composeTab !== 'all' ? () => handleResetVariant(composeTab) : undefined}
+          />
+        </section>
+
+        <aside className="hidden min-h-0 overflow-y-auto lg:block">
+          {selectedAccounts.length === 0 ? (
+            <div className="flex h-full flex-col items-center justify-center bg-[#eef0f4] p-6 text-center dark:bg-slate-900">
+              <p className="text-sm font-medium text-slate-700 dark:text-slate-200">Preview</p>
+              <p className="mt-1 max-w-xs text-xs text-slate-500">
+                Select a social account to see a live preview of this post.
+              </p>
+              <Link href="/social" className="mt-4 text-xs font-semibold text-indigo-600 hover:text-indigo-500">
+                Manage accounts
+              </Link>
+            </div>
+          ) : (
+            <PlatformPreviews
+              provider={previewProvider}
+              onSelectProvider={setPreviewProvider}
+              accountName={activeAccount?.displayName || activeAccount?.username || 'Voxera'}
+              accountHandle={activeAccount?.username || 'voxera'}
+              profilePictureUrl={activeAccount?.profilePictureUrl || null}
+              text={previewText}
+              mediaUrls={previewMediaUrls}
+              linkPreview={linkUrl ? { title: 'Link', description: linkUrl } : undefined}
+              availableProviders={selectedAccounts.map((a) => a.provider)}
+            />
+          )}
+        </aside>
+      </div>
 
       {isScheduleModalOpen && (
         <ScheduleModal
@@ -329,5 +364,32 @@ export default function ComposePage() {
         />
       )}
     </div>
+  );
+}
+
+function TabChip({
+  active,
+  customized,
+  onClick,
+  children,
+}: {
+  active: boolean;
+  customized?: boolean;
+  onClick: () => void;
+  children: React.ReactNode;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className={`flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold transition ${
+        active
+          ? 'bg-slate-900 text-white dark:bg-white dark:text-slate-900'
+          : 'bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300'
+      }`}
+    >
+      {children}
+      {customized ? <span className="h-1.5 w-1.5 rounded-full bg-indigo-400" /> : null}
+    </button>
   );
 }

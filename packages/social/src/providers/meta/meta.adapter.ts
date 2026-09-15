@@ -890,4 +890,33 @@ export class MetaProviderAdapter extends BaseSocialProviderAdapter<MetaProviderC
     }
     return Array.from(new Set([...facebook, ...instagramViaFacebook]));
   }
+
+  async subscribeAppWebhooks(input: {
+    credentials: RawCredentials;
+    account: {
+      providerAccountId: string;
+      providerAccountType: string;
+      linkedFacebookPageId?: string;
+    };
+  }): Promise<{ subscribed: boolean; error?: string }> {
+    const accessToken = input.credentials.accessToken;
+    const isInstagram = input.account.providerAccountType.includes('instagram');
+    const targetId =
+      !this.usesInstagramLogin() && isInstagram && input.account.linkedFacebookPageId
+        ? input.account.linkedFacebookPageId
+        : input.account.providerAccountId;
+
+    try {
+      const params: Record<string, string> = {};
+      if (!this.usesInstagramLogin()) {
+        params.subscribed_fields = isInstagram
+          ? 'feed,mention,messages,messaging_postbacks,message_deliveries'
+          : 'feed,mention,messages,messaging_postbacks,message_deliveries,message_reads';
+      }
+      await this.graphRequest('POST', `/${targetId}/subscribed_apps`, accessToken, params);
+      return { subscribed: true };
+    } catch (error: any) {
+      return { subscribed: false, error: error.message || 'Failed to subscribe Meta webhooks' };
+    }
+  }
 }

@@ -19,7 +19,7 @@ export function ReportPreview({
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between rounded-2xl border border-slate-200 bg-white p-6 shadow-xs dark:border-slate-800 dark:bg-slate-900">
         <div>
           <div className="flex items-center gap-2">
-            <h1 className="text-xl font-black text-slate-900 dark:text-white sm:text-2xl">
+            <h1 className="text-2xl font-semibold tracking-tight text-slate-900 dark:text-white">
               {report.title}
             </h1>
             {report.schedule?.enabled && (

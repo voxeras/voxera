@@ -17,7 +17,7 @@ export default function AdminQueuesPage() {
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h2 className="text-2xl font-bold text-slate-900 dark:text-white">BullMQ Queues & Workers</h2>
+          <h2 className="text-2xl font-semibold tracking-tight text-slate-900 dark:text-white">BullMQ Queues & Workers</h2>
           <p className="text-sm text-slate-500 dark:text-slate-400">
             Real-time backlog, active workers, completed throughput, and dead-letter detection.
           </p>

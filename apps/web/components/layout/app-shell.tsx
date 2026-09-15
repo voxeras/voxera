@@ -1,9 +1,10 @@
 'use client';
 
 import * as React from 'react';
+import { usePathname } from 'next/navigation';
 import { Sidebar } from './sidebar';
 import { Topbar } from './topbar';
-import { Drawer } from '@voxera/ui';
+import { Drawer, cn } from '@voxera/ui';
 import { OrganizationSwitcher } from './organization-switcher';
 import { WorkspaceSwitcher } from './workspace-switcher';
 import { ErrorBoundary } from '../feedback/error-boundary';
@@ -14,11 +15,13 @@ export interface AppShellProps {
 }
 
 export function AppShell({ children }: AppShellProps) {
+  const pathname = usePathname();
+  const isCompose = pathname === '/compose';
   const [isSidebarCollapsed, setIsSidebarCollapsed] = React.useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = React.useState(false);
 
   return (
-    <div className="flex h-screen w-full overflow-hidden bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-50">
+    <div className="flex h-screen w-full overflow-hidden bg-[#f6f7fb] text-slate-900 dark:bg-slate-950 dark:text-slate-50">
       {/* Desktop Sidebar */}
       <div className="hidden md:flex shrink-0">
         <Sidebar
@@ -47,9 +50,16 @@ export function AppShell({ children }: AppShellProps) {
       {/* Main Content Area */}
       <div className="flex flex-1 flex-col overflow-hidden">
         <Topbar onOpenMobileMenu={() => setIsMobileMenuOpen(true)} />
-        <main className="flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8">
+        <main
+          className={cn(
+            'flex-1',
+            isCompose ? 'overflow-hidden p-0' : 'overflow-y-auto p-4 sm:p-6 lg:p-8'
+          )}
+        >
           <ErrorBoundary>
-            <div className="mx-auto max-w-7xl">{children}</div>
+            <div className={cn(isCompose ? 'h-full w-full' : 'mx-auto w-full max-w-[1280px]')}>
+              {children}
+            </div>
           </ErrorBoundary>
         </main>
       </div>

@@ -22,6 +22,7 @@ export class MediaController extends BaseController {
         id: session._id.toString(),
         uploadUrl: session.presignedUploadUrl,
         presignedUploadUrl: session.presignedUploadUrl,
+        uploadHeaders: session.uploadHeaders || { 'Content-Type': session.mimeType },
         expiresInSeconds: 900,
       };
 

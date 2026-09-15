@@ -61,8 +61,8 @@ export function ScheduleModal({
     <Dialog
       isOpen={isOpen}
       onClose={onClose}
-      title="Schedule Publication"
-      description="Select the exact target date, time, and timezone to dispatch this publication."
+      title="Schedule for later"
+      description="Choose when this post should go out. We'll queue it for each selected account."
       size="md"
     >
       <form onSubmit={handleSubmit} className="space-y-4 pt-2">

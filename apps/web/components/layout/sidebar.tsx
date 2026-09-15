@@ -32,7 +32,7 @@ export function Sidebar({ isCollapsed = false, onToggleCollapse, className }: Si
 
   const sections: NavSection[] = [
     {
-      title: 'Publish & Plan',
+      title: 'Publish',
       items: [
         {
           name: 'Home',
@@ -115,7 +115,7 @@ export function Sidebar({ isCollapsed = false, onToggleCollapse, className }: Si
       ],
     },
     {
-      title: 'Engage & Monitor',
+      title: 'Engage',
       items: [
         {
           name: 'Inbox',
@@ -150,7 +150,7 @@ export function Sidebar({ isCollapsed = false, onToggleCollapse, className }: Si
       ],
     },
     {
-      title: 'Intelligence & Performance',
+      title: 'Insights',
       items: [
         {
           name: 'Analytics',
@@ -185,7 +185,7 @@ export function Sidebar({ isCollapsed = false, onToggleCollapse, className }: Si
       ],
     },
     {
-      title: 'Management & Config',
+      title: 'Workspace',
       items: [
         {
           name: 'Social Channels',
@@ -264,18 +264,18 @@ export function Sidebar({ isCollapsed = false, onToggleCollapse, className }: Si
             href={item.href}
             title={isCollapsed ? item.name : undefined}
             className={cn(
-              'group relative flex items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-xs font-medium transition-all duration-150',
+              'group relative flex items-center gap-2.5 rounded-xl px-2.5 py-2 text-[13px] font-medium transition-all duration-150',
               isActive
-                ? 'bg-slate-100 text-slate-950 font-semibold dark:bg-slate-800/80 dark:text-white shadow-2xs'
-                : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-slate-900/60 dark:hover:text-slate-100',
-              item.highlight && !isActive && 'text-primary-600 dark:text-primary-400 font-semibold',
+                ? 'bg-indigo-50 text-indigo-950 shadow-xs dark:bg-indigo-500/15 dark:text-white'
+                : 'text-slate-600 hover:bg-slate-100/80 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-slate-800/70 dark:hover:text-slate-100',
+              item.highlight && !isActive && 'text-indigo-600 dark:text-indigo-400',
               isCollapsed && 'justify-center px-2'
             )}
           >
             {isActive && (
-              <span className="absolute left-0 top-1.5 bottom-1.5 w-0.5 rounded-r-full bg-primary-600 dark:bg-primary-400" />
+              <span className="absolute left-1 top-2 bottom-2 w-0.5 rounded-full bg-indigo-500" />
             )}
-            <span className={cn('transition-colors', isActive ? 'text-primary-600 dark:text-primary-400' : 'text-slate-400 group-hover:text-slate-600 dark:text-slate-500 dark:group-hover:text-slate-300')}>
+            <span className={cn('transition-colors', isActive ? 'text-indigo-600 dark:text-indigo-300' : 'text-slate-400 group-hover:text-slate-600 dark:text-slate-500 dark:group-hover:text-slate-300')}>
               {item.icon}
             </span>
             {!isCollapsed && <span className="truncate">{item.name}</span>}
@@ -292,7 +292,7 @@ export function Sidebar({ isCollapsed = false, onToggleCollapse, className }: Si
   return (
     <aside
       className={cn(
-        'flex flex-col border-r border-slate-200/80 bg-white/95 backdrop-blur-xl transition-all duration-200 dark:border-slate-800/80 dark:bg-slate-950/95 shadow-sm',
+        'flex flex-col border-r border-slate-200/70 bg-white/90 backdrop-blur-xl transition-all duration-200 dark:border-slate-800/80 dark:bg-slate-950/95',
         isCollapsed ? 'w-16' : 'w-64',
         className
       )}
@@ -305,7 +305,7 @@ export function Sidebar({ isCollapsed = false, onToggleCollapse, className }: Si
           </div>
           {!isCollapsed && (
             <div className="flex items-center gap-1.5">
-              <span className="text-sm font-black tracking-tight text-slate-900 dark:text-white">
+              <span className="text-sm font-semibold tracking-tight text-slate-900 dark:text-white">
                 Voxera
               </span>
               <span className="rounded-full bg-indigo-500/10 border border-indigo-500/20 px-1.5 py-0.2 text-[9px] font-extrabold uppercase tracking-wider text-indigo-600 dark:text-indigo-400">
@@ -333,7 +333,7 @@ export function Sidebar({ isCollapsed = false, onToggleCollapse, className }: Si
         <div className="px-3 pt-3 pb-1">
           <Link
             href="/compose"
-            className="flex items-center justify-center gap-2 w-full py-2 px-3 rounded-xl bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-500 hover:to-purple-500 text-white text-xs font-bold shadow-md shadow-indigo-500/20 transition transform active:scale-98"
+            className="flex items-center justify-center gap-2 w-full py-2.5 px-3 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-[13px] font-semibold shadow-sm shadow-indigo-600/25 transition active:scale-[0.98]"
           >
             <span className="text-sm">+</span>
             <span>Create Post</span>
@@ -350,7 +350,7 @@ export function Sidebar({ isCollapsed = false, onToggleCollapse, className }: Si
           return (
             <div key={section.title}>
               {!isCollapsed && (
-                <div className="px-2.5 pb-1 text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">
+                <div className="px-2.5 pb-1.5 text-[10px] font-semibold uppercase tracking-[0.14em] text-slate-400 dark:text-slate-500">
                   {section.title}
                 </div>
               )}

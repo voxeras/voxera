@@ -109,7 +109,7 @@ export function OnboardingChecklist({
           </div>
           <div>
             <div className="flex items-center gap-2.5">
-              <h3 className="text-base font-black tracking-tight text-slate-900 dark:text-white">
+              <h3 className="text-base font-semibold tracking-tight text-slate-900 dark:text-white">
                 Getting Started with Voxera
               </h3>
               <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-primary-100 text-primary-700 dark:bg-primary-950 dark:text-primary-300">

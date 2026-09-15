@@ -21,7 +21,7 @@ export function WorkspaceCard({
 
   return (
     <div
-      className={`flex flex-col justify-between rounded-2xl border bg-white p-5 shadow-xs transition hover:shadow-md dark:bg-slate-900 ${
+      className={`flex flex-col justify-between rounded-2xl border bg-white p-5 shadow-xs transition hover:-translate-y-0.5 hover:shadow-card dark:bg-slate-900 ${
         isActive
           ? 'border-primary-500 ring-2 ring-primary-500/20 dark:border-primary-500'
           : 'border-slate-200 hover:border-slate-300 dark:border-slate-800'
@@ -35,7 +35,7 @@ export function WorkspaceCard({
               className="h-4 w-4 shrink-0 rounded-full shadow-xs"
               style={{ backgroundColor: color }}
             />
-            <h3 className="truncate text-sm font-bold text-slate-900 dark:text-white">
+            <h3 className="truncate text-sm font-semibold text-slate-900 dark:text-white">
               {workspace.name}
             </h3>
           </div>
