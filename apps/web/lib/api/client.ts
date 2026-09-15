@@ -22,9 +22,7 @@ class ApiClient {
   private getTenantContextFn: (() => { organizationId?: string | null; workspaceId?: string | null }) | null = null;
   private onUnauthorizedFn: (() => void) | null = null;
 
-  // 401 Refresh Mutex Queue
-  private isRefreshing = false;
-  private refreshSubscribers: Array<(token: string | null) => void> = [];
+  private refreshPromise: Promise<string | null> | null = null;
 
   constructor(baseUrl?: string) {
     this.baseUrl = baseUrl || process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000';
@@ -48,16 +46,19 @@ class ApiClient {
     if (config.onUnauthorized) this.onUnauthorizedFn = config.onUnauthorized;
   }
 
-  private onTokenRefreshed(token: string | null) {
-    this.refreshSubscribers.forEach((cb) => cb(token));
-    this.refreshSubscribers = [];
+  public async refreshAccessToken(options?: { logoutOnFailure?: boolean }): Promise<string | null> {
+    if (this.refreshPromise) {
+      return this.refreshPromise;
+    }
+
+    this.refreshPromise = this.performRefresh(options).finally(() => {
+      this.refreshPromise = null;
+    });
+    return this.refreshPromise;
   }
 
-  private addRefreshSubscriber(cb: (token: string | null) => void) {
-    this.refreshSubscribers.push(cb);
-  }
-
-  public async refreshAccessToken(): Promise<string | null> {
+  private async performRefresh(options?: { logoutOnFailure?: boolean }): Promise<string | null> {
+    const logoutOnFailure = options?.logoutOnFailure !== false;
     try {
       const refreshToken = this.getRefreshTokenFn?.();
       const response = await fetch(`${this.baseUrl}/api/v1/auth/refresh`, {
@@ -81,13 +82,15 @@ class ApiClient {
       }
 
       return newAccessToken || null;
-    } catch (err) {
-      if (this.setTokensFn) {
-        this.setTokensFn(null, null);
-      } else if (this.setAccessTokenFn) {
-        this.setAccessTokenFn(null);
+    } catch {
+      if (logoutOnFailure) {
+        if (this.setTokensFn) {
+          this.setTokensFn(null, null);
+        } else if (this.setAccessTokenFn) {
+          this.setAccessTokenFn(null);
+        }
+        this.onUnauthorizedFn?.();
       }
-      this.onUnauthorizedFn?.();
       return null;
     }
   }
@@ -135,12 +138,8 @@ class ApiClient {
                 : atob(parts[1].replace(/-/g, '+').replace(/_/g, '/') + '='.repeat((4 - (parts[1].length % 4)) % 4))
             );
             const expiresIn = payload.exp * 1000 - Date.now();
-            if (expiresIn <= 60000 && !this.isRefreshing) {
-              // Token expires in < 60s — refresh proactively
-              this.isRefreshing = true;
+            if (expiresIn <= 60000) {
               const refreshed = await this.refreshAccessToken();
-              this.isRefreshing = false;
-              this.onTokenRefreshed(refreshed);
               if (refreshed) token = refreshed;
             }
           }
@@ -179,37 +178,14 @@ class ApiClient {
 
     // 401 Unauthorized handling with concurrency-safe refresh queue
     if (response.status === 401 && !options._retry && !options.skipAuth && path !== '/api/v1/auth/refresh' && path !== '/api/v1/auth/login') {
-      if (!this.isRefreshing) {
-        this.isRefreshing = true;
-        const newToken = await this.refreshAccessToken();
-        this.isRefreshing = false;
-        this.onTokenRefreshed(newToken);
-
-        if (newToken) {
-          return this.request<T>(path, { ...options, _retry: true });
-        } else {
-          throw new ApiClientError(401, {
-            code: 'UNAUTHORIZED',
-            message: 'Session expired. Please sign in again.',
-          });
-        }
-      } else {
-        // Wait for active refresh to complete
-        return new Promise<T>((resolve, reject) => {
-          this.addRefreshSubscriber((newToken) => {
-            if (newToken) {
-              resolve(this.request<T>(path, { ...options, _retry: true }));
-            } else {
-              reject(
-                new ApiClientError(401, {
-                  code: 'UNAUTHORIZED',
-                  message: 'Session expired. Please sign in again.',
-                })
-              );
-            }
-          });
-        });
+      const newToken = await this.refreshAccessToken();
+      if (newToken) {
+        return this.request<T>(path, { ...options, _retry: true });
       }
+      throw new ApiClientError(401, {
+        code: 'UNAUTHORIZED',
+        message: 'Session expired. Please sign in again.',
+      });
     }
 
     // Handle 204 No Content

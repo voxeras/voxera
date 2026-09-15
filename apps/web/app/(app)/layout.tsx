@@ -36,7 +36,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
 
   // Load organizations on authentication
   React.useEffect(() => {
-    if (status === 'authenticated') {
+    if (status === 'authenticated' && isInitialized) {
       if (!activeOrganization) {
         setIsLoadingTenants(true);
       }
@@ -61,7 +61,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
           setIsLoadingTenants(false);
         });
     }
-  }, [status]);
+  }, [status, isInitialized]);
 
   // Load workspaces when active organization is set
   const activeOrgId = activeOrganization?._id || (activeOrganization as any)?.id;

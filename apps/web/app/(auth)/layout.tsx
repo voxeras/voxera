@@ -6,13 +6,7 @@ import { useAuthStore } from '../../lib/auth/auth-store';
 
 export default function AuthLayout({ children }: { children: React.ReactNode }) {
   const router = useRouter();
-  const { status, isInitialized, bootstrap } = useAuthStore();
-
-  React.useEffect(() => {
-    if (!isInitialized) {
-      bootstrap();
-    }
-  }, [isInitialized, bootstrap]);
+  const { status, isInitialized } = useAuthStore();
 
   React.useEffect(() => {
     if (isInitialized && status === 'authenticated') {

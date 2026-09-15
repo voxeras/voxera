@@ -40,6 +40,30 @@ describe('Auth Store', () => {
     expect(state.user?.email).toBe('alex@example.com');
   });
 
+  it('does not log out on bootstrap when a valid access token is already present', async () => {
+    const mockUser = {
+      _id: 'user-1',
+      email: 'alex@example.com',
+      firstName: 'Alex',
+      lastName: 'Morgan',
+    } as any;
+
+    useAuthStore.getState().login(mockUser, 'header.eyJleHAiOjk5OTk5OTk5OTl9.sig');
+
+    global.fetch = jest.fn().mockResolvedValue({
+      ok: false,
+      status: 401,
+      headers: new Headers({ 'content-type': 'application/json' }),
+      json: async () => ({ success: false }),
+    }) as any;
+
+    const restored = await useAuthStore.getState().bootstrap();
+    expect(restored).toBe(true);
+    expect(useAuthStore.getState().status).toBe('authenticated');
+    expect(useAuthStore.getState().user?.email).toBe('alex@example.com');
+    expect(global.fetch).not.toHaveBeenCalled();
+  });
+
   it('clears state on logout', async () => {
     global.fetch = jest.fn().mockResolvedValue({
       ok: true,

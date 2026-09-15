@@ -42,19 +42,22 @@ export const useTenantStore = create<TenantState>()(
 
         setActiveOrganization: (org) => {
           const prevOrg = get().activeOrganization;
-          if (prevOrg?._id && prevOrg._id !== org?._id) {
-            // Strict Cache Invalidation: Remove all queries from previous organization to prevent data leakage!
+          const prevOrgId = prevOrg?._id || (prevOrg as any)?.id;
+          const nextOrgId = org?._id || (org as any)?.id;
+          if (prevOrgId && nextOrgId && prevOrgId !== nextOrgId) {
             queryClient.removeQueries({
-              queryKey: ['organizations', prevOrg._id],
+              queryKey: ['organizations', prevOrgId],
               exact: false,
             });
+            set({
+              activeOrganization: org,
+              activeWorkspace: null,
+              availableWorkspaces: [],
+            });
+            return;
           }
 
-          set({
-            activeOrganization: org,
-            activeWorkspace: null, // Reset workspace on org switch
-            availableWorkspaces: [],
-          });
+          set({ activeOrganization: org });
         },
 
         setActiveWorkspace: (ws) => {

@@ -7,6 +7,11 @@ import { UnauthorizedError } from '../../common/errors/unauthorized-error';
 import { BadRequestError } from '../../common/errors/bad-request-error';
 import { ForbiddenError } from '../../common/errors/forbidden-error';
 import { config } from '../../config';
+import { authService } from '../auth/auth.service';
+import {
+  REFRESH_TOKEN_COOKIE_NAME,
+  setRefreshTokenCookie,
+} from '../auth/cookie.utils';
 
 export class SocialController extends BaseController {
   /**
@@ -67,9 +72,24 @@ export class SocialController extends BaseController {
 
       const result = await socialOAuthService.handleCallback(provider, code, state);
 
+      let accessTokenFragment = '';
+      try {
+        const refreshToken = req.cookies?.[REFRESH_TOKEN_COOKIE_NAME];
+        if (refreshToken) {
+          const session = await authService.refresh(refreshToken, {
+            userAgent: req.headers['user-agent'] || '',
+            ipAddress: req.ip || '',
+          });
+          setRefreshTokenCookie(res, session.refreshToken);
+          accessTokenFragment = `#access_token=${encodeURIComponent(session.accessToken)}`;
+        }
+      } catch {
+        // Returning from Google still succeeds even if session resume fails
+      }
+
       if (isHtmlFlow) {
         return res.redirect(
-          `${frontendUrl}/social?connectionSessionId=${result.sessionId}&provider=${provider}`
+          `${frontendUrl}/social?connectionSessionId=${result.sessionId}&provider=${provider}${accessTokenFragment}`
         );
       }
 

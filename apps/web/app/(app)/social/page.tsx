@@ -28,37 +28,38 @@ function SocialAccountsContent() {
     }
   }, [errorParam]);
 
-  // Auto-confirm session if redirected back from OAuth callback
   React.useEffect(() => {
-    if (connectionSessionId && !isConfirming) {
-      setIsConfirming(true);
-      socialApi
-        .getSession(connectionSessionId)
-        .then(async (session) => {
-          const discovered = session?.discoveredAccounts || [];
-          const accountIds = discovered.map((a: any) => a.providerAccountId);
-          if (accountIds.length > 0) {
-            const currentWsId = activeWorkspace?._id || (activeWorkspace as any)?.id;
-            const workspaceAssignments = currentWsId
-              ? accountIds.map((id: string) => ({ providerAccountId: id, workspaceIds: [currentWsId] }))
-              : undefined;
+    if (!connectionSessionId || isConfirming) return;
+    const currentWsId = activeWorkspace?._id || (activeWorkspace as any)?.id;
+    if (!currentWsId) return;
 
-            await socialApi.confirmSession(connectionSessionId, {
-              accountIds,
-              workspaceAssignments,
-            });
-            await refetch();
-            setSuccessMessage(`Successfully connected ${providerParam || 'social'} channel!`);
-          }
-        })
-        .catch(() => {
-          // Session might already be confirmed or expired
-        })
-        .finally(() => {
-          setIsConfirming(false);
-          router.replace('/social');
-        });
-    }
+    setIsConfirming(true);
+    socialApi
+      .getSession(connectionSessionId)
+      .then(async (session) => {
+        const discovered = session?.discoveredAccounts || [];
+        const accountIds = discovered.map((a: any) => a.providerAccountId);
+        if (accountIds.length > 0) {
+          const workspaceAssignments = accountIds.map((id: string) => ({
+            providerAccountId: id,
+            workspaceIds: [currentWsId],
+          }));
+
+          await socialApi.confirmSession(connectionSessionId, {
+            accountIds,
+            workspaceAssignments,
+          });
+          await refetch();
+          setSuccessMessage(`Successfully connected ${providerParam || 'social'} channel!`);
+        }
+      })
+      .catch((err: any) => {
+        setErrorMessage(err?.message || 'Could not finish connecting this channel. Please try again.');
+      })
+      .finally(() => {
+        setIsConfirming(false);
+        router.replace('/social');
+      });
   }, [connectionSessionId, providerParam, isConfirming, activeWorkspace, refetch, router]);
 
   const handleDisconnect = async (accountId: string) => {

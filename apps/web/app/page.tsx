@@ -56,16 +56,10 @@ const FEATURES = [
 ];
 
 export default function Page() {
-  const { status, isInitialized, bootstrap, logout } = useAuthStore();
+  const { status, isInitialized, logout } = useAuthStore();
   const [activePlatformPreview, setActivePlatformPreview] = React.useState('Instagram');
   const [mockContent, setMockContent] = React.useState('Excited to announce our major product update! 🚀 Real-time analytics, AI generation, and multi-network publishing are now live.');
   const [billingCycle, setBillingCycle] = React.useState<'monthly' | 'yearly'>('yearly');
-
-  React.useEffect(() => {
-    if (!isInitialized) {
-      bootstrap();
-    }
-  }, [isInitialized, bootstrap]);
 
   const isAuthenticated = isInitialized && status === 'authenticated';
 

@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import { persist } from 'zustand/middleware';
+import { persist, createJSONStorage } from 'zustand/middleware';
 import type { User } from '@voxera/types';
 import { apiClient } from '../api/client';
 import { authApi } from '../api/auth';
@@ -46,6 +46,24 @@ function clearClientSessionData() {
   }
 }
 
+function consumeOAuthReturnAccessToken(): string | null {
+  if (typeof window === 'undefined') return null;
+  const hash = window.location.hash?.startsWith('#')
+    ? window.location.hash.slice(1)
+    : window.location.hash;
+  if (!hash) return null;
+  const params = new URLSearchParams(hash);
+  const token = params.get('access_token');
+  if (!token) return null;
+  params.delete('access_token');
+  const remaining = params.toString();
+  const nextUrl = `${window.location.pathname}${window.location.search}${remaining ? `#${remaining}` : ''}`;
+  window.history.replaceState(null, '', nextUrl);
+  return token;
+}
+
+const TOKEN_STORAGE_KEY = 'voxera-auth-tokens';
+
 function decodeJwtPayload(token: string): { exp?: number } {
   const parts = token.split('.');
   if (parts.length !== 3) throw new Error('Invalid JWT');
@@ -68,6 +86,20 @@ function isJwtExpired(token: string | null): boolean {
     return true;
   }
 }
+
+function readLegacySessionToken(): string | null {
+  if (typeof window === 'undefined') return null;
+  try {
+    const raw = sessionStorage.getItem(TOKEN_STORAGE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    return parsed?.accessToken || null;
+  } catch {
+    return null;
+  }
+}
+
+let bootstrapInFlight: Promise<boolean> | null = null;
 
 export const useAuthStore = create<AuthState>()(
   persist(
@@ -145,25 +177,58 @@ export const useAuthStore = create<AuthState>()(
         },
 
         bootstrap: async () => {
-          const currentToken = get().accessToken;
-          const currentUser = get().user;
-
-          if (currentToken && currentUser && !isJwtExpired(currentToken)) {
-            set({ status: 'authenticated', isInitialized: true });
-            return true;
+          if (bootstrapInFlight) {
+            return bootstrapInFlight;
           }
 
-          set({ status: 'loading' });
-          try {
-            const res = await apiClient.post<{ accessToken: string; user?: User }>(
-              '/api/v1/auth/refresh',
-              {},
-              { skipAuth: true }
-            );
+          bootstrapInFlight = (async () => {
+            if (typeof window !== 'undefined') {
+              await useAuthStore.persist.rehydrate();
+            }
 
-            const newAccessToken = res?.accessToken;
+            const hashToken = consumeOAuthReturnAccessToken();
+            const legacyToken = readLegacySessionToken();
+            if (hashToken || legacyToken) {
+              set({ accessToken: hashToken || get().accessToken || legacyToken });
+            }
+
+            const currentToken = get().accessToken || hashToken || legacyToken;
+            const currentUser = get().user;
+
+            if (currentToken && currentUser && !isJwtExpired(currentToken)) {
+              set({
+                user: currentUser,
+                accessToken: currentToken,
+                status: 'authenticated',
+                isInitialized: true,
+              });
+              return true;
+            }
+
+            if (currentToken && !isJwtExpired(currentToken)) {
+              try {
+                const meRes = await apiClient.get<{ user: User }>('/api/v1/auth/me', {
+                  headers: { Authorization: `Bearer ${currentToken}` },
+                });
+                const user = meRes?.user || (meRes as any)?.data?.user || null;
+                if (user) {
+                  set({
+                    user,
+                    accessToken: currentToken,
+                    status: 'authenticated',
+                    isInitialized: true,
+                  });
+                  return true;
+                }
+              } catch {
+                // Cookie refresh below
+              }
+            }
+
+            set({ status: 'loading' });
+            const newAccessToken = await apiClient.refreshAccessToken({ logoutOnFailure: false });
             if (newAccessToken) {
-              let user: User | null = res?.user || currentUser || null;
+              let user: User | null = get().user || currentUser || null;
               if (!user) {
                 try {
                   const meRes = await apiClient.get<{ user: User }>('/api/v1/auth/me', {
@@ -171,39 +236,57 @@ export const useAuthStore = create<AuthState>()(
                   });
                   user = meRes?.user || (meRes as any)?.data?.user || null;
                 } catch {
-                  // Ignore if me endpoint fails
+                  // Keep restored user if /me fails
                 }
               }
 
+              if (user) {
+                set({
+                  accessToken: newAccessToken,
+                  refreshToken: null,
+                  user,
+                  status: 'authenticated',
+                  isInitialized: true,
+                });
+                return true;
+              }
+            }
+
+            if (currentToken && currentUser && !isJwtExpired(currentToken)) {
               set({
-                accessToken: newAccessToken,
-                refreshToken: null,
-                user,
+                accessToken: currentToken,
+                user: currentUser,
                 status: 'authenticated',
                 isInitialized: true,
               });
               return true;
             }
-          } catch {
-            // Refresh failed
-          }
 
-          set({
-            user: null,
-            accessToken: null,
-            refreshToken: null,
-            status: 'unauthenticated',
-            isInitialized: true,
+            set({
+              user: null,
+              accessToken: null,
+              refreshToken: null,
+              status: 'unauthenticated',
+              isInitialized: true,
+            });
+            return false;
+          })().finally(() => {
+            bootstrapInFlight = null;
           });
-          return false;
+
+          return bootstrapInFlight;
         },
       };
     },
     {
       name: 'voxera-auth-storage',
-      partialize: (state) => ({
-        user: state.user,
-      }),
+      storage: createJSONStorage(() => localStorage),
+      partialize: (state) =>
+        ({
+          user: state.user,
+          accessToken: state.accessToken,
+        }) as AuthState,
+      skipHydration: true,
     }
   )
 );
