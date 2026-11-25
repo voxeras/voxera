@@ -47,6 +47,7 @@ const configSchema = z.object({
   OPENAI_API_KEY: z.string().optional(),
   ANTHROPIC_API_KEY: z.string().optional(),
   GOOGLE_AI_API_KEY: z.string().optional(),
+  GOOGLE_ADS_DEVELOPER_TOKEN: z.string().optional(),
   AI_DEFAULT_PROVIDER: z.enum(['openai', 'anthropic', 'google', 'mock']).default('mock'),
   AI_DEFAULT_MODEL: z.string().optional(),
   // Phase 8 — Stripe Billing
@@ -57,6 +58,20 @@ const configSchema = z.object({
   RAZORPAY_KEY_ID: z.string().optional(),
   RAZORPAY_KEY_SECRET: z.string().optional(),
   RAZORPAY_WEBHOOK_SECRET: z.string().optional(),
+  FCM_SERVER_KEY: z.string().optional(),
+  FCM_PROJECT_ID: z.string().optional(),
+  FCM_CLIENT_EMAIL: z.string().optional(),
+  FCM_PRIVATE_KEY: z.string().optional(),
+  DATA_PARTNER_URL: z.string().optional(),
+  DATA_PARTNER_KEY: z.string().optional(),
+  CANVA_CLIENT_ID: z.string().optional(),
+  CANVA_CLIENT_SECRET: z.string().optional(),
+  SNAPCHAT_CLIENT_ID: z.string().optional(),
+  SNAPCHAT_CLIENT_SECRET: z.string().optional(),
+  SHOPIFY_STORE_DOMAIN: z.string().optional(),
+  SHOPIFY_ADMIN_TOKEN: z.string().optional(),
+  DROPBOX_APP_KEY: z.string().optional(),
+  DROPBOX_APP_SECRET: z.string().optional(),
 });
 
 const parsed = configSchema.safeParse(process.env);
@@ -141,6 +156,7 @@ export const config = {
     openaiApiKey: parsed.data.OPENAI_API_KEY,
     anthropicApiKey: parsed.data.ANTHROPIC_API_KEY,
     googleAiApiKey: parsed.data.GOOGLE_AI_API_KEY,
+    googleAdsDeveloperToken: parsed.data.GOOGLE_ADS_DEVELOPER_TOKEN,
   },
   // Phase 8 — Stripe
   stripe: {
@@ -154,4 +170,46 @@ export const config = {
     keySecret: parsed.data.RAZORPAY_KEY_SECRET,
     webhookSecret: parsed.data.RAZORPAY_WEBHOOK_SECRET,
   },
+  fcm: {
+    serverKey: parsed.data.FCM_SERVER_KEY,
+    projectId: parsed.data.FCM_PROJECT_ID,
+    clientEmail: parsed.data.FCM_CLIENT_EMAIL,
+    privateKey: parsed.data.FCM_PRIVATE_KEY?.replace(/\\n/g, '\n'),
+  },
+  dataPartner: {
+    url: parsed.data.DATA_PARTNER_URL,
+    key: parsed.data.DATA_PARTNER_KEY,
+  },
+  canva: {
+    clientId: parsed.data.CANVA_CLIENT_ID,
+    clientSecret: parsed.data.CANVA_CLIENT_SECRET,
+  },
+  snapchat: {
+    clientId: parsed.data.SNAPCHAT_CLIENT_ID,
+    clientSecret: parsed.data.SNAPCHAT_CLIENT_SECRET,
+  },
+  shopify: {
+    storeDomain: parsed.data.SHOPIFY_STORE_DOMAIN,
+    adminToken: parsed.data.SHOPIFY_ADMIN_TOKEN,
+  },
+  dropbox: {
+    appKey: parsed.data.DROPBOX_APP_KEY,
+    appSecret: parsed.data.DROPBOX_APP_SECRET,
+  },
 };
+
+export function dataPartnerReady() {
+  return Boolean(config.dataPartner.url && config.dataPartner.key);
+}
+
+export function canvaReady() {
+  return Boolean(config.canva.clientId && config.canva.clientSecret);
+}
+
+export function snapchatReady() {
+  return Boolean(config.snapchat.clientId && config.snapchat.clientSecret);
+}
+
+export function shopifyReady() {
+  return Boolean(config.shopify.storeDomain && config.shopify.adminToken);
+}

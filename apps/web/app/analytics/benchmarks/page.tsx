@@ -75,7 +75,7 @@ export default function CompetitorBenchmarksPage() {
           </div>
           <h1 className="text-2xl font-semibold tracking-tight text-slate-900 dark:text-white mt-2">Competitor Intelligence & Benchmarks</h1>
           <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">
-            Compare public growth, engagement cadence, and audience velocity against market peers using official platform API endpoints.
+            YouTube, Bluesky, and Reddit return public counts. Instagram/TikTok/LinkedIn use official discovery when the token allows it, otherwise a data partner. Industry charts stay hidden unless the partner returns rows.
           </p>
         </div>
         <Button variant="primary" onClick={() => setShowModal(true)}>
@@ -85,23 +85,15 @@ export default function CompetitorBenchmarksPage() {
 
       {/* Benchmark Metric Cards */}
       {benchmarks && (
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-6">
-            <div className="text-xs text-slate-500 dark:text-slate-400 uppercase font-medium">Industry Average Engagement</div>
-            <div className="text-3xl font-extrabold text-indigo-600 dark:text-indigo-400 mt-2">{benchmarks.averageEngagementRate}%</div>
-            <div className="text-xs text-emerald-500 mt-1">Your brand: 4.8% (+1.0% above peer average)</div>
-          </div>
-
-          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-6">
-            <div className="text-xs text-slate-500 dark:text-slate-400 uppercase font-medium">Weekly Follower Growth</div>
-            <div className="text-3xl font-extrabold text-slate-900 dark:text-white mt-2">+{benchmarks.averageFollowerGrowthWeekly}%</div>
-            <div className="text-xs text-slate-400 mt-1">Calculated across {benchmarks.trackedCompetitors} tracked accounts</div>
-          </div>
-
-          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-6">
-            <div className="text-xs text-slate-500 dark:text-slate-400 uppercase font-medium">Daily Posting Cadence</div>
-            <div className="text-3xl font-extrabold text-slate-900 dark:text-white mt-2">{benchmarks.averagePostingCadenceDaily} posts/day</div>
-            <div className="text-xs text-indigo-500 mt-1">Top performant window: 2-4 PM UTC</div>
+            <div className="text-xs text-slate-500 dark:text-slate-400 uppercase font-medium">Average subscribers</div>
+            <div className="text-3xl font-extrabold text-slate-900 dark:text-white mt-2">
+              {benchmarks.averageSubscribers == null ? '—' : Number(benchmarks.averageSubscribers).toLocaleString()}
+            </div>
+            <div className="text-xs text-slate-400 mt-1">
+              From {benchmarks.countedCompetitors || 0} of {benchmarks.trackedCompetitors} tracked accounts that returned counts
+            </div>
           </div>
         </div>
       )}
@@ -158,34 +150,45 @@ export default function CompetitorBenchmarksPage() {
             <tr>
               <th className="p-4 font-medium">Brand</th>
               <th className="p-4 font-medium">Platform</th>
-              <th className="p-4 font-medium">Followers</th>
-              <th className="p-4 font-medium">Engagement Rate</th>
+              <th className="p-4 font-medium">Subscribers</th>
+              <th className="p-4 font-medium">Views</th>
+              <th className="p-4 font-medium">Videos</th>
               <th className="p-4 font-medium text-right">Actions</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-200 dark:divide-slate-800">
             {competitors.length === 0 ? (
               <tr>
-                <td colSpan={5} className="p-8 text-center text-slate-500">
+                <td colSpan={7} className="p-8 text-center text-slate-500">
                   No competitors tracked yet. Add your first brand above to begin benchmarking.
                 </td>
               </tr>
             ) : (
-              competitors.map((c) => (
+              competitors.map((c) => {
+                const row = benchmarks?.competitors?.find((item: { id: string }) => item.id === c._id);
+                return (
                 <tr key={c._id}>
                   <td className="p-4 font-semibold text-slate-900 dark:text-white">{c.name}</td>
                   <td className="p-4">
                     <Badge variant="outline">{c.provider.toUpperCase()}</Badge>
                   </td>
-                  <td className="p-4 text-xs font-mono">15,400</td>
-                  <td className="p-4 text-xs font-mono text-indigo-600 dark:text-indigo-400">4.2%</td>
+                  <td className="p-4 text-xs text-slate-600 dark:text-slate-300" colSpan={row?.note ? 3 : 1}>
+                    {row?.note || (row?.subscribers == null ? '—' : Number(row.subscribers).toLocaleString())}
+                  </td>
+                  {row?.note ? null : (
+                    <>
+                      <td className="p-4 text-xs font-mono">{Number(row?.views || 0).toLocaleString()}</td>
+                      <td className="p-4 text-xs font-mono">{Number(row?.videoCount || 0).toLocaleString()}</td>
+                    </>
+                  )}
                   <td className="p-4 text-right">
                     <Button size="sm" variant="ghost" onClick={() => handleDelete(c._id)}>
                       Remove
                     </Button>
                   </td>
                 </tr>
-              ))
+                );
+              })
             )}
           </tbody>
         </table>

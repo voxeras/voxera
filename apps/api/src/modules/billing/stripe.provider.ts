@@ -86,6 +86,12 @@ export class StripeBillingProvider implements IBillingProvider {
     const successUrl = params.successUrl;
     const cancelUrl = params.cancelUrl;
 
+    const metadata = (params as CheckoutSessionParams).metadata || {};
+    const metaParams: Record<string, string> = {};
+    Object.entries(metadata).forEach(([key, value]) => {
+      metaParams[`metadata[${key}]`] = value;
+    });
+
     const result = await this.stripeRequest<{ id: string; url: string }>('POST', '/checkout/sessions', {
       customer: customerId,
       'line_items[0][price]': priceId,
@@ -94,6 +100,7 @@ export class StripeBillingProvider implements IBillingProvider {
       success_url: successUrl,
       cancel_url: cancelUrl,
       allow_promotion_codes: 'true',
+      ...metaParams,
     });
 
     return {

@@ -13,6 +13,7 @@ export function StreamBuilder() {
   const [description, setDescription] = React.useState('');
   const [keywords, setKeywords] = React.useState('');
   const [excluded, setExcluded] = React.useState('');
+  const [providers, setProviders] = React.useState<string[]>(['youtube', 'reddit', 'bluesky', 'mastodon']);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -24,9 +25,9 @@ export function StreamBuilder() {
         description: description.trim() || undefined,
         keywords: keywords.split(',').map((k) => k.trim()).filter(Boolean),
         excludedKeywords: excluded ? excluded.split(',').map((k) => k.trim()).filter(Boolean) : [],
-        providers: ['twitter', 'linkedin', 'facebook'],
+        providers,
       });
-      router.push('/');
+      router.push('/listening');
     } catch (err: any) {
       alert(err.message || 'Failed to create listening stream');
     }
@@ -64,8 +65,33 @@ export function StreamBuilder() {
         onChange={(e) => setExcluded(e.target.value)}
       />
 
+      <fieldset className="space-y-2">
+        <legend className="text-sm font-medium text-slate-700 dark:text-slate-300">Sources</legend>
+        <p className="text-xs text-slate-500">
+          Official search: YouTube, Reddit, Bluesky, Mastodon, X. News and Meta/TikTok public mentions need a data partner.
+        </p>
+        <div className="flex flex-wrap gap-2">
+          {['youtube', 'reddit', 'bluesky', 'mastodon', 'x', 'facebook', 'instagram', 'tiktok', 'news', 'pinterest'].map((provider) => (
+            <label key={provider} className="flex items-center gap-1.5 text-xs text-slate-600 dark:text-slate-300">
+              <input
+                type="checkbox"
+                checked={providers.includes(provider)}
+                onChange={() =>
+                  setProviders((current) =>
+                    current.includes(provider)
+                      ? current.filter((item) => item !== provider)
+                      : [...current, provider]
+                  )
+                }
+              />
+              {provider}
+            </label>
+          ))}
+        </div>
+      </fieldset>
+
       <div className="flex justify-end gap-2 pt-3 border-t border-slate-100 dark:border-slate-800">
-        <Button variant="outline" size="sm" type="button" onClick={() => router.push('/')}>
+        <Button variant="outline" size="sm" type="button" onClick={() => router.push('/listening')}>
           Cancel
         </Button>
         <Button

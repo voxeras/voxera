@@ -29,6 +29,9 @@ import type {
   SubmitApprovalActionInput,
 } from '@voxera/validation';
 import { v4 as uuidv4 } from 'uuid';
+import { notifyApprovalRequest } from '../integrations/publish-notifier';
+import { notifyWorkspaceMembers } from '../notifications/workspace-notify';
+import { enqueueAutomations } from '../automations/automation-runner';
 
 export class ApprovalService {
   /**
@@ -318,6 +321,23 @@ export class ApprovalService {
       });
     }
 
+    const snapshot = (contentItem.metadata || {}) as { text?: string };
+    void notifyApprovalRequest({
+      organizationId: tenantContext.organizationId,
+      workspaceId: tenantContext.workspaceId,
+      requestId: request._id.toString(),
+      title: contentItem.title || 'Post',
+      text: snapshot.text || contentItem.notes || '',
+    }).catch(() => undefined);
+    void notifyWorkspaceMembers({
+      organizationId: tenantContext.organizationId,
+      workspaceId: tenantContext.workspaceId,
+      category: 'approval',
+      title: 'Approval needed',
+      message: contentItem.title || 'Post',
+      deepLink: '/approvals',
+    }).catch(() => undefined);
+
     return { request, steps };
   }
 
@@ -471,6 +491,14 @@ export class ApprovalService {
         deliveryStatus: 'pending',
       });
 
+      void enqueueAutomations({
+        trigger: 'approval.rejected',
+        organizationId: tenantContext.organizationId,
+        workspaceId: request.workspaceId,
+        title: contentItem.title || 'Post',
+        text: input.comment || contentItem.notes || '',
+      }).catch(() => undefined);
+
       return { request, step: currentStep };
     }
 
@@ -598,6 +626,14 @@ export class ApprovalService {
             },
             deliveryStatus: 'pending',
           });
+
+          void enqueueAutomations({
+            trigger: 'approval.approved',
+            organizationId: tenantContext.organizationId,
+            workspaceId: request.workspaceId,
+            title: contentItem.title || 'Post',
+            text: contentItem.notes || '',
+          }).catch(() => undefined);
         }
       }
 

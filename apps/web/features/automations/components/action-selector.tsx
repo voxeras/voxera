@@ -44,11 +44,11 @@ export function ActionSelector({ actions, onChange }: ActionSelectorProps) {
             value={act.type}
             onChange={(e: any) => handleUpdate(act.id, { type: e.target.value as ActionType })}
             options={[
-              { value: 'send_notification', label: '🔔 Send App / Email Notification' },
-              { value: 'assign_conversation', label: '👤 Auto-Assign to Team Member' },
-              { value: 'tag_customer', label: '🏷️ Add Customer Attribute / Tag' },
-              { value: 'create_draft', label: '📝 Create Content Draft' },
-              { value: 'send_webhook', label: '⚡ Dispatch Webhook Event' },
+              { value: 'send_notification', label: 'Send notification' },
+              { value: 'assign_conversation', label: 'Assign the conversation' },
+              { value: 'change_priority', label: 'Change priority' },
+              { value: 'add_tag', label: 'Add a tag' },
+              { value: 'call_webhook', label: 'Call a webhook' },
             ]}
             className="w-64"
           />

@@ -76,6 +76,9 @@ export default function ListeningStreamsPage() {
                       {stream.description}
                     </p>
                   )}
+                  {stream.note ? (
+                    <p className="mt-2 text-xs text-amber-700 dark:text-amber-300">{stream.note}</p>
+                  ) : null}
                 </div>
 
                 <div className="flex flex-wrap gap-1">
@@ -104,7 +107,7 @@ export default function ListeningStreamsPage() {
               </div>
 
               <div className="mt-4 flex items-center gap-2 border-t border-slate-100 pt-3 dark:border-slate-800">
-                <Link href={`/`} className="flex-1">
+                <Link href={`/listening/${stream.id}`} className="flex-1">
                   <Button variant="default" size="sm" className="w-full text-xs">
                     View Stream Feed
                   </Button>

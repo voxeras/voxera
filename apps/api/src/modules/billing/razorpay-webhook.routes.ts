@@ -2,6 +2,8 @@ import { Router, Request, Response } from 'express';
 import { BillingProviderFactory } from './billing-provider.factory';
 import { SubscriptionModel } from '../../database/models/subscription.model';
 import { AuditLogModel } from '../../database/models/audit-log.model';
+import { billingService } from './billing.service';
+import { syncOrganizationBillingFields } from './entitlement.service';
 
 const router: Router = Router();
 
@@ -14,11 +16,15 @@ router.post('/', async (req: Request, res: Response) => {
   const rawBody = (req as any).rawBody || JSON.stringify(req.body);
 
   const razorpay = BillingProviderFactory.getRazorpayProvider();
-  if (razorpay && signature) {
-    const isValid = razorpay.verifyWebhookSignature(rawBody, signature);
-    if (!isValid) {
-      return res.status(400).json({ error: 'Invalid Razorpay signature' });
-    }
+  if (!razorpay) {
+    return res.status(400).json({ error: 'Razorpay is not configured' });
+  }
+  if (!signature) {
+    return res.status(400).json({ error: 'Missing Razorpay signature' });
+  }
+  const isValid = razorpay.verifyWebhookSignature(rawBody, signature);
+  if (!isValid) {
+    return res.status(400).json({ error: 'Invalid Razorpay signature' });
   }
 
   const event = req.body;
@@ -32,23 +38,11 @@ router.post('/', async (req: Request, res: Response) => {
       const planSlug = notes.planSlug || 'pro';
 
       if (organizationId) {
-        await SubscriptionModel.findOneAndUpdate(
-          { organizationId },
-          {
-            $set: {
-              planId: `plan_${planSlug}`,
-              planName: planSlug === 'business' ? 'Business Plan' : 'Professional Plan',
-              status: 'active',
-              provider: 'razorpay',
-              currency: 'INR',
-              gatewaySubscriptionId: subEntity?.id,
-              currentPeriodStart: new Date(),
-              currentPeriodEnd: new Date(Date.now() + 1000 * 60 * 60 * 24 * 30),
-              cancelAtPeriodEnd: false,
-            },
-          },
-          { new: true, upsert: true }
-        );
+        const sub = await billingService.syncOrganizationPlan(organizationId, planSlug, 'INR', 'IN', 'razorpay');
+        if (sub && subEntity?.id) {
+          sub.gatewaySubscriptionId = subEntity.id;
+          await sub.save();
+        }
 
         await AuditLogModel.create({
           organizationId,
@@ -64,9 +58,15 @@ router.post('/', async (req: Request, res: Response) => {
       const organizationId = notes.organizationId;
 
       if (organizationId) {
-        await SubscriptionModel.findOneAndUpdate(
+        const current = await SubscriptionModel.findOneAndUpdate(
           { organizationId },
-          { $set: { status: 'canceled', cancelAtPeriodEnd: true } }
+          { $set: { status: 'canceled', cancelAtPeriodEnd: true } },
+          { new: true }
+        );
+        await syncOrganizationBillingFields(
+          organizationId,
+          current?.planId?.replace(/^plan_/, '') || 'free',
+          'canceled'
         );
 
         await AuditLogModel.create({

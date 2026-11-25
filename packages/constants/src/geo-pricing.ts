@@ -64,7 +64,7 @@ export const BASE_PLANS_USD = [
     name: 'Business',
     priceMonthly: 199,
     priceYearly: 1990,
-    features: ['Unlimited Workspaces', '100 Social Accounts', '25,000 AI Credits/mo', '100 GB Storage', 'Custom BI Reports', 'Dedicated Support'],
+    features: ['100 Workspaces', '100 Social Accounts', '25,000 AI Credits/mo', '100 GB Storage', 'Custom BI Reports', 'Dedicated Support'],
     limits: { workspaces: 100, socialAccounts: 100, members: 50, aiCredits: 25000, storageMb: 102400 },
   },
   {

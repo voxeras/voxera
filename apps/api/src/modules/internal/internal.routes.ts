@@ -4,6 +4,17 @@ import { publishingService } from '../publishing/publishing.service';
 import { publicationSchedulerService } from '../publishing/publication-scheduler.service';
 import { inboxIngestService } from '../inbox/inbox-ingest.service';
 import { insightsService } from '../analytics/insights.service';
+import { youtubeService } from '../youtube/youtube.service';
+import { remindPendingApprovals } from '../integrations/publish-notifier';
+import { evaluateListeningAlerts, ingestAllListeningStreams } from '../listening/listening.service';
+import { competitorIntelligenceService } from '../analytics/competitor-intelligence.service';
+import { sendDueReportSchedules } from '../reports/report-schedule.runner';
+import { generateScheduledReport } from '../reports/report-generate.service';
+import { runAutomations } from '../automations/automation-runner';
+import { processPrivacyExport } from '../privacy/privacy-export.service';
+import { remindDueConversations } from '../inbox/due-reminder';
+import { fillQueueSlots } from '../publishing/queue.service';
+import { ingestRssFeeds } from '../publishing/rss.service';
 
 const router: Router = Router();
 
@@ -40,9 +51,31 @@ router.post(
   '/engagement/sync-inbox-and-insights',
   async (_req: Request, res: Response, next: NextFunction) => {
     try {
-      const comments = await inboxIngestService.syncProviderComments(['youtube']);
+      const comments = await inboxIngestService.syncProviderComments([
+        'youtube',
+        'facebook',
+        'instagram',
+        'meta',
+        'linkedin',
+        'threads',
+        'tiktok',
+        'bluesky',
+        'reddit',
+        'google_business',
+        'mastodon',
+        'telegram',
+      ]);
+      const reminders = await remindPendingApprovals();
+      const listeningSearch = await ingestAllListeningStreams();
+      const listening = await evaluateListeningAlerts();
+      const reports = await sendDueReportSchedules();
+      const due = await remindDueConversations();
+      const rss = await ingestRssFeeds();
+      const queue = await fillQueueSlots();
       const insights = await insightsService.refreshLatestForConnectedAccounts();
-      res.json({ success: true, data: { comments, insights } });
+      const reporting = await youtubeService.syncAllReportingJobs();
+      const competitors = await competitorIntelligenceService.snapshotAll();
+      res.json({ success: true, data: { comments, reminders, listeningSearch, listening, reports, due, rss, queue, insights, reporting, competitors } });
     } catch (error) {
       next(error);
     }
@@ -85,5 +118,41 @@ router.post(
     }
   }
 );
+
+router.post('/reports/generate', async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const data = await generateScheduledReport(req.body);
+    res.json({ success: true, data });
+  } catch (error) {
+    next(error);
+  }
+});
+
+router.post('/automations/run', async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    await runAutomations(req.body);
+    res.json({ success: true, data: { ran: true } });
+  } catch (error) {
+    next(error);
+  }
+});
+
+router.post('/listening/evaluate', async (_req: Request, res: Response, next: NextFunction) => {
+  try {
+    const data = await evaluateListeningAlerts();
+    res.json({ success: true, data });
+  } catch (error) {
+    next(error);
+  }
+});
+
+router.post('/privacy/exports/:exportId/process', async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const data = await processPrivacyExport(req.params.exportId);
+    res.json({ success: true, data });
+  } catch (error) {
+    next(error);
+  }
+});
 
 export default router;

@@ -23,6 +23,7 @@ import type {
   ResetPasswordInput,
   UpdateOnboardingStepInput,
   UpdateChecklistInput,
+  UpdatePreferencesInput,
 } from '@voxera/validation';
 import type { AuthenticatedUser } from '@voxera/types';
 
@@ -56,7 +57,21 @@ export class AuthService {
       onboardingStep: user.onboardingStep ?? 1,
       onboardingMetadata: user.onboardingMetadata,
       checklistDismissed: user.checklistDismissed ?? false,
+      locale: user.locale || 'en',
+      timezone: user.timezone || 'UTC',
+      theme: user.theme || 'system',
+      density: user.density || 'comfortable',
     };
+  }
+
+  async updatePreferences(userId: string, input: UpdatePreferencesInput): Promise<AuthenticatedUser> {
+    const user = await UserModel.findById(userId);
+    if (!user || user.deletedAt) throw new UnauthorizedError('User account not found');
+    if (input.locale) user.locale = input.locale;
+    if (input.theme) user.theme = input.theme;
+    if (input.density) user.density = input.density;
+    await user.save();
+    return this.mapUser(user);
   }
 
   /**
@@ -106,7 +121,7 @@ export class AuthService {
 
     // Trigger verification email asynchronously
     this.emails
-      .sendVerificationEmail(user.email, verificationToken, user.firstName)
+      .sendVerificationEmail(user.email, verificationToken, user.firstName, user.locale)
       .catch(() => {});
 
     // Create session and access token
@@ -270,7 +285,7 @@ export class AuthService {
       });
 
       this.emails
-        .sendPasswordResetEmail(user.email, resetToken, user.firstName)
+        .sendPasswordResetEmail(user.email, resetToken, user.firstName, user.locale)
         .catch(() => {});
     }
 
@@ -375,7 +390,7 @@ export class AuthService {
       });
 
       this.emails
-        .sendVerificationEmail(user.email, verificationToken, user.firstName)
+        .sendVerificationEmail(user.email, verificationToken, user.firstName, user.locale)
         .catch(() => {});
     }
 
@@ -558,8 +573,7 @@ export class AuthService {
       }
     }
 
-    // Sync Organization Subscription & Quotas if selectedPlan is provided
-    if (input.selectedPlan) {
+    if (input.selectedPlan === 'free') {
       if (!resolvedOrgId) {
         const membership = await OrganizationMembershipModel.findOne({
           userId: user._id.toString(),
@@ -571,7 +585,7 @@ export class AuthService {
       if (resolvedOrgId) {
         await billingService.syncOrganizationPlan(
           resolvedOrgId,
-          input.selectedPlan,
+          'free',
           input.currency || 'INR',
           'IN'
         );

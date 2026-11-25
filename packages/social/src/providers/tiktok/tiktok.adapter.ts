@@ -7,7 +7,17 @@ import type { DiscoveredSocialAccount } from '../../core/account.types';
 import { resolveAccountCapabilities } from '../../core/provider.capabilities';
 import { SocialOAuthFailedError, SocialCredentialExpiredError } from '../../core/errors';
 import { categorizeHttpStatus, publishFailure, readJson } from '../../core/provider-http';
-import type { PublishInput, PublishResult } from '../../core/publishing.types';
+import type {
+  FetchPostInsightsInput,
+  ListRecentCommentsInput,
+  PostInsights,
+  ProviderInboxComment,
+  PublishInput,
+  PublishResult,
+  SendReplyInput,
+  SendReplyResult,
+} from '../../core/publishing.types';
+import { TikTokStudioClient } from './tiktok-client';
 
 export class TikTokProviderAdapter extends BaseSocialProviderAdapter<ProviderBaseConfig> {
   constructor(config?: ProviderBaseConfig) {
@@ -35,7 +45,14 @@ export class TikTokProviderAdapter extends BaseSocialProviderAdapter<ProviderBas
   async getAuthorizationUrl(params: OAuthAuthorizationParams): Promise<string> {
     const clientKey = this.config?.clientId || '';
     const redirectUri = params.redirectUri || this.config?.redirectUri || '';
-    const defaultScopes = ['user.info.basic', 'user.info.profile', 'video.upload', 'video.publish'];
+    const defaultScopes = [
+      'user.info.basic',
+      'user.info.profile',
+      'video.upload',
+      'video.publish',
+      'video.list',
+      'comment.list',
+    ];
     const scopes = params.scopes?.length ? params.scopes : defaultScopes;
 
     const query = new URLSearchParams({
@@ -243,5 +260,71 @@ export class TikTokProviderAdapter extends BaseSocialProviderAdapter<ProviderBas
     } catch (error: any) {
       return publishFailure('TIKTOK_PUBLISH_FAILED', error.message, 'transient', error);
     }
+  }
+
+  async fetchPostInsights(input: FetchPostInsightsInput): Promise<PostInsights> {
+    const client = new TikTokStudioClient(input.credentials.accessToken);
+    const video = await client.videoById(input.providerPublicationId);
+    const likes = Number(video.like_count || 0);
+    const comments = Number(video.comment_count || 0);
+    const views = Number(video.view_count || 0);
+    return {
+      provider: 'tiktok',
+      providerPublicationId: input.providerPublicationId,
+      fetchedAt: new Date().toISOString(),
+      videoViews: views,
+      reach: views,
+      likes,
+      comments,
+      shares: Number(video.share_count || 0),
+      engagements: likes + comments,
+      raw: { views, likes, comments },
+    };
+  }
+
+  async listRecentComments(input: ListRecentCommentsInput): Promise<ProviderInboxComment[]> {
+    const client = new TikTokStudioClient(input.credentials.accessToken);
+    let videos;
+    try {
+      videos = await client.listVideos();
+    } catch {
+      return [];
+    }
+    const comments: ProviderInboxComment[] = [];
+    for (const video of videos.items.slice(0, 10)) {
+      let rows;
+      try {
+        rows = await client.listComments(video.id);
+      } catch {
+        return comments;
+      }
+      for (const row of rows) {
+        if (!row.id || !row.text) continue;
+        comments.push({
+          provider: 'tiktok',
+          providerAccountId: input.account.providerAccountId,
+          providerConversationId: `comment:${row.id}`,
+          providerMessageId: String(row.id),
+          customer: { id: row.author || 'unknown', name: row.author || 'TikTok user', handle: row.author || 'tiktok' },
+          text: row.text,
+          sentAt: row.createdAt ? new Date(row.createdAt) : new Date(),
+          metadata: { kind: 'comment', videoId: video.id },
+        });
+      }
+    }
+    return comments;
+  }
+
+  async sendReply(input: SendReplyInput): Promise<SendReplyResult> {
+    const commentId = input.providerConversationId.startsWith('comment:')
+      ? input.providerConversationId.slice('comment:'.length)
+      : input.providerConversationId;
+    const videoId = typeof input.metadata?.videoId === 'string' ? input.metadata.videoId : '';
+    if (!videoId) {
+      throw new Error('TikTok needs the video id that was stored with this comment.');
+    }
+    const client = new TikTokStudioClient(input.credentials.accessToken);
+    const reply = await client.replyToComment(videoId, commentId, input.text);
+    return { providerMessageId: reply.id };
   }
 }

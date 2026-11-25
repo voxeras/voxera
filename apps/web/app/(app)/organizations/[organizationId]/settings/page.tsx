@@ -43,7 +43,7 @@ export default function OrganizationSettingsPage() {
     return (
       <div className="rounded-2xl border border-slate-200 bg-white p-8 text-center dark:border-slate-800 dark:bg-slate-900">
         <h2 className="text-lg font-semibold tracking-tight text-slate-900 dark:text-white">Organization Not Found</h2>
-        <Button variant="outline" size="sm" className="mt-4" onClick={() => router.push('/')}>
+        <Button variant="outline" size="sm" className="mt-4" onClick={() => router.push('/organizations')}>
           Return to Organizations
         </Button>
       </div>
@@ -78,7 +78,7 @@ export default function OrganizationSettingsPage() {
   const handleDelete = async () => {
     try {
       await deleteMutation.mutateAsync(orgId);
-      router.push('/');
+      router.push('/organizations');
     } catch (err: any) {
       alert(err.message || 'Failed to delete organization');
     }
@@ -88,7 +88,7 @@ export default function OrganizationSettingsPage() {
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-3">
-          <Button variant="ghost" size="sm" onClick={() => router.push(`/`)}>
+          <Button variant="ghost" size="sm" onClick={() => router.push(`/organizations/${orgId}`)}>
             ← Back
           </Button>
           <h1 className="text-2xl font-semibold tracking-tight text-slate-900 dark:text-white">

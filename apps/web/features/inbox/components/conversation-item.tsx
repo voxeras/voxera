@@ -8,12 +8,16 @@ import type { SocialProviderType } from '@voxera/types';
 export interface ConversationItemProps {
   conversation: InboxConversation;
   isSelected?: boolean;
+  checked?: boolean;
+  onToggleCheck?: () => void;
   onSelect: () => void;
 }
 
 export function ConversationItem({
   conversation,
   isSelected = false,
+  checked = false,
+  onToggleCheck,
   onSelect,
 }: ConversationItemProps) {
   const { customer, lastMessage, lastMessageAt, status, priority, unread, provider } =
@@ -28,6 +32,16 @@ export function ConversationItem({
           : 'hover:bg-slate-50/80 dark:hover:bg-slate-800/40'
       }`}
     >
+      {onToggleCheck ? (
+        <input
+          type="checkbox"
+          checked={checked}
+          onClick={(event) => event.stopPropagation()}
+          onChange={onToggleCheck}
+          className="mt-1"
+          aria-label={`Select ${customer.name}`}
+        />
+      ) : null}
       {/* Unread dot indicator */}
       {unread && (
         <span className="absolute left-1.5 top-5 h-2 w-2 rounded-full bg-primary-600 ring-2 ring-white dark:ring-slate-900" />

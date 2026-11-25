@@ -6,13 +6,18 @@ import { queryClient } from '../lib/query/query-client';
 import { PermissionProvider } from '../lib/permissions/permission-provider';
 import { useAuthStore } from '../lib/auth/auth-store';
 import { useTenantStore } from '../lib/tenant/tenant-store';
+import { authApi } from '../lib/api/auth';
+import { I18nProvider } from '../lib/i18n/provider';
 
 type Theme = 'light' | 'dark' | 'system';
+type Density = 'comfortable' | 'compact';
 
 interface ThemeContextType {
   theme: Theme;
   resolvedTheme: 'light' | 'dark';
+  density: Density;
   setTheme: (theme: Theme) => void;
+  setDensity: (density: Density) => void;
   toggleTheme: () => void;
 }
 
@@ -26,58 +31,115 @@ export function useTheme() {
   return context;
 }
 
+function resolveDark(theme: Theme) {
+  return theme === 'dark' || (theme === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches);
+}
+
+function paintTheme(theme: Theme) {
+  const dark = resolveDark(theme);
+  document.documentElement.classList.toggle('dark', dark);
+  document.documentElement.dataset.theme = theme;
+  return dark ? 'dark' : 'light';
+}
+
+function paintDensity(density: Density) {
+  document.documentElement.classList.toggle('density-compact', density === 'compact');
+  document.documentElement.dataset.density = density;
+}
+
 function ThemeProvider({ children }: { children: React.ReactNode }) {
+  const user = useAuthStore((state) => state.user);
+  const setUser = useAuthStore((state) => state.setUser);
   const [theme, setThemeState] = React.useState<Theme>('system');
+  const [density, setDensityState] = React.useState<Density>('comfortable');
   const [resolvedTheme, setResolvedTheme] = React.useState<'light' | 'dark'>('light');
 
+  const setTheme = React.useCallback(
+    (next: Theme, persist = true) => {
+      setThemeState(next);
+      localStorage.setItem('voxera-theme', next);
+      setResolvedTheme(paintTheme(next) as 'light' | 'dark');
+      if (!persist || !user) return;
+      authApi
+        .updatePreferences({ theme: next })
+        .then((result) => setUser({ ...user, ...result.user, theme: next }))
+        .catch(() => undefined);
+    },
+    [setUser, user]
+  );
+
+  const setDensity = React.useCallback(
+    (next: Density, persist = true) => {
+      setDensityState(next);
+      localStorage.setItem('voxera-density', next);
+      paintDensity(next);
+      if (!persist || !user) return;
+      authApi
+        .updatePreferences({ density: next })
+        .then((result) => setUser({ ...user, ...result.user, density: next }))
+        .catch(() => undefined);
+    },
+    [setUser, user]
+  );
+
   React.useEffect(() => {
-    const savedTheme = (localStorage.getItem('voxera-theme') as Theme) || 'system';
-    setThemeState(savedTheme);
-
-    const updateResolved = () => {
-      const isDark =
-        savedTheme === 'dark' ||
-        (savedTheme === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches);
-      setResolvedTheme(isDark ? 'dark' : 'light');
-      document.documentElement.classList.toggle('dark', isDark);
-    };
-
-    updateResolved();
-
-    const mediaQuery = window.matchMedia('(prefers-color-scheme: dark)');
-    const handleChange = () => {
-      if (theme === 'system') {
-        updateResolved();
-      }
-    };
-
-    mediaQuery.addEventListener('change', handleChange);
-    return () => mediaQuery.removeEventListener('change', handleChange);
-  }, [theme]);
-
-  const setTheme = React.useCallback((newTheme: Theme) => {
-    setThemeState(newTheme);
-    localStorage.setItem('voxera-theme', newTheme);
-    const isDark =
-      newTheme === 'dark' ||
-      (newTheme === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches);
-    setResolvedTheme(isDark ? 'dark' : 'light');
-    document.documentElement.classList.toggle('dark', isDark);
+    const saved = localStorage.getItem('voxera-theme');
+    const initial: Theme = saved === 'light' || saved === 'dark' || saved === 'system' ? saved : 'system';
+    const savedDensity = localStorage.getItem('voxera-density') === 'compact' ? 'compact' : 'comfortable';
+    setThemeState(initial);
+    setDensityState(savedDensity);
+    setResolvedTheme(paintTheme(initial) as 'light' | 'dark');
+    paintDensity(savedDensity);
   }, []);
+
+  React.useEffect(() => {
+    const fromUser = user && 'theme' in user ? user.theme : undefined;
+    if (fromUser === 'light' || fromUser === 'dark' || fromUser === 'system') {
+      if (fromUser !== theme) {
+        setThemeState(fromUser);
+        localStorage.setItem('voxera-theme', fromUser);
+        setResolvedTheme(paintTheme(fromUser) as 'light' | 'dark');
+      }
+    }
+    const fromDensity = user && 'density' in user ? user.density : undefined;
+    if ((fromDensity === 'compact' || fromDensity === 'comfortable') && fromDensity !== density) {
+      setDensityState(fromDensity);
+      localStorage.setItem('voxera-density', fromDensity);
+      paintDensity(fromDensity);
+    }
+  }, [user, theme, density]);
+
+  React.useEffect(() => {
+    const media = window.matchMedia('(prefers-color-scheme: dark)');
+    const onChange = () => {
+      if (theme === 'system') setResolvedTheme(paintTheme('system') as 'light' | 'dark');
+    };
+    media.addEventListener('change', onChange);
+    return () => media.removeEventListener('change', onChange);
+  }, [theme]);
 
   const toggleTheme = React.useCallback(() => {
     setTheme(resolvedTheme === 'light' ? 'dark' : 'light');
   }, [resolvedTheme, setTheme]);
 
   return (
-    <ThemeContext.Provider value={{ theme, resolvedTheme, setTheme, toggleTheme }}>
+    <ThemeContext.Provider
+      value={{
+        theme,
+        resolvedTheme,
+        density,
+        setTheme: (next) => setTheme(next, true),
+        setDensity: (next) => setDensity(next, true),
+        toggleTheme,
+      }}
+    >
       {children}
     </ThemeContext.Provider>
   );
 }
 
 export function Providers({ children }: { children: React.ReactNode }) {
-  const { bootstrap, status, user } = useAuthStore();
+  const { bootstrap } = useAuthStore();
   const { activeOrganization, activeWorkspace } = useTenantStore();
 
   React.useEffect(() => {
@@ -85,12 +147,12 @@ export function Providers({ children }: { children: React.ReactNode }) {
     bootstrap();
   }, [bootstrap]);
 
-  // Provide owner/admin permissions when authenticated to enable full tool access
-  const effectiveOrgRole = (activeOrganization as any)?.role || (status === 'authenticated' || user ? 'owner' : null);
-  const effectiveWorkspaceRole = (activeWorkspace as any)?.role || (status === 'authenticated' || user ? 'admin' : null);
+  const effectiveOrgRole = (activeOrganization as any)?.role || null;
+  const effectiveWorkspaceRole = (activeWorkspace as any)?.role || null;
 
   return (
     <ThemeProvider>
+      <I18nProvider>
       <QueryClientProvider client={queryClient}>
         <PermissionProvider
           orgRole={effectiveOrgRole}
@@ -99,6 +161,7 @@ export function Providers({ children }: { children: React.ReactNode }) {
           {children}
         </PermissionProvider>
       </QueryClientProvider>
+      </I18nProvider>
     </ThemeProvider>
   );
 }

@@ -1,5 +1,7 @@
 'use client';
 
+import { T } from '../../../components/i18n/t';
+
 import * as React from 'react';
 import Link from 'next/link';
 import { useTenantStore } from '../../../lib/tenant/tenant-store';
@@ -8,6 +10,7 @@ import { MemberTable, type MemberRecord } from '../../../components/team/member-
 import { MemberDetailDrawer } from '../../../components/team/member-detail-drawer';
 import { InviteMemberModal } from '../../../components/team/invite-member-modal';
 import { Button, Spinner } from '@voxera/ui';
+import { usePlanRoom } from '../../../lib/billing/plan-room';
 
 export default function TeamPage() {
   const { activeOrganization } = useTenantStore();
@@ -17,6 +20,7 @@ export default function TeamPage() {
 
   const [selectedMember, setSelectedMember] = React.useState<MemberRecord | null>(null);
   const [isInviteModalOpen, setIsInviteModalOpen] = React.useState(false);
+  const { full } = usePlanRoom();
 
   return (
     <div className="space-y-6">
@@ -24,7 +28,7 @@ export default function TeamPage() {
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h1 className="text-2xl font-semibold tracking-tight text-slate-900 dark:text-white">
-            Team & Members
+            <T k="pages.team" />
           </h1>
           <p className="mt-1 max-w-2xl text-sm text-slate-500 dark:text-slate-400">
             Manage organization members, workspace access permissions, and roles.
@@ -41,6 +45,8 @@ export default function TeamPage() {
             variant="default"
             size="sm"
             onClick={() => setIsInviteModalOpen(true)}
+            disabled={full.members}
+            title={full.members ? 'Your plan is at its member limit. Upgrade to invite someone.' : undefined}
             className="font-semibold shadow-xs"
           >
             + Invite Member

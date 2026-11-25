@@ -17,11 +17,23 @@ export async function loadDecryptedCredentials(
     ? encryptionService.decrypt((credentialDoc.tokenMetadata as any).encryptedRefreshToken)
     : undefined;
 
+  const tokenMetadata = { ...((credentialDoc.tokenMetadata || {}) as Record<string, any>) };
+  if (tokenMetadata.encryptedDpopKey) {
+    tokenMetadata.dpopPrivateJwk = JSON.parse(encryptionService.decrypt(tokenMetadata.encryptedDpopKey));
+    delete tokenMetadata.encryptedDpopKey;
+  }
+  if (tokenMetadata.encryptedClientSecret) {
+    tokenMetadata.clientSecret = encryptionService.decrypt(tokenMetadata.encryptedClientSecret);
+    delete tokenMetadata.encryptedClientSecret;
+  }
+  delete tokenMetadata.encryptedRefreshToken;
+
   return {
     accessToken,
     refreshToken,
     credentialType: credentialDoc.credentialType,
     scopes: credentialDoc.scopes,
     expiresAt: credentialDoc.expiresAt || undefined,
+    tokenMetadata,
   };
 }

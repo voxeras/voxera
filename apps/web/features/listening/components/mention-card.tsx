@@ -5,9 +5,14 @@ import { Avatar, ProviderBadge, Button } from '@voxera/ui';
 import { SentimentBadge } from './sentiment-badge';
 import type { ListeningMention } from '../types/listening.types';
 import type { SocialProviderType } from '@voxera/types';
+import { listeningApi } from '../../../lib/api/listening';
+import { useRouter } from 'next/navigation';
 
 export function MentionCard({ mention }: { mention: ListeningMention }) {
-  const { author, provider, content, sentiment, sentimentScore, matchedKeywords, engagement, createdAt } =
+  const router = useRouter();
+  const [busy, setBusy] = React.useState(false);
+  const [error, setError] = React.useState<string | null>(null);
+  const { author, provider, content, sentiment, sentimentScore, matchedKeywords, engagement, createdAt, url } =
     mention;
 
   return (
@@ -64,13 +69,33 @@ export function MentionCard({ mention }: { mention: ListeningMention }) {
         </div>
 
         <div className="flex items-center gap-1.5">
-          <Button variant="outline" size="sm" className="text-xs">
-            Send to Inbox
-          </Button>
-          <Button variant="ghost" size="sm" className="text-xs">
-            Share
+          {url ? (
+            <a href={url} target="_blank" rel="noreferrer" className="text-xs text-slate-500">
+              Open
+            </a>
+          ) : null}
+          <Button
+            variant="outline"
+            size="sm"
+            className="text-xs"
+            disabled={busy}
+            onClick={async () => {
+              setBusy(true);
+              setError(null);
+              try {
+                const result = await listeningApi.sendToInbox(mention.id);
+                router.push(`/inbox/${result.conversationId}`);
+              } catch (err: any) {
+                setError(err.message || 'That mention was not sent to inbox.');
+              } finally {
+                setBusy(false);
+              }
+            }}
+          >
+            {busy ? 'Sending' : 'Send to Inbox'}
           </Button>
         </div>
+        {error ? <p className="text-[11px] text-rose-600">{error}</p> : null}
       </div>
     </div>
   );

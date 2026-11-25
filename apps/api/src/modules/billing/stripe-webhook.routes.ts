@@ -3,6 +3,8 @@ import { StripeWebhookEventModel } from '../../database/models/stripe-webhook-ev
 import { SubscriptionModel } from '../../database/models/subscription.model';
 import { BillingCustomerModel } from '../../database/models/billing-customer.model';
 import { createStripeBillingProvider } from './stripe.provider';
+import { billingService } from './billing.service';
+import { syncOrganizationBillingFields } from './entitlement.service';
 import { config } from '../../config/index';
 
 const router: Router = Router();
@@ -16,28 +18,29 @@ router.post('/', async (req: Request, res: Response, _next: NextFunction): Promi
   const sig = req.headers['stripe-signature'] as string | undefined;
   const rawBody = (req as any).rawBody || Buffer.from(JSON.stringify(req.body));
 
-  const provider = createStripeBillingProvider(
-    config.stripe.secretKey || 'mock_key',
-    config.stripe.webhookSecret
-  );
+  if (!config.stripe.secretKey || !config.stripe.webhookSecret) {
+    res.status(400).json({ error: 'Stripe webhooks are not configured' });
+    return;
+  }
+  if (!sig) {
+    res.status(400).json({ error: 'Missing Stripe signature' });
+    return;
+  }
+
+  const provider = createStripeBillingProvider(config.stripe.secretKey, config.stripe.webhookSecret);
+  if (!provider) {
+    res.status(400).json({ error: 'Stripe webhooks are not configured' });
+    return;
+  }
 
   let event: { id: string; type: string; data: { object: Record<string, unknown> } };
 
-  if (config.stripe.webhookSecret && sig && provider) {
-    try {
-      event = provider.verifyAndParseWebhook(rawBody, sig);
-    } catch (err) {
-      const msg = err instanceof Error ? err.message : 'Invalid signature';
-      res.status(400).json({ error: msg });
-      return;
-    }
-  } else {
-    // In dev / test when no webhook secret is set, parse directly from body
-    event = req.body;
-    if (!event?.id || !event?.type) {
-      res.status(400).json({ error: 'Missing event id or type' });
-      return;
-    }
+  try {
+    event = provider.verifyAndParseWebhook(rawBody, sig);
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : 'Invalid signature';
+    res.status(400).json({ error: msg });
+    return;
   }
 
   // Idempotency: check if already processed
@@ -61,24 +64,28 @@ router.post('/', async (req: Request, res: Response, _next: NextFunction): Promi
       case 'checkout.session.completed': {
         const customerId = obj.customer as string;
         const subscriptionId = obj.subscription as string;
+        const metadata = (obj.metadata || {}) as Record<string, string>;
         if (customerId) {
           const customer = await BillingCustomerModel.findOne({ providerCustomerId: customerId });
-          if (customer) {
-            await SubscriptionModel.updateOne(
-              { organizationId: customer.organizationId },
-              {
-                $set: {
-                  status: 'active',
-                  subscriptionId: subscriptionId || undefined,
-                  planId: 'plan_pro',
-                  planName: 'Professional Plan',
-                  priceMonthly: 79,
-                  currentPeriodStart: new Date(),
-                  currentPeriodEnd: new Date(Date.now() + 30 * 86400 * 1000),
-                },
-              },
-              { upsert: true }
+          const organizationId = metadata.organizationId || customer?.organizationId;
+          if (organizationId) {
+            const existing = await SubscriptionModel.findOne({ organizationId, deletedAt: null });
+            const planSlug = metadata.planSlug || existing?.planId?.replace(/^plan_/, '') || 'free';
+            const currency = String(obj.currency || existing?.currency || 'usd').toUpperCase();
+            const countryCode = metadata.countryCode || existing?.countryCode || 'US';
+            await billingService.syncOrganizationPlan(
+              organizationId,
+              planSlug,
+              currency,
+              countryCode,
+              'stripe'
             );
+            if (subscriptionId) {
+              await SubscriptionModel.updateOne(
+                { organizationId },
+                { $set: { subscriptionId, status: 'active' } }
+              );
+            }
           }
         }
         break;
@@ -93,15 +100,25 @@ router.post('/', async (req: Request, res: Response, _next: NextFunction): Promi
         if (customerId) {
           const customer = await BillingCustomerModel.findOne({ providerCustomerId: customerId });
           if (customer) {
+            const nextStatus = event.type === 'customer.subscription.deleted' ? 'canceled' : (status || 'active');
             await SubscriptionModel.updateOne(
               { organizationId: customer.organizationId },
               {
                 $set: {
-                  status: event.type === 'customer.subscription.deleted' ? 'canceled' : (status || 'active'),
+                  status: nextStatus,
                   cancelAtPeriodEnd,
                 },
               }
             );
+            if (nextStatus === 'canceled' || nextStatus === 'past_due' || nextStatus === 'active' || nextStatus === 'trialing') {
+              const current = await SubscriptionModel.findOne({ organizationId: customer.organizationId });
+              const planSlug = current?.planId?.replace(/^plan_/, '') || 'free';
+              await syncOrganizationBillingFields(
+                customer.organizationId,
+                planSlug,
+                nextStatus as 'active' | 'trialing' | 'past_due' | 'canceled'
+              );
+            }
           }
         }
         break;
@@ -115,6 +132,12 @@ router.post('/', async (req: Request, res: Response, _next: NextFunction): Promi
             await SubscriptionModel.updateOne(
               { organizationId: customer.organizationId },
               { $set: { status: 'past_due' } }
+            );
+            const current = await SubscriptionModel.findOne({ organizationId: customer.organizationId });
+            await syncOrganizationBillingFields(
+              customer.organizationId,
+              current?.planId?.replace(/^plan_/, '') || 'free',
+              'past_due'
             );
           }
         }

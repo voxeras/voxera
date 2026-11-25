@@ -12,13 +12,13 @@ export interface FacebookPreviewProps {
 }
 
 export function FacebookPreview({
-  accountName = 'Voxera Brand',
+  accountName = 'Account',
   profilePictureUrl,
   text,
   mediaUrls = [],
   linkPreview,
 }: FacebookPreviewProps) {
-  const displayText = text || 'Write something here to preview your Facebook post...';
+  const displayText = text;
 
   return (
     <div className="mx-auto w-full max-w-[480px] overflow-hidden rounded-xl border border-slate-200 bg-white font-sans text-slate-900 shadow-sm dark:border-slate-800 dark:bg-slate-900 dark:text-slate-100">
@@ -146,12 +146,12 @@ export function FacebookPreview({
           <span className="flex h-4 w-4 items-center justify-center rounded-full bg-[#FA383E] text-[9px] text-white">
             ❤️
           </span>
-          <span className="font-semibold">24</span>
+          <span className="font-semibold">0</span>
         </div>
         <div className="flex gap-2">
-          <span>6 comments</span>
+          <span>0 comments</span>
           <span>·</span>
-          <span>2 shares</span>
+          <span>0 shares</span>
         </div>
       </div>
 

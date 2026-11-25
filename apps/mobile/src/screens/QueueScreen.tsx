@@ -1,44 +1,59 @@
-import React from 'react';
-import { View, Text, StyleSheet, ScrollView } from 'react-native';
+import React, { useCallback, useState } from 'react';
+import { Text } from 'react-native';
+import { desk, idOf, rows, textOf } from '../services/desk';
+import { Button, Card, Empty, ErrorText, ListBody, Loading, Screen, color } from '../ui';
 
-export const QueueScreen: React.FC = () => {
-  const queue = [
-    {
-      id: 'q-1',
-      provider: 'Twitter / X',
-      scheduledAt: 'Today at 3:00 PM',
-      text: 'Exploring multi-region cloud deployment topologies for mission-critical SaaS infrastructure. 🌐',
-    },
-    {
-      id: 'q-2',
-      provider: 'LinkedIn',
-      scheduledAt: 'Tomorrow at 9:00 AM',
-      text: 'How our engineering team scaled background worker queues to process 100k events/minute.',
-    },
-  ];
+export function QueueScreen({ onBack }: { onBack?: () => void }) {
+  const [items, setItems] = useState<any[]>([]);
+  const [error, setError] = useState<string | null>(null);
+  const [loading, setLoading] = useState(true);
+
+  const load = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const data = rows(await desk.get('/api/v1/publications', { status: 'scheduled' }));
+      setItems(data.filter((item) => item.status === 'scheduled' || !item.status));
+    } catch (err: any) {
+      setError(err?.message || 'Queue could not load.');
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  React.useEffect(() => {
+    load();
+  }, [load]);
+
+  const act = async (item: any, path: 'cancel' | 'retry' | 'publish') => {
+    setError(null);
+    try {
+      await desk.post(`/api/v1/publications/${idOf(item)}/${path}`, {});
+      await load();
+    } catch (err: any) {
+      setError(err?.message || 'That queue action failed.');
+    }
+  };
 
   return (
-    <ScrollView style={styles.container}>
-      <Text style={styles.heading}>Scheduled Queue</Text>
-      {queue.map((item) => (
-        <View key={item.id} style={styles.card}>
-          <View style={styles.cardHeader}>
-            <Text style={styles.providerBadge}>{item.provider}</Text>
-            <Text style={styles.timeText}>{item.scheduledAt}</Text>
-          </View>
-          <Text style={styles.bodyText}>{item.text}</Text>
-        </View>
-      ))}
-    </ScrollView>
+    <Screen title="Publishing Queue" subtitle="Scheduled posts for this workspace." onBack={onBack}>
+      <ErrorText message={error} />
+      {loading ? <Loading /> : null}
+      <ListBody>
+        {items.length === 0 && !loading ? <Empty label="The queue is empty." /> : null}
+        {items.map((item) => (
+          <Card key={idOf(item)}>
+            <Text style={{ fontWeight: '700', color: color.primaryText }}>{item.provider}</Text>
+            <Text style={{ color: color.ink, marginTop: 6, fontWeight: '600' }}>{textOf(item) || 'Scheduled post'}</Text>
+            <Text style={{ color: color.muted, marginTop: 4, fontSize: 12 }}>
+              {item.scheduledAtUtc ? new Date(item.scheduledAtUtc).toLocaleString() : item.status}
+            </Text>
+            <Button label="Publish now" onPress={() => act(item, 'publish')} />
+            <Button label="Retry" tone="ghost" onPress={() => act(item, 'retry')} />
+            <Button label="Cancel" tone="danger" onPress={() => act(item, 'cancel')} />
+          </Card>
+        ))}
+      </ListBody>
+    </Screen>
   );
-};
-
-const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#f8fafc', padding: 16 },
-  heading: { fontSize: 20, fontWeight: '800', color: '#0f172a', marginBottom: 16 },
-  card: { backgroundColor: '#ffffff', borderRadius: 14, padding: 16, borderWidth: 1, borderColor: '#e2e8f0', marginBottom: 12 },
-  cardHeader: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: 8 },
-  providerBadge: { fontSize: 11, fontWeight: '700', color: '#4f46e5', backgroundColor: '#eef2ff', paddingHorizontal: 8, paddingVertical: 2, borderRadius: 4 },
-  timeText: { fontSize: 11, color: '#64748b' },
-  bodyText: { fontSize: 13, color: '#334155', lineHeight: 18 },
-});
+}

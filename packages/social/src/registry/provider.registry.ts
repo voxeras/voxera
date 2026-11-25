@@ -11,6 +11,12 @@ import { YouTubeProviderAdapter } from '../providers/youtube/youtube.adapter';
 import { TikTokProviderAdapter } from '../providers/tiktok/tiktok.adapter';
 import { PinterestProviderAdapter } from '../providers/pinterest/pinterest.adapter';
 import { ThreadsProviderAdapter } from '../providers/threads/threads.adapter';
+import { BlueskyProviderAdapter } from '../providers/bluesky/bluesky.adapter';
+import { RedditProviderAdapter } from '../providers/reddit/reddit.adapter';
+import { GoogleBusinessProviderAdapter } from '../providers/google-business/google-business.adapter';
+import { MastodonProviderAdapter } from '../providers/mastodon/mastodon.adapter';
+import { WhatsAppProviderAdapter } from '../providers/whatsapp/whatsapp.adapter';
+import { TelegramProviderAdapter } from '../providers/telegram/telegram.adapter';
 
 export class ProviderRegistry {
   private readonly adapters = new Map<SocialProvider, SocialProviderAdapter>();
@@ -29,6 +35,12 @@ export class ProviderRegistry {
     this.register(new TikTokProviderAdapter(configs.tiktok));
     this.register(new PinterestProviderAdapter(configs.pinterest));
     this.register(new ThreadsProviderAdapter(configs.threads));
+    this.register(new BlueskyProviderAdapter(configs.bluesky));
+    this.register(new RedditProviderAdapter(configs.reddit));
+    this.register(new GoogleBusinessProviderAdapter(configs.google_business));
+    this.register(new MastodonProviderAdapter(configs.mastodon));
+    this.register(new WhatsAppProviderAdapter(configs.whatsapp));
+    this.register(new TelegramProviderAdapter());
   }
 
   /**

@@ -8,6 +8,9 @@ export interface ReportSidebarProps {
   onTitleChange: (title: string) => void;
   dateRange: string;
   onDateRangeChange: (range: string) => void;
+  campaignId?: string;
+  campaigns?: Array<{ id: string; name: string }>;
+  onCampaignChange?: (campaignId: string) => void;
   onAddSection: (title: string) => void;
   onLoadTemplate: (template: string) => void;
   onSave: () => void;
@@ -19,6 +22,9 @@ export function ReportSidebar({
   onTitleChange,
   dateRange,
   onDateRangeChange,
+  campaignId = '',
+  campaigns = [],
+  onCampaignChange,
   onAddSection,
   onLoadTemplate,
   onSave,
@@ -57,6 +63,13 @@ export function ReportSidebar({
             { value: '30d', label: 'Last 30 Days' },
             { value: '90d', label: 'Last 90 Days' },
           ]}
+        />
+
+        <Select
+          label="Campaign"
+          value={campaignId}
+          onChange={(e: any) => onCampaignChange?.(e.target.value)}
+          options={[{ value: '', label: 'No campaign' }, ...campaigns.map((campaign) => ({ value: campaign.id, label: campaign.name }))]}
         />
       </div>
 

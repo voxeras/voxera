@@ -13,6 +13,8 @@ export const calendarApi = {
     to: string;
     status?: string;
     provider?: string;
+    campaignId?: string;
+    label?: string;
   }): Promise<Publication[]> {
     return apiClient.get<Publication[]>('/api/v1/publishing/calendar', { params });
   },

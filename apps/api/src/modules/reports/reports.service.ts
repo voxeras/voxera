@@ -1,6 +1,7 @@
 import { ReportModel } from '../../database/models/report.model';
 import { ReportScheduleModel } from '../../database/models/report-schedule.model';
 import { NotFoundError } from '../../common/errors';
+import { listCampaignPosts } from '../campaigns/campaign.service';
 
 export class ReportsService {
   public async listReports(organizationId: string, workspaceId: string) {
@@ -16,6 +17,7 @@ export class ReportsService {
       description: r.description,
       templateType: r.templateType,
       dateRange: r.dateRange,
+      campaignId: r.campaignId || null,
       sections: r.sections,
       createdAt: r.createdAt.toISOString(),
     }));
@@ -36,7 +38,9 @@ export class ReportsService {
       description: report.description,
       templateType: report.templateType,
       dateRange: report.dateRange,
+      campaignId: report.campaignId || null,
       sections: report.sections,
+      posts: await listCampaignPosts(report.campaignId),
       createdAt: report.createdAt.toISOString(),
     };
   }
@@ -60,6 +64,7 @@ export class ReportsService {
       description: report.description,
       templateType: report.templateType,
       dateRange: report.dateRange,
+      campaignId: report.campaignId || null,
       sections: report.sections,
       createdAt: report.createdAt.toISOString(),
     };
@@ -79,6 +84,7 @@ export class ReportsService {
       description: report.description,
       templateType: report.templateType,
       dateRange: report.dateRange,
+      campaignId: report.campaignId || null,
       sections: report.sections,
       createdAt: report.createdAt.toISOString(),
     };

@@ -16,7 +16,9 @@ import type {
   MediaQueryInput,
 } from '@voxera/validation';
 import { storageService } from '../../common/services/storage.service';
+import { entitlementService } from '../billing/entitlement.service';
 import { v4 as uuidv4 } from 'uuid';
+import crypto from 'crypto';
 
 export class MediaService {
   /**
@@ -180,6 +182,8 @@ export class MediaService {
     const checksum = input.checksum || session.checksum || uuidv4();
     const sizeBytes = input.actualSizeBytes || session.expectedSizeBytes;
 
+    await entitlementService.assertStorage(tenantContext.organizationId, sizeBytes);
+
     const mediaAsset = await MediaAssetModel.create({
       organizationId: tenantContext.organizationId,
       workspaceId: tenantContext.workspaceId,
@@ -202,6 +206,7 @@ export class MediaService {
     session.completedAt = new Date();
     session.mediaAssetId = mediaAsset._id.toString();
     await session.save();
+    await entitlementService.addStorage(tenantContext.organizationId, sizeBytes);
 
     // Transactional Outbox Event to trigger background worker processing
     await OutboxEventModel.create({
@@ -248,6 +253,27 @@ export class MediaService {
       throw new NotFoundError('Media asset not found');
     }
 
+    const doc = asset.toObject() as any;
+    doc.url = storageService.getReadUrl(asset.storageKey);
+    return doc;
+  }
+
+  async updateAltText(tenantContext: TenantContext, mediaId: string, altText: string) {
+    const filter: Record<string, unknown> = {
+      _id: mediaId,
+      organizationId: tenantContext.organizationId,
+      deletedAt: null,
+    };
+    if (tenantContext.workspaceId) filter.workspaceId = tenantContext.workspaceId;
+    const asset = await MediaAssetModel.findOne(filter);
+    if (!asset) throw new NotFoundError('Media asset not found');
+    if (asset.mediaType !== 'image') {
+      throw new BadRequestError('A description can be saved on an image.');
+    }
+    const metadata = (asset.metadata || {}) as Record<string, unknown>;
+    asset.metadata = { ...metadata, altText };
+    asset.markModified('metadata');
+    await asset.save();
     const doc = asset.toObject() as any;
     doc.url = storageService.getReadUrl(asset.storageKey);
     return doc;
@@ -320,6 +346,7 @@ export class MediaService {
     asset.deletedAt = new Date();
     asset.processingStatus = 'deleted';
     await asset.save();
+    await entitlementService.releaseStorage(tenantContext.organizationId, asset.sizeBytes || 0);
 
     await OutboxEventModel.create({
       eventType: EVENT_TYPES.MEDIA.DELETED,
@@ -337,6 +364,36 @@ export class MediaService {
         timestamp: new Date(),
       },
       deliveryStatus: 'pending',
+    });
+  }
+
+  async createAssetFromBuffer(
+    userId: string,
+    tenantContext: TenantContext,
+    input: { filename: string; mimeType: string; body: Buffer }
+  ): Promise<IMediaAssetDocument> {
+    if (!tenantContext.workspaceId) throw new BadRequestError('Workspace context is required');
+    if (!storageService.isConfigured()) throw new BadRequestError('File storage is not configured.');
+    await entitlementService.assertStorage(tenantContext.organizationId, input.body.length);
+    const storageKey = storageService.generateStorageKey(
+      tenantContext.organizationId,
+      tenantContext.workspaceId,
+      input.filename
+    );
+    await storageService.uploadObject(storageKey, input.body, input.mimeType);
+    const checksum = crypto.createHash('sha256').update(input.body).digest('hex');
+    return MediaAssetModel.create({
+      organizationId: tenantContext.organizationId,
+      workspaceId: tenantContext.workspaceId,
+      storageProvider: 's3',
+      storageKey,
+      originalFilename: input.filename,
+      mimeType: input.mimeType,
+      mediaType: storageService.getMediaTypeFromMime(input.mimeType),
+      sizeBytes: input.body.length,
+      checksum,
+      processingStatus: 'ready',
+      createdBy: userId,
     });
   }
 }

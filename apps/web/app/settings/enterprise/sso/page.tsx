@@ -67,10 +67,13 @@ export default function EnterpriseSsoWizardPage() {
       };
 
       if (providerType === 'saml') {
+        if (!certificate.trim()) {
+          throw new Error('Enter the SAML certificate from your identity provider.');
+        }
         payload.saml = {
           entityId,
           ssoUrl,
-          certificate: certificate || 'MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAzMockCert...',
+          certificate: certificate.trim(),
           audience,
           attributeMapping: {
             email: emailAttr,
@@ -79,10 +82,13 @@ export default function EnterpriseSsoWizardPage() {
           },
         };
       } else {
+        if (!clientSecret.trim()) {
+          throw new Error('Enter the OIDC client secret from your identity provider.');
+        }
         payload.oidc = {
           issuer,
           clientId,
-          clientSecret: clientSecret || 'mock_secret_live',
+          clientSecret: clientSecret.trim(),
           scopes: ['openid', 'profile', 'email'],
         };
       }

@@ -2,11 +2,19 @@ import { Request, Response } from 'express';
 import { BaseController } from '../../common/base/base-controller';
 import { publishingService } from './publishing.service';
 import { publicationSchedulerService } from './publication-scheduler.service';
+import { importScheduledPosts } from './schedule-import';
 import { PublicationModel } from '../../database/models/publication.model';
 import { NotFoundError } from '../../common/errors/not-found-error';
 import { UnauthorizedError } from '../../common/errors/unauthorized-error';
 
 export class PublishingController extends BaseController {
+  async importSchedule(req: Request, res: Response): Promise<void> {
+    if (!req.user) throw new UnauthorizedError('Authentication required');
+    if (!req.tenantContext) throw new UnauthorizedError('Tenant context required');
+    const result = await importScheduledPosts(req.user.id, req.tenantContext, req.body);
+    this.ok(res, result);
+  }
+
   async publishImmediately(req: Request, res: Response): Promise<void> {
     if (!req.tenantContext) throw new UnauthorizedError('Tenant context required');
     const tenantContext = req.tenantContext;

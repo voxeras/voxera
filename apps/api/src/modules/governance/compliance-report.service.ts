@@ -18,9 +18,8 @@ export class ComplianceReportService {
     const report = await ComplianceReportModel.create({
       organizationId,
       reportType,
-      status: 'completed',
+      status: 'requested',
       requestedBy: userId,
-      downloadUrl: `https://compliance.voxera.io/reports/${organizationId}/${reportType}-${Date.now()}.pdf?sig=valid_token`,
       expiresAt,
       parameters: parameters || {},
     });

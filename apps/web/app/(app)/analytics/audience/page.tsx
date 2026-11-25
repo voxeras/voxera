@@ -57,51 +57,57 @@ export default function AudienceAnalyticsPage() {
             )}
           </ChartContainer>
 
-          {/* Demographics Grid */}
+          {/* Demographics Grid — hide widgets with no stored series */}
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
-            <ChartContainer
-              title="Age Distribution"
-              description="Audience segmentation by age group"
-              isLoading={isLoading}
-            >
-              {data?.ageDemographics && (
+            {data?.ageDemographics && data.ageDemographics.length > 0 ? (
+              <ChartContainer
+                title="Age Distribution"
+                description="Audience segmentation by age group"
+                isLoading={isLoading}
+              >
                 <BarChart
                   data={data.ageDemographics}
                   orientation="horizontal"
                   valueFormatter={(v) => `${v}%`}
                 />
-              )}
-            </ChartContainer>
+              </ChartContainer>
+            ) : null}
 
-            <ChartContainer
-              title="Gender Breakdown"
-              description="Audience gender distribution"
-              isLoading={isLoading}
-            >
-              {data?.genderDistribution && (
+            {data?.genderDistribution && data.genderDistribution.length > 0 ? (
+              <ChartContainer
+                title="Gender Breakdown"
+                description="Audience gender distribution"
+                isLoading={isLoading}
+              >
                 <DonutChart
                   data={data.genderDistribution}
                   centerLabel="Identified"
                   centerValue="100%"
                   size={160}
                 />
-              )}
-            </ChartContainer>
+              </ChartContainer>
+            ) : null}
 
-            <ChartContainer
-              title="Top Geographies"
-              description="Audience distribution by country"
-              isLoading={isLoading}
-            >
-              {data?.topLocations && (
+            {data?.topLocations && data.topLocations.length > 0 ? (
+              <ChartContainer
+                title="Top Geographies"
+                description="Audience distribution by country"
+                isLoading={isLoading}
+              >
                 <BarChart
                   data={data.topLocations}
                   orientation="horizontal"
                   valueFormatter={(v) => `${v}%`}
                 />
-              )}
-            </ChartContainer>
+              </ChartContainer>
+            ) : null}
           </div>
+          {!isLoading &&
+          !(data?.ageDemographics?.length || data?.genderDistribution?.length || data?.topLocations?.length) ? (
+            <p className="text-xs text-slate-400">
+              Age, gender, and location stay empty until Meta or YouTube returns those breakdowns on a stored insight.
+            </p>
+          ) : null}
         </>
       )}
     </div>

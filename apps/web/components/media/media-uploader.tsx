@@ -2,6 +2,7 @@
 
 import * as React from 'react';
 import { useUploadMedia } from '../../lib/query/hooks/use-media';
+import { planUpgradeMessage } from '../../lib/billing/plan-error';
 import { Progress } from '@voxera/ui';
 
 export interface MediaUploaderProps {
@@ -48,7 +49,7 @@ export function MediaUploader({
       onUploadComplete?.(asset);
     } catch (err: any) {
       setUploadProgress(null);
-      setErrorMessage(err.message || 'Upload failed');
+      setErrorMessage(planUpgradeMessage(err, 'Upload failed'));
     }
   };
 

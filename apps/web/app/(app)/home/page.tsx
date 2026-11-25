@@ -8,33 +8,48 @@ import { useDashboard } from '../../../lib/query/hooks/use-dashboard';
 import { KpiCard } from '../../../components/dashboard/kpi-card';
 import { UpcomingPosts } from '../../../components/dashboard/upcoming-posts';
 import { ActivityTimeline } from '../../../components/dashboard/activity-timeline';
+import { useAuditLogs } from '../../../lib/query/hooks/use-audit';
 import { OnboardingChecklist } from '../../../components/dashboard/onboarding-checklist';
 import { Button, Spinner } from '@voxera/ui';
+import { useI18n } from '../../../lib/i18n/provider';
 
 export default function HomePage() {
   const { user } = useAuthStore();
   const { activeWorkspace, activeOrganization } = useTenantStore();
   const { data: summary, isLoading } = useDashboard();
+  const { data: auditLogs = [] } = useAuditLogs();
+  const { t } = useI18n();
+  const activities = React.useMemo(
+    () =>
+      auditLogs.slice(0, 8).map((entry) => ({
+        id: entry.id,
+        type: entry.resourceType,
+        title: entry.action,
+        description: entry.actor?.name || entry.actor?.email,
+        timestamp: entry.createdAt,
+      })),
+    [auditLogs]
+  );
 
   const greeting = React.useMemo(() => {
     const hour = new Date().getHours();
-    if (hour < 12) return 'Good morning';
-    if (hour < 18) return 'Good afternoon';
-    return 'Good evening';
-  }, []);
+    if (hour < 12) return t('pages.morning');
+    if (hour < 18) return t('pages.afternoon');
+    return t('pages.evening');
+  }, [t]);
 
   return (
     <div className="space-y-6">
       {/* Header */}
       <div className="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
         <div className="space-y-1">
-          <p className="text-sm font-medium text-slate-500 dark:text-slate-400">{greeting}</p>
-          <h1 className="text-3xl font-semibold tracking-tight text-slate-900 dark:text-white">
+          <p className="text-sm font-medium text-ink/60">{greeting}</p>
+          <h1 className="text-3xl font-semibold tracking-tight text-ink">
             {user?.firstName || 'there'}
           </h1>
-          <p className="text-sm text-slate-500 dark:text-slate-400">
+          <p className="text-sm text-ink/60">
             {activeWorkspace?.name || 'Main workspace'}
-            <span className="mx-1.5 text-slate-300 dark:text-slate-700">·</span>
+            <span className="mx-1.5 text-ink/30">·</span>
             {activeOrganization?.name || 'Organization'}
           </p>
         </div>
@@ -63,9 +78,31 @@ export default function HomePage() {
         scheduledCount={summary?.scheduledTodayCount ?? 0}
       />
 
+      {summary?.needsYou?.length ? (
+        <section className="vx-card space-y-4 p-5">
+          <h2 className="text-sm font-bold text-ink">Needs you</h2>
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+            {summary.needsYou.map((group) => (
+              <div key={group.title} className="space-y-2">
+                <h3 className="text-xs font-semibold uppercase tracking-wider text-ink/40">{group.title}</h3>
+                <ul className="space-y-1">
+                  {group.items.map((item) => (
+                    <li key={item.id}>
+                      <Link href={item.href} className="block truncate text-sm text-ink hover:underline">
+                        {item.label}
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ))}
+          </div>
+        </section>
+      ) : null}
+
       {/* Operational Summary KPI Cards */}
       {isLoading ? (
-        <div className="flex h-32 items-center justify-center rounded-2xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
+        <div className="vx-card flex h-32 items-center justify-center">
           <Spinner size="md" color="primary" />
         </div>
       ) : (
@@ -128,7 +165,7 @@ export default function HomePage() {
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
         <div className="space-y-3 lg:col-span-2">
           <div className="flex items-center justify-between">
-            <h3 className="text-sm font-bold text-slate-900 dark:text-white">
+            <h3 className="text-sm font-bold text-ink">
               Upcoming Scheduled Posts
             </h3>
             <Link href="/calendar" className="text-xs font-semibold text-primary-600 hover:text-primary-500 hover:underline">
@@ -139,7 +176,7 @@ export default function HomePage() {
         </div>
 
         <div>
-          <ActivityTimeline />
+          <ActivityTimeline activities={activities} />
         </div>
       </div>
     </div>

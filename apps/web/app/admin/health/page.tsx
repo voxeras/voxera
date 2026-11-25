@@ -44,25 +44,26 @@ export default function AdminHealthPage() {
           </div>
           <div>
             <h3 className="text-lg font-semibold tracking-tight text-slate-900 dark:text-white capitalize">
-              System State: {health?.status ?? 'Healthy'}
+              System State: {health?.status ?? 'Unknown'}
             </h3>
             <p className="text-xs text-slate-600 dark:text-slate-400 mt-0.5">
-              Service: <span className="font-mono">{health?.service ?? 'voxera-api'}</span> • Version: <span className="font-mono">{health?.version ?? '0.1.0'}</span>
+              Service: <span className="font-mono">{health?.service || '—'}</span> • Version: <span className="font-mono">{health?.version || '—'}</span>
             </p>
           </div>
         </div>
         <Badge variant={health?.status === 'healthy' ? 'success' : 'error'} size="md">
-          {health?.status?.toUpperCase() ?? 'HEALTHY'}
+          {health?.status?.toUpperCase() ?? 'UNKNOWN'}
         </Badge>
       </div>
 
       {/* Dependencies Grid */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-        {Object.entries(health?.dependencies ?? {
-          mongodb: { status: 'healthy', latencyMs: 3 },
-          redis: { status: 'healthy', latencyMs: 1 },
-          encryption: { status: 'healthy', latencyMs: 0 },
-        }).map(([name, dep]) => (
+        {Object.entries(health?.dependencies ?? {}).length === 0 ? (
+          <div className="md:col-span-3 p-6 text-sm text-slate-500 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900">
+            No dependency probes were returned.
+          </div>
+        ) : null}
+        {Object.entries(health?.dependencies ?? {}).map(([name, dep]) => (
           <div key={name} className="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm space-y-4">
             <div className="flex items-center justify-between">
               <span className="font-bold text-slate-900 dark:text-white uppercase tracking-wider text-xs">{name}</span>

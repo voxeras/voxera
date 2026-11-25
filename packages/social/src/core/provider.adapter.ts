@@ -33,6 +33,12 @@ export interface SocialProviderAdapter {
   /** Returns provider metadata, supported account types, and feature matrix */
   getInfo(): ProviderInfo;
 
+  /** Builds PKCE material or a per-server app registration before the state is signed. */
+  prepareOAuth?(input: { context?: Record<string, string> }): Promise<{
+    codeVerifier?: string;
+    oauthContext?: Record<string, string>;
+  }>;
+
   /** Generates the provider's OAuth 2.0 authorization redirect URL */
   getAuthorizationUrl(params: OAuthAuthorizationParams): Promise<string>;
 

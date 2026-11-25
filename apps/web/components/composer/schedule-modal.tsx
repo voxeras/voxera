@@ -2,6 +2,7 @@
 
 import * as React from 'react';
 import { Dialog, Input, Select, Button } from '@voxera/ui';
+import { apiClient } from '../../lib/api/client';
 
 export interface ScheduleModalProps {
   isOpen: boolean;
@@ -9,6 +10,7 @@ export interface ScheduleModalProps {
   onConfirm: (date: string, time: string, timezone: string) => void;
   defaultTimezone?: string;
   isLoading?: boolean;
+  accountId?: string;
 }
 
 const COMMON_TIMEZONES = [
@@ -32,6 +34,7 @@ export function ScheduleModal({
   onConfirm,
   defaultTimezone = 'UTC',
   isLoading = false,
+  accountId,
 }: ScheduleModalProps) {
   const tomorrow = new Date();
   tomorrow.setDate(tomorrow.getDate() + 1);
@@ -39,6 +42,7 @@ export function ScheduleModal({
 
   const [date, setDate] = React.useState(defaultDateStr);
   const [time, setTime] = React.useState('10:00');
+  const [suggestion, setSuggestion] = React.useState<string | null>(null);
   const [timezone, setTimezone] = React.useState(() => {
     try {
       const userTz = Intl.DateTimeFormat().resolvedOptions().timeZone;
@@ -50,6 +54,26 @@ export function ScheduleModal({
     }
     return defaultTimezone;
   });
+
+  React.useEffect(() => {
+    if (!isOpen || !accountId) return;
+    let cancelled = false;
+    apiClient
+      .get<{ hour: number; reason: string }>('/api/v1/analytics/suggested-hour', {
+        params: { socialProviderAccountId: accountId },
+      })
+      .then((data) => {
+        if (cancelled || typeof data.hour !== 'number') return;
+        setTime(`${String(data.hour).padStart(2, '0')}:00`);
+        setSuggestion(data.reason);
+      })
+      .catch(() => {
+        if (!cancelled) setSuggestion(null);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [isOpen, accountId]);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -90,6 +114,12 @@ export function ScheduleModal({
           onChange={(e) => setTimezone(e.target.value)}
           options={COMMON_TIMEZONES}
         />
+
+        {suggestion ? (
+          <p className="rounded-lg bg-indigo-50 p-3 text-xs text-indigo-800 dark:bg-indigo-950/40 dark:text-indigo-200">
+            {suggestion}
+          </p>
+        ) : null}
 
         <div className="rounded-lg bg-slate-50 p-3 text-xs text-slate-500 dark:bg-slate-800/60 dark:text-slate-400">
           <span className="font-medium text-slate-700 dark:text-slate-300">Scheduled Dispatch: </span>

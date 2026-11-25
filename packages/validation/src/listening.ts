@@ -10,11 +10,17 @@ export const createListeningQuerySchema = z.object({
   providers: z.array(z.string()).min(1),
 });
 
-export const createListeningAlertSchema = z.object({
-  queryId: z.string(),
-  name: z.string().min(2).max(100),
-  thresholdType: z.enum(['volume_spike', 'negative_sentiment_spike', 'influencer_mention']),
-  thresholdValue: z.number().min(1),
-  evaluationWindowMinutes: z.number().min(5).max(1440).optional().default(60),
-  channels: z.array(z.enum(['email', 'in_app', 'webhook'])).min(1),
-});
+export const createListeningAlertSchema = z
+  .object({
+    queryId: z.string().optional(),
+    streamId: z.string().optional(),
+    name: z.string().min(2).max(100),
+    thresholdType: z.enum(['volume_spike', 'negative_sentiment_spike', 'influencer_mention']),
+    thresholdValue: z.number().min(1),
+    evaluationWindowMinutes: z.number().min(5).max(1440).optional().default(60),
+    channels: z.array(z.enum(['email', 'in_app', 'webhook'])).min(1),
+  })
+  .refine((value) => Boolean(value.queryId || value.streamId), {
+    message: 'A stream is required',
+    path: ['streamId'],
+  });

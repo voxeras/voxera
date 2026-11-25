@@ -3,6 +3,8 @@
 import * as React from 'react';
 import { Dialog, Input, Select, Button } from '@voxera/ui';
 import { useInviteMember } from '../../lib/query/hooks/use-organizations';
+import { planUpgradeMessage } from '../../lib/billing/plan-error';
+import { usePlanRoom } from '../../lib/billing/plan-room';
 import type { OrgRole } from '@voxera/types';
 
 export interface InviteMemberModalProps {
@@ -23,11 +25,17 @@ export function InviteMemberModal({
   const [error, setError] = React.useState<string | null>(null);
 
   const inviteMutation = useInviteMember();
+  const { full } = usePlanRoom();
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!email.trim()) {
       setError('Email address is required');
+      return;
+    }
+
+    if (full.members) {
+      setError('Your plan is at its member limit. Upgrade to invite someone.');
       return;
     }
 
@@ -43,7 +51,7 @@ export function InviteMemberModal({
       onSuccess?.();
       onClose();
     } catch (err: any) {
-      setError(err.message || 'Failed to send invitation');
+      setError(planUpgradeMessage(err, 'Failed to send invitation'));
     }
   };
 
@@ -56,6 +64,11 @@ export function InviteMemberModal({
       maxWidth="md"
     >
       <form onSubmit={handleSubmit} className="space-y-4 pt-2">
+        {full.members ? (
+          <p className="text-xs text-amber-700 dark:text-amber-300">
+            Your plan is at its member limit. Upgrade to invite someone.
+          </p>
+        ) : null}
         {error && (
           <div className="rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs text-rose-700 dark:border-rose-900/50 dark:bg-rose-950/40 dark:text-rose-300">
             {error}
@@ -89,6 +102,7 @@ export function InviteMemberModal({
             variant="default"
             size="sm"
             type="submit"
+            disabled={full.members}
             isLoading={inviteMutation.isPending}
           >
             Send Invitation

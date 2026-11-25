@@ -50,6 +50,23 @@ export function ReportPreview({
         </div>
       </div>
 
+      {report.campaignId ? (
+        <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs dark:border-slate-800 dark:bg-slate-900">
+          <h2 className="text-sm font-semibold text-slate-900 dark:text-white">Posts in this campaign</h2>
+          {(report.posts || []).length === 0 ? (
+            <p className="mt-2 text-xs text-slate-500">No posts fall between this campaign’s start and end.</p>
+          ) : (
+            <ul className="mt-3 space-y-2 text-sm text-slate-700 dark:text-slate-200">
+              {(report.posts || []).map((post) => (
+                <li key={post.id}>
+                  {post.provider} · {post.status} · {post.text || 'Untitled'}
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      ) : null}
+
       <div className="rounded-2xl border border-slate-200 bg-white p-8 shadow-xs dark:border-slate-800 dark:bg-slate-900">
         <ReportCanvas sections={report.sections} isEditable={false} />
       </div>

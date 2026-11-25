@@ -10,6 +10,7 @@ import {
   createContentItemSchema,
   updateContentItemSchema,
   contentQuerySchema,
+  contentNoteSchema,
   restoreVersionSchema,
 } from '@voxera/validation';
 
@@ -43,6 +44,16 @@ router.get(
   requirePermission('content:read'),
   validate(contentIdParamSchema, 'params'),
   (req: Request, res: Response, next: NextFunction) => contentController.getById(req, res, next)
+);
+
+router.post(
+  '/:contentId/notes',
+  authenticate,
+  resolveTenantContext,
+  requirePermission('content:update'),
+  validate(contentIdParamSchema, 'params'),
+  validate(contentNoteSchema, 'body'),
+  (req: Request, res: Response, next: NextFunction) => contentController.addNote(req, res, next)
 );
 
 // PATCH /api/v1/content/:contentId — Update content item

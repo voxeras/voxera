@@ -87,6 +87,7 @@ export default function AnalyticsOverviewPage() {
       {/* Main Charts Row */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
         <div className="lg:col-span-2">
+          {data?.growthTimeline?.series?.some((series) => series.data?.some((value) => value > 0)) ? (
           <ChartContainer
             title="Multi-Platform Growth Trend"
             description="Net audience acquisition across connected social channels"
@@ -100,9 +101,11 @@ export default function AnalyticsOverviewPage() {
               />
             )}
           </ChartContainer>
+          ) : null}
         </div>
 
         <div>
+          {data?.channelDistribution?.some((row) => row.value > 0) ? (
           <ChartContainer
             title="Share of Voice by Channel"
             description="Audience distribution by social network"
@@ -117,11 +120,13 @@ export default function AnalyticsOverviewPage() {
               />
             )}
           </ChartContainer>
+          ) : null}
         </div>
       </div>
 
       {/* Impressions Area Chart & Leaderboard */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+        {data?.impressionsTimeline?.data?.some((value) => value > 0) ? (
         <ChartContainer
           title="Impression Trajectory"
           description="Cumulative impressions generated in the selected timeframe"
@@ -135,6 +140,7 @@ export default function AnalyticsOverviewPage() {
             />
           )}
         </ChartContainer>
+        ) : null}
 
         <div className="space-y-3">
           <h3 className="text-sm font-bold text-slate-900 dark:text-white">

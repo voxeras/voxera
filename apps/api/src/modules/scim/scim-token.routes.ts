@@ -7,11 +7,13 @@ import { validate } from '../../common/middleware/validate';
 import { createScimTokenSchema } from '@voxera/validation';
 import { ScimProvisioningTokenModel } from '../../database/models/scim-provisioning-token.model';
 import { NotFoundError } from '../../common/errors';
+import { requirePlanFeature } from '../billing/require-plan';
 
 const router: Router = Router();
 
 router.use(authenticate);
 router.use(resolveTenantContext({ requireOrg: true }));
+router.use(requirePlanFeature('enterprise'));
 
 /**
  * GET /api/v1/enterprise/scim/tokens — list tokens (without secret)
@@ -30,6 +32,7 @@ router.get('/tokens', requirePermission('enterprise:manage'), async (req: Reques
  */
 router.post(
   '/tokens',
+  requirePlanFeature('enterprise', { write: true }),
   requirePermission('enterprise:manage'),
   validate(createScimTokenSchema, 'body'),
   async (req: Request, res: Response) => {
@@ -71,6 +74,7 @@ router.post(
  */
 router.delete(
   '/tokens/:tokenId',
+  requirePlanFeature('enterprise', { write: true }),
   requirePermission('enterprise:manage'),
   async (req: Request, res: Response) => {
     const orgId = req.tenantContext!.organizationId;

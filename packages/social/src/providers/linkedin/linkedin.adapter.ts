@@ -7,7 +7,17 @@ import type { DiscoveredSocialAccount } from '../../core/account.types';
 import { resolveAccountCapabilities } from '../../core/provider.capabilities';
 import { SocialOAuthFailedError, SocialCredentialExpiredError } from '../../core/errors';
 import { categorizeHttpStatus, publishFailure, readJson } from '../../core/provider-http';
-import type { PublishInput, PublishResult } from '../../core/publishing.types';
+import type {
+  FetchPostInsightsInput,
+  ListRecentCommentsInput,
+  PostInsights,
+  ProviderInboxComment,
+  PublishInput,
+  PublishResult,
+  SendReplyInput,
+  SendReplyResult,
+} from '../../core/publishing.types';
+import { LinkedInStudioClient } from './linkedin-client';
 
 export class LinkedInProviderAdapter extends BaseSocialProviderAdapter<ProviderBaseConfig> {
   constructor(config?: ProviderBaseConfig) {
@@ -35,7 +45,7 @@ export class LinkedInProviderAdapter extends BaseSocialProviderAdapter<ProviderB
   async getAuthorizationUrl(params: OAuthAuthorizationParams): Promise<string> {
     const clientId = this.config?.clientId || '';
     const redirectUri = params.redirectUri || this.config?.redirectUri || '';
-    const defaultScopes = ['openid', 'profile', 'email', 'w_member_social'];
+    const defaultScopes = ['openid', 'profile', 'email', 'w_member_social', 'w_organization_social', 'r_organization_social'];
     const scopes = params.scopes?.length ? params.scopes : defaultScopes;
 
     const query = new URLSearchParams({
@@ -280,5 +290,60 @@ export class LinkedInProviderAdapter extends BaseSocialProviderAdapter<ProviderB
     } catch (error: any) {
       return publishFailure('LINKEDIN_PUBLISH_FAILED', error.message, 'transient', error);
     }
+  }
+
+  async sendReply(input: SendReplyInput): Promise<SendReplyResult> {
+    const actorUrn = input.account.providerAccountType.includes('organization')
+      ? `urn:li:organization:${input.account.providerAccountId}`
+      : `urn:li:person:${input.account.providerAccountId}`;
+    const client = new LinkedInStudioClient(input.credentials.accessToken);
+    const result = await client.reply(input.providerConversationId, actorUrn, input.text);
+    return { providerMessageId: String(result.id || result.commentUrn || input.providerConversationId) };
+  }
+
+  async fetchPostInsights(input: FetchPostInsightsInput): Promise<PostInsights> {
+    const client = new LinkedInStudioClient(input.credentials.accessToken);
+    const data = await client.postActions(input.providerPublicationId);
+    const likes = Number(data.likesSummary?.totalLikes || data.likesSummary?.aggregatedTotalLikes || 0);
+    const comments = Number(data.commentsSummary?.aggregatedTotalComments || data.commentsSummary?.totalFirstLevelComments || 0);
+    return {
+      provider: 'linkedin',
+      providerPublicationId: input.providerPublicationId,
+      fetchedAt: new Date().toISOString(),
+      likes,
+      comments,
+      engagements: likes + comments,
+      raw: { likes, comments },
+    };
+  }
+
+  async listRecentComments(input: ListRecentCommentsInput): Promise<ProviderInboxComment[]> {
+    const actorUrn = input.account.providerAccountType.includes('organization')
+      ? `urn:li:organization:${input.account.providerAccountId}`
+      : `urn:li:person:${input.account.providerAccountId}`;
+    const client = new LinkedInStudioClient(input.credentials.accessToken);
+    const posts = await client.listPosts(actorUrn);
+    const comments: ProviderInboxComment[] = [];
+    for (const post of posts.slice(0, 10)) {
+      try {
+        const rows = await client.listComments(post.id);
+        for (const row of rows) {
+          if (!row.id || !row.text) continue;
+          comments.push({
+            provider: 'linkedin',
+            providerAccountId: input.account.providerAccountId,
+            providerConversationId: `comment:${row.id}`,
+            providerMessageId: row.id,
+            customer: { id: row.author || 'unknown', name: row.author || 'LinkedIn member', handle: row.author || 'linkedin' },
+            text: row.text,
+            sentAt: row.createdAt ? new Date(row.createdAt) : new Date(),
+            metadata: { kind: 'comment', postId: post.id },
+          });
+        }
+      } catch {
+        continue;
+      }
+    }
+    return comments;
   }
 }

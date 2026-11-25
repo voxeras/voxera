@@ -90,6 +90,32 @@ export function createProviderRegistry(): ProviderRegistry {
       redirectUri:
         process.env.THREADS_REDIRECT_URI || `${apiBaseUrl}/api/v1/social/threads/callback`,
     },
+    bluesky: {
+      clientId: 'voxera',
+      clientSecret: 'voxera',
+      redirectUri: process.env.BLUESKY_REDIRECT_URI || `${apiBaseUrl}/api/v1/social/bluesky/callback`,
+    },
+    reddit: {
+      clientId: process.env.REDDIT_CLIENT_ID || '',
+      clientSecret: process.env.REDDIT_CLIENT_SECRET || '',
+      redirectUri: process.env.REDDIT_REDIRECT_URI || `${apiBaseUrl}/api/v1/social/reddit/callback`,
+    },
+    google_business: {
+      clientId: process.env.GOOGLE_BUSINESS_CLIENT_ID || process.env.YOUTUBE_CLIENT_ID || '',
+      clientSecret: process.env.GOOGLE_BUSINESS_CLIENT_SECRET || process.env.YOUTUBE_CLIENT_SECRET || '',
+      redirectUri:
+        process.env.GOOGLE_BUSINESS_REDIRECT_URI || `${apiBaseUrl}/api/v1/social/google_business/callback`,
+    },
+    mastodon: {
+      clientId: 'voxera',
+      clientSecret: 'voxera',
+      redirectUri: process.env.MASTODON_REDIRECT_URI || `${apiBaseUrl}/api/v1/social/mastodon/callback`,
+    },
+    whatsapp: {
+      clientId: process.env.WHATSAPP_CLIENT_ID || process.env.META_CLIENT_ID || '',
+      clientSecret: process.env.WHATSAPP_CLIENT_SECRET || process.env.META_CLIENT_SECRET || '',
+      redirectUri: process.env.WHATSAPP_REDIRECT_URI || `${apiBaseUrl}/api/v1/social/whatsapp/callback`,
+    },
   };
 
   return new ProviderRegistry(configs);

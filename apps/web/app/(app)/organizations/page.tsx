@@ -1,5 +1,7 @@
 'use client';
 
+import { T } from '../../../components/i18n/t';
+
 import * as React from 'react';
 import { useOrganizations } from '../../../lib/query/hooks/use-organizations';
 import { useTenantStore } from '../../../lib/tenant/tenant-store';
@@ -18,7 +20,7 @@ export default function OrganizationsPage() {
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h1 className="text-2xl font-semibold tracking-tight text-slate-900 dark:text-white">
-            Organizations
+            <T k="pages.organizations" />
           </h1>
           <p className="mt-1 max-w-2xl text-sm text-slate-500 dark:text-slate-400">
             Switch between organizations or establish a new organization boundary.

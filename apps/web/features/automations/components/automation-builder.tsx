@@ -28,7 +28,7 @@ export function AutomationBuilder({ initialRule }: AutomationBuilderProps) {
   const [description, setDescription] = React.useState(initialRule?.description || '');
   const [enabled, setEnabled] = React.useState(initialRule?.enabled ?? true);
   const [triggerType, setTriggerType] = React.useState<TriggerType>(
-    initialRule?.trigger?.type || 'new_comment'
+    initialRule?.trigger?.type || 'inbox.message_received'
   );
   const [conditions, setConditions] = React.useState<WorkflowCondition[]>(
     initialRule?.conditions || [
@@ -66,7 +66,7 @@ export function AutomationBuilder({ initialRule }: AutomationBuilderProps) {
           actions,
         });
       }
-      router.push('/');
+      router.push('/automations');
     } catch (err: any) {
       alert(err.message || 'Failed to save automation rule');
     }
@@ -142,7 +142,7 @@ export function AutomationBuilder({ initialRule }: AutomationBuilderProps) {
 
       {/* Footer Controls */}
       <div className="flex items-center justify-end gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-xs dark:border-slate-800 dark:bg-slate-900">
-        <Button variant="outline" size="sm" type="button" onClick={() => router.push('/')}>
+        <Button variant="outline" size="sm" type="button" onClick={() => router.push('/automations')}>
           Cancel
         </Button>
         <Button

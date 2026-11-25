@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { Badge } from '@voxera/ui';
 import { analyticsDashboardsApi } from '@/lib/api/analytics-dashboards';
+import { analyticsApi, type AnalyticsOverviewData } from '@/lib/api/analytics';
 import { AnalyticsDashboard } from '@voxera/types';
 
 export default function DashboardDetailPage() {
@@ -12,14 +13,18 @@ export default function DashboardDetailPage() {
   const dashboardId = params.dashboardId as string;
 
   const [dashboard, setDashboard] = useState<AnalyticsDashboard | null>(null);
+  const [overview, setOverview] = useState<AnalyticsOverviewData | null>(null);
   const [loading, setLoading] = useState(true);
-  const [timeframe, setTimeframe] = useState('30d');
 
   useEffect(() => {
     async function load() {
       try {
-        const res = await analyticsDashboardsApi.getDashboard(dashboardId);
+        const [res, aggregates] = await Promise.all([
+          analyticsDashboardsApi.getDashboard(dashboardId),
+          analyticsApi.getOverview().catch(() => null),
+        ]);
         if (res) setDashboard(res);
+        if (aggregates) setOverview(aggregates);
       } catch {
         // Handled
       } finally {
@@ -51,22 +56,17 @@ export default function DashboardDetailPage() {
           <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">{dashboard.description || 'Custom multi-widget intelligence grid.'}</p>
         </div>
         <div className="flex items-center gap-3">
-          <select
-            value={timeframe}
-            onChange={(e) => setTimeframe(e.target.value)}
-            className="text-sm rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 p-2 text-slate-900 dark:text-white"
-          >
-            <option value="7d">Last 7 Days</option>
-            <option value="30d">Last 30 Days</option>
-            <option value="90d">Last 90 Days</option>
-          </select>
           <Badge variant="primary">{dashboard.visibility.toUpperCase()}</Badge>
         </div>
       </div>
 
-      {/* Widget Grid */}
+      {/* Widget Grid — hide widgets with no stored series */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-        {dashboard.widgets.map((w, idx) => (
+        {dashboard.widgets
+          .map((w, idx) => {
+            const series = widgetSeries(w.metrics || [], overview);
+            if (!series.length) return null;
+            return (
           <div
             key={w.id || idx}
             className={`bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-6 shadow-sm flex flex-col justify-between ${
@@ -78,102 +78,39 @@ export default function DashboardDetailPage() {
               <Badge variant="outline">{w.type.replace('_', ' ').toUpperCase()}</Badge>
             </div>
 
-            {/* Widget Renderers */}
-            <div className="flex-1 flex flex-col justify-center">
-              {w.type === 'metric_card' && (
-                <div className="text-center py-4">
-                  <div className="text-4xl font-extrabold text-indigo-600 dark:text-indigo-400">84.2K</div>
-                  <div className="text-xs text-emerald-500 font-medium mt-1">+14.2% vs previous period</div>
+            <div className="flex-1 flex flex-col justify-center py-2 gap-2">
+              {series.map((row) => (
+                <div key={row.label} className="flex items-center justify-between text-sm">
+                  <span className="text-slate-500">{row.label}</span>
+                  <span className="font-semibold text-slate-900 dark:text-white">{row.value.toLocaleString()}</span>
                 </div>
-              )}
-
-              {w.type === 'time_series_chart' && (
-                <div className="h-44 flex items-end justify-between gap-2 pt-6">
-                  {[45, 62, 78, 55, 89, 94, 112, 105, 130, 142, 128, 160].map((val, i) => (
-                    <div key={i} className="flex-1 flex flex-col items-center gap-1">
-                      <div
-                        className="w-full bg-indigo-500 rounded-t hover:bg-indigo-600 transition-all"
-                        style={{ height: `${(val / 160) * 100}%` }}
-                      />
-                      <span className="text-[10px] text-slate-400">{i + 1}</span>
-                    </div>
-                  ))}
-                </div>
-              )}
-
-              {w.type === 'growth_chart' && (
-                <div className="h-40 flex items-center justify-center">
-                  <div className="text-center space-y-2">
-                    <div className="text-3xl font-bold text-slate-900 dark:text-white">+2,840</div>
-                    <div className="text-xs text-emerald-600 font-medium">Net Audience Growth (+8.4%)</div>
-                  </div>
-                </div>
-              )}
-
-              {w.type === 'pie_chart' && (
-                <div className="h-40 flex items-center justify-around">
-                  <div className="space-y-1 text-xs">
-                    <div className="flex items-center gap-2"><span className="w-2.5 h-2.5 rounded-full bg-indigo-500" /> Instagram: 48%</div>
-                    <div className="flex items-center gap-2"><span className="w-2.5 h-2.5 rounded-full bg-blue-500" /> LinkedIn: 32%</div>
-                    <div className="flex items-center gap-2"><span className="w-2.5 h-2.5 rounded-full bg-sky-400" /> Twitter/X: 20%</div>
-                  </div>
-                </div>
-              )}
-
-              {w.type === 'leaderboard' && (
-                <div className="space-y-2 text-xs">
-                  <div className="flex justify-between py-1 border-b border-slate-100 dark:border-slate-800">
-                    <span className="font-medium text-slate-800 dark:text-slate-200">1. Product Launch Reel</span>
-                    <span className="text-indigo-600 font-bold">12.4K</span>
-                  </div>
-                  <div className="flex justify-between py-1 border-b border-slate-100 dark:border-slate-800">
-                    <span className="font-medium text-slate-800 dark:text-slate-200">2. Q3 Roadmap Carousel</span>
-                    <span className="text-indigo-600 font-bold">8.9K</span>
-                  </div>
-                  <div className="flex justify-between py-1">
-                    <span className="font-medium text-slate-800 dark:text-slate-200">3. Engineering Behind-the-Scenes</span>
-                    <span className="text-indigo-600 font-bold">6.1K</span>
-                  </div>
-                </div>
-              )}
-
-              {w.type === 'data_table' && (
-                <div className="overflow-x-auto text-xs">
-                  <table className="w-full text-left">
-                    <thead className="text-slate-400 border-b">
-                      <tr>
-                        <th className="py-2">Metric</th>
-                        <th className="py-2">Current</th>
-                        <th className="py-2">Target</th>
-                        <th className="py-2">Status</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
-                      <tr>
-                        <td className="py-2 font-medium">Click-Through Rate</td>
-                        <td>4.2%</td>
-                        <td>3.5%</td>
-                        <td><Badge variant="success">ON TRACK</Badge></td>
-                      </tr>
-                      <tr>
-                        <td className="py-2 font-medium">Engagement Rate</td>
-                        <td>5.8%</td>
-                        <td>5.0%</td>
-                        <td><Badge variant="success">EXCEEDED</Badge></td>
-                      </tr>
-                    </tbody>
-                  </table>
-                </div>
-              )}
-            </div>
-
-            <div className="mt-4 pt-3 border-t border-slate-100 dark:border-slate-800 flex justify-between items-center text-[10px] text-slate-400">
-              <span>Metrics: {w.metrics?.join(', ')}</span>
-              <span>Updated live</span>
+              ))}
             </div>
           </div>
-        ))}
+            );
+          })}
       </div>
+      {dashboard.widgets.every((w) => !widgetSeries(w.metrics || [], overview).length) ? (
+        <p className="text-sm text-slate-500">No stored overview series for these widgets yet.</p>
+      ) : null}
     </div>
   );
+}
+
+function widgetSeries(
+  metrics: string[],
+  overview: AnalyticsOverviewData | null
+): Array<{ label: string; value: number }> {
+  if (!overview) return [];
+  const lookup: Record<string, number> = {
+    reach: overview.reach,
+    impressions: overview.impressions,
+    engagement: overview.engagement,
+    followers: overview.totalFollowers,
+    clicks: overview.clicks,
+    videoViews: overview.videoViews,
+  };
+  return metrics
+    .map((metric) => ({ label: metric, value: Number(lookup[metric] || 0) }))
+    .filter((row) => Number.isFinite(row.value) && row.value > 0);
 }

@@ -3,10 +3,11 @@
 import * as React from 'react';
 import Link from 'next/link';
 import { useInvoices } from '../../../../../lib/query/hooks/use-billing';
+import { planUpgradeMessage } from '../../../../../lib/billing/plan-error';
 import { Button, Badge, Spinner, EmptyState } from '@voxera/ui';
 
 export default function BillingInvoicesPage() {
-  const { data: invoices = [], isLoading } = useInvoices();
+  const { data: invoices = [], isLoading, isError, error } = useInvoices();
 
   return (
     <div className="space-y-6">
@@ -26,14 +27,18 @@ export default function BillingInvoicesPage() {
         </div>
       </div>
 
-      {isLoading ? (
+      {isError ? (
+        <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900 dark:border-amber-900/50 dark:bg-amber-950/40 dark:text-amber-200">
+          {planUpgradeMessage(error, 'Could not load invoices for this organization.')}
+        </div>
+      ) : isLoading ? (
         <div className="flex h-48 items-center justify-center rounded-2xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
           <Spinner size="md" color="primary" />
         </div>
       ) : invoices.length === 0 ? (
         <EmptyState
           title="No Invoices Found"
-          description="No past subscription invoices generated for this organization."
+          description="No gateway invoices were returned for this organization."
         />
       ) : (
         <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs dark:border-slate-800 dark:bg-slate-900">

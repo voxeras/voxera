@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { objectIdSchema } from './common';
 
 export const reportBlockSchema = z.object({
   id: z.string(),
@@ -19,6 +20,7 @@ export const createReportSchema = z.object({
   description: z.string().max(500).optional(),
   templateType: z.enum(['executive', 'monthly', 'content', 'engagement', 'campaign', 'custom']).optional().default('custom'),
   dateRange: z.string().optional().default('30d'),
+  campaignId: objectIdSchema.nullable().optional(),
   sections: z.array(reportSectionSchema).optional().default([]),
 });
 

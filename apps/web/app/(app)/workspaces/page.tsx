@@ -1,16 +1,20 @@
 'use client';
 
+import { T } from '../../../components/i18n/t';
+
 import * as React from 'react';
 import { useWorkspaces } from '../../../lib/query/hooks/use-workspaces';
 import { useTenantStore } from '../../../lib/tenant/tenant-store';
 import { WorkspaceCard } from '../../../components/workspaces/workspace-card';
 import { CreateWorkspaceModal } from '../../../components/workspaces/create-workspace-modal';
 import { Button, Spinner, EmptyState } from '@voxera/ui';
+import { usePlanRoom } from '../../../lib/billing/plan-room';
 
 export default function WorkspacesPage() {
   const { data: workspaces = [], isLoading } = useWorkspaces();
   const { activeWorkspace, setActiveWorkspace } = useTenantStore();
   const [isCreateModalOpen, setIsCreateModalOpen] = React.useState(false);
+  const { full } = usePlanRoom();
 
   return (
     <div className="space-y-6">
@@ -18,7 +22,7 @@ export default function WorkspacesPage() {
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h1 className="text-2xl font-semibold tracking-tight text-slate-900 dark:text-white">
-            Workspaces
+            <T k="pages.workspaces" />
           </h1>
           <p className="mt-1 max-w-2xl text-sm text-slate-500 dark:text-slate-400">
             Workspaces organize campaigns, channels, and members for distinct brands or teams.
@@ -29,6 +33,8 @@ export default function WorkspacesPage() {
           variant="default"
           size="sm"
           onClick={() => setIsCreateModalOpen(true)}
+          disabled={full.workspaces}
+          title={full.workspaces ? 'Your plan is at its workspace limit. Upgrade to add another.' : undefined}
           className="font-semibold shadow-xs"
         >
           + New Workspace
@@ -42,11 +48,19 @@ export default function WorkspacesPage() {
       ) : workspaces.length === 0 ? (
         <EmptyState
           title="No workspaces found"
-          description="Create your first workspace to organize publishing and collaboration."
-          action={{
-            label: 'Create Workspace',
-            onClick: () => setIsCreateModalOpen(true),
-          }}
+          description={
+            full.workspaces
+              ? 'Your plan is at its workspace limit. Upgrade to add another.'
+              : 'Create your first workspace to organize publishing and collaboration.'
+          }
+          action={
+            full.workspaces
+              ? undefined
+              : {
+                  label: 'Create Workspace',
+                  onClick: () => setIsCreateModalOpen(true),
+                }
+          }
         />
       ) : (
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">

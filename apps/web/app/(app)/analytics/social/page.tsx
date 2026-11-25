@@ -73,35 +73,42 @@ export default function SocialAnalyticsPage() {
           </ChartContainer>
         </div>
 
-        <div>
-          <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs dark:border-slate-800 dark:bg-slate-900 space-y-4">
-            <h3 className="text-sm font-bold text-slate-900 dark:text-white">
-              Optimal Posting Schedule
-            </h3>
-            <p className="text-xs text-slate-400">
-              AI-calculated highest engagement windows based on historical audience activity.
-            </p>
+        {(data?.bestPostingTimes?.length ?? 0) > 0 ? (
+          <div>
+            <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs dark:border-slate-800 dark:bg-slate-900 space-y-4">
+              <h3 className="text-sm font-bold text-slate-900 dark:text-white">
+                Optimal Posting Schedule
+              </h3>
+              <p className="text-xs text-slate-400">
+                Highest engagement windows from returned audience activity.
+              </p>
 
-            <div className="space-y-2.5">
-              {data?.bestPostingTimes?.map((slot, idx) => (
-                <div
-                  key={idx}
-                  className="flex items-center justify-between rounded-xl bg-slate-50 p-3 text-xs dark:bg-slate-950/40"
-                >
-                  <div>
-                    <span className="font-bold text-slate-900 dark:text-white block">
-                      {slot.day}
-                    </span>
-                    <span className="text-slate-400">{slot.time}</span>
+              <div className="space-y-2.5">
+                {data?.bestPostingTimes?.map((slot, idx) => (
+                  <div
+                    key={idx}
+                    className="flex items-center justify-between rounded-xl bg-slate-50 p-3 text-xs dark:bg-slate-950/40"
+                  >
+                    <div>
+                      <span className="font-bold text-slate-900 dark:text-white block">
+                        {slot.day}
+                      </span>
+                      <span className="text-slate-400">{slot.time}</span>
+                    </div>
+                    <Badge variant="success" size="sm">
+                      {slot.score}% Impact
+                    </Badge>
                   </div>
-                  <Badge variant="success" size="sm">
-                    {slot.score}% Impact
-                  </Badge>
-                </div>
-              ))}
+                ))}
+              </div>
             </div>
           </div>
-        </div>
+        ) : (
+          <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs dark:border-slate-800 dark:bg-slate-900">
+            <h3 className="text-sm font-bold text-slate-900 dark:text-white">Posting times</h3>
+            <p className="mt-2 text-xs text-slate-400">Not enough data yet.</p>
+          </div>
+        )}
       </div>
     </div>
   );

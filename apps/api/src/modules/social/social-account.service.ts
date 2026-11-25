@@ -12,7 +12,6 @@ import {
   SocialAccountOwnedByAnotherOrganizationError,
   SocialConnectionSessionNotFoundError,
   SocialConnectionSessionExpiredError,
-  resolveAccountCapabilities,
 } from '@voxera/social';
 import { ForbiddenError } from '../../common/errors/forbidden-error';
 import { NotFoundError } from '../../common/errors/not-found-error';
@@ -20,6 +19,7 @@ import { BadRequestError } from '../../common/errors/bad-request-error';
 import { randomUUID } from 'crypto';
 import type { AuthenticatedUser, TenantContext } from '@voxera/types';
 import type { ConfirmConnectionSessionInput } from '@voxera/validation';
+import { entitlementService } from '../billing/entitlement.service';
 
 export class SocialAccountService {
   constructor(private readonly registry: ProviderRegistry = providerRegistry) {}
@@ -98,7 +98,7 @@ export class SocialAccountService {
         existingAccount.lastSyncedAt = new Date();
         canonicalAccount = await existingAccount.save();
       } else {
-        // Create new canonical account
+        await entitlementService.assertRoom(tenantContext.organizationId, 'socialAccounts');
         canonicalAccount = await SocialProviderAccountModel.create({
           organizationId: tenantContext.organizationId,
           provider: discoveredAcc.provider,
@@ -142,7 +142,7 @@ export class SocialAccountService {
             expiresAt: cred.expiresAt || null,
             refreshAfter: cred.refreshAfter || null,
             scopes: cred.scopes || [],
-            tokenMetadata: cred.tokenMetadata || {},
+            tokenMetadata: storedTokenMetadata(cred),
             status: 'active',
             lastValidatedAt: new Date(),
             refreshFailureCount: 0,
@@ -316,6 +316,7 @@ export class SocialAccountService {
    * Lists social provider accounts (scoped to organization and optionally filtered by workspace).
    */
   async listAccounts(organizationId: string, workspaceId?: string | null) {
+    await this.dropSandboxAccounts(organizationId);
     if (workspaceId) {
       const connections = await SocialAccountConnectionModel.find({
         organizationId,
@@ -598,105 +599,23 @@ export class SocialAccountService {
     return validationResult;
   }
 
-  async connectSandboxAccount(
-    organizationId: string,
-    workspaceId: string | undefined,
-    user: AuthenticatedUser,
-    data: {
-      provider: string;
-      username?: string;
-      displayName?: string;
-      profilePictureUrl?: string;
-      metadata?: Record<string, any>;
-    }
-  ) {
-    const provider = data.provider.toLowerCase();
-    const username =
-      data.username ||
-      (provider === 'youtube'
-        ? 'voxera_studio'
-        : provider === 'instagram'
-        ? 'voxera.official'
-        : `voxera_${provider}`);
-    const displayName =
-      data.displayName ||
-      (provider === 'youtube'
-        ? 'Voxera YouTube Studio'
-        : provider === 'instagram'
-        ? 'Voxera Official Instagram'
-        : `Voxera ${provider.charAt(0).toUpperCase() + provider.slice(1)}`);
-    const providerAccountId = `sb_${provider}_${randomUUID().replace(/-/g, '').slice(0, 12)}`;
-
-    // Create or reactivate canonical account
-    let canonicalAccount = await SocialProviderAccountModel.findOne({
+  private async dropSandboxAccounts(organizationId: string) {
+    const sandbox = await SocialProviderAccountModel.find({
       organizationId,
-      provider,
-      providerAccountId,
+      providerAccountId: /^sb_/,
+      deletedAt: null,
     });
-
-    if (!canonicalAccount) {
-      canonicalAccount = await SocialProviderAccountModel.create({
-        organizationId,
-        provider,
-        providerAccountId,
-        providerAccountType: provider === 'youtube' ? 'channel' : 'page',
-        username,
-        displayName,
-        profilePictureUrl:
-          data.profilePictureUrl ||
-          (provider === 'youtube'
-            ? 'https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?w=150&auto=format&fit=crop'
-            : 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&auto=format&fit=crop'),
-        metadata: data.metadata || {
-          followersCount: provider === 'youtube' ? 14200 : 48500,
-          subscriberCount: provider === 'youtube' ? 14200 : 0,
-          subscribersCount: provider === 'youtube' ? 14200 : 0,
-          postsCount: 124,
-          totalViews: provider === 'youtube' ? 385000 : 0,
-        },
-        capabilities: resolveAccountCapabilities(
-          provider,
-          provider === 'youtube'
-            ? 'youtube_channel'
-            : provider === 'instagram'
-            ? 'instagram_business'
-            : 'page'
-        ),
-        status: 'active',
-        connectedAt: new Date(),
-        createdBy: user.id,
-      });
-    }
-
-    let targetWorkspaceId = workspaceId;
-    if (!targetWorkspaceId) {
-      const defaultWs = await WorkspaceModel.findOne({
-        organizationId,
-        deletedAt: null,
-      });
-      targetWorkspaceId = defaultWs?._id?.toString();
-    }
-
-    if (targetWorkspaceId) {
-      await SocialAccountConnectionModel.findOneAndUpdate(
-        {
-          workspaceId: targetWorkspaceId,
-          socialProviderAccountId: canonicalAccount._id.toString(),
-        },
-        {
-          organizationId,
-          workspaceId: targetWorkspaceId,
-          socialProviderAccountId: canonicalAccount._id.toString(),
-          status: 'active',
-          connectedBy: user.id,
-          connectedAt: new Date(),
-          disconnectedAt: null,
-        },
-        { upsert: true, new: true }
-      );
-    }
-
-    return this.sanitizeAccount(canonicalAccount);
+    if (sandbox.length === 0) return;
+    const ids = sandbox.map((account) => account._id.toString());
+    const now = new Date();
+    await SocialProviderAccountModel.updateMany(
+      { _id: { $in: ids } },
+      { $set: { deletedAt: now, status: 'disconnected', disconnectedAt: now } }
+    );
+    await SocialAccountConnectionModel.updateMany(
+      { organizationId, socialProviderAccountId: { $in: ids }, status: 'active' },
+      { $set: { status: 'disconnected', disconnectedAt: now } }
+    );
   }
 
   /**
@@ -797,6 +716,22 @@ export class SocialAccountService {
       lastSyncedAt: doc.lastSyncedAt,
     };
   }
+}
+
+function storedTokenMetadata(cred: { refreshToken?: string | null; tokenMetadata?: Record<string, unknown> }) {
+  const tokenMetadata: Record<string, unknown> = { ...(cred.tokenMetadata || {}) };
+  if (cred.refreshToken) {
+    tokenMetadata.encryptedRefreshToken = encryptionService.encrypt(cred.refreshToken);
+  }
+  if (tokenMetadata.dpopPrivateJwk) {
+    tokenMetadata.encryptedDpopKey = encryptionService.encrypt(JSON.stringify(tokenMetadata.dpopPrivateJwk));
+    delete tokenMetadata.dpopPrivateJwk;
+  }
+  if (tokenMetadata.clientSecret) {
+    tokenMetadata.encryptedClientSecret = encryptionService.encrypt(String(tokenMetadata.clientSecret));
+    delete tokenMetadata.clientSecret;
+  }
+  return tokenMetadata;
 }
 
 export const socialAccountService = new SocialAccountService();

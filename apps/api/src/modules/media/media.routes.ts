@@ -10,6 +10,7 @@ import {
   createUploadSessionSchema,
   completeUploadSessionSchema,
   mediaQuerySchema,
+  updateMediaAltTextSchema,
 } from '@voxera/validation';
 
 const router: Router = Router();
@@ -89,6 +90,24 @@ router.get(
   requirePermission('media:read'),
   validate(mediaIdParamSchema, 'params'),
   (req: Request, res: Response, next: NextFunction) => mediaController.getById(req, res, next)
+);
+
+router.post(
+  '/studio',
+  authenticate,
+  resolveTenantContext,
+  requirePermission('media:upload'),
+  (req: Request, res: Response, next: NextFunction) => mediaController.studioSave(req, res, next)
+);
+
+router.patch(
+  '/:mediaId',
+  authenticate,
+  resolveTenantContext,
+  requirePermission('media:update'),
+  validate(mediaIdParamSchema, 'params'),
+  validate(updateMediaAltTextSchema, 'body'),
+  (req: Request, res: Response, next: NextFunction) => mediaController.updateAltText(req, res, next)
 );
 
 // DELETE /api/v1/media/:mediaId — Soft delete media asset

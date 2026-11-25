@@ -18,23 +18,25 @@ export function ActivityTimeline({
   activities = [],
 }: ActivityTimelineProps) {
   return (
-    <div className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-xs transition dark:border-slate-800/80 dark:bg-slate-900">
+    <div className="vx-card p-5">
       <div className="flex items-center justify-between mb-4">
-        <h3 className="text-sm font-bold text-slate-900 dark:text-white">
+        <h3 className="text-sm font-bold text-ink">
           Activity Timeline
         </h3>
-        <span className="text-[10px] font-medium text-slate-400">Live</span>
+        {activities.length > 0 ? (
+          <span className="text-[10px] font-medium text-ink/40">Recent</span>
+        ) : null}
       </div>
 
       {activities.length === 0 ? (
         <div className="flex flex-col items-center justify-center py-8 text-center">
-          <div className="mb-2 flex h-9 w-9 items-center justify-center rounded-xl bg-slate-100 text-slate-400 dark:bg-slate-800 dark:text-slate-500">
+          <div className="mb-2 flex h-9 w-9 items-center justify-center rounded-xl bg-canvas text-ink/40">
             <svg className="h-4.5 w-4.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.75} d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
             </svg>
           </div>
-          <p className="text-xs font-medium text-slate-700 dark:text-slate-300">No recent activity</p>
-          <p className="mt-0.5 text-[11px] text-slate-400 max-w-[200px]">
+          <p className="text-xs font-medium text-ink">No recent activity</p>
+          <p className="mt-0.5 max-w-[200px] text-[11px] text-ink/40">
             Publishing events, approvals, and team actions will appear here in real-time.
           </p>
         </div>

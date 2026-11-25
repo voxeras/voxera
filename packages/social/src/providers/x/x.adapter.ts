@@ -7,7 +7,14 @@ import type { DiscoveredSocialAccount } from '../../core/account.types';
 import { resolveAccountCapabilities } from '../../core/provider.capabilities';
 import { SocialOAuthFailedError, SocialCredentialExpiredError } from '../../core/errors';
 import { categorizeHttpStatus, publishFailure, readJson } from '../../core/provider-http';
-import type { PublishInput, PublishResult, SendReplyInput, SendReplyResult } from '../../core/publishing.types';
+import type {
+  FetchPostInsightsInput,
+  PostInsights,
+  PublishInput,
+  PublishResult,
+  SendReplyInput,
+  SendReplyResult,
+} from '../../core/publishing.types';
 
 export class XProviderAdapter extends BaseSocialProviderAdapter<ProviderBaseConfig> {
   constructor(config?: ProviderBaseConfig) {
@@ -266,5 +273,37 @@ export class XProviderAdapter extends BaseSocialProviderAdapter<ProviderBaseConf
       throw error;
     }
     return { id: data.data?.id as string };
+  }
+
+  async fetchPostInsights(input: FetchPostInsightsInput): Promise<PostInsights> {
+    const res = await fetch(
+      `https://api.twitter.com/2/tweets/${encodeURIComponent(input.providerPublicationId)}?tweet.fields=public_metrics`,
+      { headers: { Authorization: `Bearer ${input.credentials.accessToken}` } }
+    );
+    const data = await readJson(res);
+    if (!res.ok) {
+      throw new Error(data.detail || data.title || 'X did not return post results');
+    }
+    const metrics = data.data?.public_metrics || {};
+    const likes = Number(metrics.like_count || 0);
+    const comments = Number(metrics.reply_count || 0);
+    const impressions = Number(metrics.impression_count || 0);
+    return {
+      provider: 'x',
+      providerPublicationId: input.providerPublicationId,
+      fetchedAt: new Date().toISOString(),
+      impressions,
+      reach: impressions,
+      likes,
+      comments,
+      shares: Number(metrics.retweet_count || 0) + Number(metrics.quote_count || 0),
+      engagements: likes + comments,
+      raw: {
+        likes,
+        comments,
+        impressions,
+        retweets: Number(metrics.retweet_count || 0),
+      },
+    };
   }
 }

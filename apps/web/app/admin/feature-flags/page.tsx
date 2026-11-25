@@ -80,11 +80,14 @@ export default function AdminFeatureFlagsPage() {
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-100 dark:divide-slate-800 text-slate-700 dark:text-slate-300 font-medium">
-            {(flags ?? [
-              { _id: 'ff-1', key: 'new-composer', name: 'New Universal Composer', description: 'Next-gen composer', enabled: true, scope: 'global' as const, rolloutPercentage: 100, createdAt: '', updatedAt: '' },
-              { _id: 'ff-2', key: 'social-listening-live', name: 'Real-time Social Listening', description: 'Live query streams', enabled: true, scope: 'global' as const, rolloutPercentage: 100, createdAt: '', updatedAt: '' },
-              { _id: 'ff-3', key: 'ai-smart-tagger', name: 'AI Smart Auto-Tagging', description: 'Automatic hashtag generation', enabled: true, scope: 'global' as const, rolloutPercentage: 50, createdAt: '', updatedAt: '' },
-            ]).map((flag) => (
+            {(flags ?? []).length === 0 ? (
+              <tr>
+                <td colSpan={5} className="px-6 py-8 text-sm text-slate-500">
+                  No feature flags were returned.
+                </td>
+              </tr>
+            ) : null}
+            {(flags ?? []).map((flag) => (
               <tr key={flag.key} className="hover:bg-slate-50/50 dark:hover:bg-slate-800/30">
                 <td className="px-6 py-4">
                   <div className="font-bold text-slate-900 dark:text-white">{flag.name}</div>

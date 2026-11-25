@@ -6,7 +6,6 @@ import type { MediaAssetRecord } from '../../lib/api/media';
 import { providerCharLimit, providerLabel } from './provider-meta';
 
 const EMOJIS = ['😀', '🔥', '✨', '❤️', '🙌', '🎉', '📈', '💡', '✅', '🙏'];
-const SAMPLE_TAGS = ['socialmedia', 'marketing', 'voxera', 'growth'];
 
 export interface ComposerEditorProps {
   title: string;
@@ -200,19 +199,6 @@ export function ComposerEditor({
             ) : null}
           </div>
         </div>
-      </div>
-
-      <div className="mt-3 flex flex-wrap items-center gap-1.5">
-        {SAMPLE_TAGS.map((tag) => (
-          <button
-            key={tag}
-            type="button"
-            onClick={() => insertAtCursor(`${text && !text.endsWith(' ') ? ' ' : ''}#${tag}`)}
-            className="rounded-full bg-slate-100 px-2.5 py-1 text-[11px] font-medium text-slate-600 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300"
-          >
-            #{tag}
-          </button>
-        ))}
       </div>
 
       <MediaPickerModal

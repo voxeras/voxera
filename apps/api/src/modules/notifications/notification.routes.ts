@@ -16,6 +16,10 @@ router.get('/stream', (req: Request, res: Response, next: NextFunction) =>
   controller.stream(req, res, next)
 );
 
+router.post(
+  '/devices',
+  (req: Request, res: Response, next: NextFunction) => controller.registerDevice(req, res, next)
+);
 router.get(
   '/',
   (req: Request, res: Response, next: NextFunction) => controller.list(req, res, next)

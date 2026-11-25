@@ -6,6 +6,10 @@ import { PublishingProcessor } from './processors/publishing/publishing.processo
 import { SchedulerProcessor } from './processors/scheduler/scheduler.processor';
 import { ProcessWebhookProcessor } from './processors/social/process-webhook.processor';
 import { EngagementSyncProcessor } from './processors/social/engagement-sync.processor';
+import { GenerateReportProcessor } from './processors/reports/generate-report.processor';
+import { ExecuteAutomationProcessor } from './processors/automations/execute-automation.processor';
+import { PrivacyExportProcessor } from './processors/privacy/privacy-export.processor';
+import { EvaluateListeningAlertsProcessor } from './processors/listening/evaluate-listening-alerts.processor';
 import type { BaseProcessor } from './shared/base-processor';
 
 const processors: BaseProcessor[] = [];
@@ -30,12 +34,20 @@ async function bootstrap(): Promise<void> {
   const schedulerProcessor = new SchedulerProcessor(logger, processorConfig);
   const webhookProcessor = new ProcessWebhookProcessor(logger, processorConfig);
   const engagementSyncProcessor = new EngagementSyncProcessor(logger, processorConfig);
+  const reportProcessor = new GenerateReportProcessor(logger, processorConfig);
+  const automationProcessor = new ExecuteAutomationProcessor(logger, processorConfig);
+  const privacyExportProcessor = new PrivacyExportProcessor(logger, processorConfig);
+  const listeningProcessor = new EvaluateListeningAlertsProcessor(logger, processorConfig);
   processors.push(
     outboxProcessor,
     publishingProcessor,
     schedulerProcessor,
     webhookProcessor,
-    engagementSyncProcessor
+    engagementSyncProcessor,
+    reportProcessor,
+    automationProcessor,
+    privacyExportProcessor,
+    listeningProcessor
   );
 
   const outboxQueue = queueRegistry.getQueue(QUEUE_NAMES.OUTBOX_DISPATCH);

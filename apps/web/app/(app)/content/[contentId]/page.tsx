@@ -6,6 +6,9 @@ import { useContentItem, useDeleteContent } from '../../../../lib/query/hooks/us
 import { usePublications, usePublicationInsights } from '../../../../lib/query/hooks/use-publications';
 import { VersionHistoryDrawer } from '../../../../components/content/version-history-drawer';
 import { ContentStatusBadge, ProviderBadge, PublicationStatusBadge, Button, Spinner } from '@voxera/ui';
+import { contentApi } from '../../../../lib/api/content';
+import { useTenantStore } from '../../../../lib/tenant/tenant-store';
+import { useWorkspaceMembers } from '../../../../lib/query/hooks/use-workspaces';
 
 export default function ContentDetailPage() {
   const params = useParams();
@@ -16,6 +19,17 @@ export default function ContentDetailPage() {
   const { data: linkedPubs = [] } = usePublications({ contentItemId: contentId });
   const deleteMutation = useDeleteContent();
   const [isVersionDrawerOpen, setIsVersionDrawerOpen] = React.useState(false);
+  const workspaceId = useTenantStore((state) => state.activeWorkspace?._id || '');
+  const { data: members = [] } = useWorkspaceMembers(workspaceId);
+  const [mentionId, setMentionId] = React.useState('');
+  const [noteText, setNoteText] = React.useState('');
+  const [noteError, setNoteError] = React.useState<string | null>(null);
+  const [notes, setNotes] = React.useState<Array<{ userId: string; name: string; text: string; createdAt: string }>>([]);
+
+  React.useEffect(() => {
+    const stored = (item?.metadata as { teamNotes?: unknown } | undefined)?.teamNotes;
+    setNotes(Array.isArray(stored) ? stored : []);
+  }, [item]);
 
   if (isLoading) {
     return (
@@ -29,7 +43,7 @@ export default function ContentDetailPage() {
     return (
       <div className="rounded-2xl border border-slate-200 bg-white p-8 text-center dark:border-slate-800 dark:bg-slate-900">
         <h2 className="text-lg font-semibold tracking-tight text-slate-900 dark:text-white">Content Item Not Found</h2>
-        <Button variant="outline" size="sm" className="mt-4" onClick={() => router.push('/')}>
+        <Button variant="outline" size="sm" className="mt-4" onClick={() => router.push('/content')}>
           Return to Content Library
         </Button>
       </div>
@@ -39,7 +53,7 @@ export default function ContentDetailPage() {
   const handleDelete = async () => {
     if (confirm('Are you sure you want to delete this content item and its linked publications?')) {
       await deleteMutation.mutateAsync(contentId);
-      router.push('/');
+      router.push('/content');
     }
   };
 
@@ -48,7 +62,7 @@ export default function ContentDetailPage() {
       {/* Top Header */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex items-center gap-3">
-          <Button variant="ghost" size="sm" onClick={() => router.push('/')}>
+          <Button variant="ghost" size="sm" onClick={() => router.push('/content')}>
             ← Back
           </Button>
           <div>
@@ -116,6 +130,61 @@ export default function ContentDetailPage() {
 
         {/* Right Column: Workflow & Metadata Overview */}
         <div className="space-y-4">
+          <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs dark:border-slate-800 dark:bg-slate-900">
+            <h3 className="mb-3 text-xs font-bold uppercase tracking-wider text-slate-400">Notes</h3>
+            {notes.length === 0 ? <p className="text-xs text-slate-500">No notes on this post yet.</p> : null}
+            <ul className="space-y-2">
+              {notes.map((note) => (
+                <li key={`${note.createdAt}-${note.userId}`} className="text-xs text-slate-600 dark:text-slate-300">
+                  <span className="font-semibold text-slate-800 dark:text-slate-100">{note.name}</span>
+                  <span className="mt-0.5 block whitespace-pre-wrap">{note.text}</span>
+                </li>
+              ))}
+            </ul>
+            <form
+              className="mt-3 space-y-2"
+              onSubmit={(event) => {
+                event.preventDefault();
+                const text = noteText.trim();
+                if (!text) return;
+                setNoteError(null);
+                contentApi
+                  .addNote(contentId, text, mentionId || undefined)
+                  .then((note) => {
+                    setNotes((current) => [...current, note]);
+                    setNoteText('');
+                    setMentionId('');
+                  })
+                  .catch((err) => setNoteError(err instanceof Error ? err.message : 'The note was not saved.'));
+              }}
+            >
+              <textarea
+                value={noteText}
+                onChange={(event) => setNoteText(event.target.value)}
+                maxLength={1000}
+                rows={3}
+                placeholder="Leave a note for the team"
+                className="w-full rounded-lg border border-slate-200 bg-transparent px-2 py-1.5 text-sm dark:border-slate-700"
+              />
+              <select
+                value={mentionId}
+                onChange={(event) => setMentionId(event.target.value)}
+                className="w-full rounded-lg border border-slate-200 bg-transparent px-2 py-1.5 text-sm dark:border-slate-700"
+              >
+                <option value="">No mention</option>
+                {(members as Array<{ userId: string; firstName?: string; lastName?: string; email?: string }>).map((member) => (
+                  <option key={member.userId} value={member.userId}>
+                    {`${member.firstName || ''} ${member.lastName || ''}`.trim() || member.email || member.userId}
+                  </option>
+                ))}
+              </select>
+              <Button size="sm" type="submit" disabled={!noteText.trim()}>
+                Add note
+              </Button>
+              {noteError ? <p className="text-xs text-slate-500">{noteError}</p> : null}
+            </form>
+          </div>
+
           <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs dark:border-slate-800 dark:bg-slate-900">
             <h3 className="mb-3 text-xs font-bold uppercase tracking-wider text-slate-400">
               Workflow Status

@@ -63,7 +63,7 @@ export function WorkspaceCard({
           </Button>
         )}
         <Link
-          href={`/`}
+          href={`/workspaces/${workspace._id || workspace.workspaceId}`}
           className={!isActive && onSelect ? 'flex-1' : 'w-full'}
         >
           <Button variant="outline" size="sm" className="w-full text-xs">

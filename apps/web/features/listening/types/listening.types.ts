@@ -3,6 +3,7 @@ export type SentimentType = 'positive' | 'neutral' | 'negative' | 'mixed';
 export interface ListeningMention {
   id: string;
   streamId: string;
+  queryId?: string;
   provider: string;
   author: {
     name: string;
@@ -27,22 +28,27 @@ export interface ListeningMention {
 
 export interface ListeningStream {
   id: string;
+  streamId?: string;
+  queryId?: string;
   name: string;
   description?: string;
   keywords: string[];
   excludedKeywords?: string[];
   languages?: string[];
   providers: string[];
+  enabled?: boolean;
   isActive: boolean;
   mentionsCount: number;
   positivePct: number;
   negativePct: number;
+  note?: string | null;
   createdAt: string;
 }
 
 export interface ListeningAlertRule {
   id: string;
   streamId: string;
+  queryId?: string;
   streamName: string;
   name: string;
   thresholdType: 'volume_spike' | 'negative_sentiment_spike' | 'influencer_mention';

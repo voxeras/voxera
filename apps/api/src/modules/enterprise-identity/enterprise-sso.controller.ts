@@ -25,12 +25,37 @@ export class EnterpriseSsoController extends BaseController {
 
   public initiateLogin = async (req: Request, res: Response): Promise<void> => {
     const { organizationSlug } = req.params;
-    const loginData = await enterpriseSsoService.initiateLogin(organizationSlug);
+    const appReturn = req.query.appReturn === '1';
+    const loginData = await enterpriseSsoService.initiateLogin(organizationSlug, appReturn);
+    if (appReturn && loginData.redirectUrl) {
+      res.redirect(loginData.redirectUrl);
+      return;
+    }
     this.ok(res, loginData);
   };
 
   public handleCallback = async (req: Request, res: Response): Promise<void> => {
-    const result = await enterpriseSsoService.handleCallback(req.body);
+    const body = { ...req.body };
+    let appReturn = req.query.appReturn === '1' || body.appReturn === '1';
+    const relayRaw = typeof body.RelayState === 'string' ? body.RelayState : typeof body.state === 'string' ? body.state : '';
+    if (relayRaw) {
+      try {
+        const decoded = relayRaw.includes('{')
+          ? relayRaw
+          : Buffer.from(relayRaw, 'base64url').toString('utf8');
+        const relay = JSON.parse(decoded);
+        if (relay.organizationId && !body.organizationId) body.organizationId = relay.organizationId;
+        if (relay.appReturn === '1') appReturn = true;
+      } catch {
+        // IdP state that is not ours stays unused.
+      }
+    }
+    const result = await enterpriseSsoService.handleCallback(body);
+    if (appReturn && result.accessToken && result.refreshToken) {
+      const dest = `voxera://auth?access=${encodeURIComponent(result.accessToken)}&refresh=${encodeURIComponent(result.refreshToken)}`;
+      res.redirect(dest);
+      return;
+    }
     this.ok(res, result);
   };
 

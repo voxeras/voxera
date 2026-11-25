@@ -3,7 +3,37 @@
 import * as React from 'react';
 import { Avatar, Badge, Button, Textarea, Spinner } from '@voxera/ui';
 import { useConversationMessages, useSendMessage } from '../hooks/use-inbox';
-import type { InboxConversation } from '../types/inbox.types';
+import type { InboxConversation, SavedReply } from '../types/inbox.types';
+import { inboxApi } from '../../../lib/api/inbox';
+import { useAuthStore } from '../../../lib/auth/auth-store';
+import { useTenantStore } from '../../../lib/tenant/tenant-store';
+import { useWorkspaceMembers } from '../../../lib/query/hooks/use-workspaces';
+
+function messageTime(message: { sentAt?: string; createdAt?: string }) {
+  const value = message.sentAt || message.createdAt;
+  const parsed = value ? new Date(value) : null;
+  return parsed && !Number.isNaN(parsed.getTime()) ? parsed : null;
+}
+
+function replyTimeLabel(messages: Array<{ direction?: string; senderType?: string; isInternalNote?: boolean; sentAt?: string; createdAt?: string }>) {
+  const incoming = messages.find((message) => {
+    if (message.isInternalNote) return false;
+    return message.direction ? message.direction === 'incoming' : message.senderType === 'customer';
+  });
+  const incomingAt = incoming ? messageTime(incoming) : null;
+  if (!incomingAt) return 'No reply yet';
+  const reply = messages.find((message) => {
+    if (message.isInternalNote) return false;
+    const outgoing = message.direction ? message.direction === 'outgoing' : message.senderType === 'agent';
+    const sentAt = messageTime(message);
+    return outgoing && sentAt && sentAt.getTime() >= incomingAt.getTime();
+  });
+  if (!reply) return 'No reply yet';
+  const minutes = Math.max(0, Math.round((messageTime(reply)!.getTime() - incomingAt.getTime()) / 60000));
+  if (minutes < 60) return `Replied in ${minutes} minute${minutes === 1 ? '' : 's'}`;
+  const hours = Math.max(1, Math.round(minutes / 60));
+  return `Replied in ${hours} hour${hours === 1 ? '' : 's'}`;
+}
 
 export interface ConversationThreadProps {
   conversation: InboxConversation;
@@ -17,13 +47,58 @@ export function ConversationThread({
   const { data: messages = [], isLoading } = useConversationMessages(conversation.id);
   const sendMessageMutation = useSendMessage();
 
+  const user = useAuthStore((state) => state.user);
+  const workspaceId = useTenantStore((state) => state.activeWorkspace?._id || '');
+  const { data: members = [] } = useWorkspaceMembers(workspaceId);
+  const replyUnavailable = conversation.provider === 'pinterest';
+  const canHideComment =
+    (conversation.provider === 'facebook' || conversation.provider === 'instagram') &&
+    Boolean(conversation.providerConversationId?.startsWith('comment:'));
   const [text, setText] = React.useState('');
   const [isInternalNote, setIsInternalNote] = React.useState(false);
+  const [note, setNote] = React.useState('');
+  const [dueAt, setDueAt] = React.useState('');
+  const [snoozeNote, setSnoozeNote] = React.useState<string | null>(null);
+  const [replyWarning, setReplyWarning] = React.useState<string | null>(null);
+  const [savedReplies, setSavedReplies] = React.useState<SavedReply[]>([]);
+  const [showSavedForm, setShowSavedForm] = React.useState(false);
+  const [shortcut, setShortcut] = React.useState('/');
+  const [savedTitle, setSavedTitle] = React.useState('');
+  const [savedBody, setSavedBody] = React.useState('');
+  const [savedError, setSavedError] = React.useState<string | null>(null);
+  const [assigneeId, setAssigneeId] = React.useState(conversation.assignedToUserId || '');
+  const [commentHidden, setCommentHidden] = React.useState(Boolean(conversation.commentHidden));
+  const [hideError, setHideError] = React.useState<string | null>(null);
+  const [draftError, setDraftError] = React.useState<string | null>(null);
+  const [drafting, setDrafting] = React.useState(false);
   const messagesEndRef = React.useRef<HTMLDivElement>(null);
 
   React.useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [messages]);
+
+  React.useEffect(() => {
+    setAssigneeId(conversation.assignedToUserId || '');
+    setCommentHidden(Boolean(conversation.commentHidden));
+    setHideError(null);
+  }, [conversation.id, conversation.assignedToUserId, conversation.commentHidden]);
+
+  React.useEffect(() => {
+    inboxApi.getSavedReplies().then(setSavedReplies).catch(() => setSavedReplies([]));
+  }, [conversation.id]);
+
+  React.useEffect(() => {
+    if (!user?._id) return;
+    const name = `${user.firstName || ''} ${user.lastName || ''}`.trim() || user.email;
+    inboxApi
+      .updateConversation(conversation.id, { presence: { userId: user._id, name } })
+      .then((result) => {
+        setNote(result.internalNotes || '');
+        setDueAt(result.dueAt ? result.dueAt.slice(0, 16) : '');
+        setReplyWarning(result.replyWarning || null);
+      })
+      .catch(() => undefined);
+  }, [conversation.id, user?._id, user?.firstName, user?.lastName, user?.email]);
 
   const handleSend = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -35,7 +110,7 @@ export function ConversationThread({
       await sendMessageMutation.mutateAsync({
         conversationId: conversation.id,
         content,
-        isInternalNote,
+        isInternalNote: isInternalNote || replyUnavailable,
       });
     } catch (err: any) {
       alert(err.message || 'Failed to send message');
@@ -64,6 +139,7 @@ export function ConversationThread({
             <span className="text-[11px] text-slate-400">
               via {conversation.socialAccountName}
             </span>
+            <span className="text-[11px] text-slate-500">{replyTimeLabel(messages)}</span>
           </div>
         </div>
 
@@ -86,6 +162,106 @@ export function ConversationThread({
             {conversation.status}
           </Badge>
         </div>
+      </div>
+
+      <div className="space-y-2 border-b border-slate-200 px-4 py-3 dark:border-slate-800">
+        {replyWarning ? (
+          <p className="rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-800 dark:bg-amber-950/40 dark:text-amber-200">
+            {replyWarning}
+          </p>
+        ) : null}
+        <label className="block text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+          Internal note
+          <textarea
+            value={note}
+            onChange={(event) => setNote(event.target.value)}
+            onBlur={() => {
+              inboxApi.updateConversation(conversation.id, { internalNotes: note }).catch(() => undefined);
+            }}
+            rows={2}
+            className="mt-1 w-full rounded-lg border border-slate-200 bg-transparent px-3 py-2 text-sm font-normal normal-case tracking-normal text-slate-800 dark:border-slate-700 dark:text-slate-100"
+          />
+        </label>
+        <label className="block text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+          Assignee
+          <select
+            value={assigneeId}
+            onChange={(event) => {
+              const next = event.target.value;
+              setAssigneeId(next);
+              inboxApi
+                .updateConversation(conversation.id, { assignedToUserId: next || null })
+                .catch(() => setAssigneeId(conversation.assignedToUserId || ''));
+            }}
+            className="mt-1 w-full rounded-lg border border-slate-200 bg-transparent px-3 py-2 text-sm font-normal normal-case tracking-normal text-slate-800 dark:border-slate-700 dark:text-slate-100"
+          >
+            <option value="">Unassigned</option>
+            {(members as Array<{ userId: string; firstName?: string; lastName?: string; email?: string }>).map((member) => (
+              <option key={member.userId} value={member.userId}>
+                {`${member.firstName || ''} ${member.lastName || ''}`.trim() || member.email || member.userId}
+              </option>
+            ))}
+          </select>
+        </label>
+        {canHideComment ? (
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            onClick={async () => {
+              setHideError(null);
+              const next = !commentHidden;
+              try {
+                const result = await inboxApi.setCommentHidden(conversation.id, next);
+                setCommentHidden(result.hidden);
+              } catch (err: any) {
+                setHideError(err.message || 'The comment could not be hidden.');
+              }
+            }}
+          >
+            {commentHidden ? 'Unhide' : 'Hide'}
+          </Button>
+        ) : (
+          <p className="text-xs text-slate-500">{conversation.provider} does not accept hiding a comment from a normal app.</p>
+        )}
+        {hideError ? <p className="text-xs text-rose-600">{hideError}</p> : null}
+        <label className="block text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+          Due
+          <input
+            type="datetime-local"
+            value={dueAt}
+            onChange={(event) => setDueAt(event.target.value)}
+            onBlur={() => {
+              const value = dueAt ? new Date(dueAt).toISOString() : null;
+              inboxApi.updateConversation(conversation.id, { dueAt: value }).catch(() => undefined);
+            }}
+            className="mt-1 w-full rounded-lg border border-slate-200 bg-transparent px-3 py-2 text-sm font-normal normal-case tracking-normal text-slate-800 dark:border-slate-700 dark:text-slate-100"
+          />
+        </label>
+        <Button
+          type="button"
+          size="sm"
+          variant="outline"
+          onClick={async () => {
+            if (!dueAt) {
+              setSnoozeNote('Choose a time to snooze.');
+              return;
+            }
+            setSnoozeNote(null);
+            try {
+              await inboxApi.updateConversation(conversation.id, {
+                status: 'pending',
+                dueAt: new Date(dueAt).toISOString(),
+              });
+              setSnoozeNote('Snoozed until that time.');
+            } catch (err: any) {
+              setSnoozeNote(err.message || 'The thread could not be snoozed.');
+            }
+          }}
+        >
+          Snooze
+        </Button>
+        {snoozeNote ? <p className="text-xs text-slate-500">{snoozeNote}</p> : null}
       </div>
 
       {/* Message Feed */}
@@ -143,10 +319,16 @@ export function ConversationThread({
 
       {/* Reply Input Bar */}
       <form onSubmit={handleSend} className="border-t border-slate-200 p-4 dark:border-slate-800 space-y-2">
+        {replyUnavailable ? (
+          <p className="rounded-lg bg-slate-50 px-3 py-2 text-xs text-slate-600 dark:bg-slate-950/40 dark:text-slate-300">
+            {conversation.provider} does not accept a reply from a normal app. An internal note can still be saved.
+          </p>
+        ) : null}
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
             <button
               type="button"
+              disabled={replyUnavailable}
               onClick={() => setIsInternalNote(false)}
               className={`rounded-lg px-2.5 py-1 text-xs font-semibold transition ${
                 !isInternalNote
@@ -170,6 +352,70 @@ export function ConversationThread({
           </div>
         </div>
 
+        {savedReplies.length > 0 ? (
+          <div className="flex flex-wrap gap-2">
+            {savedReplies.map((reply) => (
+              <button
+                key={reply.id}
+                type="button"
+                onClick={() => setText(reply.content)}
+                className="rounded-lg border border-slate-200 px-2.5 py-1 text-xs font-semibold text-slate-600 dark:border-slate-700 dark:text-slate-300"
+              >
+                {reply.shortcut}
+              </button>
+            ))}
+          </div>
+        ) : null}
+        <button
+          type="button"
+          onClick={() => setShowSavedForm((current) => !current)}
+          className="text-xs font-semibold text-slate-500"
+        >
+          {showSavedForm ? 'Close saved reply' : 'Save a reply'}
+        </button>
+        {showSavedForm ? (
+          <div className="space-y-2 rounded-lg border border-slate-200 p-3 dark:border-slate-700">
+            <input
+              value={shortcut}
+              onChange={(event) => setShortcut(event.target.value)}
+              placeholder="/thanks"
+              className="w-full rounded-lg border border-slate-200 bg-transparent px-3 py-2 text-sm dark:border-slate-700"
+            />
+            <input
+              value={savedTitle}
+              onChange={(event) => setSavedTitle(event.target.value)}
+              placeholder="Title"
+              className="w-full rounded-lg border border-slate-200 bg-transparent px-3 py-2 text-sm dark:border-slate-700"
+            />
+            <Textarea rows={2} value={savedBody} onChange={(event) => setSavedBody(event.target.value)} placeholder="Reply text" />
+            {savedError ? <p className="text-xs text-rose-600">{savedError}</p> : null}
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              onClick={async () => {
+                setSavedError(null);
+                const nextShortcut = shortcut.startsWith('/') ? shortcut : `/${shortcut}`;
+                try {
+                  const created = await inboxApi.createSavedReply({
+                    shortcut: nextShortcut,
+                    title: savedTitle.trim(),
+                    content: savedBody.trim(),
+                  });
+                  setSavedReplies((current) => [...current, created]);
+                  setShortcut('/');
+                  setSavedTitle('');
+                  setSavedBody('');
+                  setShowSavedForm(false);
+                } catch (err: any) {
+                  setSavedError(err.message || 'The reply could not be saved.');
+                }
+              }}
+            >
+              Save reply
+            </Button>
+          </div>
+        ) : null}
         <Textarea
           placeholder={
             isInternalNote
@@ -182,7 +428,29 @@ export function ConversationThread({
           className={isInternalNote ? 'border-amber-300 focus:border-amber-500' : ''}
         />
 
+        {draftError ? <p className="text-xs text-rose-600">{draftError}</p> : null}
         <div className="flex justify-end gap-2">
+          <Button
+            variant="outline"
+            size="sm"
+            type="button"
+            isLoading={drafting}
+            className="text-xs"
+            onClick={async () => {
+              setDraftError(null);
+              setDrafting(true);
+              try {
+                const result = await inboxApi.draftReply(conversation.id);
+                if (result.text) setText(result.text);
+              } catch (err: any) {
+                setDraftError(err.message || 'The draft could not be written.');
+              } finally {
+                setDrafting(false);
+              }
+            }}
+          >
+            Draft reply
+          </Button>
           <Button
             variant="default"
             size="sm"

@@ -2,8 +2,9 @@
 
 import React, { ReactNode } from 'react';
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
-import { Badge } from '@voxera/ui';
+import { usePathname, useRouter } from 'next/navigation';
+import { Badge, LoadingState } from '@voxera/ui';
+import { useAuthStore } from '../../lib/auth/auth-store';
 
 interface AdminLayoutProps {
   children: ReactNode;
@@ -24,6 +25,41 @@ const navItems = [
 
 export default function AdminLayout({ children }: AdminLayoutProps) {
   const pathname = usePathname();
+  const router = useRouter();
+  const { status, isInitialized, user } = useAuthStore();
+
+  React.useEffect(() => {
+    if (!isInitialized) return;
+    if (status === 'unauthenticated') {
+      router.replace('/login');
+    }
+  }, [isInitialized, status, router]);
+
+  if (!isInitialized || status === 'loading') {
+    return (
+      <div className="flex h-screen w-full items-center justify-center bg-slate-50 dark:bg-slate-950">
+        <LoadingState message="Checking platform access..." />
+      </div>
+    );
+  }
+
+  if (status === 'unauthenticated') {
+    return null;
+  }
+
+  if (user?.platformRole !== 'platform_admin') {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-[#f6f7fb] dark:bg-slate-950 px-6">
+        <div className="max-w-md rounded-2xl border border-slate-200 bg-white p-8 text-center dark:border-slate-800 dark:bg-slate-900">
+          <h1 className="text-lg font-semibold text-slate-900 dark:text-white">Platform admin required</h1>
+          <p className="mt-2 text-sm text-slate-500">This ops console is only available to a platform administrator.</p>
+          <Link href="/home" className="mt-6 inline-block text-sm font-semibold text-indigo-600">
+            Return to the desk
+          </Link>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="flex min-h-screen bg-[#f6f7fb] dark:bg-slate-950">

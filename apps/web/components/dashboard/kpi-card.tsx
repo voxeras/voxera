@@ -28,20 +28,20 @@ export function KpiCard({
   };
 
   const content = (
-    <div className="group relative flex items-center justify-between overflow-hidden rounded-2xl border border-slate-200/80 bg-white p-5 shadow-xs transition-all duration-200 hover:-translate-y-0.5 hover:border-indigo-200 hover:shadow-card dark:border-slate-800 dark:bg-slate-900 dark:hover:border-indigo-500/30">
+    <div className="vx-card flex items-center justify-between p-4">
       <div className="space-y-1">
-        <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">
+        <span className="text-[11px] font-bold uppercase tracking-wider text-ink/40">
           {title}
         </span>
-        <div className="text-2xl font-semibold tracking-tight text-slate-900 dark:text-white">
+        <div className="text-xl font-semibold tracking-tight text-ink">
           {value}
         </div>
         {subtitle && (
-          <p className="text-[10px] text-slate-400 dark:text-slate-500">{subtitle}</p>
+          <p className="text-[10px] text-ink/40">{subtitle}</p>
         )}
       </div>
 
-      <div className={`flex h-11 w-11 items-center justify-center rounded-xl shadow-xs transition-transform group-hover:scale-105 ${variantStyles[variant]}`}>
+      <div className={`flex h-9 w-9 items-center justify-center rounded-xl ${variantStyles[variant]}`}>
         {icon}
       </div>
     </div>

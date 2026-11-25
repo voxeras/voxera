@@ -206,6 +206,107 @@ export function resolveAccountCapabilities(
         supportedMediaTypes: ['image/jpeg', 'image/png', 'video/mp4'],
       });
 
+    case 'bluesky':
+      return createDefaultCapabilities({
+        'content.publish': true,
+        'content.text': true,
+        'content.image': true,
+        'content.carousel': true,
+        'comments.read': true,
+        'comments.reply': true,
+        'mentions.read': true,
+        'analytics.read': true,
+        'credential.refresh': true,
+        maxTextLength: 300,
+        maxImages: 4,
+        maxVideoLengthSeconds: 0,
+        supportedMediaTypes: ['image/jpeg', 'image/png'],
+      });
+
+    case 'reddit':
+      return createDefaultCapabilities({
+        'content.publish': true,
+        'content.text': true,
+        'content.image': true,
+        'content.video': true,
+        'content.carousel': true,
+        'comments.read': true,
+        'comments.reply': true,
+        'comments.moderate': grantedScopes.some((scope) => scope.includes('mod')),
+        'messages.read': true,
+        'messages.reply': true,
+        'mentions.read': true,
+        'analytics.read': true,
+        'credential.refresh': true,
+        maxTextLength: 40000,
+        maxImages: 20,
+        maxVideoLengthSeconds: 900,
+        supportedMediaTypes: ['image/jpeg', 'image/png', 'image/gif', 'video/mp4'],
+      });
+
+    case 'google_business':
+      return createDefaultCapabilities({
+        'content.publish': true,
+        'content.text': true,
+        'content.image': true,
+        'comments.read': true,
+        'comments.reply': true,
+        'analytics.read': true,
+        'credential.refresh': true,
+        maxTextLength: 1500,
+        maxImages: 1,
+        maxVideoLengthSeconds: 0,
+        supportedMediaTypes: ['image/jpeg', 'image/png'],
+      });
+
+    case 'mastodon':
+      return createDefaultCapabilities({
+        'content.publish': true,
+        'content.text': true,
+        'content.image': true,
+        'content.video': true,
+        'content.carousel': true,
+        'comments.read': true,
+        'comments.reply': true,
+        'messages.read': true,
+        'messages.reply': true,
+        'mentions.read': true,
+        'analytics.read': true,
+        'credential.refresh': true,
+        maxTextLength: 500,
+        maxImages: 4,
+        maxVideoLengthSeconds: 300,
+        supportedMediaTypes: ['image/jpeg', 'image/png', 'image/gif', 'video/mp4'],
+      });
+
+    case 'whatsapp':
+      return createDefaultCapabilities({
+        'messages.read': true,
+        'messages.reply': true,
+        'webhooks.receive': true,
+        'credential.refresh': true,
+        maxTextLength: 4096,
+        maxImages: 1,
+        maxVideoLengthSeconds: 0,
+        supportedMediaTypes: ['image/jpeg', 'image/png', 'video/mp4'],
+      });
+
+    case 'telegram':
+      return createDefaultCapabilities({
+        'content.publish': true,
+        'content.text': true,
+        'content.image': true,
+        'content.video': true,
+        'content.carousel': true,
+        'comments.read': true,
+        'comments.reply': true,
+        'analytics.read': true,
+        maxTextLength: 4096,
+        maxImages: 10,
+        maxVideoLengthSeconds: 3600,
+        supportedMediaTypes: ['image/jpeg', 'image/png', 'image/gif', 'video/mp4'],
+      });
+
     default:
       return createDefaultCapabilities();
   }

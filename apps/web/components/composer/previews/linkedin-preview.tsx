@@ -11,13 +11,13 @@ export interface LinkedInPreviewProps {
 }
 
 export function LinkedInPreview({
-  accountName = 'Voxera',
+  accountName = 'Account',
   profilePictureUrl,
   text,
   mediaUrls = [],
   linkPreview,
 }: LinkedInPreviewProps) {
-  const displayText = text || 'Share professional updates, industry benchmarks, and news on LinkedIn...';
+  const displayText = text;
 
   return (
     <div className="mx-auto w-full max-w-[480px] overflow-hidden rounded-xl border border-slate-200 bg-white font-sans text-slate-900 shadow-sm dark:border-slate-800 dark:bg-slate-900 dark:text-slate-100">
@@ -111,12 +111,12 @@ export function LinkedInPreview({
           <span className="flex h-4 w-4 items-center justify-center rounded-full bg-[#DF704D] text-[9px] text-white">
             💡
           </span>
-          <span className="font-semibold ml-1">128</span>
+          <span className="font-semibold ml-1">0</span>
         </div>
         <div className="flex gap-2">
-          <span>14 comments</span>
+          <span>0 comments</span>
           <span>·</span>
-          <span>4 reposts</span>
+          <span>0 reposts</span>
         </div>
       </div>
 

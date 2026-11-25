@@ -15,6 +15,7 @@ const reportSchema = new Schema<ReportDocument>(
       default: 'custom',
     },
     dateRange: { type: String, default: '30d' },
+    campaignId: { type: String, default: null },
     sections: [
       {
         id: { type: String, required: true },

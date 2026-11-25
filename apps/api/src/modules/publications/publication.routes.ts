@@ -64,6 +64,24 @@ pubRouter.get(
     publicationController.getCalendar(req, res, next)
 );
 
+pubRouter.post(
+  '/emergency-pause',
+  authenticate,
+  resolveTenantContext,
+  requirePermission('publications:schedule'),
+  (req: Request, res: Response, next: NextFunction) =>
+    publicationController.emergencyPause(req, res, next)
+);
+
+pubRouter.post(
+  '/resume-all',
+  authenticate,
+  resolveTenantContext,
+  requirePermission('publications:schedule'),
+  (req: Request, res: Response, next: NextFunction) =>
+    publicationController.resumeAll(req, res, next)
+);
+
 // POST /api/v1/publications/bulk-validate — Bulk capability validation
 pubRouter.post(
   '/bulk-validate',

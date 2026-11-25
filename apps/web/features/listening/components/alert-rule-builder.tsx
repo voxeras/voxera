@@ -33,7 +33,7 @@ export function AlertRuleBuilder() {
         channels: ['in_app', 'email'],
         enabled: true,
       });
-      router.push('/');
+      router.push('/listening/alerts');
     } catch (err: any) {
       alert(err.message || 'Failed to create listening alert');
     }
@@ -83,7 +83,7 @@ export function AlertRuleBuilder() {
       />
 
       <div className="flex justify-end gap-2 pt-3 border-t border-slate-100 dark:border-slate-800">
-        <Button variant="outline" size="sm" type="button" onClick={() => router.push('/')}>
+        <Button variant="outline" size="sm" type="button" onClick={() => router.push('/listening/alerts')}>
           Cancel
         </Button>
         <Button

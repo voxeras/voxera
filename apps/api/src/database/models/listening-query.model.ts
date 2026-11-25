@@ -19,6 +19,8 @@ const listeningQuerySchema = new Schema<ListeningQueryDocument>(
     languages: { type: [String], default: ['en'] },
     providers: { type: [String], required: true },
     enabled: { type: Boolean, default: true },
+    note: { type: String, default: null },
+    lastIngestedAt: { type: Date, default: null },
     createdBy: { type: String, required: true },
     deletedAt: { type: Date, default: null },
   },

@@ -1,6 +1,7 @@
 import { NotificationModel } from '../../database/models/notification.model';
 import { NotificationPreferencesModel } from '../../database/models/notification-preferences.model';
 import { redisPubSubService } from './redis-pubsub.service';
+import { registerDevice, sendPushToUser } from './push.service';
 
 export interface CreateNotificationInput {
   organizationId: string;
@@ -47,8 +48,13 @@ export class NotificationService {
       payload,
       input.organizationId
     );
+    void sendPushToUser(input.userId, input.title, input.message).catch(() => undefined);
 
     return payload;
+  }
+
+  public async registerDevice(userId: string, token: string, platform: string) {
+    return registerDevice(userId, token, platform);
   }
 
   public async listNotifications(

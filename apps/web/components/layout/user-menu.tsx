@@ -23,14 +23,14 @@ export function UserMenu() {
       id: 'profile',
       label: 'Profile & Account',
       onClick: () => {
-        window.location.href = '/';
+        window.location.href = '/settings/profile';
       },
     },
     {
       id: 'sessions',
       label: 'Active Sessions',
       onClick: () => {
-        window.location.href = '/';
+        window.location.href = '/settings/security';
       },
     },
     { id: 'div-2', label: '', divider: true },

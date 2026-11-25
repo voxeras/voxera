@@ -1,5 +1,7 @@
 'use client';
 
+import { T } from '../../../components/i18n/t';
+
 import * as React from 'react';
 import { useAuditLogs } from '../../../lib/query/hooks/use-audit';
 import { Badge, Spinner, EmptyState } from '@voxera/ui';
@@ -13,7 +15,7 @@ export default function AuditLogsPage() {
       <div className="space-y-6">
         <div>
           <h1 className="text-2xl font-semibold tracking-tight text-slate-900 dark:text-white">
-            Enterprise Audit Logs
+            <T k="pages.audit" />
           </h1>
           <p className="mt-1 max-w-2xl text-sm text-slate-500 dark:text-slate-400">
             Immutable, SOC2-compliant compliance ledger tracking all administrative actions and security events.

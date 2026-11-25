@@ -8,6 +8,8 @@ export function useCalendarEvents(range: {
   to: string;
   status?: string;
   provider?: string;
+  campaignId?: string;
+  label?: string;
 }) {
   const { activeOrganization, activeWorkspace } = useTenantStore();
   const orgId = activeOrganization?._id || '';

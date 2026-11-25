@@ -1,5 +1,7 @@
 'use client';
 
+import { T } from '../../../components/i18n/t';
+
 import * as React from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
 import { useSocialAccounts, useDisconnectSocialAccount } from '../../../lib/query/hooks/use-social';
@@ -7,7 +9,54 @@ import { useTenantStore } from '../../../lib/tenant/tenant-store';
 import { SocialProviderList } from '../../../components/social/social-provider-list';
 import { ConnectedAccountCard } from '../../../components/social/connected-account-card';
 import { socialApi } from '../../../lib/api/social';
+import { planUpgradeMessage } from '../../../lib/billing/plan-error';
 import { Spinner, EmptyState, Button } from '@voxera/ui';
+import { apiClient } from '../../../lib/api/client';
+
+function SnapchatConnect() {
+  const [note, setNote] = React.useState<string | null>(null);
+  const [busy, setBusy] = React.useState(false);
+
+  React.useEffect(() => {
+    apiClient
+      .get<{ available?: boolean; connected?: boolean; note?: string | null }>('/api/v1/snapchat/status')
+      .then((data) => {
+        if (data.note) setNote(data.note);
+        else if (!data.available) setNote('Snapchat stays hidden until SNAPCHAT_CLIENT_ID is set.');
+      })
+      .catch((err: Error) => setNote(err.message || 'Snapchat stays hidden until SNAPCHAT_CLIENT_ID is set.'));
+  }, []);
+
+  const connect = async () => {
+    setBusy(true);
+    setNote(null);
+    try {
+      const data = await apiClient.get<{ authorizationUrl?: string; note?: string }>('/api/v1/snapchat/connect');
+      if (data.authorizationUrl) {
+        window.location.href = data.authorizationUrl;
+        return;
+      }
+      setNote(data.note || 'Snapchat stays hidden until SNAPCHAT_CLIENT_ID is set.');
+    } catch (err: any) {
+      setNote(err?.message || 'Snapchat stays hidden until SNAPCHAT_CLIENT_ID is set.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <div className="rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900">
+      <h3 className="text-sm font-bold text-slate-900 dark:text-white">Snapchat</h3>
+      <p className="mt-1 text-xs text-slate-500">
+        Connect only when SNAPCHAT_CLIENT_ID is configured. Otherwise this stays disconnected.
+      </p>
+      {note ? <p className="mt-2 text-xs text-slate-500">{note}</p> : null}
+      <Button className="mt-3" size="sm" variant="outline" isLoading={busy} onClick={connect}>
+        Connect Snapchat
+      </Button>
+    </div>
+  );
+}
 
 function SocialAccountsContent() {
   const router = useRouter();
@@ -66,7 +115,7 @@ function SocialAccountsContent() {
         }
       })
       .catch((err: any) => {
-        setErrorMessage(err?.message || 'Could not finish connecting this channel. Please try again.');
+        setErrorMessage(planUpgradeMessage(err, 'Could not finish connecting this channel. Please try again.'));
       })
       .finally(() => {
         setIsConfirming(false);
@@ -121,7 +170,7 @@ function SocialAccountsContent() {
       {/* Header */}
       <div>
         <h1 className="text-2xl font-semibold tracking-tight text-slate-900 dark:text-white">
-          Social Accounts Hub
+          <T k="pages.social" />
         </h1>
         <p className="mt-1 max-w-2xl text-sm text-slate-500 dark:text-slate-400">
           Connect Facebook Pages with Facebook Login. Instagram Professional accounts are linked through
@@ -256,6 +305,8 @@ function SocialAccountsContent() {
         </h2>
         <SocialProviderList />
       </div>
+
+      <SnapchatConnect />
     </div>
   );
 }

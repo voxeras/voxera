@@ -72,30 +72,10 @@ export default function AdminDlqPage() {
           </div>
 
           <div className="divide-y divide-slate-100 dark:divide-slate-800">
-            {(jobs ?? [
-              {
-                id: 'job-dlq-1',
-                queue: 'publishing',
-                name: 'PublishPostJob',
-                failedReason: 'HTTP 429: Too Many Requests from X API',
-                stackTrace: ['Error: HTTP 429', '    at XProviderAdapter.publish (/app/app/packages/social/x.ts:42:15)'],
-                attemptsMade: 5,
-                data: { postId: 'post-123', provider: 'twitter', content: 'Exciting announcement!' },
-                timestamp: Date.now() - 3600000,
-                failedAt: Date.now() - 3550000,
-              },
-              {
-                id: 'job-dlq-2',
-                queue: 'webhook-delivery',
-                name: 'DeliverWebhookJob',
-                failedReason: 'SSRF Protection: destination host blocked',
-                stackTrace: ['Error: SSRF Protection', '    at WebhookDeliveryService.deliver (/app/app/services/webhook.ts:25:12)'],
-                attemptsMade: 1,
-                data: { eventId: 'evt-456', url: 'http://169.254.169.254/meta' },
-                timestamp: Date.now() - 7200000,
-                failedAt: Date.now() - 7190000,
-              },
-            ]).map((job) => (
+            {(jobs ?? []).length === 0 ? (
+              <div className="p-6 text-sm text-slate-500">No dead-letter jobs were returned.</div>
+            ) : null}
+            {(jobs ?? []).map((job) => (
               <div
                 key={job.id}
                 onClick={() => setSelectedJob(job)}

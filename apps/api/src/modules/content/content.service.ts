@@ -14,6 +14,8 @@ import type {
   ContentQueryInput,
 } from '@voxera/validation';
 import { v4 as uuidv4 } from 'uuid';
+import { WorkspaceMembershipModel } from '../../database/models/workspace-membership.model';
+import { notifyUser } from '../notifications/workspace-notify';
 
 export class ContentService {
   /**
@@ -544,6 +546,51 @@ export class ContentService {
     });
 
     return item;
+  }
+
+  async addTeamNote(
+    userId: string,
+    name: string,
+    tenantContext: TenantContext,
+    contentId: string,
+    text: string,
+    mentionedUserId?: string
+  ) {
+    const item = await this.getContentItem(tenantContext, contentId);
+    if (mentionedUserId && tenantContext.workspaceId) {
+      const member = await WorkspaceMembershipModel.findOne({
+        organizationId: tenantContext.organizationId,
+        workspaceId: tenantContext.workspaceId,
+        userId: mentionedUserId,
+      });
+      if (!member) throw new BadRequestError('That person is not in this workspace.');
+    }
+    const metadata = (item.metadata || {}) as Record<string, unknown>;
+    const existing = Array.isArray(metadata.teamNotes) ? metadata.teamNotes : [];
+    if (existing.length >= 50) {
+      throw new BadRequestError('This post already has 50 notes.');
+    }
+    const note = {
+      userId,
+      name,
+      text,
+      mentionedUserId: mentionedUserId || null,
+      createdAt: new Date().toISOString(),
+    };
+    item.metadata = { ...metadata, teamNotes: [...existing, note] };
+    item.markModified('metadata');
+    await item.save();
+    if (mentionedUserId && mentionedUserId !== userId) {
+      await notifyUser({
+        organizationId: tenantContext.organizationId,
+        userId: mentionedUserId,
+        category: 'system',
+        title: 'A note mentions you',
+        message: text.slice(0, 180),
+        deepLink: `/content/${contentId}`,
+      });
+    }
+    return note;
   }
 }
 

@@ -83,6 +83,7 @@ const PublicationSchema = new Schema<IPublicationDocument>(
         'approved',
         'ready',
         'scheduled',
+        'paused',
         'publishing',
         'published',
         'failed',

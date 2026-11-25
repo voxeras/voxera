@@ -9,6 +9,7 @@ import { OrganizationModel } from '../../database/models/organization.model';
 import { AuditLogModel } from '../../database/models/audit-log.model';
 import { BillingProviderFactory } from './billing-provider.factory';
 import { getPppPricingForCountry, BASE_PLANS_USD } from '@voxera/constants';
+import { syncOrganizationBillingFields } from './entitlement.service';
 import { config } from '../../config/index';
 import { NotFoundError, BadRequestError } from '../../common/errors';
 
@@ -130,7 +131,8 @@ export class BillingService {
     organizationId: string,
     planSlug: string = 'free',
     currency: string = 'INR',
-    countryCode: string = 'IN'
+    countryCode: string = 'IN',
+    provider: 'stripe' | 'razorpay' | 'paypal' = 'razorpay'
   ) {
     const planConfig = BASE_PLANS_USD.find((p) => p.slug === planSlug) || BASE_PLANS_USD[0];
     const limits = planConfig.limits;
@@ -154,7 +156,7 @@ export class BillingService {
           planId: `plan_${planSlug}`,
           planName,
           status: 'active',
-          provider: 'razorpay',
+          provider,
           currency: currency.toUpperCase(),
           countryCode: countryCode.toUpperCase(),
           priceMonthly,
@@ -178,6 +180,8 @@ export class BillingService {
       { upsert: true }
     );
 
+    await syncOrganizationBillingFields(organizationId, planConfig.slug, 'active');
+
     return sub;
   }
 
@@ -185,28 +189,8 @@ export class BillingService {
    * Retrieves invoice history.
    */
   public async getInvoices(organizationId: string) {
-    const sub = await SubscriptionModel.findOne({ organizationId, deletedAt: null });
-    const currency = sub?.currency || 'USD';
-    const amount = sub?.priceMonthly || 79.0;
-
-    return [
-      {
-        id: 'inv-1',
-        invoiceNumber: 'INV-2026-0801',
-        amount,
-        currency,
-        status: 'paid',
-        issuedAt: new Date(Date.now() - 1000 * 60 * 60 * 24 * 8).toISOString(),
-      },
-      {
-        id: 'inv-2',
-        invoiceNumber: 'INV-2026-0701',
-        amount,
-        currency,
-        status: 'paid',
-        issuedAt: new Date(Date.now() - 1000 * 60 * 60 * 24 * 38).toISOString(),
-      },
-    ];
+    void organizationId;
+    return [];
   }
 
   /**
@@ -241,16 +225,9 @@ export class BillingService {
     const { provider } = BillingProviderFactory.resolveProvider({ gateway: providerName });
 
     if (!provider) {
-      // Mock customer ID in dev/test when gateway is not configured
-      const mockCustomerId = `cus_${providerName}_${organizationId.slice(0, 12)}`;
-      await BillingCustomerModel.create({
-        organizationId,
-        provider: providerName,
-        providerCustomerId: mockCustomerId,
-        email: org?.billingEmail || `${org?.slug || 'org'}@example.com`,
-        name: org?.name || 'Organization',
-      });
-      return mockCustomerId;
+      throw new BadRequestError(
+        `${providerName} is not configured. A billing customer is only created after the gateway returns one.`
+      );
     }
 
     const customer = await provider.createCustomer(
@@ -329,22 +306,11 @@ export class BillingService {
       params.cancelUrl || `${config.corsOrigin}/app/settings/billing?status=cancelled`;
 
     if (!provider) {
-      // Mock session in dev / test
-      if (resolvedGateway === 'razorpay') {
-        return {
-          sessionId: `order_mock_${Date.now()}`,
-          razorpayOrderId: `order_mock_${Date.now()}`,
-          keyId: 'rzp_test_mock_sandbox',
-          amount: amount * 100,
-          currency,
-          gateway: 'razorpay' as const,
-        };
-      }
-      return {
-        sessionId: `cs_mock_${Date.now()}`,
-        url: `${sUrl}&mock_session=1`,
-        gateway: 'stripe' as const,
-      };
+      throw new BadRequestError(
+        resolvedGateway === 'razorpay'
+          ? 'Razorpay is not configured. Add RAZORPAY_KEY_ID and RAZORPAY_KEY_SECRET.'
+          : 'Checkout is not configured for this gateway.'
+      );
     }
 
     return provider.createCheckoutSession({
@@ -382,41 +348,28 @@ export class BillingService {
     }
   ) {
     const razorpay = BillingProviderFactory.getRazorpayProvider();
-    if (razorpay) {
-      if (paymentData.razorpay_order_id) {
-        const isValid = razorpay.verifyPaymentSignature({
-          razorpay_order_id: paymentData.razorpay_order_id,
-          razorpay_payment_id: paymentData.razorpay_payment_id,
-          razorpay_signature: paymentData.razorpay_signature,
-        });
-        if (!isValid) {
-          throw new BadRequestError('Invalid Razorpay payment signature');
-        }
-      }
+    if (!razorpay) {
+      throw new BadRequestError('Razorpay is not configured');
+    }
+    if (!paymentData.razorpay_order_id || !paymentData.razorpay_signature) {
+      throw new BadRequestError('Razorpay payment signature is required');
+    }
+    const isValid = razorpay.verifyPaymentSignature({
+      razorpay_order_id: paymentData.razorpay_order_id,
+      razorpay_payment_id: paymentData.razorpay_payment_id,
+      razorpay_signature: paymentData.razorpay_signature,
+    });
+    if (!isValid) {
+      throw new BadRequestError('Invalid Razorpay payment signature');
     }
 
     const planSlug = paymentData.planSlug || 'pro';
-    const planName = planSlug === 'business' ? 'Business Plan' : 'Professional Plan';
-
-    const sub = await SubscriptionModel.findOneAndUpdate(
-      { organizationId },
-      {
-        $set: {
-          planId: `plan_${planSlug}`,
-          planName,
-          status: 'active',
-          provider: 'razorpay',
-          currency: 'INR',
-          countryCode: 'IN',
-          gatewaySubscriptionId:
-            paymentData.razorpay_subscription_id || paymentData.razorpay_payment_id,
-          currentPeriodStart: new Date(),
-          currentPeriodEnd: new Date(Date.now() + 1000 * 60 * 60 * 24 * 30),
-          cancelAtPeriodEnd: false,
-        },
-      },
-      { new: true, upsert: true }
-    );
+    const sub = await this.syncOrganizationPlan(organizationId, planSlug, 'INR', 'IN', 'razorpay');
+    if (sub) {
+      sub.gatewaySubscriptionId =
+        paymentData.razorpay_subscription_id || paymentData.razorpay_payment_id;
+      await sub.save();
+    }
 
     await AuditLogModel.create({
       organizationId,
@@ -447,7 +400,7 @@ export class BillingService {
     const rUrl = returnUrl || `${config.corsOrigin}/app/settings/billing`;
 
     if (!provider || !provider.createPortalSession) {
-      return { url: `${rUrl}?mock_portal=1` };
+      throw new BadRequestError('Billing portal is not configured for this provider');
     }
 
     return provider.createPortalSession(customerId, rUrl);

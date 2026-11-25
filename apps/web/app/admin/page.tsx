@@ -65,7 +65,7 @@ export default function AdminOverviewPage() {
             </span>
           </div>
           <div className="mt-4 flex items-baseline gap-2">
-            <span className="text-3xl font-bold text-slate-900 dark:text-white">{summary?.circuits?.filter((c) => c.state === 'CLOSED').length ?? 12}</span>
+            <span className="text-3xl font-bold text-slate-900 dark:text-white">{summary?.circuits?.filter((c) => c.state === 'CLOSED').length ?? 0}</span>
             <span className="text-xs text-emerald-600 dark:text-emerald-400 font-semibold">Healthy</span>
           </div>
           <div className="mt-2 text-xs text-slate-500">
@@ -83,11 +83,11 @@ export default function AdminOverviewPage() {
             </span>
           </div>
           <div className="mt-4 flex items-baseline gap-2">
-            <span className="text-3xl font-bold text-slate-900 dark:text-white">{summary?.system?.memoryHeapUsedMb ?? 85}</span>
+            <span className="text-3xl font-bold text-slate-900 dark:text-white">{summary?.system?.memoryHeapUsedMb ?? '—'}</span>
             <span className="text-xs text-slate-500">MB Used</span>
           </div>
           <div className="mt-2 text-xs text-slate-500">
-            RSS: <strong className="text-slate-700 dark:text-slate-300">{summary?.system?.memoryRssMb ?? 142} MB</strong>
+            RSS: <strong className="text-slate-700 dark:text-slate-300">{summary?.system?.memoryRssMb != null ? `${summary.system.memoryRssMb} MB` : '—'}</strong>
           </div>
         </div>
 
@@ -102,7 +102,9 @@ export default function AdminOverviewPage() {
           </div>
           <div className="mt-4 flex items-baseline gap-2">
             <span className="text-3xl font-bold text-slate-900 dark:text-white">
-              {Math.floor((summary?.system?.uptimeSeconds ?? 1200) / 3600)}h {Math.floor(((summary?.system?.uptimeSeconds ?? 1200) % 3600) / 60)}m
+              {summary?.system?.uptimeSeconds != null
+                ? `${Math.floor(summary.system.uptimeSeconds / 3600)}h ${Math.floor((summary.system.uptimeSeconds % 3600) / 60)}m`
+                : '—'}
             </span>
           </div>
           <div className="mt-2 text-xs text-slate-500">
@@ -122,12 +124,10 @@ export default function AdminOverviewPage() {
             </Link>
           </div>
           <div className="divide-y divide-slate-100 dark:divide-slate-800">
-            {(summary?.queues?.queueBreakdown ?? [
-              { name: 'publishing', waiting: 2, active: 1, completed: 1450, failed: 3, delayed: 0, isPaused: false },
-              { name: 'scheduler', waiting: 0, active: 1, completed: 8900, failed: 0, delayed: 12, isPaused: false },
-              { name: 'ai-generation', waiting: 1, active: 0, completed: 420, failed: 1, delayed: 0, isPaused: false },
-              { name: 'dead-letter', waiting: 0, active: 0, completed: 0, failed: 4, delayed: 0, isPaused: false },
-            ]).slice(0, 5).map((q) => (
+            {(summary?.queues?.queueBreakdown ?? []).length === 0 ? (
+              <div className="p-4 text-sm text-slate-500">No queue breakdown was returned.</div>
+            ) : null}
+            {(summary?.queues?.queueBreakdown ?? []).slice(0, 5).map((q) => (
               <div key={q.name} className="p-4 flex items-center justify-between">
                 <div>
                   <span className="font-semibold text-sm text-slate-900 dark:text-white">{q.name}</span>
@@ -154,13 +154,10 @@ export default function AdminOverviewPage() {
             <span className="text-xs text-slate-500">Auto-recovering</span>
           </div>
           <div className="divide-y divide-slate-100 dark:divide-slate-800">
-            {(summary?.circuits ?? [
-              { name: 'openai', state: 'CLOSED', recentFailures: 0, lastStateChange: new Date().toISOString() },
-              { name: 'anthropic', state: 'CLOSED', recentFailures: 0, lastStateChange: new Date().toISOString() },
-              { name: 'stripe', state: 'CLOSED', recentFailures: 0, lastStateChange: new Date().toISOString() },
-              { name: 'meta', state: 'CLOSED', recentFailures: 0, lastStateChange: new Date().toISOString() },
-              { name: 'linkedin', state: 'CLOSED', recentFailures: 0, lastStateChange: new Date().toISOString() },
-            ]).slice(0, 5).map((c) => (
+            {(summary?.circuits ?? []).length === 0 ? (
+              <div className="p-4 text-sm text-slate-500">No circuit telemetry was returned.</div>
+            ) : null}
+            {(summary?.circuits ?? []).slice(0, 5).map((c) => (
               <div key={c.name} className="p-4 flex items-center justify-between">
                 <div>
                   <span className="font-semibold text-sm text-slate-900 dark:text-white capitalize">{c.name}</span>

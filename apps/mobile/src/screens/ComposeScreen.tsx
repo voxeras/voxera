@@ -1,199 +1,205 @@
-import React, { useState } from 'react';
-import {
-  View,
-  Text,
-  TextInput,
-  TouchableOpacity,
-  StyleSheet,
-  ScrollView,
-  Alert,
-} from 'react-native';
-import { apiClient } from '../services/api';
+import React, { useEffect, useMemo, useState } from 'react';
+import { Text, View } from 'react-native';
+import { desk, idOf, rows } from '../services/desk';
+import { uploadLibraryAsset } from '../services/media';
+import { Button, Chip, ErrorText, Field, ListBody, Screen, color } from '../ui';
 
-export const ComposeScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
+export function ComposeScreen() {
+  const [accounts, setAccounts] = useState<any[]>([]);
+  const [media, setMedia] = useState<any[]>([]);
+  const [selected, setSelected] = useState<string[]>([]);
+  const [mediaIds, setMediaIds] = useState<string[]>([]);
   const [text, setText] = useState('');
-  const [selectedChannels, setSelectedChannels] = useState<string[]>(['linkedin', 'twitter']);
-  const [loading, setLoading] = useState(false);
+  const [when, setWhen] = useState('');
+  const [subreddit, setSubreddit] = useState('');
+  const [topicType, setTopicType] = useState('STANDARD');
+  const [visibility, setVisibility] = useState('public');
+  const [pollQuestion, setPollQuestion] = useState('');
+  const [pollOptions, setPollOptions] = useState('');
+  const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
 
-  const toggleChannel = (channel: string) => {
-    setSelectedChannels((prev) =>
-      prev.includes(channel) ? prev.filter((c) => c !== channel) : [...prev, channel]
-    );
+  useEffect(() => {
+    Promise.all([desk.get('/api/v1/social/accounts'), desk.get('/api/v1/media').catch(() => [])])
+      .then(([accountData, mediaData]) => {
+        setAccounts(rows(accountData).filter((account) => account.provider !== 'whatsapp'));
+        setMedia(rows(mediaData));
+      })
+      .catch((err: Error) => setError(err.message));
+  }, []);
+
+  const providers = useMemo(
+    () => accounts.filter((account) => selected.includes(idOf(account))).map((account) => account.provider),
+    [accounts, selected]
+  );
+
+  const toggle = (id: string) => {
+    setSelected((current) => (current.includes(id) ? current.filter((item) => item !== id) : [...current, id]));
   };
 
-  const handleAiAssist = () => {
-    if (!text.trim()) {
-      Alert.alert('AI Assistant', 'Please write a draft idea or keywords first.');
-      return;
+  const providerOptions = (provider: string) => {
+    if (provider === 'reddit') return { subreddit, title: text.split('\n')[0] };
+    if (provider === 'google_business') return { topicType };
+    if (provider === 'mastodon') return { visibility };
+    if (provider === 'telegram') {
+      return {
+        pollQuestion,
+        pollOptions: pollOptions.split(',').map((item) => item.trim()).filter(Boolean),
+      };
     }
-    setText((prev) => `${prev}\n\n🚀 Join the conversation! #Innovation #SocialMedia #Growth`);
+    return {};
   };
 
-  const handleSchedule = async () => {
-    if (!text.trim() || selectedChannels.length === 0) {
-      Alert.alert('Incomplete Post', 'Please write some text and select at least one channel.');
+  const toggleMedia = (id: string) => {
+    setMediaIds((current) => (current.includes(id) ? current.filter((item) => item !== id) : [...current, id]));
+  };
+
+  const save = async (mode: 'draft' | 'schedule' | 'now') => {
+    if (!text.trim() || selected.length === 0) {
+      setError('Write the post and pick at least one account.');
       return;
     }
-
-    setLoading(true);
+    if (providers.includes('reddit') && !subreddit.trim()) {
+      setError('Reddit needs a subreddit.');
+      return;
+    }
+    setBusy(true);
+    setError(null);
+    setNotice(null);
     try {
-      await apiClient.createContentItem({ text });
-      Alert.alert('Success', 'Post drafted and staged for publication!', [
-        { text: 'OK', onPress: () => navigation.goBack() },
-      ]);
+      const content = await desk.post<any>('/api/v1/content', {
+        title: text.trim().slice(0, 80),
+        contentType: 'post',
+        metadata: { text },
+      });
+      const contentId = idOf(content);
+      for (const accountId of selected) {
+        const account = accounts.find((item) => idOf(item) === accountId);
+        const publication = await desk.post<any>(`/api/v1/content/${contentId}/publications`, {
+          contentItemId: contentId,
+          socialProviderAccountId: accountId,
+          content: { text },
+          mediaAssetIds: mediaIds,
+          providerOptions: providerOptions(account?.provider),
+        });
+        if (mode === 'schedule') {
+          if (!when) throw new Error('Add a schedule time in ISO format, such as 2026-10-03T15:00:00.000Z.');
+          await desk.post(`/api/v1/publications/${idOf(publication)}/schedule`, { scheduledAt: when });
+        }
+        if (mode === 'now') {
+          await desk.post(`/api/v1/publications/${idOf(publication)}/publish`, {});
+        }
+      }
+      setNotice(mode === 'schedule' ? 'Scheduled.' : mode === 'now' ? 'Published.' : 'Draft saved.');
+      setText('');
     } catch (err: any) {
-      Alert.alert('Error', err.message || 'Failed to stage post.');
+      setError(err?.message || 'The post could not be saved.');
     } finally {
-      setLoading(false);
+      setBusy(false);
+    }
+  };
+
+  const assist = async (kind: 'generate' | 'rewrite' | 'hashtags') => {
+    if (text.trim().length < 3 && kind !== 'rewrite') {
+      setError('Write a few words first.');
+      return;
+    }
+    setBusy(true);
+    setError(null);
+    try {
+      if (kind === 'generate') {
+        const result = await desk.post<any>('/api/v1/ai/generate', { prompt: text });
+        if (result.content) setText(String(result.content));
+      } else if (kind === 'rewrite') {
+        const result = await desk.post<any>('/api/v1/ai/rewrite', { text });
+        if (result.content) setText(String(result.content));
+      } else {
+        const result = await desk.post<any>('/api/v1/ai/hashtags', { text });
+        const tags = Array.isArray(result.hashtags) ? result.hashtags.join(' ') : '';
+        if (tags) setText((current) => `${current}\n${tags}`.trim());
+      }
+    } catch (err: any) {
+      setError(err?.message || 'AI could not complete that.');
+    } finally {
+      setBusy(false);
     }
   };
 
   return (
-    <ScrollView style={styles.container}>
-      <Text style={styles.heading}>Fast Mobile Composer</Text>
-
-      {/* Target Networks */}
-      <Text style={styles.sectionLabel}>SELECT PUBLISHING CHANNELS</Text>
-      <View style={styles.channelsRow}>
-        {['linkedin', 'twitter', 'instagram', 'facebook', 'tiktok'].map((channel) => (
-          <TouchableOpacity
-            key={channel}
-            style={[styles.channelChip, selectedChannels.includes(channel) && styles.channelChipActive]}
-            onPress={() => toggleChannel(channel)}
-          >
-            <Text style={[styles.channelText, selectedChannels.includes(channel) && styles.channelTextActive]}>
-              {channel.toUpperCase()}
-            </Text>
-          </TouchableOpacity>
-        ))}
-      </View>
-
-      {/* Composer Input */}
-      <View style={styles.inputContainer}>
-        <TextInput
-          style={styles.textInput}
-          multiline
-          numberOfLines={6}
-          placeholder="What's happening? Draft your post here..."
-          placeholderTextColor="#94a3b8"
-          value={text}
-          onChangeText={setText}
-        />
-
-        {/* AI & Media Toolbar */}
-        <View style={styles.toolbar}>
-          <TouchableOpacity style={styles.toolbarButton} onPress={handleAiAssist}>
-            <Text style={styles.toolbarText}>✨ AI Enhance</Text>
-          </TouchableOpacity>
-
-          <TouchableOpacity style={styles.toolbarButton} onPress={() => Alert.alert('Media Library', 'Attaching native photos/videos.')}>
-            <Text style={styles.toolbarText}>📷 Add Media</Text>
-          </TouchableOpacity>
+    <Screen title="Compose" subtitle="WhatsApp stays in its studio. This desk publishes the accounts you connect.">
+      <ErrorText message={error} />
+      {notice ? <Text style={{ color: color.success, paddingHorizontal: 20, marginBottom: 8 }}>{notice}</Text> : null}
+      <ListBody>
+        <Text style={{ fontWeight: '700', color: color.ink, marginBottom: 8 }}>Accounts</Text>
+        {accounts.length === 0 ? <Text style={{ color: color.muted, marginBottom: 12 }}>No publishing accounts are connected.</Text> : null}
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 12 }}>
+          {accounts.map((account) => {
+            const id = idOf(account);
+            return (
+              <Chip
+                key={id}
+                label={account.displayName || account.username || account.provider}
+                active={selected.includes(id)}
+                onPress={() => toggle(id)}
+              />
+            );
+          })}
         </View>
-      </View>
-
-      {/* Action Buttons */}
-      <TouchableOpacity
-        style={[styles.scheduleButton, loading && styles.disabledButton]}
-        onPress={handleSchedule}
-        disabled={loading}
-      >
-        <Text style={styles.scheduleButtonText}>{loading ? 'Staging...' : '🚀 Schedule Publication'}</Text>
-      </TouchableOpacity>
-    </ScrollView>
+        <Field label="Post" value={text} onChangeText={setText} placeholder="Write the post" multiline />
+        {providers.includes('reddit') ? <Field label="Subreddit" value={subreddit} onChangeText={setSubreddit} placeholder="marketing" /> : null}
+        {providers.includes('google_business') ? (
+          <Field label="Google post type" value={topicType} onChangeText={setTopicType} placeholder="STANDARD, EVENT, or OFFER" />
+        ) : null}
+        {providers.includes('mastodon') ? (
+          <Field label="Mastodon visibility" value={visibility} onChangeText={setVisibility} placeholder="public, unlisted, followers, or direct" />
+        ) : null}
+        {providers.includes('telegram') ? (
+          <>
+            <Field label="Telegram poll question" value={pollQuestion} onChangeText={setPollQuestion} />
+            <Field label="Telegram poll choices" value={pollOptions} onChangeText={setPollOptions} placeholder="Yes, No" />
+          </>
+        ) : null}
+        <Text style={{ fontWeight: '700', color: color.ink, marginBottom: 8 }}>Media</Text>
+        <Button
+          label="Attach from library"
+          tone="ghost"
+          onPress={async () => {
+            setError(null);
+            try {
+              const asset = await uploadLibraryAsset();
+              const id = idOf(asset);
+              if (id) {
+                setMedia((current) => [asset, ...current]);
+                setMediaIds((current) => (current.includes(id) ? current : [id, ...current]));
+              }
+            } catch (err: any) {
+              setError(err?.message || 'The file was not uploaded.');
+            }
+          }}
+        />
+        {media.length === 0 ? <Text style={{ color: color.muted, marginBottom: 12 }}>No library assets to attach.</Text> : null}
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 12 }}>
+          {media.map((asset) => {
+            const id = idOf(asset);
+            return (
+              <Chip
+                key={id}
+                label={asset.originalFilename || asset.filename || asset.mimeType || 'Asset'}
+                active={mediaIds.includes(id)}
+                onPress={() => toggleMedia(id)}
+              />
+            );
+          })}
+        </View>
+        <Field label="Schedule time" value={when} onChangeText={setWhen} placeholder="2026-10-03T15:00:00.000Z" />
+        <Button label="Draft with AI" tone="ghost" onPress={() => assist('generate')} disabled={busy} />
+        <Button label="Rewrite" tone="ghost" onPress={() => assist('rewrite')} disabled={busy} />
+        <Button label="Hashtags" tone="ghost" onPress={() => assist('hashtags')} disabled={busy} />
+        <Button label="Save draft" onPress={() => save('draft')} disabled={busy} />
+        <Button label="Schedule" onPress={() => save('schedule')} disabled={busy} />
+        <Button label="Publish now" onPress={() => save('now')} disabled={busy} />
+      </ListBody>
+    </Screen>
   );
-};
-
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: '#f8fafc',
-    padding: 16,
-  },
-  heading: {
-    fontSize: 20,
-    fontWeight: '800',
-    color: '#0f172a',
-    marginBottom: 16,
-  },
-  sectionLabel: {
-    fontSize: 11,
-    fontWeight: '700',
-    color: '#64748b',
-    letterSpacing: 0.5,
-    marginBottom: 8,
-  },
-  channelsRow: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 8,
-    marginBottom: 16,
-  },
-  channelChip: {
-    paddingVertical: 6,
-    paddingHorizontal: 12,
-    borderRadius: 8,
-    backgroundColor: '#ffffff',
-    borderWidth: 1,
-    borderColor: '#cbd5e1',
-  },
-  channelChipActive: {
-    backgroundColor: '#eef2ff',
-    borderColor: '#4f46e5',
-  },
-  channelText: {
-    fontSize: 11,
-    fontWeight: '700',
-    color: '#64748b',
-  },
-  channelTextActive: {
-    color: '#4f46e5',
-  },
-  inputContainer: {
-    backgroundColor: '#ffffff',
-    borderRadius: 14,
-    borderWidth: 1,
-    borderColor: '#e2e8f0',
-    padding: 14,
-    marginBottom: 20,
-  },
-  textInput: {
-    fontSize: 15,
-    color: '#0f172a',
-    minHeight: 120,
-    textAlignVertical: 'top',
-  },
-  toolbar: {
-    flexDirection: 'row',
-    gap: 10,
-    borderTopWidth: 1,
-    borderTopColor: '#f1f5f9',
-    paddingTop: 10,
-    marginTop: 10,
-  },
-  toolbarButton: {
-    paddingVertical: 6,
-    paddingHorizontal: 10,
-    backgroundColor: '#f1f5f9',
-    borderRadius: 6,
-  },
-  toolbarText: {
-    fontSize: 12,
-    fontWeight: '600',
-    color: '#475569',
-  },
-  scheduleButton: {
-    backgroundColor: '#4f46e5',
-    borderRadius: 12,
-    paddingVertical: 15,
-    alignItems: 'center',
-  },
-  disabledButton: {
-    opacity: 0.6,
-  },
-  scheduleButtonText: {
-    color: '#ffffff',
-    fontSize: 15,
-    fontWeight: '700',
-  },
-});
+}

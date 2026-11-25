@@ -12,14 +12,14 @@ export interface XPreviewProps {
 }
 
 export function XPreview({
-  accountName = 'Voxera',
-  accountHandle = 'voxera',
+  accountName = 'Account',
+  accountHandle = 'account',
   profilePictureUrl,
   text,
   mediaUrls = [],
   linkPreview,
 }: XPreviewProps) {
-  const displayText = text || 'What is happening?! Type your post copy here... #voxera';
+  const displayText = text;
 
   return (
     <div className="mx-auto w-full max-w-[480px] overflow-hidden rounded-xl border border-slate-200 bg-white font-sans text-slate-900 shadow-sm dark:border-slate-800 dark:bg-slate-900 dark:text-slate-100">
@@ -110,7 +110,7 @@ export function XPreview({
                 <svg className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" />
                 </svg>
-                <span className="text-[11px]">24</span>
+                <span className="text-[11px]">0</span>
               </button>
 
               {/* Repost */}
@@ -118,7 +118,7 @@ export function XPreview({
                 <svg className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
                 </svg>
-                <span className="text-[11px]">12</span>
+                <span className="text-[11px]">0</span>
               </button>
 
               {/* Like */}
@@ -126,7 +126,7 @@ export function XPreview({
                 <svg className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z" />
                 </svg>
-                <span className="text-[11px]">142</span>
+                <span className="text-[11px]">0</span>
               </button>
 
               {/* Views */}
@@ -134,7 +134,7 @@ export function XPreview({
                 <svg className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
                 </svg>
-                <span className="text-[11px]">14.2K</span>
+                <span className="text-[11px]">0</span>
               </button>
 
               {/* Bookmark & Share */}

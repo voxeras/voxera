@@ -2,6 +2,7 @@
 
 import * as React from 'react';
 import { ApprovalStatusBadge, Button } from '@voxera/ui';
+import { apiClient } from '../../lib/api/client';
 
 export interface ApprovalCardProps {
   request: any;
@@ -9,6 +10,7 @@ export interface ApprovalCardProps {
 }
 
 export function ApprovalCard({ request, onReview }: ApprovalCardProps) {
+  const [link, setLink] = React.useState<string | null>(null);
   const contentText = request.contentSnapshot?.text || request.contentItemId?.content?.text || 'Post Content';
   const stageName = request.stages?.[request.currentStageIndex]?.name || `Stage ${request.currentStageIndex + 1}`;
 
@@ -32,7 +34,7 @@ export function ApprovalCard({ request, onReview }: ApprovalCardProps) {
         </div>
       </div>
 
-      <div className="mt-4 pt-2">
+      <div className="mt-4 space-y-2 pt-2">
         <Button
           variant="outline"
           size="sm"
@@ -41,6 +43,22 @@ export function ApprovalCard({ request, onReview }: ApprovalCardProps) {
         >
           Review & Decide
         </Button>
+        <Button
+          variant="ghost"
+          size="sm"
+          className="w-full text-xs"
+          onClick={async () => {
+            const data = await apiClient.post<{ token: string }>(
+              `/api/v1/approval-requests/${request._id}/client-link`
+            );
+            const url = `${window.location.origin}/approve/${data.token}`;
+            setLink(url);
+            await navigator.clipboard.writeText(url).catch(() => undefined);
+          }}
+        >
+          Client link
+        </Button>
+        {link ? <p className="break-all text-[11px] text-slate-500">{link}</p> : null}
       </div>
     </div>
   );

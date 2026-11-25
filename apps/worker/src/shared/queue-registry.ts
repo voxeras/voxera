@@ -25,6 +25,7 @@ export const QUEUE_NAMES = {
   APPROVALS: 'approvals',
   AUTOMATIONS: 'automations',
   REPORTS_DELIVERY: 'reports-delivery',
+  PRIVACY_EXPORT: 'privacy-export',
   WEBHOOK_DELIVERY: 'webhook-delivery',
   ANALYTICS_AGGREGATOR: 'analytics-aggregator',
   LISTENING_EVALUATOR: 'listening-evaluator',

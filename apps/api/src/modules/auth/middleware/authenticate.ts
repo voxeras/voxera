@@ -49,6 +49,10 @@ export async function authenticate(
       onboardingStep: user.onboardingStep ?? 1,
       onboardingMetadata: user.onboardingMetadata,
       checklistDismissed: user.checklistDismissed ?? false,
+      locale: user.locale || 'en',
+      timezone: user.timezone || 'UTC',
+      theme: user.theme || 'system',
+      density: user.density || 'comfortable',
     };
     req.sessionId = payload.sessionId;
 

@@ -47,15 +47,14 @@ export default function AdminQueuesPage() {
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-100 dark:divide-slate-800 text-slate-700 dark:text-slate-300 font-medium">
-            {(queues ?? [
-              { name: 'publishing', waiting: 2, active: 1, completed: 1450, failed: 3, delayed: 0, isPaused: false },
-              { name: 'scheduler', waiting: 0, active: 1, completed: 8900, failed: 0, delayed: 12, isPaused: false },
-              { name: 'ai-generation', waiting: 1, active: 0, completed: 420, failed: 1, delayed: 0, isPaused: false },
-              { name: 'social-sync-metrics', waiting: 0, active: 0, completed: 3200, failed: 0, delayed: 0, isPaused: false },
-              { name: 'stripe-webhook', waiting: 0, active: 0, completed: 180, failed: 0, delayed: 0, isPaused: false },
-              { name: 'webhook-delivery', waiting: 0, active: 0, completed: 950, failed: 2, delayed: 0, isPaused: false },
-              { name: 'dead-letter', waiting: 0, active: 0, completed: 0, failed: 4, delayed: 0, isPaused: false },
-            ]).map((q) => (
+            {(queues ?? []).length === 0 ? (
+              <tr>
+                <td colSpan={7} className="px-6 py-8 text-sm text-slate-500">
+                  No queue telemetry was returned.
+                </td>
+              </tr>
+            ) : null}
+            {(queues ?? []).map((q) => (
               <tr key={q.name} className="hover:bg-slate-50/50 dark:hover:bg-slate-800/30">
                 <td className="px-6 py-4 font-bold text-slate-900 dark:text-white font-mono text-xs">{q.name}</td>
                 <td className="px-6 py-4">{q.waiting}</td>

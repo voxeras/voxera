@@ -7,7 +7,18 @@ import { loadDecryptedCredentials } from '../social/social-credentials.helper';
 import type { TenantContext } from '@voxera/types';
 import type { PostInsights } from '@voxera/social';
 
-const INSIGHTS_PROVIDERS = ['facebook', 'instagram', 'youtube', 'meta'];
+const INSIGHTS_PROVIDERS = [
+  'facebook',
+  'instagram',
+  'youtube',
+  'meta',
+  'x',
+  'twitter',
+  'linkedin',
+  'threads',
+  'pinterest',
+  'tiktok',
+];
 
 export class InsightsService {
   async getPublicationInsights(tenantContext: TenantContext, publicationId: string) {
@@ -120,7 +131,7 @@ export class InsightsService {
 
     const adapter = providerRegistry.get(publication.provider);
     if (!adapter.fetchPostInsights) {
-      throw new BadRequestError(`Post insights are not implemented for ${publication.provider}`);
+      throw new BadRequestError('This network does not return post results.');
     }
 
     const credentials = await loadDecryptedCredentials(
@@ -149,7 +160,9 @@ export class InsightsService {
       metrics: {
         impressions: insights.impressions || 0,
         engagements: insights.engagements || 0,
-        reach: insights.reach || 0,
+        reach: insights.reach || insights.impressions || insights.videoViews || 0,
+        likes: insights.likes || 0,
+        comments: insights.comments || 0,
         clicks: insights.clicks || 0,
         videoViews: insights.videoViews || 0,
       },

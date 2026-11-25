@@ -1,35 +1,59 @@
 import React, { useState, useEffect } from 'react';
 import { PageMetadata } from '../content';
 
+type SocialAccount = {
+  id?: string;
+  _id?: string;
+  provider?: string;
+  displayName?: string;
+  username?: string;
+  accountName?: string;
+};
+
+function accountId(account: SocialAccount) {
+  return String(account.id || account._id || '');
+}
+
+function accountLabel(account: SocialAccount) {
+  const name = account.displayName || account.username || account.accountName || account.provider || 'Account';
+  return account.provider ? `${name} (${account.provider})` : name;
+}
+
 export const PopupApp: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [postText, setPostText] = useState('');
-  const [selectedChannels, setSelectedChannels] = useState<string[]>(['linkedin', 'twitter']);
+  const [accounts, setAccounts] = useState<SocialAccount[]>([]);
+  const [selectedAccountIds, setSelectedAccountIds] = useState<string[]>([]);
   const [pageMeta, setPageMeta] = useState<PageMetadata | null>(null);
   const [scheduledDate, setScheduledDate] = useState('');
   const [success, setSuccess] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [authHint, setAuthHint] = useState<string | null>(null);
 
   useEffect(() => {
-    // 1. Check if there is pendingShare from context menus
-    chrome.storage.local.get(['pendingShare'], (res) => {
-      if (res.pendingShare) {
-        const share = res.pendingShare;
-        if (share.selectedText) {
-          setPostText(`"${share.selectedText}"\n\nvia ${share.pageUrl}`);
-        } else {
-          setPostText(`${share.pageTitle}\n\n${share.pageUrl}`);
+    chrome.storage.local.get(['pendingShare', 'accessToken', 'apiBase'], (res) => {
+      const accessToken = res.accessToken as string | undefined;
+      const apiBase = res.apiBase as string | undefined;
+
+      const finishMeta = () => {
+        if (res.pendingShare) {
+          const share = res.pendingShare;
+          if (share.selectedText) {
+            setPostText(`"${share.selectedText}"\n\nvia ${share.pageUrl}`);
+          } else {
+            setPostText(`${share.pageTitle}\n\n${share.pageUrl}`);
+          }
+          setPageMeta({
+            title: share.pageTitle,
+            description: '',
+            url: share.pageUrl,
+            image: share.srcUrl,
+          });
+          chrome.storage.local.remove('pendingShare');
+          setLoading(false);
+          return;
         }
-        setPageMeta({
-          title: share.pageTitle,
-          description: '',
-          url: share.pageUrl,
-          image: share.srcUrl,
-        });
-        chrome.storage.local.remove('pendingShare');
-        setLoading(false);
-      } else {
-        // 2. Query active tab for metadata
         chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
           const tab = tabs[0];
           if (tab?.id) {
@@ -44,27 +68,124 @@ export const PopupApp: React.FC = () => {
             setLoading(false);
           }
         });
+      };
+
+      if (!accessToken || !apiBase) {
+        setAuthHint('Sign in on the desk first.');
+        finishMeta();
+        return;
       }
+
+      fetch(`${apiBase.replace(/\/$/, '')}/api/v1/social/accounts`, {
+        headers: { Authorization: `Bearer ${accessToken}` },
+      })
+        .then(async (response) => {
+          if (!response.ok) throw new Error('Accounts could not load.');
+          const body = await response.json();
+          const list = Array.isArray(body?.data) ? body.data : Array.isArray(body) ? body : [];
+          const usable = list.filter((account: SocialAccount) => accountId(account) && account.provider !== 'whatsapp');
+          setAccounts(usable);
+          setSelectedAccountIds(usable.slice(0, 1).map(accountId).filter(Boolean));
+        })
+        .catch(() => {
+          setAuthHint('Sign in on the desk first.');
+        })
+        .finally(finishMeta);
     });
   }, []);
 
-  const toggleChannel = (channel: string) => {
-    setSelectedChannels((prev) =>
-      prev.includes(channel) ? prev.filter((c) => c !== channel) : [...prev, channel]
+  const toggleAccount = (id: string) => {
+    setSelectedAccountIds((prev) =>
+      prev.includes(id) ? prev.filter((value) => value !== id) : [...prev, id]
     );
   };
 
   const handleSchedule = async () => {
     setSaving(true);
+    setError(null);
     try {
-      // Simulate API call to POST /api/v1/content
-      await new Promise((resolve) => setTimeout(resolve, 800));
+      const stored = await chrome.storage.local.get(['accessToken', 'apiBase']);
+      const accessToken = stored.accessToken as string | undefined;
+      const apiBase = (stored.apiBase as string | undefined)?.replace(/\/$/, '');
+      if (!accessToken || !apiBase) {
+        setError('Sign in on the desk first.');
+        return;
+      }
+      if (selectedAccountIds.length === 0) {
+        setError('Pick at least one connected account.');
+        return;
+      }
+
+      const contentResponse = await fetch(`${apiBase}/api/v1/content`, {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${accessToken}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          title: postText.slice(0, 80) || pageMeta?.title || 'Extension draft',
+          contentType: 'post',
+          notes: postText,
+          metadata: {
+            text: postText,
+            source: 'extension',
+            url: pageMeta?.url,
+          },
+        }),
+      });
+      if (!contentResponse.ok) {
+        const body = await contentResponse.json().catch(() => ({}));
+        throw new Error(body?.error?.message || body?.message || 'The desk did not accept that draft.');
+      }
+      const contentBody = await contentResponse.json();
+      const content = contentBody?.data || contentBody;
+      const contentId = String(content.id || content._id || '');
+      if (!contentId) throw new Error('The desk did not return a content id.');
+
+      for (const socialProviderAccountId of selectedAccountIds) {
+        const publicationResponse = await fetch(`${apiBase}/api/v1/content/${contentId}/publications`, {
+          method: 'POST',
+          headers: {
+            Authorization: `Bearer ${accessToken}`,
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({
+            contentItemId: contentId,
+            socialProviderAccountId,
+            content: { text: postText },
+            mediaAssetIds: [],
+            providerOptions: {},
+          }),
+        });
+        if (!publicationResponse.ok) {
+          const body = await publicationResponse.json().catch(() => ({}));
+          throw new Error(body?.error?.message || body?.message || 'A publication could not be created.');
+        }
+        const publicationBody = await publicationResponse.json();
+        const publication = publicationBody?.data || publicationBody;
+        const publicationId = String(publication.id || publication._id || '');
+        if (!publicationId) throw new Error('A publication id was missing.');
+
+        if (scheduledDate) {
+          const scheduledAt = new Date(scheduledDate).toISOString();
+          const scheduleResponse = await fetch(`${apiBase}/api/v1/publications/${publicationId}/schedule`, {
+            method: 'POST',
+            headers: {
+              Authorization: `Bearer ${accessToken}`,
+              'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({ scheduledAt }),
+          });
+          if (!scheduleResponse.ok) {
+            const body = await scheduleResponse.json().catch(() => ({}));
+            throw new Error(body?.error?.message || body?.message || 'That schedule was not accepted.');
+          }
+        }
+      }
+
       setSuccess(true);
-      setTimeout(() => {
-        window.close();
-      }, 1500);
-    } catch {
-      alert('Failed to schedule post');
+    } catch (err: any) {
+      setError(err?.message || 'The desk did not accept that draft.');
     } finally {
       setSaving(false);
     }
@@ -81,9 +202,9 @@ export const PopupApp: React.FC = () => {
   if (success) {
     return (
       <div style={{ width: 360, padding: 30, textAlign: 'center', fontFamily: 'system-ui' }}>
-        <h3 style={{ color: '#10b981', margin: 0 }}>✓ Staged to Voxera Queue!</h3>
+        <h3 style={{ color: '#10b981', margin: 0 }}>Staged to Voxera</h3>
         <p style={{ fontSize: 12, color: '#64748b', marginTop: 8 }}>
-          Post will publish according to your schedule.
+          {scheduledDate ? 'Publications were scheduled on the selected accounts.' : 'Draft publications were created on the selected accounts.'}
         </p>
       </div>
     );
@@ -91,7 +212,6 @@ export const PopupApp: React.FC = () => {
 
   return (
     <div style={{ width: 380, padding: 16, fontFamily: 'system-ui, -apple-system, sans-serif' }}>
-      {/* Header */}
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
           <span style={{ fontSize: 16, fontWeight: 800, color: '#4f46e5' }}>VOXERA</span>
@@ -102,36 +222,43 @@ export const PopupApp: React.FC = () => {
         <span style={{ fontSize: 11, color: '#94a3b8' }}>1-Click Scheduler</span>
       </div>
 
-      {/* Target Channel Selector */}
       <div style={{ marginBottom: 12 }}>
         <label style={{ fontSize: 11, fontWeight: 600, color: '#475569', display: 'block', marginBottom: 6 }}>
-          PUBLISH TO CHANNELS:
+          PUBLISH TO ACCOUNTS:
         </label>
-        <div style={{ display: 'flex', gap: 6 }}>
-          {['linkedin', 'twitter', 'facebook', 'instagram'].map((channel) => (
-            <button
-              key={channel}
-              type="button"
-              onClick={() => toggleChannel(channel)}
-              style={{
-                fontSize: 11,
-                fontWeight: 600,
-                textTransform: 'capitalize',
-                padding: '4px 10px',
-                borderRadius: 6,
-                border: selectedChannels.includes(channel) ? '1.5px solid #4f46e5' : '1px solid #cbd5e1',
-                background: selectedChannels.includes(channel) ? '#eef2ff' : '#f8fafc',
-                color: selectedChannels.includes(channel) ? '#4338ca' : '#64748b',
-                cursor: 'pointer',
-              }}
-            >
-              {channel}
-            </button>
-          ))}
-        </div>
+        {authHint ? (
+          <p style={{ fontSize: 12, color: '#be123c', margin: 0 }}>{authHint}</p>
+        ) : accounts.length === 0 ? (
+          <p style={{ fontSize: 12, color: '#64748b', margin: 0 }}>Connect an account on the desk first.</p>
+        ) : (
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+            {accounts.map((account) => {
+              const id = accountId(account);
+              const selected = selectedAccountIds.includes(id);
+              return (
+                <button
+                  key={id}
+                  type="button"
+                  onClick={() => toggleAccount(id)}
+                  style={{
+                    fontSize: 11,
+                    fontWeight: 600,
+                    padding: '4px 10px',
+                    borderRadius: 6,
+                    border: selected ? '1.5px solid #4f46e5' : '1px solid #cbd5e1',
+                    background: selected ? '#eef2ff' : '#f8fafc',
+                    color: selected ? '#4338ca' : '#64748b',
+                    cursor: 'pointer',
+                  }}
+                >
+                  {accountLabel(account)}
+                </button>
+              );
+            })}
+          </div>
+        )}
       </div>
 
-      {/* Post Textarea */}
       <div style={{ marginBottom: 12 }}>
         <textarea
           rows={5}
@@ -151,7 +278,6 @@ export const PopupApp: React.FC = () => {
         />
       </div>
 
-      {/* Link Card Preview */}
       {pageMeta && (
         <div
           style={{
@@ -182,7 +308,10 @@ export const PopupApp: React.FC = () => {
         </div>
       )}
 
-      {/* Actions */}
+      {error ? (
+        <p style={{ fontSize: 12, color: '#be123c', marginBottom: 12 }}>{error}</p>
+      ) : null}
+
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
         <input
           type="datetime-local"
@@ -193,7 +322,7 @@ export const PopupApp: React.FC = () => {
         <button
           type="button"
           onClick={handleSchedule}
-          disabled={saving || !postText.trim() || selectedChannels.length === 0}
+          disabled={saving || !postText.trim() || selectedAccountIds.length === 0 || Boolean(authHint)}
           style={{
             background: '#4f46e5',
             color: 'white',
@@ -205,7 +334,7 @@ export const PopupApp: React.FC = () => {
             cursor: 'pointer',
           }}
         >
-          {saving ? 'Scheduling...' : 'Schedule to Queue'}
+          {saving ? 'Saving...' : scheduledDate ? 'Schedule publications' : 'Create publications'}
         </button>
       </div>
     </div>

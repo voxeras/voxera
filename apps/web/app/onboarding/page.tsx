@@ -372,9 +372,12 @@ export default function OnboardingPage() {
       });
 
       if (window.Razorpay && checkoutSession.razorpayOrderId) {
+        if (!checkoutSession.keyId) {
+          throw new Error('Razorpay is not configured.');
+        }
         const targetPlan = PLANS.find((p) => p.slug === planSlug) || PLANS[1];
         const options = {
-          key: checkoutSession.keyId || 'rzp_test_mock',
+          key: checkoutSession.keyId,
           amount: checkoutSession.amount,
           currency: checkoutSession.currency || 'INR',
           name: 'Voxera Platform',
@@ -415,21 +418,20 @@ export default function OnboardingPage() {
 
         const rzp = new window.Razorpay(options);
         rzp.open();
-      } else {
-        // Fallback if Razorpay order ID is simulated or sandbox
+      } else if (planSlug === 'free') {
         const res = await authApi.updateOnboarding({
           step: 4,
-          selectedPlan: planSlug as any,
+          selectedPlan: 'free' as any,
           billingInterval,
           currency,
         });
         if (res?.user) setUser(res.user);
         setCurrentStep(4);
+      } else {
+        throw new Error('Checkout did not return a payment order. The plan was not activated.');
       }
     } catch (err: any) {
       alert(err?.response?.data?.error?.message || err?.message || 'Could not initiate Razorpay checkout');
-      // Graceful fallback to step 4
-      setCurrentStep(4);
     } finally {
       setIsProcessingPayment(false);
     }

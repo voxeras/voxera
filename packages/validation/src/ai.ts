@@ -12,7 +12,7 @@ export const aiGenerateSchema = z.object({
 
 export const aiRewriteSchema = z.object({
   text: z.string().min(1).max(4000),
-  tone: z.enum(['engaging', 'professional', 'concise', 'humorous', 'urgent']).optional().default('engaging'),
+  tone: z.enum(['engaging', 'professional', 'concise', 'clear', 'humorous', 'urgent']).optional().default('engaging'),
   provider: z.enum(['openai', 'anthropic', 'google', 'mock']).optional(),
   model: z.string().optional(),
 });

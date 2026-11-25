@@ -3,9 +3,9 @@ import { BaseController } from '../../common/base/base-controller';
 import { providerRegistry } from './provider-registry.service';
 import { socialOAuthService } from './social-oauth.service';
 import { socialAccountService } from './social-account.service';
+import { TelegramProviderAdapter } from '@voxera/social';
 import { UnauthorizedError } from '../../common/errors/unauthorized-error';
 import { BadRequestError } from '../../common/errors/bad-request-error';
-import { ForbiddenError } from '../../common/errors/forbidden-error';
 import { config } from '../../config';
 import { authService } from '../auth/auth.service';
 import {
@@ -27,6 +27,54 @@ export class SocialController extends BaseController {
   }
 
   /**
+   * GET /api/v1/social/bluesky/client-metadata
+   * Public document Bluesky fetches to identify this app.
+   */
+  async blueskyClientMetadata(req: Request, res: Response): Promise<void> {
+    const proto = req.get('x-forwarded-proto') || req.protocol;
+    const host = req.get('host');
+    const origin = `${proto}://${host}`;
+    const redirectUri = process.env.BLUESKY_REDIRECT_URI || `${origin}/api/v1/social/bluesky/callback`;
+    const clientId = redirectUri.replace(/\/callback$/, '/client-metadata');
+    res.json({
+      client_id: clientId,
+      client_name: 'Voxera',
+      client_uri: config.appUrl,
+      redirect_uris: [redirectUri],
+      scope: 'atproto transition:generic',
+      grant_types: ['authorization_code', 'refresh_token'],
+      response_types: ['code'],
+      application_type: 'web',
+      token_endpoint_auth_method: 'none',
+      dpop_bound_access_tokens: true,
+    });
+  }
+
+  /**
+   * POST /api/v1/social/telegram/connect
+   */
+  async connectTelegram(req: Request, res: Response, next: NextFunction): Promise<void> {
+    try {
+      if (!req.user) throw new UnauthorizedError('Authentication required');
+      if (!req.tenantContext) throw new UnauthorizedError('Tenant context required');
+      const { botToken, channel } = req.body as { botToken: string; channel: string };
+      const adapter = providerRegistry.get('telegram') as TelegramProviderAdapter;
+      const discovery = await adapter.connectBot(botToken, channel);
+      const workspaceIds = req.tenantContext.workspaceId ? [req.tenantContext.workspaceId] : [];
+      const session = await socialOAuthService.persistDiscovery({
+        provider: 'telegram',
+        userId: req.user.id,
+        organizationId: req.tenantContext.organizationId,
+        workspaceIds,
+        discovery,
+      });
+      this.ok(res, session);
+    } catch (error) {
+      next(error);
+    }
+  }
+
+  /**
    * GET /api/v1/social/:provider/connect
    */
   async connect(req: Request, res: Response, next: NextFunction): Promise<void> {
@@ -39,13 +87,19 @@ export class SocialController extends BaseController {
       const body = (req.body || {}) as any;
       const workspaceIds = body.workspaceIds ?? query.workspaceIds;
       const scopes = body.scopes ?? query.scopes;
+      const instance = body.instance ?? query.instance;
+      const appReturn = body.appReturn ?? query.appReturn;
+      const oauthContext: Record<string, string> = {};
+      if (instance) oauthContext.instance = String(instance);
+      if (appReturn === '1') oauthContext.appReturn = '1';
 
       const result = await socialOAuthService.getAuthorizationUrl(
         provider,
         req.user,
         req.tenantContext,
         workspaceIds ? (Array.isArray(workspaceIds) ? workspaceIds : [workspaceIds]) : undefined,
-        scopes ? (Array.isArray(scopes) ? scopes : [scopes]) : undefined
+        scopes ? (Array.isArray(scopes) ? scopes : [scopes]) : undefined,
+        Object.keys(oauthContext).length ? oauthContext : undefined
       );
 
       if (req.headers.accept?.includes('text/html') && result?.authorizationUrl) {
@@ -122,6 +176,11 @@ export class SocialController extends BaseController {
       }
 
       if (isHtmlFlow) {
+        if (result.appReturn) {
+          return res.redirect(
+            `voxera://connect?connectionSessionId=${result.sessionId}&provider=${provider}`
+          );
+        }
         return res.redirect(
           `${frontendUrl}/social?connectionSessionId=${result.sessionId}&provider=${provider}${accessTokenFragment}`
         );
@@ -322,31 +381,6 @@ export class SocialController extends BaseController {
       if (!req.tenantContext) throw new UnauthorizedError('Tenant context required');
       const result = await socialAccountService.refreshMetaDiscovery(req.user, req.tenantContext);
       this.ok(res, result);
-    } catch (error) {
-      next(error);
-    }
-  }
-  async connectSandboxAccount(req: Request, res: Response, next: NextFunction): Promise<void> {
-    try {
-      if (!req.user) throw new UnauthorizedError('Authentication required');
-      if (!req.tenantContext) throw new UnauthorizedError('Tenant context required');
-
-      const { provider, username, displayName, profilePictureUrl, metadata } = req.body;
-      if (config.nodeEnv === 'production') {
-        throw new ForbiddenError('Sandbox social accounts are disabled in production');
-      }
-      if (!provider) {
-        throw new BadRequestError('Provider is required');
-      }
-
-      const account = await socialAccountService.connectSandboxAccount(
-        req.tenantContext.organizationId,
-        req.tenantContext.workspaceId || undefined,
-        req.user,
-        { provider, username, displayName, profilePictureUrl, metadata }
-      );
-
-      this.created(res, account);
     } catch (error) {
       next(error);
     }

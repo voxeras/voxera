@@ -15,6 +15,21 @@ export function useIntegrations() {
   });
 }
 
+export function useSaveIntegration() {
+  const queryClient = useQueryClient();
+  const { activeOrganization, activeWorkspace } = useTenantStore();
+  const orgId = activeOrganization?._id || '';
+  const wsId = activeWorkspace?._id || '';
+
+  return useMutation({
+    mutationFn: ({ id, destination, signingSecret }: { id: string; destination: string; signingSecret?: string }) =>
+      integrationsApi.save(id, destination, signingSecret),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: queryKeys.integrations.list(orgId, wsId) });
+    },
+  });
+}
+
 export function useToggleIntegration() {
   const queryClient = useQueryClient();
   const { activeOrganization, activeWorkspace } = useTenantStore();

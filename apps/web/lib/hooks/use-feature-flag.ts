@@ -10,14 +10,7 @@ export function useFeatureFlags() {
       try {
         return await apiClient.get<Record<string, boolean>>('/api/v1/feature-flags');
       } catch {
-        // Fallback default flags
-        return {
-          'new-composer': true,
-          'social-listening-live': true,
-          'ai-smart-tagger': true,
-          'sse-streaming-notifications': true,
-          'stripe-billing-portal': true,
-        };
+        return {};
       }
     },
     staleTime: 60000, // 1 minute cache

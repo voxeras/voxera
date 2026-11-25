@@ -33,23 +33,23 @@ export default function AdminSystemPage() {
           <div className="space-y-3 text-sm">
             <div className="flex justify-between py-1 border-b border-slate-100 dark:border-slate-800">
               <span className="text-slate-500">Service</span>
-              <span className="font-mono font-semibold text-slate-900 dark:text-white">{sys?.service ?? 'voxera-api'}</span>
+              <span className="font-mono font-semibold text-slate-900 dark:text-white">{sys?.service || '—'}</span>
             </div>
             <div className="flex justify-between py-1 border-b border-slate-100 dark:border-slate-800">
               <span className="text-slate-500">Node Version</span>
-              <span className="font-mono font-semibold text-slate-900 dark:text-white">{sys?.nodeVersion ?? process.version}</span>
+              <span className="font-mono font-semibold text-slate-900 dark:text-white">{sys?.nodeVersion || '—'}</span>
             </div>
             <div className="flex justify-between py-1 border-b border-slate-100 dark:border-slate-800">
               <span className="text-slate-500">Platform / Arch</span>
-              <span className="font-mono font-semibold text-slate-900 dark:text-white">{sys?.platform ?? 'darwin'} / {sys?.arch ?? 'arm64'}</span>
+              <span className="font-mono font-semibold text-slate-900 dark:text-white">{sys?.platform || '—'} / {sys?.arch || '—'}</span>
             </div>
             <div className="flex justify-between py-1 border-b border-slate-100 dark:border-slate-800">
               <span className="text-slate-500">Process PID</span>
-              <span className="font-mono font-semibold text-slate-900 dark:text-white">{sys?.pid ?? process.pid}</span>
+              <span className="font-mono font-semibold text-slate-900 dark:text-white">{sys?.pid ?? '—'}</span>
             </div>
             <div className="flex justify-between py-1">
               <span className="text-slate-500">Environment</span>
-              <Badge variant="primary" size="sm">{sys?.environment ?? 'development'}</Badge>
+              <Badge variant="primary" size="sm">{sys?.environment || '—'}</Badge>
             </div>
           </div>
         </div>
@@ -60,23 +60,23 @@ export default function AdminSystemPage() {
           <div className="space-y-3 text-sm">
             <div className="flex justify-between py-1 border-b border-slate-100 dark:border-slate-800">
               <span className="text-slate-500">Heap Used</span>
-              <span className="font-mono font-semibold text-indigo-600 dark:text-indigo-400">{sys?.memory?.heapUsedMb ?? 85} MB</span>
+              <span className="font-mono font-semibold text-indigo-600 dark:text-indigo-400">{sys?.memory?.heapUsedMb != null ? `${sys.memory.heapUsedMb} MB` : '—'}</span>
             </div>
             <div className="flex justify-between py-1 border-b border-slate-100 dark:border-slate-800">
               <span className="text-slate-500">Heap Total</span>
-              <span className="font-mono font-semibold text-slate-900 dark:text-white">{sys?.memory?.heapTotalMb ?? 128} MB</span>
+              <span className="font-mono font-semibold text-slate-900 dark:text-white">{sys?.memory?.heapTotalMb != null ? `${sys.memory.heapTotalMb} MB` : '—'}</span>
             </div>
             <div className="flex justify-between py-1 border-b border-slate-100 dark:border-slate-800">
               <span className="text-slate-500">Resident Set Size (RSS)</span>
-              <span className="font-mono font-semibold text-slate-900 dark:text-white">{sys?.memory?.rssMb ?? 142} MB</span>
+              <span className="font-mono font-semibold text-slate-900 dark:text-white">{sys?.memory?.rssMb != null ? `${sys.memory.rssMb} MB` : '—'}</span>
             </div>
             <div className="flex justify-between py-1 border-b border-slate-100 dark:border-slate-800">
               <span className="text-slate-500">CPU User Time</span>
-              <span className="font-mono font-semibold text-slate-900 dark:text-white">{sys?.cpu?.userTimeMs ?? 1240} ms</span>
+              <span className="font-mono font-semibold text-slate-900 dark:text-white">{sys?.cpu?.userTimeMs != null ? `${sys.cpu.userTimeMs} ms` : '—'}</span>
             </div>
             <div className="flex justify-between py-1">
               <span className="text-slate-500">CPU System Time</span>
-              <span className="font-mono font-semibold text-slate-900 dark:text-white">{sys?.cpu?.systemTimeMs ?? 310} ms</span>
+              <span className="font-mono font-semibold text-slate-900 dark:text-white">{sys?.cpu?.systemTimeMs != null ? `${sys.cpu.systemTimeMs} ms` : '—'}</span>
             </div>
           </div>
         </div>

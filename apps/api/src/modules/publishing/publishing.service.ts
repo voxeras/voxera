@@ -22,6 +22,11 @@ import type {
 } from '@voxera/types';
 import { storageService } from '../../common/services/storage.service';
 import { encryptionService } from '../../common/services/encryption.service';
+import { notifyPublicationStatus } from '../integrations/publish-notifier';
+import { recordListeningMatches } from '../listening/listening.service';
+import { notifyWorkspaceMembers } from '../notifications/workspace-notify';
+import { enqueueAutomations } from '../automations/automation-runner';
+import { continueRecurringPublication } from './queue.service';
 import { v4 as uuidv4 } from 'uuid';
 
 export class PublishingService {
@@ -43,6 +48,9 @@ export class PublishingService {
     const publication = await PublicationModel.findById(publicationId);
     if (!publication || publication.deletedAt) {
       throw new NotFoundError('Publication not found');
+    }
+    if (publication.status === 'paused') {
+      throw new BadRequestError('This publication is paused and will not publish.');
     }
 
     // 2. Fetch content item
@@ -234,11 +242,12 @@ export class PublishingService {
           deliveryStatus: 'pending',
         });
       } catch (refreshErr: any) {
-        credentialDoc.status = 'invalid';
-        await credentialDoc.save();
-
-        socialAccount.status = 'invalid';
-        await socialAccount.save();
+        await markAccountExpired({
+          account: socialAccount,
+          credential: credentialDoc,
+          organizationId: publication.organizationId,
+          workspaceId: publication.workspaceId,
+        });
 
         await PublicationStateMachine.transition(publication, 'failed', {
           source: 'worker',
@@ -323,6 +332,10 @@ export class PublishingService {
           width: m.width || undefined,
           height: m.height || undefined,
           durationSeconds: m.durationSeconds,
+          altText:
+            m.mediaType === 'image' && typeof (m.metadata as { altText?: unknown } | undefined)?.altText === 'string'
+              ? String((m.metadata as { altText?: string }).altText).trim() || undefined
+              : undefined,
         }))
       ),
       thread: (publication.thread || []).map((t) => ({
@@ -384,7 +397,29 @@ export class PublishingService {
       publication.providerPublicationUrl = result.providerPublicationUrl;
       publication.publishedAt = new Date();
       publication.dispatchState = 'completed';
+
+      if (publication.provider === 'youtube' && result.providerPublicationId) {
+        try {
+          const live = await adapter.getPublishStatus({
+            account: publishInput.account,
+            credentials: rawCredentials,
+            providerPublicationId: result.providerPublicationId,
+          });
+          publication.publicationMetadata = {
+            ...(publication.publicationMetadata || {}),
+            youtubeProcessing: live,
+          };
+          if (live.url) {
+            publication.providerPublicationUrl = live.url;
+            attempt.providerPublicationUrl = live.url;
+          }
+        } catch {
+          // Processing status is best-effort after a successful upload.
+        }
+      }
+
       await publication.save();
+      if (publication.provider === 'youtube') await attempt.save();
 
       await PublicationStateMachine.transition(publication, 'published', {
         source: 'worker',
@@ -396,6 +431,8 @@ export class PublishingService {
           providerPublicationUrl: result.providerPublicationUrl,
         },
       });
+
+      void followPublication(publication, 'live');
 
       return { success: true, publication, attempt };
     } else {
@@ -458,6 +495,17 @@ export class PublishingService {
           reason: `Terminal publication failure: ${result.error?.message}`,
           correlationId,
         });
+
+        if (errorCategory === 'credential') {
+          await markAccountExpired({
+            account: socialAccount,
+            credential: credentialDoc,
+            organizationId: publication.organizationId,
+            workspaceId: publication.workspaceId,
+          });
+        }
+
+        void followPublication(publication, 'failed', result.error?.message);
 
         if (attemptNumber >= publication.maxRetries) {
           await OutboxEventModel.create({
@@ -544,6 +592,8 @@ export class PublishingService {
         reason: 'Confirmed published via provider reconciliation probe',
         correlationId: attempt.correlationId || undefined,
       });
+
+      void followPublication(publication, 'live');
 
       await OutboxEventModel.create({
         eventType: EVENT_TYPES.PUBLICATION.RECONCILED,
@@ -640,6 +690,73 @@ export class PublishingService {
     });
 
     return { success: exec.success, publication: exec.publication };
+  }
+}
+
+async function markAccountExpired(input: {
+  account: {
+    status: string;
+    displayName?: string | null;
+    username?: string | null;
+    provider: string;
+    save(): Promise<unknown>;
+  };
+  credential: { status: string; save(): Promise<unknown> };
+  organizationId: string;
+  workspaceId: string;
+}) {
+  try {
+    if (input.account.status === 'expired') return;
+    input.account.status = 'expired';
+    await input.account.save();
+  } catch {
+    return;
+  }
+  input.credential.status = 'expired';
+  await input.credential.save().catch(() => undefined);
+  const name = input.account.displayName || input.account.username || input.account.provider;
+  await enqueueAutomations({
+    trigger: 'social.account_expired',
+    organizationId: input.organizationId,
+    workspaceId: input.workspaceId,
+    provider: input.account.provider,
+    title: name,
+    text: `${name} can no longer publish.`,
+  }).catch(() => undefined);
+}
+
+function followPublication(publication: IPublicationDocument, status: 'live' | 'failed', error?: string) {
+  void notifyPublicationStatus(publication, status, error).catch(() => undefined);
+  const text = publication.content?.text || '';
+  void notifyWorkspaceMembers({
+    organizationId: publication.organizationId,
+    workspaceId: publication.workspaceId,
+    category: 'publication',
+    title: status === 'live' ? 'Post is live' : 'Post failed',
+    message: (error ? `${publication.provider}: ${error}` : `${publication.provider}: ${text}`).slice(0, 180),
+    deepLink: '/history',
+  }).catch(() => undefined);
+  void enqueueAutomations({
+    trigger: status === 'live' ? 'publication.completed' : 'publication.failed',
+    organizationId: publication.organizationId,
+    workspaceId: publication.workspaceId,
+    provider: publication.provider,
+    text,
+    title: publication.provider,
+  }).catch(() => undefined);
+  if (status === 'live') {
+    void recordListeningMatches({
+      organizationId: publication.organizationId,
+      workspaceId: publication.workspaceId,
+      provider: publication.provider,
+      sourceId: publication._id.toString(),
+      text,
+      authorName: 'Voxera',
+      authorHandle: publication.provider,
+      publishedAt: publication.publishedAt || new Date(),
+      url: publication.providerPublicationUrl,
+    }).catch(() => undefined);
+    void continueRecurringPublication(publication).catch(() => undefined);
   }
 }
 

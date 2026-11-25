@@ -15,12 +15,15 @@ import { SocialOAuthFailedError, SocialCredentialExpiredError } from '../../core
 import type {
   ErrorCategory,
   FetchPostInsightsInput,
+  ListRecentCommentsInput,
   PostInsights,
+  ProviderInboxComment,
   PublishInput,
   PublishResult,
   SendReplyInput,
   SendReplyResult,
 } from '../../core/publishing.types';
+import { MetaStudioClient } from './meta-client';
 
 export interface MetaProviderConfig extends Partial<ProviderBaseConfig> {
   graphApiVersion?: string;
@@ -40,6 +43,11 @@ export class MetaProviderAdapter extends BaseSocialProviderAdapter<MetaProviderC
 
   private usesInstagramLogin(): boolean {
     return this.provider === 'instagram' && this.config?.useInstagramLogin === true;
+  }
+
+  graphBaseUrl(): string {
+    const host = this.usesInstagramLogin() ? 'graph.instagram.com' : 'graph.facebook.com';
+    return `https://${host}/${this.apiVersion}`;
   }
 
   getInfo(): ProviderInfo {
@@ -653,27 +661,58 @@ export class MetaProviderAdapter extends BaseSocialProviderAdapter<MetaProviderC
 
         executionPlan.push({ step: 'create_ig_container', status: 'processing' });
         const containerParams: Record<string, string> = { caption };
-        if (media.mediaType === 'video') {
+        const asStory = input.targetType === 'story';
+        if (asStory) {
+          containerParams.media_type = 'STORIES';
+          if (media.mediaType === 'video') containerParams.video_url = media.url;
+          else containerParams.image_url = media.url;
+        } else if (media.mediaType === 'video') {
           containerParams.media_type = 'REELS';
           containerParams.video_url = media.url;
         } else {
           containerParams.image_url = media.url;
+          const altText = (media as { altText?: string }).altText?.trim();
+          if (altText) containerParams.alt_text = altText;
         }
 
-        const container = await this.graphRequest('POST', `/${accountId}/media`, accessToken, containerParams);
+        const productTags = (input.providerOptions as { productTags?: Array<{ product_id?: string; productId?: string }> } | undefined)
+          ?.productTags;
+        const tagged = (Array.isArray(productTags) ? productTags : [])
+          .map((tag) => String(tag.product_id || tag.productId || '').trim())
+          .filter(Boolean)
+          .map((productId) => ({ product_id: productId, x: 0.5, y: 0.5 }));
+        if (tagged.length) {
+          containerParams.product_tags = JSON.stringify(tagged);
+        }
+
+        let container: { id?: string };
+        try {
+          container = await this.graphRequest('POST', `/${accountId}/media`, accessToken, containerParams);
+        } catch (tagError: any) {
+          if (!tagged.length) throw tagError;
+          delete containerParams.product_tags;
+          executionPlan.push({
+            step: 'ig_product_tags',
+            status: 'failed',
+            error: tagError.message || 'Instagram rejected the shopping tags.',
+          });
+          container = await this.graphRequest('POST', `/${accountId}/media`, accessToken, containerParams);
+        }
+        const containerId = String(container.id || '');
+        if (!containerId) throw new Error('Instagram did not return a media container id.');
         executionPlan[0].status = 'completed';
-        executionPlan[0].providerStepId = container.id;
+        executionPlan[0].providerStepId = containerId;
 
         if (media.mediaType === 'video') {
           executionPlan.push({ step: 'wait_ig_container', status: 'processing' });
-          await this.waitForInstagramContainer(container.id, accessToken);
+          await this.waitForInstagramContainer(containerId, accessToken);
           executionPlan[1].status = 'completed';
-          executionPlan[1].providerStepId = container.id;
+          executionPlan[1].providerStepId = containerId;
         }
 
         executionPlan.push({ step: 'publish_ig_container', status: 'processing' });
         const published = await this.graphRequest('POST', `/${accountId}/media_publish`, accessToken, {
-          creation_id: container.id,
+          creation_id: containerId,
         });
         executionPlan[executionPlan.length - 1].status = 'completed';
         executionPlan[executionPlan.length - 1].providerStepId = published.id;
@@ -688,6 +727,18 @@ export class MetaProviderAdapter extends BaseSocialProviderAdapter<MetaProviderC
           // Permalink lookup is best-effort
         }
 
+        const firstComment = String((input.providerOptions as { firstComment?: string } | undefined)?.firstComment || '').trim();
+        if (firstComment) {
+          executionPlan.push({ step: 'ig_first_comment', status: 'processing' });
+          try {
+            await this.graphRequest('POST', `/${published.id}/comments`, accessToken, { message: firstComment });
+            executionPlan[executionPlan.length - 1].status = 'completed';
+          } catch (commentError: any) {
+            executionPlan[executionPlan.length - 1].status = 'failed';
+            executionPlan[executionPlan.length - 1].error = commentError.message;
+          }
+        }
+
         return {
           success: true,
           providerPublicationId: published.id,
@@ -696,13 +747,62 @@ export class MetaProviderAdapter extends BaseSocialProviderAdapter<MetaProviderC
         };
       }
 
+      if (input.targetType === 'story') {
+        const media = input.media?.[0];
+        if (!media?.url) {
+          return {
+            success: false,
+            providerPublicationId: null,
+            providerPublicationUrl: null,
+            executionPlan,
+            error: {
+              code: 'META_MEDIA_REQUIRED',
+              message: 'A Facebook Story needs an image or video',
+              category: 'validation',
+            },
+          };
+        }
+        executionPlan.push({ step: 'publish_fb_story', status: 'processing' });
+        if (media.mediaType === 'video') {
+          const story = await this.graphRequest('POST', `/${accountId}/video_stories`, accessToken, {
+            file_url: media.url,
+          });
+          executionPlan[0].status = 'completed';
+          executionPlan[0].providerStepId = story.post_id || story.id;
+          return {
+            success: true,
+            providerPublicationId: story.post_id || story.id,
+            providerPublicationUrl: `https://facebook.com/${story.post_id || story.id}`,
+            executionPlan,
+          };
+        }
+        const photo = await this.graphRequest('POST', `/${accountId}/photos`, accessToken, {
+          url: media.url,
+          published: 'false',
+        });
+        const story = await this.graphRequest('POST', `/${accountId}/photo_stories`, accessToken, {
+          photo_id: photo.id,
+        });
+        executionPlan[0].status = 'completed';
+        executionPlan[0].providerStepId = story.post_id || story.id;
+        return {
+          success: true,
+          providerPublicationId: story.post_id || story.id,
+          providerPublicationUrl: `https://facebook.com/${story.post_id || story.id}`,
+          executionPlan,
+        };
+      }
+
       if (input.media?.[0]?.url && input.media[0].mediaType !== 'video') {
         executionPlan.push({ step: 'upload_fb_media', status: 'processing' });
-        const photo = await this.graphRequest('POST', `/${accountId}/photos`, accessToken, {
+        const photoParams: Record<string, string> = {
           url: input.media[0].url,
           caption,
           published: 'true',
-        });
+        };
+        const altText = (input.media[0] as { altText?: string }).altText?.trim();
+        if (altText) photoParams.alt_text_custom = altText;
+        const photo = await this.graphRequest('POST', `/${accountId}/photos`, accessToken, photoParams);
         executionPlan[0].status = 'completed';
         executionPlan[0].providerStepId = photo.post_id || photo.id;
         const postId = photo.post_id || photo.id;
@@ -842,6 +942,12 @@ export class MetaProviderAdapter extends BaseSocialProviderAdapter<MetaProviderC
       raw.engagement ||
       likes + comments + shares + saves;
 
+    const demographics = await this.readAudienceDemographics(
+      input.account.providerAccountId,
+      accessToken,
+      isInstagram
+    );
+
     return {
       provider: isInstagram ? 'instagram' : 'facebook',
       providerPublicationId: postId,
@@ -855,8 +961,72 @@ export class MetaProviderAdapter extends BaseSocialProviderAdapter<MetaProviderC
       clicks,
       videoViews,
       saves,
+      age: demographics.age,
+      gender: demographics.gender,
+      location: demographics.location,
       raw,
     };
+  }
+
+  private async readAudienceDemographics(
+    accountId: string,
+    accessToken: string,
+    isInstagram: boolean
+  ): Promise<{
+    age?: Array<{ label: string; value: number }>;
+    gender?: Array<{ name: string; value: number }>;
+    location?: Array<{ label: string; value: number }>;
+  }> {
+    if (!accountId) return {};
+    try {
+      if (isInstagram) {
+        const insights = await this.graphRequest('GET', `/${accountId}/insights`, accessToken, {
+          metric: 'follower_demographics',
+          period: 'lifetime',
+          metric_type: 'total_value',
+          breakdown: 'age,gender,country',
+        });
+        return parseMetaDemographics(insights);
+      }
+      const insights = await this.graphRequest('GET', `/${accountId}/insights`, accessToken, {
+        metric: 'page_fans_gender_age,page_fans_country',
+        period: 'lifetime',
+      });
+      return parseMetaDemographics(insights);
+    } catch {
+      return {};
+    }
+  }
+
+  async listRecentComments(input: ListRecentCommentsInput): Promise<ProviderInboxComment[]> {
+    const isInstagram =
+      this.provider === 'instagram' || input.account.providerAccountType.includes('instagram');
+    const client = new MetaStudioClient(input.credentials.accessToken);
+    const listed = isInstagram
+      ? await client.listInstagramMedia(input.account.providerAccountId)
+      : await client.listFacebookContent(input.account.providerAccountId);
+    const comments: ProviderInboxComment[] = [];
+    for (const post of listed.items.slice(0, 10)) {
+      try {
+        const rows = await client.listComments(post.id, isInstagram);
+        for (const row of rows) {
+          if (!row.id || !row.text) continue;
+          comments.push({
+            provider: isInstagram ? 'instagram' : this.provider === 'meta' ? 'facebook' : this.provider,
+            providerAccountId: input.account.providerAccountId,
+            providerConversationId: `comment:${row.id}`,
+            providerMessageId: row.id,
+            customer: { id: row.author || 'unknown', name: row.author || 'Someone', handle: row.author || 'meta' },
+            text: row.text,
+            sentAt: row.createdAt ? new Date(row.createdAt) : new Date(),
+            metadata: { kind: 'comment', postId: post.id },
+          });
+        }
+      } catch {
+        continue;
+      }
+    }
+    return comments;
   }
 
   private defaultOauthScopes(): string[] {
@@ -867,6 +1037,7 @@ export class MetaProviderAdapter extends BaseSocialProviderAdapter<MetaProviderC
       'pages_manage_metadata',
       'pages_messaging',
       'pages_read_user_content',
+      'pages_manage_engagement',
     ];
     const instagramLogin = [
       'instagram_business_basic',
@@ -919,4 +1090,73 @@ export class MetaProviderAdapter extends BaseSocialProviderAdapter<MetaProviderC
       return { subscribed: false, error: error.message || 'Failed to subscribe Meta webhooks' };
     }
   }
+}
+
+function parseMetaDemographics(payload: any): {
+  age?: Array<{ label: string; value: number }>;
+  gender?: Array<{ name: string; value: number }>;
+  location?: Array<{ label: string; value: number }>;
+} {
+  const age = new Map<string, number>();
+  const gender = new Map<string, number>();
+  const location = new Map<string, number>();
+
+  const add = (map: Map<string, number>, key: string, value: number) => {
+    const label = key.trim();
+    if (!label || !Number.isFinite(value) || value <= 0) return;
+    map.set(label, (map.get(label) || 0) + value);
+  };
+
+  const walkValue = (value: unknown, dimension?: string) => {
+    if (!value || typeof value !== 'object') return;
+    if (Array.isArray(value)) {
+      for (const item of value) walkValue(item, dimension);
+      return;
+    }
+    const record = value as Record<string, unknown>;
+    if (record.dimension_values && record.value != null) {
+      const dims = Array.isArray(record.dimension_values)
+        ? record.dimension_values.map((item) => String(item))
+        : [];
+      const amount = Number(record.value);
+      dims.forEach((dim) => {
+        if (/^\d/.test(dim) || dim.includes('-')) add(age, dim, amount);
+        else if (/^(m|f|male|female|u|unknown)/i.test(dim)) add(gender, dim, amount);
+        else add(location, dim, amount);
+      });
+      return;
+    }
+    for (const [key, raw] of Object.entries(record)) {
+      if (key === 'value' || key === 'end_time') continue;
+      const amount = Number(raw);
+      if (Number.isFinite(amount)) {
+        if (dimension === 'country' || key.length === 2) add(location, key, amount);
+        else if (key.includes('.') || key.includes('_')) {
+          const [left, right] = key.split(/[._]/);
+          if (left) add(gender, left, amount);
+          if (right) add(age, right, amount);
+        } else if (dimension === 'age' || /^\d/.test(key)) add(age, key, amount);
+        else if (dimension === 'gender') add(gender, key, amount);
+        else add(location, key, amount);
+      } else {
+        walkValue(raw, key);
+      }
+    }
+  };
+
+  for (const item of payload?.data || []) {
+    const name = String(item.name || '');
+    const dimension = name.includes('country') ? 'country' : name.includes('gender') ? 'gender' : name.includes('age') ? 'age' : undefined;
+    walkValue(item.values?.[0]?.value ?? item.total_value ?? item, dimension);
+    walkValue(item.total_value?.breakdowns, dimension);
+  }
+
+  const ageRows = [...age.entries()].map(([label, value]) => ({ label, value }));
+  const genderRows = [...gender.entries()].map(([name, value]) => ({ name, value }));
+  const locationRows = [...location.entries()].map(([label, value]) => ({ label, value }));
+  return {
+    age: ageRows.length ? ageRows : undefined,
+    gender: genderRows.length ? genderRows : undefined,
+    location: locationRows.length ? locationRows : undefined,
+  };
 }

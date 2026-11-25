@@ -12,13 +12,13 @@ export function TriggerSelector({
   onChange: (val: TriggerType) => void;
 }) {
   const options = [
-    { value: 'new_comment', label: '💬 New Social Comment Received' },
-    { value: 'new_message', label: '✉️ New Direct Message (DM) Received' },
-    { value: 'mention_detected', label: '📣 Brand Mention Detected (Listening)' },
-    { value: 'publication_completed', label: '🚀 Post Published Successfully' },
-    { value: 'publication_failed', label: '⚠️ Publication Failed' },
-    { value: 'approval_completed', label: '✅ Content Approval Granted' },
-    { value: 'approval_rejected', label: '🛑 Content Changes Requested' },
+    { value: 'inbox.message_received', label: 'Inbox message received' },
+    { value: 'listening.alert_triggered', label: 'Listening alert' },
+    { value: 'publication.completed', label: 'Post published' },
+    { value: 'publication.failed', label: 'Post failed' },
+    { value: 'social.account_expired', label: 'Posting account expired' },
+    { value: 'approval.approved', label: 'Content approval granted' },
+    { value: 'approval.rejected', label: 'Content changes requested' },
   ];
 
   return (

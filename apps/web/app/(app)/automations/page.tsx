@@ -1,5 +1,7 @@
 'use client';
 
+import { T } from '../../../components/i18n/t';
+
 import * as React from 'react';
 import Link from 'next/link';
 import { useAutomations } from '../../../features/automations/hooks/use-automations';
@@ -13,7 +15,7 @@ export default function AutomationsIndexPage() {
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h1 className="text-2xl font-semibold tracking-tight text-slate-900 dark:text-white">
-            Automations & Workflows
+            <T k="pages.automations" />
           </h1>
           <p className="mt-1 max-w-2xl text-sm text-slate-500 dark:text-slate-400">
             Build event-driven rules to auto-triage comments, auto-assign DMs, and trigger alerts.
@@ -81,17 +83,17 @@ export default function AutomationsIndexPage() {
               </div>
 
               <div className="mt-4 flex items-center gap-2 border-t border-slate-100 pt-3 dark:border-slate-800">
-                <Link href={`/`} className="flex-1">
+                <Link href={`/automations/${rule.id}`} className="flex-1">
                   <Button variant="default" size="sm" className="w-full text-xs">
                     View
                   </Button>
                 </Link>
-                <Link href={`/`}>
+                <Link href={`/automations/${rule.id}/runs`}>
                   <Button variant="outline" size="sm" className="text-xs">
                     History
                   </Button>
                 </Link>
-                <Link href={`/`}>
+                <Link href={`/automations/${rule.id}/edit`}>
                   <Button variant="outline" size="sm" className="text-xs">
                     Edit
                   </Button>

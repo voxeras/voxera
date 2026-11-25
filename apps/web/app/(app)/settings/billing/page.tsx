@@ -5,6 +5,7 @@ import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { Button, Badge, Spinner } from '@voxera/ui';
 import { billingApi, PlanCatalogResponse, SubscriptionInfo, PlanInfo } from '../../../../lib/api/billing';
+import { planUpgradeMessage } from '../../../../lib/billing/plan-error';
 
 declare global {
   interface Window {
@@ -16,6 +17,7 @@ export default function BillingOverviewPage() {
   const [subscription, setSubscription] = useState<SubscriptionInfo | null>(null);
   const [catalog, setCatalog] = useState<PlanCatalogResponse | null>(null);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [checkoutLoading, setCheckoutLoading] = useState(false);
 
   // Country & Pricing state
@@ -36,8 +38,9 @@ export default function BillingOverviewPage() {
         ]);
         setSubscription(subData);
         setCatalog(catalogData);
-      } catch {
-        // Fallbacks handled
+        setLoadError(null);
+      } catch (err) {
+        setLoadError(planUpgradeMessage(err, 'Could not load billing for this organization.'));
       } finally {
         setLoading(false);
       }
@@ -87,9 +90,11 @@ export default function BillingOverviewPage() {
       });
 
       if (res.gateway === 'razorpay' && window.Razorpay && res.razorpayOrderId) {
-        // Trigger 1-Click Razorpay UPI / Card Modal
+        if (!res.keyId) {
+          throw new Error('Razorpay is not configured.');
+        }
         const options = {
-          key: res.keyId || 'rzp_test_mock',
+          key: res.keyId,
           amount: res.amount,
           currency: res.currency || 'INR',
           name: 'Voxera Enterprise',
@@ -111,10 +116,6 @@ export default function BillingOverviewPage() {
               alert(err.message || 'Payment verification failed');
             }
           },
-          prefill: {
-            name: 'Enterprise Customer',
-            email: 'admin@company.com',
-          },
           theme: {
             color: '#4f46e5',
           },
@@ -127,8 +128,8 @@ export default function BillingOverviewPage() {
         // Redirect to Stripe Checkout or Hosted Session
         window.location.href = res.url;
       } else {
-        alert('Checkout initiated. Simulating subscription activation.');
-        setShowCheckoutModal(false);
+        alert('Checkout is not configured. No plan was activated.');
+        setCheckoutLoading(false);
       }
     } catch (err: any) {
       alert(err.message || 'Failed to start checkout session');
@@ -146,6 +147,11 @@ export default function BillingOverviewPage() {
 
   return (
     <div className="space-y-8 max-w-6xl mx-auto p-4 sm:p-6">
+      {loadError ? (
+        <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900 dark:border-amber-900/50 dark:bg-amber-950/40 dark:text-amber-200">
+          {loadError}
+        </div>
+      ) : null}
       {/* Header */}
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>

@@ -10,6 +10,7 @@ import { XPreview } from './previews/x-preview';
 import { TikTokPreview } from './previews/tiktok-preview';
 import { ThreadsPreview } from './previews/threads-preview';
 import { PinterestPreview } from './previews/pinterest-preview';
+import { NetworkPreview } from './previews/network-preview';
 
 export interface PlatformPreviewsProps {
   provider: string;
@@ -32,6 +33,11 @@ const SUPPORTED_PREVIEW_PROVIDERS = [
   { id: 'tiktok', label: 'TikTok', iconColor: '#000000' },
   { id: 'threads', label: 'Threads', iconColor: '#000000' },
   { id: 'pinterest', label: 'Pinterest', iconColor: '#E60023' },
+  { id: 'bluesky', label: 'Bluesky', iconColor: '#1185FE' },
+  { id: 'reddit', label: 'Reddit', iconColor: '#FF4500' },
+  { id: 'google_business', label: 'Google Business', iconColor: '#4285F4' },
+  { id: 'mastodon', label: 'Mastodon', iconColor: '#6364FF' },
+  { id: 'telegram', label: 'Telegram', iconColor: '#229ED9' },
 ];
 
 export function PlatformPreviews({
@@ -129,6 +135,12 @@ export function PlatformPreviews({
         return <ThreadsPreview {...commonProps} />;
       case 'pinterest':
         return <PinterestPreview {...commonProps} />;
+      case 'bluesky':
+      case 'reddit':
+      case 'google_business':
+      case 'mastodon':
+      case 'telegram':
+        return <NetworkPreview network={activePlatform.replace('_', ' ')} {...commonProps} />;
       default:
         return <InstagramPreview {...commonProps} />;
     }
@@ -251,6 +263,7 @@ export function PlatformPreviews({
           >
             Community Post
           </button>
+          <span className="text-[11px] text-slate-500">YouTube does not offer community posts through the Data API.</span>
           <button
             type="button"
             onClick={() => setYoutubeMode('video')}

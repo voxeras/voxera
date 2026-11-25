@@ -3,7 +3,14 @@ import { contentApi, type CreateContentItemInput } from '../../api/content';
 import { useTenantStore } from '../../tenant/tenant-store';
 import { queryKeys } from '../query-keys';
 
-export function useContentList(filters?: { status?: string; label?: string; tag?: string }) {
+export function useContentList(filters?: {
+  status?: string;
+  label?: string;
+  tag?: string;
+  campaignId?: string;
+  contentType?: string;
+  limit?: number;
+}) {
   const { activeOrganization, activeWorkspace } = useTenantStore();
   const orgId = activeOrganization?._id || '';
   const wsId = activeWorkspace?._id || '';

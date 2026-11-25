@@ -11,13 +11,13 @@ export interface YouTubePreviewProps {
 }
 
 export function YouTubePreview({
-  accountName = 'Voxera Official',
+  accountName = 'Account',
   profilePictureUrl,
   text,
   mediaUrls = [],
   mode = 'community',
 }: YouTubePreviewProps) {
-  const displayText = text || 'Write your YouTube community update here...';
+  const displayText = text;
 
   if (mode === 'video') {
     return (
@@ -65,7 +65,7 @@ export function YouTubePreview({
                 <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z" />
               </svg>
               <span>·</span>
-              <span>1.2K views · Just now</span>
+              <span>0 views</span>
             </div>
           </div>
         </div>
@@ -156,7 +156,7 @@ export function YouTubePreview({
           <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" />
           </svg>
-          <span className="font-semibold text-[11px]">35</span>
+          <span className="font-semibold text-[11px]">0</span>
         </button>
       </div>
     </div>

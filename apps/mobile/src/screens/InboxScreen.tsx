@@ -1,71 +1,125 @@
-import React, { useState } from 'react';
-import { View, Text, StyleSheet, ScrollView, TextInput, TouchableOpacity, Alert } from 'react-native';
+import React, { useCallback, useState } from 'react';
+import { Pressable, Text } from 'react-native';
+import { REPLY_BLOCKED, desk, idOf, rows, textOf } from '../services/desk';
+import { Button, Card, Chip, Empty, ErrorText, Field, ListBody, Loading, Screen, color } from '../ui';
 
-export const InboxScreen: React.FC = () => {
-  const [replyText, setReplyText] = useState('');
-  const [messages, setMessages] = useState([
-    {
-      id: 'msg-1',
-      sender: '@alex_tech',
-      platform: 'Twitter / X',
-      text: 'Does Voxera support custom webhook listeners for enterprise audit streams?',
-      time: '12m ago',
-    },
-    {
-      id: 'msg-2',
-      sender: 'Devin Vance',
-      platform: 'LinkedIn DM',
-      text: 'Hi team, would love to schedule a demo of your multi-brand social listening features.',
-      time: '45m ago',
-    },
-  ]);
+export function InboxScreen({
+  onBack,
+  conversationId,
+  onOpenThread,
+}: {
+  onBack?: () => void;
+  conversationId?: string;
+  onOpenThread?: (id: string) => void;
+}) {
+  const [items, setItems] = useState<any[]>([]);
+  const [messages, setMessages] = useState<any[]>([]);
+  const [replies, setReplies] = useState<any[]>([]);
+  const [conversation, setConversation] = useState<any>(null);
+  const [reply, setReply] = useState('');
+  const [error, setError] = useState<string | null>(null);
+  const [loading, setLoading] = useState(true);
 
-  const handleSendReply = (id: string) => {
-    if (!replyText.trim()) return;
-    Alert.alert('Reply Sent', 'Your response has been delivered.');
-    setReplyText('');
-    setMessages((prev) => prev.filter((m) => m.id !== id));
+  const loadList = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      setItems(rows(await desk.get('/api/v1/inbox/conversations')));
+    } catch (err: any) {
+      setError(err?.message || 'Inbox could not load.');
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  const loadThread = useCallback(async () => {
+    if (!conversationId) return;
+    setLoading(true);
+    setError(null);
+    try {
+      const [thread, saved, convos] = await Promise.all([
+        desk.get(`/api/v1/inbox/conversations/${conversationId}/messages`),
+        desk.get('/api/v1/inbox/saved-replies').catch(() => []),
+        desk.get('/api/v1/inbox/conversations').catch(() => []),
+      ]);
+      setMessages(rows(thread));
+      setReplies(rows(saved));
+      setConversation(rows(convos).find((item) => idOf(item) === conversationId) || { _id: conversationId });
+    } catch (err: any) {
+      setError(err?.message || 'Thread could not load.');
+    } finally {
+      setLoading(false);
+    }
+  }, [conversationId]);
+
+  React.useEffect(() => {
+    if (conversationId) loadThread();
+    else loadList();
+  }, [conversationId, loadList, loadThread]);
+
+  const send = async () => {
+    if (!reply.trim() || !conversationId) return;
+    setError(null);
+    try {
+      await desk.post(`/api/v1/inbox/conversations/${conversationId}/messages`, { content: reply });
+      setReply('');
+      await loadThread();
+    } catch (err: any) {
+      setError(err?.message || 'The reply was not sent.');
+    }
   };
 
+  if (conversationId) {
+    const blocked = REPLY_BLOCKED.has(String(conversation?.provider || ''));
+    return (
+      <Screen title={conversation?.customer?.name || conversation?.provider || 'Thread'} onBack={onBack}>
+        <ErrorText message={error} />
+        {loading ? <Loading /> : null}
+        <ListBody>
+          {messages.length === 0 && !loading ? <Empty label="No messages in this thread." /> : null}
+          {messages.map((item) => (
+            <Card key={idOf(item)}>
+              <Text style={{ color: color.muted, fontSize: 12 }}>{item.author || item.direction || item.provider}</Text>
+              <Text style={{ color: color.ink, marginTop: 6 }}>{item.content || item.text || textOf(item)}</Text>
+            </Card>
+          ))}
+          {blocked ? (
+            <Text style={{ color: color.warning }}>This network does not accept a reply from the desk.</Text>
+          ) : (
+            <>
+              {replies.length > 0 ? (
+                <>
+                  <Text style={{ fontWeight: '700', color: color.ink, marginVertical: 8 }}>Saved replies</Text>
+                  {replies.map((item) => (
+                    <Chip key={idOf(item)} label={item.title || textOf(item) || 'Reply'} onPress={() => setReply(item.body || item.text || textOf(item))} />
+                  ))}
+                </>
+              ) : null}
+              <Field label="Reply" value={reply} onChangeText={setReply} multiline />
+              <Button label="Send" onPress={send} />
+            </>
+          )}
+        </ListBody>
+      </Screen>
+    );
+  }
+
   return (
-    <ScrollView style={styles.container}>
-      <Text style={styles.heading}>Community Inbox & DMs</Text>
-      {messages.map((item) => (
-        <View key={item.id} style={styles.card}>
-          <View style={styles.cardHeader}>
-            <Text style={styles.senderText}>{item.sender}</Text>
-            <Text style={styles.platformText}>{item.platform} &bull; {item.time}</Text>
-          </View>
-          <Text style={styles.messageText}>{item.text}</Text>
-
-          <View style={styles.replyBox}>
-            <TextInput
-              style={styles.replyInput}
-              placeholder="Write a quick reply..."
-              placeholderTextColor="#94a3b8"
-              value={replyText}
-              onChangeText={setReplyText}
-            />
-            <TouchableOpacity style={styles.sendButton} onPress={() => handleSendReply(item.id)}>
-              <Text style={styles.sendButtonText}>Send</Text>
-            </TouchableOpacity>
-          </View>
-        </View>
-      ))}
-    </ScrollView>
+    <Screen title="Inbox" subtitle="Conversations from the connected networks." onBack={onBack}>
+      <ErrorText message={error} />
+      {loading ? <Loading /> : null}
+      <ListBody>
+        {items.length === 0 && !loading ? <Empty label="No conversations yet." /> : null}
+        {items.map((item) => (
+          <Pressable key={idOf(item)} onPress={() => onOpenThread?.(idOf(item))}>
+            <Card>
+              <Text style={{ fontWeight: '700', color: color.ink }}>{item.customer?.name || item.provider || 'Conversation'}</Text>
+              <Text style={{ color: color.muted, marginTop: 4, fontSize: 12 }}>{item.provider}</Text>
+              <Text style={{ color: color.ink, marginTop: 8 }}>{textOf(item)}</Text>
+            </Card>
+          </Pressable>
+        ))}
+      </ListBody>
+    </Screen>
   );
-};
-
-const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#f8fafc', padding: 16 },
-  heading: { fontSize: 20, fontWeight: '800', color: '#0f172a', marginBottom: 16 },
-  card: { backgroundColor: '#ffffff', borderRadius: 14, padding: 16, borderWidth: 1, borderColor: '#e2e8f0', marginBottom: 12 },
-  cardHeader: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: 6 },
-  senderText: { fontSize: 14, fontWeight: '700', color: '#0f172a' },
-  platformText: { fontSize: 11, color: '#64748b' },
-  messageText: { fontSize: 13, color: '#334155', marginBottom: 12 },
-  replyBox: { flexDirection: 'row', gap: 8 },
-  replyInput: { flex: 1, backgroundColor: '#f1f5f9', borderRadius: 8, paddingHorizontal: 10, paddingVertical: 6, fontSize: 12, color: '#0f172a' },
-  sendButton: { backgroundColor: '#4f46e5', borderRadius: 8, paddingHorizontal: 14, justifyContent: 'center' },
-  sendButtonText: { color: '#ffffff', fontSize: 12, fontWeight: '700' },
-});
+}

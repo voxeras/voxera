@@ -61,7 +61,7 @@ export default function ContentAnalyticsPage() {
       {/* Latest live insights */}
       <div className="rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
         <h3 className="mb-3 text-sm font-bold text-slate-900 dark:text-white">
-          Last published Facebook, Instagram, and YouTube posts
+          Latest published post results
         </h3>
         <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
           {(latestPosts?.items || []).length === 0 ? (
@@ -72,8 +72,9 @@ export default function ContentAnalyticsPage() {
                 <p className="font-semibold capitalize">{item.provider}</p>
                 <p className="mt-1 text-slate-500">{item.contentPreview || 'Post'}</p>
                 <p className="mt-2 text-slate-700 dark:text-slate-300">
-                  {(item.insights?.impressions || 0).toLocaleString()} impressions ·{' '}
-                  {(item.insights?.engagements || 0).toLocaleString()} engagements
+                  {item.error
+                    ? item.error
+                    : `${Number(item.insights?.reach || item.insights?.impressions || item.insights?.videoViews || 0).toLocaleString()} reach · ${Number(item.insights?.likes || 0).toLocaleString()} likes · ${Number(item.insights?.comments || 0).toLocaleString()} comments`}
                 </p>
               </div>
             ))

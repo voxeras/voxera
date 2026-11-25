@@ -4,3 +4,8 @@ export const toggleIntegrationSchema = z.object({
   enabled: z.boolean(),
   config: z.record(z.unknown()).optional(),
 });
+
+export const saveIntegrationSchema = z.object({
+  destination: z.string().min(8).max(2000),
+  signingSecret: z.string().max(200).optional(),
+});

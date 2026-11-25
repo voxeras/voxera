@@ -5,11 +5,20 @@ import { SocialAccountConnectionModel } from '../../database/models/social-accou
 import { SocialWebhookEventModel } from '../../database/models/social-webhook-event.model';
 import { loadDecryptedCredentials } from '../social/social-credentials.helper';
 import { providerRegistry } from '../social/provider-registry.service';
+import { notifyInboxComment } from '../integrations/publish-notifier';
+import { applyCommentSentiment, recordListeningMatches } from '../listening/listening.service';
+import { upsertInboxContact } from './inbox.service';
+import { notifyWorkspaceMembers } from '../notifications/workspace-notify';
+import { enqueueAutomations } from '../automations/automation-runner';
 import type { NormalizedWebhookEvent, ProviderInboxComment } from '@voxera/social';
+
+const RECENT_COMMENT_MS = 60 * 60 * 1000;
 
 export interface InboxIngestResult {
   ingested: boolean;
   conversationId?: string;
+  organizationId?: string;
+  workspaceId?: string;
   reason?: string;
 }
 
@@ -72,20 +81,53 @@ export class InboxIngestService {
       );
       if (!credentials) continue;
 
-      const recent = await adapter.listRecentComments({
-        credentials,
-        account: {
-          id: account._id.toString(),
-          providerAccountId: account.providerAccountId,
-          providerAccountType: account.providerAccountType,
-          username: account.username,
-          displayName: account.displayName,
-        },
-      });
+      let recent: ProviderInboxComment[] = [];
+      try {
+        recent = await adapter.listRecentComments({
+          credentials,
+          account: {
+            id: account._id.toString(),
+            providerAccountId: account.providerAccountId,
+            providerAccountType: account.providerAccountType,
+            username: account.username,
+            displayName: account.displayName,
+          },
+        });
+      } catch {
+        continue;
+      }
 
       for (const comment of recent) {
         const result = await this.upsertIncoming(comment, account.provider);
-        if (result.ingested) comments += 1;
+        if (!result.ingested) continue;
+        comments += 1;
+        const sentAt = comment.sentAt instanceof Date ? comment.sentAt.getTime() : new Date(comment.sentAt).getTime();
+        if (result.organizationId && result.workspaceId && Number.isFinite(sentAt) && Date.now() - sentAt <= RECENT_COMMENT_MS) {
+          const provider = comment.provider || account.provider;
+          const sentence = `New ${provider} comment: ${comment.text.replace(/\s+/g, ' ').trim().slice(0, 180)}`;
+          await notifyInboxComment({
+            organizationId: result.organizationId,
+            workspaceId: result.workspaceId,
+            provider,
+            text: comment.text,
+          }).catch(() => undefined);
+          await notifyWorkspaceMembers({
+            organizationId: result.organizationId,
+            workspaceId: result.workspaceId,
+            category: 'inbox',
+            title: 'New comment',
+            message: sentence,
+            deepLink: '/inbox',
+          }).catch(() => undefined);
+          await enqueueAutomations({
+            trigger: 'inbox.message_received',
+            organizationId: result.organizationId,
+            workspaceId: result.workspaceId,
+            text: comment.text,
+            provider,
+            conversationId: result.conversationId,
+          }).catch(() => undefined);
+        }
       }
     }
 
@@ -179,7 +221,40 @@ export class InboxIngestService {
       return { ingested: false, conversationId: conversation._id.toString(), reason: 'duplicate_message' };
     }
 
-    return { ingested: true, conversationId: conversation._id.toString() };
+    await upsertInboxContact({
+      organizationId: account.organizationId,
+      workspaceId: connectionWorkspaceId,
+      customerId: comment.customer.id,
+      name: comment.customer.name,
+      handle: comment.customer.handle,
+      conversationId: conversation._id.toString(),
+      lastMessageAt: comment.sentAt,
+    }).catch(() => undefined);
+
+    await recordListeningMatches({
+      organizationId: account.organizationId,
+      workspaceId: connectionWorkspaceId,
+      provider: comment.provider || fallbackProvider,
+      sourceId: comment.providerMessageId,
+      text: comment.text,
+      authorName: comment.customer?.name || 'Someone',
+      authorHandle: comment.customer?.handle || comment.provider || fallbackProvider,
+      publishedAt: comment.sentAt,
+    }).catch(() => undefined);
+
+    await applyCommentSentiment({
+      organizationId: account.organizationId,
+      userId: account.createdBy,
+      sourceId: comment.providerMessageId,
+      text: comment.text,
+    });
+
+    return {
+      ingested: true,
+      conversationId: conversation._id.toString(),
+      organizationId: account.organizationId,
+      workspaceId: connectionWorkspaceId,
+    };
   }
 }
 

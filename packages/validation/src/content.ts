@@ -46,6 +46,11 @@ export const submitForReviewSchema = z.object({
   notes: z.string().max(1000).optional(),
 });
 
+export const contentNoteSchema = z.object({
+  text: z.string().trim().min(1).max(1000),
+  mentionedUserId: z.string().trim().min(1).optional(),
+});
+
 export const restoreVersionSchema = z.object({
   changeReason: z.string().max(500).optional(),
 });

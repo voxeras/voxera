@@ -95,6 +95,40 @@ export class MediaController extends BaseController {
     }
   }
 
+  async updateAltText(req: Request, res: Response, next: NextFunction): Promise<void> {
+    try {
+      if (!req.tenantContext) throw new UnauthorizedError('Tenant context required');
+      const asset = await mediaService.updateAltText(req.tenantContext, req.params.mediaId, req.body.altText ?? '');
+      this.ok(res, asset);
+    } catch (error) {
+      next(error);
+    }
+  }
+
+  async studioSave(req: Request, res: Response, next: NextFunction): Promise<void> {
+    try {
+      if (!req.user) throw new UnauthorizedError('Authentication required');
+      if (!req.tenantContext) throw new UnauthorizedError('Tenant context required');
+      const dataUrl = String(req.body.dataUrl || '');
+      const match = dataUrl.match(/^data:(image\/[a-zA-Z0-9.+-]+);base64,(.+)$/);
+      if (!match) {
+        throw new Error('Studio needs a cropped image.');
+      }
+      const asset = await mediaService.createAssetFromBuffer(req.user.id, req.tenantContext, {
+        filename: String(req.body.filename || 'studio.png'),
+        mimeType: match[1],
+        body: Buffer.from(match[2], 'base64'),
+      });
+      if (req.body.caption) {
+        asset.metadata = { ...(asset.metadata || {}), caption: String(req.body.caption), studio: true };
+        await asset.save();
+      }
+      this.created(res, asset);
+    } catch (error) {
+      next(error);
+    }
+  }
+
   async delete(req: Request, res: Response, next: NextFunction): Promise<void> {
     try {
       if (!req.user) throw new UnauthorizedError('Authentication required');

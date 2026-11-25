@@ -3,16 +3,33 @@ import { SendGridEmailProvider } from './sendgrid.provider';
 import { ResendEmailProvider } from './resend.provider';
 import { MockEmailProvider } from './mock.provider';
 import { config } from '../../../config/index';
+import { emailCopy } from './email-copy';
 
 export interface IEmailService {
-  sendVerificationEmail(email: string, token: string, firstName: string): Promise<boolean>;
-  sendPasswordResetEmail(email: string, token: string, firstName: string): Promise<boolean>;
+  sendVerificationEmail(email: string, token: string, firstName: string, locale?: string): Promise<boolean>;
+  sendPasswordResetEmail(email: string, token: string, firstName: string, locale?: string): Promise<boolean>;
   sendInvitationEmail(
     email: string,
     orgName: string,
     role: string,
     token: string,
-    inviterName: string
+    inviterName: string,
+    locale?: string
+  ): Promise<boolean>;
+  sendInboxAssignmentEmail(
+    email: string,
+    firstName: string,
+    customerName: string,
+    commentText: string,
+    inboxUrl: string
+  ): Promise<boolean>;
+  sendScheduledReportEmail(
+    email: string,
+    title: string,
+    description: string,
+    sections: string[],
+    format: string,
+    reportUrl: string
   ): Promise<boolean>;
   getProvider(): EmailProvider;
   setProvider(provider: EmailProvider): void;
@@ -43,49 +60,18 @@ export class EmailService implements IEmailService {
     return this.provider;
   }
 
-  async sendVerificationEmail(email: string, token: string, firstName: string): Promise<boolean> {
+  async sendVerificationEmail(email: string, token: string, firstName: string, locale?: string): Promise<boolean> {
+    const copy = emailCopy(locale);
     const verifyUrl = `${config.appUrl}/verify-email?token=${token}`;
-    const html = `
-      <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
-        <h2>Welcome to Voxera, ${firstName}!</h2>
-        <p>Please verify your email address to activate your account and start managing your social channels.</p>
-        <p style="margin: 24px 0;">
-          <a href="${verifyUrl}" style="background-color: #6366f1; color: white; padding: 12px 24px; text-decoration: none; border-radius: 6px; font-weight: bold;">
-            Verify Email Address
-          </a>
-        </p>
-        <p style="color: #64748b; font-size: 14px;">This link will expire in 24 hours. If you did not create a Voxera account, please ignore this email.</p>
-      </div>
-    `;
-
-    return this.provider.sendEmail({
-      to: email,
-      subject: 'Verify your Voxera account',
-      html,
-    });
+    const html = emailHtml(copy.verifyTitle(firstName), copy.verifyBody, verifyUrl, copy.verifyAction, copy.verifyFoot);
+    return this.provider.sendEmail({ to: email, subject: copy.verifySubject, html });
   }
 
-  async sendPasswordResetEmail(email: string, token: string, firstName: string): Promise<boolean> {
+  async sendPasswordResetEmail(email: string, token: string, firstName: string, locale?: string): Promise<boolean> {
+    const copy = emailCopy(locale);
     const resetUrl = `${config.appUrl}/reset-password?token=${token}`;
-    const html = `
-      <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
-        <h2>Password Reset Request</h2>
-        <p>Hello ${firstName},</p>
-        <p>We received a request to reset your password for your Voxera account.</p>
-        <p style="margin: 24px 0;">
-          <a href="${resetUrl}" style="background-color: #6366f1; color: white; padding: 12px 24px; text-decoration: none; border-radius: 6px; font-weight: bold;">
-            Reset Password
-          </a>
-        </p>
-        <p style="color: #64748b; font-size: 14px;">This link is single-use and will expire in 1 hour. If you did not request a password reset, your account is still secure and you can ignore this email.</p>
-      </div>
-    `;
-
-    return this.provider.sendEmail({
-      to: email,
-      subject: 'Reset your Voxera password',
-      html,
-    });
+    const html = emailHtml(copy.resetTitle, `${copy.resetHello(firstName)} ${copy.resetBody}`, resetUrl, copy.resetAction, copy.resetFoot);
+    return this.provider.sendEmail({ to: email, subject: copy.resetSubject, html });
   }
 
   async sendInvitationEmail(
@@ -93,28 +79,56 @@ export class EmailService implements IEmailService {
     orgName: string,
     role: string,
     token: string,
-    inviterName: string
+    inviterName: string,
+    locale?: string
   ): Promise<boolean> {
+    const copy = emailCopy(locale);
     const inviteUrl = `${config.appUrl}/invitations/${token}`;
-    const html = `
-      <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
-        <h2>Join ${orgName} on Voxera</h2>
-        <p>${inviterName} has invited you to collaborate in <strong>${orgName}</strong> as a <strong>${role}</strong>.</p>
-        <p style="margin: 24px 0;">
-          <a href="${inviteUrl}" style="background-color: #6366f1; color: white; padding: 12px 24px; text-decoration: none; border-radius: 6px; font-weight: bold;">
-            Accept Invitation
-          </a>
-        </p>
-        <p style="color: #64748b; font-size: 14px;">This invitation will expire in 7 days.</p>
-      </div>
-    `;
-
-    return this.provider.sendEmail({
-      to: email,
-      subject: `You've been invited to join ${orgName} on Voxera`,
-      html,
-    });
+    const html = emailHtml(copy.inviteTitle(orgName), copy.inviteBody(inviterName, orgName, role), inviteUrl, copy.inviteAction, copy.inviteFoot);
+    return this.provider.sendEmail({ to: email, subject: copy.inviteSubject(orgName), html });
   }
+
+  async sendInboxAssignmentEmail(
+    email: string,
+    firstName: string,
+    customerName: string,
+    commentText: string,
+    inboxUrl: string
+  ): Promise<boolean> {
+    const preview = commentText.replace(/\s+/g, ' ').trim().slice(0, 180);
+    const body = `${firstName}, ${customerName} wrote: ${preview || 'A new conversation is waiting.'}`;
+    const html = emailHtml('A conversation was assigned to you', body, inboxUrl, 'Open inbox', 'You can reply from Voxera.');
+    return this.provider.sendEmail({ to: email, subject: 'A conversation was assigned to you', html });
+  }
+
+  async sendScheduledReportEmail(
+    email: string,
+    title: string,
+    description: string,
+    sections: string[],
+    format: string,
+    reportUrl: string
+  ): Promise<boolean> {
+    const sectionLines = sections.length ? sections.join(', ') : 'No sections';
+    const body = `${description || title}. Sections: ${sectionLines}. Format: ${format}.`;
+    const html = emailHtml(title, body, reportUrl, 'Open report', 'This report was sent on the schedule saved in Voxera.');
+    return this.provider.sendEmail({ to: email, subject: title, html });
+  }
+}
+
+function emailHtml(title: string, body: string, href: string, action: string, foot: string): string {
+  return `
+    <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
+      <h2>${title}</h2>
+      <p>${body}</p>
+      <p style="margin: 24px 0;">
+        <a href="${href}" style="background-color: #4f46e5; color: white; padding: 12px 24px; text-decoration: none; border-radius: 8px; font-weight: bold;">
+          ${action}
+        </a>
+      </p>
+      <p style="color: #64748b; font-size: 14px;">${foot}</p>
+    </div>
+  `;
 }
 
 export const emailService = new EmailService();

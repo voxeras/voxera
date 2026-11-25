@@ -32,6 +32,7 @@ const OrganizationSchema = new Schema<IOrganizationDocument>(
       defaultLocale: { type: String, default: 'en' },
       features: { type: Schema.Types.Mixed, default: {} },
     },
+    limitOverrides: { type: Schema.Types.Mixed, default: null },
     // Denormalized convenience field. Authoritative ownership is verified via organization_memberships (orgRole === 'owner')
     ownerId: { type: String, required: true, ref: 'user' },
     deletedAt: { type: Date, default: null },

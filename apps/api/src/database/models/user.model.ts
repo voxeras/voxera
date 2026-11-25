@@ -13,6 +13,8 @@ const UserSchema = new Schema<IUserDocument>(
     avatar: { type: String, default: null },
     timezone: { type: String, default: 'UTC' },
     locale: { type: String, default: 'en' },
+    theme: { type: String, enum: ['light', 'dark', 'system'], default: 'system' },
+    density: { type: String, enum: ['comfortable', 'compact'], default: 'comfortable' },
     status: {
       type: String,
       enum: ['active', 'suspended', 'deactivated'] as UserStatus[],

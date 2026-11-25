@@ -7,14 +7,20 @@ import { ThemeToggle } from '../components/layout/theme-toggle';
 import { useAuthStore } from '../lib/auth/auth-store';
 
 const SUPPORTED_NETWORKS = [
-  { name: 'YouTube', color: 'from-red-500/20 to-red-600/10', border: 'border-red-500/30', text: 'text-red-500', icon: '▶' },
-  { name: 'Instagram', color: 'from-pink-500/20 to-purple-600/10', border: 'border-pink-500/30', text: 'text-pink-500', icon: '📸' },
-  { name: 'Facebook', color: 'from-blue-600/20 to-blue-700/10', border: 'border-blue-500/30', text: 'text-blue-500', icon: '👥' },
-  { name: 'Threads', color: 'from-slate-700/20 to-slate-900/10', border: 'border-slate-500/30', text: 'text-slate-300', icon: '🧵' },
-  { name: 'LinkedIn', color: 'from-sky-600/20 to-blue-600/10', border: 'border-sky-500/30', text: 'text-sky-400', icon: '💼' },
-  { name: 'X / Twitter', color: 'from-slate-800/20 to-black/10', border: 'border-slate-600/30', text: 'text-slate-200', icon: '𝕏' },
-  { name: 'TikTok', color: 'from-cyan-500/20 to-pink-500/10', border: 'border-cyan-500/30', text: 'text-cyan-400', icon: '🎵' },
-  { name: 'Pinterest', color: 'from-red-600/20 to-rose-600/10', border: 'border-rose-500/30', text: 'text-rose-400', icon: '📌' },
+  { name: 'YouTube', color: 'from-red-500/20 to-red-600/10', border: 'border-red-500/30', text: 'text-red-500', icon: '▶', note: 'Publish, comments, captions' },
+  { name: 'Instagram', color: 'from-pink-500/20 to-purple-600/10', border: 'border-pink-500/30', text: 'text-pink-500', icon: '📸', note: 'Publish, inbox, insights' },
+  { name: 'Facebook', color: 'from-blue-600/20 to-blue-700/10', border: 'border-blue-500/30', text: 'text-blue-500', icon: '👥', note: 'Publish, inbox, insights' },
+  { name: 'Threads', color: 'from-slate-700/20 to-slate-900/10', border: 'border-slate-500/30', text: 'text-slate-300', icon: '🧵', note: 'Publish and replies' },
+  { name: 'LinkedIn', color: 'from-sky-600/20 to-blue-600/10', border: 'border-sky-500/30', text: 'text-sky-400', icon: '💼', note: 'Publish, inbox, insights' },
+  { name: 'X', color: 'from-slate-800/20 to-black/10', border: 'border-slate-600/30', text: 'text-slate-200', icon: '𝕏', note: 'Publish and replies' },
+  { name: 'TikTok', color: 'from-cyan-500/20 to-pink-500/10', border: 'border-cyan-500/30', text: 'text-cyan-400', icon: '🎵', note: 'Publish and comment replies' },
+  { name: 'Pinterest', color: 'from-red-600/20 to-rose-600/10', border: 'border-rose-500/30', text: 'text-rose-400', icon: '📌', note: 'Publish (no desk replies)' },
+  { name: 'Bluesky', color: 'from-sky-400/20 to-blue-500/10', border: 'border-sky-400/30', text: 'text-sky-300', icon: '🦋', note: 'Publish and replies' },
+  { name: 'Reddit', color: 'from-orange-500/20 to-orange-700/10', border: 'border-orange-500/30', text: 'text-orange-400', icon: 'R', note: 'Publish and replies' },
+  { name: 'Google Business', color: 'from-emerald-500/20 to-blue-500/10', border: 'border-emerald-500/30', text: 'text-emerald-400', icon: 'G', note: 'Publish and reviews' },
+  { name: 'Mastodon', color: 'from-violet-500/20 to-indigo-600/10', border: 'border-violet-500/30', text: 'text-violet-300', icon: 'M', note: 'Publish and replies' },
+  { name: 'WhatsApp', color: 'from-green-500/20 to-emerald-600/10', border: 'border-green-500/30', text: 'text-green-400', icon: 'W', note: 'Inbox and templates only' },
+  { name: 'Telegram', color: 'from-sky-500/20 to-blue-600/10', border: 'border-sky-500/30', text: 'text-sky-400', icon: 'T', note: 'Publish and inbox' },
 ];
 
 const FEATURES = [
@@ -43,7 +49,7 @@ const FEATURES = [
     id: 'ai',
     badge: 'AI Intelligence',
     title: 'AI Copywriter & Virality Studio',
-    desc: 'Generate high-converting captions, analyze optimal posting times, and refine brand tone across humor, authority, and engagement with 1 click.',
+    desc: 'Rewrite captions and suggest hashtags when an AI provider is configured. Empty stays empty when keys are missing.',
     icon: '✨',
   },
   {
@@ -57,8 +63,6 @@ const FEATURES = [
 
 export default function Page() {
   const { status, isInitialized, logout } = useAuthStore();
-  const [activePlatformPreview, setActivePlatformPreview] = React.useState('Instagram');
-  const [mockContent, setMockContent] = React.useState('Excited to announce our major product update! 🚀 Real-time analytics, AI generation, and multi-network publishing are now live.');
   const [billingCycle, setBillingCycle] = React.useState<'monthly' | 'yearly'>('yearly');
 
   const isAuthenticated = isInitialized && status === 'authenticated';
@@ -162,109 +166,31 @@ export default function Page() {
               </Link>
               <Link href="/login">
                 <Button variant="outline" size="lg" className="h-12 px-7 rounded-xl border-white/10 bg-slate-900/60 hover:bg-slate-800 text-slate-200 text-sm font-semibold backdrop-blur-md">
-                  View Demo Studio
+                  Sign In
                 </Button>
               </Link>
             </>
           )}
         </div>
 
-        {/* Live Interactive Studio Mockup */}
-        <div id="preview" className="w-full max-w-5xl rounded-3xl border border-white/10 bg-slate-900/80 p-3 sm:p-6 backdrop-blur-2xl shadow-2xl shadow-indigo-950/50 text-left mb-24 relative group">
-          <div className="absolute -top-3 left-6 rounded-full bg-gradient-to-r from-indigo-500 to-purple-500 px-3 py-0.5 text-[10px] font-extrabold uppercase tracking-widest text-white shadow-md">
-            Interactive Studio Preview
-          </div>
-
-          <div className="flex flex-col lg:flex-row gap-6">
-            {/* Left Composer Pane */}
-            <div className="flex-1 space-y-4">
-              <div className="flex items-center justify-between pb-3 border-b border-white/10">
-                <div className="flex items-center gap-2">
-                  <span className="h-3 w-3 rounded-full bg-rose-500/80" />
-                  <span className="h-3 w-3 rounded-full bg-amber-500/80" />
-                  <span className="h-3 w-3 rounded-full bg-emerald-500/80" />
-                  <span className="ml-2 text-xs font-bold text-slate-400">Omnichannel Studio</span>
-                </div>
-                <div className="flex items-center gap-1.5">
-                  {['Instagram', 'YouTube', 'X', 'LinkedIn'].map((net) => (
-                    <button
-                      key={net}
-                      type="button"
-                      onClick={() => setActivePlatformPreview(net)}
-                      className={`px-2.5 py-1 rounded-lg text-xs font-semibold transition ${
-                        activePlatformPreview === net
-                          ? 'bg-indigo-600 text-white shadow-xs'
-                          : 'bg-slate-800/80 text-slate-400 hover:text-white'
-                      }`}
-                    >
-                      {net}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              <div>
-                <label className="text-xs font-bold text-slate-300 block mb-1.5">Post Content</label>
-                <textarea
-                  value={mockContent}
-                  onChange={(e) => setMockContent(e.target.value)}
-                  rows={4}
-                  className="w-full rounded-xl border border-white/10 bg-slate-950/70 p-3.5 text-xs text-slate-100 placeholder:text-slate-600 focus:outline-none focus:border-indigo-500/60 transition resize-none"
-                  placeholder="What's happening?"
-                />
-              </div>
-
-              <div className="flex items-center justify-between text-xs text-slate-400">
-                <div className="flex items-center gap-2">
-                  <span className="rounded-md bg-indigo-500/10 text-indigo-400 px-2 py-0.5 text-[11px] font-semibold">
-                    ✨ AI Tone: Engaging
-                  </span>
-                  <span className="text-[11px]">Media: 1 Image Attached</span>
-                </div>
-                <span className="font-mono text-[11px] text-slate-400">
-                  {mockContent.length} / 2,200 chars
-                </span>
-              </div>
+        <div id="preview" className="w-full max-w-5xl rounded-3xl border border-white/10 bg-slate-900/80 p-6 sm:p-8 backdrop-blur-2xl shadow-2xl shadow-indigo-950/50 text-left mb-24">
+          <p className="text-[10px] font-extrabold uppercase tracking-widest text-indigo-300">The desk</p>
+          <h2 className="mt-2 text-xl font-bold text-white sm:text-2xl">Compose, schedule, and engage from one workspace.</h2>
+          <p className="mt-2 max-w-2xl text-sm text-slate-400">
+            Sign in to write a real post, attach library media, and publish to the accounts you connected. This page does not invent captions or engagement.
+          </p>
+          <div className="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-3">
+            <div className="rounded-2xl border border-white/10 bg-slate-950/60 p-4">
+              <h3 className="text-sm font-bold text-white">Publish</h3>
+              <p className="mt-1 text-xs text-slate-400">Draft, schedule, queue, and history for the networks you connect.</p>
             </div>
-
-            {/* Right Live Social Feed Preview */}
-            <div className="w-full lg:w-80 rounded-2xl border border-white/10 bg-slate-950/80 p-4 flex flex-col justify-between">
-              <div>
-                <div className="flex items-center justify-between pb-3 border-b border-white/10 text-xs">
-                  <span className="font-bold text-slate-300 flex items-center gap-1.5">
-                    <span>📱</span> {activePlatformPreview} Feed Preview
-                  </span>
-                  <span className="text-[10px] text-emerald-400 font-semibold bg-emerald-500/10 px-2 py-0.5 rounded-full">
-                    Live
-                  </span>
-                </div>
-
-                <div className="mt-3.5 space-y-3">
-                  <div className="flex items-center gap-2.5">
-                    <div className="h-8 w-8 rounded-full bg-gradient-to-tr from-indigo-500 to-purple-500 flex items-center justify-center text-xs font-bold text-white">
-                      VO
-                    </div>
-                    <div>
-                      <h5 className="text-xs font-bold text-white">Voxera Official</h5>
-                      <p className="text-[10px] text-slate-400">Just now • 🌍 Public</p>
-                    </div>
-                  </div>
-
-                  <p className="text-xs text-slate-200 leading-relaxed line-clamp-3">
-                    {mockContent}
-                  </p>
-
-                  <div className="h-32 rounded-xl bg-gradient-to-tr from-slate-900 via-indigo-950 to-slate-900 border border-white/10 flex items-center justify-center text-slate-500 text-xs font-medium">
-                    <span>🎨 Attached Media Asset</span>
-                  </div>
-                </div>
-              </div>
-
-              <div className="pt-3 border-t border-white/10 flex items-center justify-between text-[11px] text-slate-400">
-                <span>❤️ 1.4k Likes</span>
-                <span>💬 128 Comments</span>
-                <span>🔄 49 Shares</span>
-              </div>
+            <div className="rounded-2xl border border-white/10 bg-slate-950/60 p-4">
+              <h3 className="text-sm font-bold text-white">Engage</h3>
+              <p className="mt-1 text-xs text-slate-400">Inbox, approvals, and listening from the same APIs the desk uses every day.</p>
+            </div>
+            <div className="rounded-2xl border border-white/10 bg-slate-950/60 p-4">
+              <h3 className="text-sm font-bold text-white">Govern</h3>
+              <p className="mt-1 text-xs text-slate-400">Team roles, billing, and enterprise SSO when your organization configures them.</p>
             </div>
           </div>
         </div>
@@ -276,11 +202,11 @@ export default function Page() {
               Omnichannel Reach
             </span>
             <h2 className="text-2xl sm:text-3xl font-bold text-white">
-              Native Integrations with 8 Major Platforms
+              Native integrations with 14 networks
             </h2>
           </div>
 
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4">
+          <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-3 sm:gap-4">
             {SUPPORTED_NETWORKS.map((net) => (
               <div
                 key={net.name}
@@ -288,12 +214,9 @@ export default function Page() {
               >
                 <div className="flex items-center justify-between mb-2">
                   <span className="text-xl">{net.icon}</span>
-                  <span className="rounded-full bg-white/10 px-2 py-0.5 text-[9px] font-bold uppercase tracking-wider text-slate-200">
-                    Active API
-                  </span>
                 </div>
                 <h4 className={`text-sm font-bold ${net.text}`}>{net.name}</h4>
-                <p className="text-[11px] text-slate-400 mt-0.5">Posts, Reels & Analytics</p>
+                <p className="text-[11px] text-slate-400 mt-0.5">{net.note}</p>
               </div>
             ))}
           </div>
@@ -333,24 +256,19 @@ export default function Page() {
           </div>
         </div>
 
-        {/* Social Proof / Metrics */}
         <div className="w-full rounded-3xl border border-white/10 bg-gradient-to-r from-indigo-950/40 via-purple-950/40 to-slate-950/40 p-8 sm:p-12 mb-24">
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-6 text-center">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-6 text-center">
             <div>
-              <div className="text-3xl sm:text-5xl font-black text-white">99.99%</div>
-              <p className="text-xs text-slate-400 font-semibold mt-1">Publishing Uptime SLA</p>
+              <div className="text-2xl sm:text-3xl font-black text-white">14 networks</div>
+              <p className="text-xs text-slate-400 font-semibold mt-1">The studios the desk actually ships</p>
             </div>
             <div>
-              <div className="text-3xl sm:text-5xl font-black text-indigo-400">8 Networks</div>
-              <p className="text-xs text-slate-400 font-semibold mt-1">Unified Under One Hub</p>
+              <div className="text-2xl sm:text-3xl font-black text-indigo-400">One workspace</div>
+              <p className="text-xs text-slate-400 font-semibold mt-1">Compose, calendar, inbox, approvals</p>
             </div>
             <div>
-              <div className="text-3xl sm:text-5xl font-black text-purple-400">&lt;50ms</div>
-              <p className="text-xs text-slate-400 font-semibold mt-1">Atomic Lock Scheduling</p>
-            </div>
-            <div>
-              <div className="text-3xl sm:text-5xl font-black text-pink-400">0 Loss</div>
-              <p className="text-xs text-slate-400 font-semibold mt-1">Transactional Outbox</p>
+              <div className="text-2xl sm:text-3xl font-black text-purple-400">Real data only</div>
+              <p className="text-xs text-slate-400 font-semibold mt-1">What you type or a network returns</p>
             </div>
           </div>
         </div>
@@ -451,7 +369,7 @@ export default function Page() {
                   <li className="flex items-center gap-2">✓ SAML SSO & SCIM Directory Sync</li>
                   <li className="flex items-center gap-2">✓ Custom Roles & Compliance Logs</li>
                   <li className="flex items-center gap-2">✓ Dedicated Account Manager</li>
-                  <li className="flex items-center gap-2">✓ 99.99% Guaranteed SLA</li>
+                  <li className="flex items-center gap-2">✓ Dedicated support</li>
                 </ul>
               </div>
               <Link href="/register" className="mt-8">
@@ -493,10 +411,9 @@ export default function Page() {
             <span className="font-bold text-slate-300">Voxera</span>
             <span>&copy; {new Date().getFullYear()} Voxera SaaS. All rights reserved.</span>
           </div>
-          <div className="flex items-center gap-2">
-            <span className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse" />
-            <span className="text-slate-400 font-medium">All Systems Operational</span>
-          </div>
+          <Link href="/login" className="text-slate-400 font-medium hover:text-white">
+            Sign in
+          </Link>
         </div>
       </footer>
     </div>

@@ -26,20 +26,20 @@ export function UpcomingPosts({ publications }: UpcomingPostsProps) {
   }
 
   return (
-    <div className="divide-y divide-slate-100 rounded-2xl border border-slate-200 bg-white dark:divide-slate-800 dark:border-slate-800 dark:bg-slate-900">
+    <div className="vx-card divide-y divide-line">
       {publications.map((pub) => {
         const preview = pub.platformContent?.text || pub.contentItemId?.content?.text || 'Post copy';
         const dateStr = pub.scheduledAtUtc ? new Date(pub.scheduledAtUtc).toLocaleString() : 'Queued';
 
         return (
-          <div key={pub._id} className="flex items-center justify-between p-4 transition hover:bg-slate-50/50 dark:hover:bg-slate-800/40">
+          <div key={pub._id} className="flex items-center justify-between p-4 transition hover:bg-canvas">
             <div className="flex items-center gap-3 min-w-0">
               <ProviderBadge provider={pub.provider} />
               <div className="flex flex-col min-w-0">
-                <span className="truncate text-xs font-semibold text-slate-900 dark:text-white max-w-sm">
+                <span className="truncate text-xs font-semibold text-ink max-w-sm">
                   {preview}
                 </span>
-                <span className="text-[11px] text-slate-400">{dateStr}</span>
+                <span className="text-[11px] text-ink/40">{dateStr}</span>
               </div>
             </div>
 
@@ -48,7 +48,7 @@ export function UpcomingPosts({ publications }: UpcomingPostsProps) {
         );
       })}
 
-      <div className="p-3 text-center border-t border-slate-100 dark:border-slate-800">
+      <div className="border-t border-line p-3 text-center">
         <Link href="/calendar" className="text-xs font-semibold text-primary-600 hover:text-primary-500 hover:underline">
           View All Queue Items →
         </Link>

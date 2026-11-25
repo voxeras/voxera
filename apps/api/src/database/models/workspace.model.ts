@@ -13,6 +13,37 @@ const WorkspaceSchema = new Schema<IWorkspaceDocument>(
     settings: {
       timezone: { type: String, default: 'UTC' },
       defaultApprovalWorkflowId: { type: String, default: null },
+      clientViewJti: { type: String, default: null },
+      clientViewExpiresAt: { type: Date, default: null },
+      queueSlots: {
+        type: [{ weekday: { type: Number }, time: { type: String }, paused: { type: Boolean, default: false } }],
+        default: [],
+      },
+      rssFeeds: {
+        type: [
+          {
+            url: { type: String },
+            socialProviderAccountId: { type: String },
+            paused: { type: Boolean, default: false },
+          },
+        ],
+        default: [],
+      },
+      rssSeen: { type: [String], default: [] },
+      hashtagGroups: {
+        type: [{ name: { type: String }, tags: { type: [String], default: [] } }],
+        default: [],
+      },
+      bioLinks: {
+        type: [{ title: { type: String }, code: { type: String } }],
+        default: [],
+      },
+      bioText: { type: String, default: '' },
+      bioAvatarUrl: { type: String, default: '' },
+      bioSocials: {
+        type: [{ label: { type: String }, url: { type: String } }],
+        default: [],
+      },
     },
     createdBy: { type: String, required: true, ref: 'user' },
     deletedAt: { type: Date, default: null },

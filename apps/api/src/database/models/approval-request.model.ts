@@ -29,6 +29,9 @@ const ApprovalRequestSchema = new Schema<IApprovalRequestDocument>(
     requestedAt: { type: Date, default: Date.now },
     completedAt: { type: Date, default: null },
     currentStepSequence: { type: Number, default: 1 },
+    clientLinkJti: { type: String, default: null },
+    clientLinkExpiresAt: { type: Date, default: null },
+    lastRemindedAt: { type: Date, default: null },
     deletedAt: { type: Date, default: null },
   },
   {

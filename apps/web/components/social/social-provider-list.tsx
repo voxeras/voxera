@@ -1,9 +1,11 @@
 'use client';
 
 import * as React from 'react';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { ProviderBadge, Button, Dialog } from '@voxera/ui';
+import { useRouter } from 'next/navigation';
+import { useQuery } from '@tanstack/react-query';
+import { ProviderBadge, Button, Dialog, Input } from '@voxera/ui';
 import { socialApi } from '../../lib/api/social';
+import { usePlanRoom } from '../../lib/billing/plan-room';
 
 interface ProviderInfo {
   provider: string;
@@ -21,6 +23,12 @@ export const DISTINCT_PROVIDERS = [
   'x',
   'tiktok',
   'pinterest',
+  'bluesky',
+  'reddit',
+  'google_business',
+  'mastodon',
+  'whatsapp',
+  'telegram',
 ];
 
 const PROVIDER_ENV_MAP: Record<string, { id: string; secret: string; callback: string }> = {
@@ -59,6 +67,36 @@ const PROVIDER_ENV_MAP: Record<string, { id: string; secret: string; callback: s
     secret: 'TIKTOK_CLIENT_SECRET',
     callback: 'https://voxera-api-wuvl.onrender.com/api/v1/social/tiktok/callback',
   },
+  bluesky: {
+    id: 'No client id. Bluesky identifies Voxera from the callback URL.',
+    secret: 'No client secret',
+    callback: 'https://voxera-api-wuvl.onrender.com/api/v1/social/bluesky/callback',
+  },
+  reddit: {
+    id: 'REDDIT_CLIENT_ID',
+    secret: 'REDDIT_CLIENT_SECRET',
+    callback: 'https://voxera-api-wuvl.onrender.com/api/v1/social/reddit/callback',
+  },
+  google_business: {
+    id: 'GOOGLE_BUSINESS_CLIENT_ID',
+    secret: 'GOOGLE_BUSINESS_CLIENT_SECRET',
+    callback: 'https://voxera-api-wuvl.onrender.com/api/v1/social/google_business/callback',
+  },
+  mastodon: {
+    id: 'No client id. The server registers Voxera when you connect.',
+    secret: 'No client secret',
+    callback: 'https://voxera-api-wuvl.onrender.com/api/v1/social/mastodon/callback',
+  },
+  whatsapp: {
+    id: 'WHATSAPP_CLIENT_ID (or META_CLIENT_ID)',
+    secret: 'WHATSAPP_CLIENT_SECRET (or META_CLIENT_SECRET)',
+    callback: 'https://voxera-api-wuvl.onrender.com/api/v1/social/whatsapp/callback',
+  },
+  telegram: {
+    id: 'No client id. Paste the bot token from BotFather.',
+    secret: 'No client secret',
+    callback: 'https://voxera-api-wuvl.onrender.com/api/v1/social/telegram/connect',
+  },
   pinterest: {
     id: 'PINTEREST_CLIENT_ID',
     secret: 'PINTEREST_CLIENT_SECRET',
@@ -66,9 +104,25 @@ const PROVIDER_ENV_MAP: Record<string, { id: string; secret: string; callback: s
   },
 };
 
+const PROVIDER_LABELS: Record<string, string> = {
+  google_business: 'Google Business',
+  bluesky: 'Bluesky',
+  reddit: 'Reddit',
+  mastodon: 'Mastodon',
+  whatsapp: 'WhatsApp',
+  telegram: 'Telegram',
+};
+
 export function SocialProviderList() {
+  const router = useRouter();
+  const { full } = usePlanRoom();
   const [connectingProvider, setConnectingProvider] = React.useState<string | null>(null);
   const [setupModalProvider, setSetupModalProvider] = React.useState<string | null>(null);
+  const [mastodonHost, setMastodonHost] = React.useState('');
+  const [showMastodon, setShowMastodon] = React.useState(false);
+  const [botToken, setBotToken] = React.useState('');
+  const [channel, setChannel] = React.useState('');
+  const [showTelegram, setShowTelegram] = React.useState(false);
 
   const { data: providersData } = useQuery({
     queryKey: ['social', 'providers'],
@@ -103,6 +157,14 @@ export function SocialProviderList() {
       setSetupModalProvider(provider);
       return;
     }
+    if (provider === 'mastodon') {
+      setShowMastodon(true);
+      return;
+    }
+    if (provider === 'telegram') {
+      setShowTelegram(true);
+      return;
+    }
 
     try {
       setConnectingProvider(provider);
@@ -127,26 +189,15 @@ export function SocialProviderList() {
     }
   };
 
-  const queryClient = useQueryClient();
-  const [isConnectingSandbox, setIsConnectingSandbox] = React.useState(false);
-
-  const handleConnectSandbox = async (provider: string) => {
-    try {
-      setIsConnectingSandbox(true);
-      await socialApi.connectSandboxAccount({ provider });
-      await queryClient.invalidateQueries({ queryKey: ['social', 'accounts'] });
-      setSetupModalProvider(null);
-    } catch (err: any) {
-      alert(err.message || 'Failed to connect sandbox channel');
-    } finally {
-      setIsConnectingSandbox(false);
-    }
-  };
-
   const selectedEnvVars = setupModalProvider ? PROVIDER_ENV_MAP[setupModalProvider.toLowerCase()] : null;
 
   return (
     <>
+      {full.socialAccounts ? (
+        <p className="mb-3 text-sm text-amber-700 dark:text-amber-300">
+          Your plan is at its social account limit. Upgrade to connect another.
+        </p>
+      ) : null}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {DISTINCT_PROVIDERS.map((provider) => {
           const info = getProviderInfo(provider);
@@ -171,8 +222,8 @@ export function SocialProviderList() {
                   </span>
                 </div>
                 <div>
-                  <h4 className="text-sm font-semibold capitalize text-slate-900 dark:text-white">
-                    {provider}
+                  <h4 className="text-sm font-semibold text-slate-900 dark:text-white">
+                    {PROVIDER_LABELS[provider] || provider}
                   </h4>
                   <p className="mt-1 text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
                     {provider === 'facebook'
@@ -194,6 +245,8 @@ export function SocialProviderList() {
                       : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300'
                   }`}
                   isLoading={connectingProvider === provider}
+                  disabled={full.socialAccounts}
+                  title={full.socialAccounts ? 'Your plan is at its social account limit. Upgrade to connect another.' : undefined}
                   onClick={() => handleConnect(provider, isConfigured)}
                 >
                   {isConfigured ? `Connect ${provider}` : `Setup ${provider}`}
@@ -215,19 +268,9 @@ export function SocialProviderList() {
         }
         description="OAuth credentials are required on the server to enable channel linking."
         footer={
-          <div className="flex items-center justify-between w-full gap-2">
-            <Button
-              variant="outline"
-              size="sm"
-              isLoading={isConnectingSandbox}
-              onClick={() => setupModalProvider && handleConnectSandbox(setupModalProvider)}
-            >
-              Connect Sandbox {setupModalProvider ? setupModalProvider.charAt(0).toUpperCase() + setupModalProvider.slice(1) : 'Channel'}
-            </Button>
-            <Button variant="default" size="sm" onClick={() => setSetupModalProvider(null)}>
-              Got it
-            </Button>
-          </div>
+          <Button variant="default" size="sm" onClick={() => setSetupModalProvider(null)}>
+            Got it
+          </Button>
         }
       >
         <div className="space-y-4 text-xs">
@@ -322,6 +365,47 @@ export function SocialProviderList() {
             Once added, restart the backend service and this provider will automatically change to{' '}
             <strong className="text-emerald-600 dark:text-emerald-400">Ready</strong> status.
           </p>
+        </div>
+      </Dialog>
+
+      <Dialog isOpen={showMastodon} onClose={() => setShowMastodon(false)} title="Connect Mastodon" description="Enter the server address. Voxera registers itself there, then opens the login.">
+        <div className="space-y-3">
+          <Input label="Server" value={mastodonHost} placeholder="mastodon.social" onChange={(event) => setMastodonHost(event.target.value)} />
+          <Button
+            onClick={async () => {
+              setConnectingProvider('mastodon');
+              try {
+                const res = await socialApi.initiateConnect('mastodon', undefined, { instance: mastodonHost });
+                if (res?.authorizationUrl) window.location.href = res.authorizationUrl;
+              } catch (err: any) {
+                alert(err?.message || 'Mastodon did not start the login.');
+                setConnectingProvider(null);
+              }
+            }}
+          >
+            Continue
+          </Button>
+        </div>
+      </Dialog>
+
+      <Dialog isOpen={showTelegram} onClose={() => setShowTelegram(false)} title="Connect Telegram" description="The bot must already be an administrator of the channel.">
+        <div className="space-y-3">
+          <Input label="Bot token" value={botToken} onChange={(event) => setBotToken(event.target.value)} />
+          <Input label="Channel" value={channel} placeholder="@channel" onChange={(event) => setChannel(event.target.value)} />
+          <Button
+            onClick={async () => {
+              setConnectingProvider('telegram');
+              try {
+                const res = await socialApi.connectTelegram(botToken, channel);
+                router.push(`/social?connectionSessionId=${res.sessionId}&provider=telegram`);
+              } catch (err: any) {
+                alert(err?.message || 'Telegram did not accept that bot.');
+                setConnectingProvider(null);
+              }
+            }}
+          >
+            Connect channel
+          </Button>
         </div>
       </Dialog>
     </>

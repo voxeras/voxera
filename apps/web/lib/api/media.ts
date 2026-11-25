@@ -24,6 +24,7 @@ export interface MediaAssetRecord {
   durationSeconds?: number;
   processingStatus: string;
   createdAt: string;
+  metadata?: { altText?: string };
 }
 
 /**
@@ -123,7 +124,19 @@ export const mediaApi = {
     return apiClient.get<MediaAssetRecord>(`/api/v1/media/${mediaAssetId}`);
   },
 
+  async updateAltText(mediaAssetId: string, altText: string): Promise<MediaAssetRecord> {
+    return apiClient.patch<MediaAssetRecord>(`/api/v1/media/${mediaAssetId}`, { altText });
+  },
+
   async delete(mediaAssetId: string): Promise<{ message: string }> {
     return apiClient.delete<{ message: string }>(`/api/v1/media/${mediaAssetId}`);
   },
+
+  async studioSave(data: { dataUrl: string; filename?: string; caption?: string }): Promise<MediaAssetRecord> {
+    return apiClient.post<MediaAssetRecord>('/api/v1/media/studio', data);
+  },
+
+  canvaStatus: () => apiClient.get<{ available: boolean; connected: boolean; note: string | null }>('/api/v1/canva/status'),
+  canvaConnect: () => apiClient.get<{ authorizationUrl: string }>('/api/v1/canva/connect'),
+  canvaImport: (exportUrl: string) => apiClient.post<MediaAssetRecord>('/api/v1/canva/import', { exportUrl }),
 };

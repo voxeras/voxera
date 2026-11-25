@@ -1,17 +1,31 @@
 'use client';
 
+import { T } from '../../../components/i18n/t';
+
 import * as React from 'react';
 import Link from 'next/link';
 import { useContentList, useDeleteContent } from '../../../lib/query/hooks/use-content';
 import { ContentCard } from '../../../components/content/content-card';
 import { Button, SearchInput, Select, Spinner, EmptyState } from '@voxera/ui';
+import { campaignsApi, type CampaignRecord } from '../../../lib/api/campaigns';
 
 export default function ContentLibraryPage() {
   const [search, setSearch] = React.useState('');
   const [statusFilter, setStatusFilter] = React.useState('all');
+  const [campaignId, setCampaignId] = React.useState('all');
+  const [campaigns, setCampaigns] = React.useState<CampaignRecord[]>([]);
+  const [campaignName, setCampaignName] = React.useState('');
+  const [campaignStart, setCampaignStart] = React.useState('');
+  const [campaignEnd, setCampaignEnd] = React.useState('');
+  const [campaignNote, setCampaignNote] = React.useState<string | null>(null);
+
+  React.useEffect(() => {
+    campaignsApi.list().then(setCampaigns).catch(() => setCampaigns([]));
+  }, []);
 
   const { data: contentList = [], isLoading } = useContentList({
     status: statusFilter !== 'all' ? statusFilter : undefined,
+    campaignId: campaignId !== 'all' ? campaignId : undefined,
   });
 
   const deleteMutation = useDeleteContent();
@@ -37,7 +51,7 @@ export default function ContentLibraryPage() {
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h1 className="text-2xl font-semibold tracking-tight text-slate-900 dark:text-white">
-            Content Library
+            <T k="pages.content" />
           </h1>
           <p className="mt-1 max-w-2xl text-sm text-slate-500 dark:text-slate-400">
             Repository of all drafted, approved, and published post assets.
@@ -72,7 +86,69 @@ export default function ContentLibraryPage() {
           ]}
           className="w-40"
         />
+        <Select
+          value={campaignId}
+          onChange={(e: any) => setCampaignId(e.target.value)}
+          options={[{ value: 'all', label: 'All campaigns' }, ...campaigns.map((campaign) => ({ value: campaign.id, label: campaign.name }))]}
+          className="w-44"
+        />
       </div>
+
+      <form
+        className="flex flex-wrap items-end gap-2 rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900"
+        onSubmit={async (event) => {
+          event.preventDefault();
+          setCampaignNote(null);
+          try {
+            const created = await campaignsApi.create({
+              name: campaignName.trim(),
+              startsAt: new Date(campaignStart).toISOString(),
+              endsAt: new Date(campaignEnd).toISOString(),
+            });
+            setCampaigns((current) => [created, ...current]);
+            setCampaignName('');
+            setCampaignStart('');
+            setCampaignEnd('');
+            setCampaignNote('Campaign saved.');
+          } catch (err: any) {
+            setCampaignNote(err.message || 'The campaign could not be saved.');
+          }
+        }}
+      >
+        <label className="text-xs text-slate-500">
+          Campaign
+          <input
+            value={campaignName}
+            onChange={(event) => setCampaignName(event.target.value)}
+            required
+            className="mt-1 block rounded-lg border border-slate-200 bg-transparent px-2 py-1.5 text-sm dark:border-slate-700"
+          />
+        </label>
+        <label className="text-xs text-slate-500">
+          Start
+          <input
+            type="date"
+            value={campaignStart}
+            onChange={(event) => setCampaignStart(event.target.value)}
+            required
+            className="mt-1 block rounded-lg border border-slate-200 bg-transparent px-2 py-1.5 text-sm dark:border-slate-700"
+          />
+        </label>
+        <label className="text-xs text-slate-500">
+          End
+          <input
+            type="date"
+            value={campaignEnd}
+            onChange={(event) => setCampaignEnd(event.target.value)}
+            required
+            className="mt-1 block rounded-lg border border-slate-200 bg-transparent px-2 py-1.5 text-sm dark:border-slate-700"
+          />
+        </label>
+        <Button size="sm" type="submit">
+          Save campaign
+        </Button>
+        {campaignNote ? <p className="text-xs text-slate-500">{campaignNote}</p> : null}
+      </form>
 
       {isLoading ? (
         <div className="flex h-64 items-center justify-center rounded-2xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">

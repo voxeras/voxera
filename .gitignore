@@ -43,3 +43,18 @@ minio-data/
 # Misc
 *.tgz
 *.tsbuildinfo
+
+# React Native / iOS
+apps/mobile/ios/Pods/
+apps/mobile/ios/build/
+apps/mobile/ios/.xcode.env.local
+xcuserdata/
+DerivedData/
+*.xcuserstate
+
+# React Native / Android
+apps/mobile/android/.gradle/
+apps/mobile/android/app/build/
+apps/mobile/android/local.properties
+*.keystore
+!debug.keystore

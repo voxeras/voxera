@@ -4,8 +4,10 @@ import * as React from 'react';
 import { Popover } from '@voxera/ui';
 import { NotificationPanel } from './notification-panel';
 import { useNotifications } from '../../lib/query/hooks/use-notifications';
+import { useSSENotifications } from '../../lib/hooks/use-sse-notifications';
 
 export function NotificationBell() {
+  useSSENotifications();
   const { data: notifications = [] } = useNotifications();
   const unreadCount = notifications.filter((n) => !n.read).length;
 

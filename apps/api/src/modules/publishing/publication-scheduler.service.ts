@@ -307,6 +307,17 @@ export class PublicationSchedulerService {
     if (tenantContext.workspaceId) filter.workspaceId = tenantContext.workspaceId;
     if (query.provider) filter.provider = query.provider;
     if (query.status) filter.status = query.status;
+    if (query.campaignId || query.label) {
+      const contentFilter: Record<string, unknown> = {
+        organizationId: tenantContext.organizationId,
+        ...(tenantContext.workspaceId ? { workspaceId: tenantContext.workspaceId } : {}),
+        deletedAt: null,
+      };
+      if (query.campaignId) contentFilter.campaignId = query.campaignId;
+      if (query.label) contentFilter.labels = query.label;
+      const items = await ContentItemModel.find(contentFilter).select('_id');
+      filter.contentItemId = { $in: items.map((item) => item._id.toString()) };
+    }
 
     return PublicationModel.find(filter).sort({ scheduledAtUtc: 1 }).exec();
   }

@@ -5,6 +5,7 @@ import { resolveTenantContext } from '../../common/middleware/tenant-context';
 import { requirePermission } from '../../common/middleware/rbac';
 import { validate } from '../../common/middleware/validate';
 import {
+  telegramConnectSchema,
   socialProviderParamSchema,
   socialAccountIdParamSchema,
   connectionSessionIdParamSchema,
@@ -34,13 +35,15 @@ router.post(
   (req: Request, res: Response, next: NextFunction) => socialController.refreshMeta(req, res, next)
 );
 
-// POST /api/v1/social/sandbox/connect — Connect Sandbox / Test Channel
+router.get('/bluesky/client-metadata', (req: Request, res: Response) => socialController.blueskyClientMetadata(req, res));
+
 router.post(
-  '/sandbox/connect',
+  '/telegram/connect',
   authenticate,
   resolveTenantContext,
   requirePermission('social_accounts:connect'),
-  (req: Request, res: Response, next: NextFunction) => socialController.connectSandboxAccount(req, res, next)
+  validate(telegramConnectSchema),
+  (req: Request, res: Response, next: NextFunction) => socialController.connectTelegram(req, res, next)
 );
 
 // GET /api/v1/social/:provider/connect — Initialize OAuth flow

@@ -107,4 +107,12 @@ export const authApi = {
   async updateChecklist(data: { dismissed?: boolean }): Promise<{ user: User }> {
     return apiClient.patch<{ user: User }>('/api/v1/auth/onboarding/checklist', data);
   },
+
+  async updatePreferences(data: {
+    locale?: string;
+    theme?: 'light' | 'dark' | 'system';
+    density?: 'comfortable' | 'compact';
+  }): Promise<{ user: User }> {
+    return apiClient.patch<{ user: User }>('/api/v1/auth/me', data);
+  },
 };

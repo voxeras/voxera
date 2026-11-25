@@ -1,7 +1,9 @@
 import { Schema, model, type Document } from 'mongoose';
 import type { AnalyticsMetric } from '@voxera/types';
 
-export interface AnalyticsMetricDocument extends Omit<AnalyticsMetric, '_id'>, Document {}
+export interface AnalyticsMetricDocument extends Omit<AnalyticsMetric, '_id'>, Document {
+  payload?: unknown;
+}
 
 const analyticsMetricSchema = new Schema<AnalyticsMetricDocument>(
   {
@@ -23,6 +25,7 @@ const analyticsMetricSchema = new Schema<AnalyticsMetricDocument>(
     },
     measuredAt: { type: Date, required: true },
     collectedAt: { type: Date, default: Date.now },
+    payload: { type: Schema.Types.Mixed },
     deletedAt: { type: Date, default: null },
   },
   {

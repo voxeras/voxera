@@ -23,6 +23,7 @@ const SocialProviderAccountSchema = new Schema<ISocialProviderAccountDocument>(
     profilePictureUrl: { type: String, default: null },
     profileUrl: { type: String, default: null },
     metadata: { type: Schema.Types.Mixed, default: {} },
+    accountPurpose: { type: String, enum: ['workspace', 'advocacy'], default: 'workspace' },
     capabilities: { type: Schema.Types.Mixed, default: {} },
     status: {
       type: String,

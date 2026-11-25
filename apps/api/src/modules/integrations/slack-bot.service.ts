@@ -1,7 +1,7 @@
 import { createHmac } from 'crypto';
 import { PublicationModel } from '../../database/models/publication.model';
-import { ApprovalRequestModel } from '../../database/models/approval-request.model';
 import { AuditLogModel } from '../../database/models/audit-log.model';
+import { SocialConversationModel } from '../../database/models/social-conversation.model';
 
 export interface SlackBlockKitCard {
   text: string;
@@ -161,8 +161,8 @@ export class SlackBotService {
 
     if (subCommand === 'pause-all') {
       const result = await PublicationModel.updateMany(
-        { organizationId: params.organizationId, status: 'scheduled' },
-        { $set: { status: 'queued', 'validation.errors': [{ message: 'Emergency pause via Slack Kill-Switch' }] } }
+        { organizationId: params.organizationId, status: { $in: ['scheduled', 'ready'] } },
+        { $set: { status: 'paused', 'validation.errors': [{ message: 'Emergency pause via Slack Kill-Switch' }] } }
       );
 
       await AuditLogModel.create({
@@ -170,19 +170,19 @@ export class SlackBotService {
         actor: { id: params.userId, name: params.userName, email: `${params.userName}@slack.user` },
         action: 'emergency_kill_switch.activated',
         resourceType: 'publishing',
-        resourceId: 'all_queued',
+        resourceId: 'all_paused',
         details: { trigger: 'slack_command', modifiedCount: result.modifiedCount },
       });
 
       return {
         response_type: 'in_channel',
-        text: `🚨 *EMERGENCY KILL-SWITCH TRIGGERED by @${params.userName}*\nAll ${result.modifiedCount} scheduled publications have been paused immediately.`,
+        text: `🚨 *Pause triggered by @${params.userName}*\n${result.modifiedCount} scheduled and ready posts are paused. In-flight sends that already left the worker may still finish.`,
       };
     }
 
     if (subCommand === 'resume-all') {
       const result = await PublicationModel.updateMany(
-        { organizationId: params.organizationId, status: 'queued' },
+        { organizationId: params.organizationId, status: 'paused' },
         { $set: { status: 'scheduled' } }
       );
 
@@ -220,9 +220,22 @@ export class SlackBotService {
       };
     }
 
+    if (subCommand === 'stats') {
+      const [scheduled, paused, failed, openInbox] = await Promise.all([
+        PublicationModel.countDocuments({ organizationId: params.organizationId, status: 'scheduled', deletedAt: null }),
+        PublicationModel.countDocuments({ organizationId: params.organizationId, status: 'paused', deletedAt: null }),
+        PublicationModel.countDocuments({ organizationId: params.organizationId, status: 'failed', deletedAt: null }),
+        SocialConversationModel.countDocuments({ organizationId: params.organizationId, status: { $in: ['open', 'pending'] } }),
+      ]);
+      return {
+        response_type: 'ephemeral',
+        text: `*Voxera workspace counts*\n• Scheduled: ${scheduled}\n• Paused: ${paused}\n• Failed: ${failed}\n• Open inbox: ${openInbox}`,
+      };
+    }
+
     return {
       response_type: 'ephemeral',
-      text: `👋 *Voxera Bot Commands:*\n• \`/voxera queue\` — View upcoming scheduled publications\n• \`/voxera pause-all\` — Emergency Pause All scheduled posts\n• \`/voxera resume-all\` — Resume paused posts\n• \`/voxera stats\` — Quick performance summary`,
+      text: `👋 *Voxera Bot Commands:*\n• \`/voxera queue\` — View upcoming scheduled publications\n• \`/voxera pause-all\` — Pause scheduled and ready posts. In-flight sends may still finish.\n• \`/voxera resume-all\` — Resume paused posts\n• \`/voxera stats\` — Counts the API has for this workspace`,
     };
   }
 
@@ -235,34 +248,14 @@ export class SlackBotService {
 
     const value = JSON.parse(action.value || '{}');
 
-    if (action.action_id === 'btn_approve_post') {
-      await ApprovalRequestModel.findByIdAndUpdate(value.requestId, {
-        $set: { status: 'approved', decidedAt: new Date() },
-      });
-      return {
-        replace_original: true,
-        text: `✅ *Post Approved by @${payload.user?.name || 'team member'}!* The publication has been scheduled.`,
-      };
-    }
-
-    if (action.action_id === 'btn_reject_post') {
-      await ApprovalRequestModel.findByIdAndUpdate(value.requestId, {
-        $set: { status: 'rejected', decidedAt: new Date() },
-      });
-      return {
-        replace_original: true,
-        text: `❌ *Post Rejected by @${payload.user?.name || 'team member'}.*`,
-      };
-    }
-
     if (action.action_id === 'btn_crisis_pause_all') {
       await PublicationModel.updateMany(
-        { organizationId: value.organizationId, status: 'scheduled' },
-        { $set: { status: 'queued' } }
+        { organizationId: value.organizationId, status: { $in: ['scheduled', 'ready'] } },
+        { $set: { status: 'paused' } }
       );
       return {
         replace_original: true,
-        text: `🚨 *Emergency Kill-Switch Triggered!* All publishing is now paused.`,
+        text: `Scheduled and ready posts are paused. In-flight sends that already left the worker may still finish.`,
       };
     }
 

@@ -35,6 +35,18 @@ export const listeningApi = {
   },
 
   async createAlert(data: Partial<ListeningAlertRule>): Promise<ListeningAlertRule> {
-    return apiClient.post<ListeningAlertRule>('/api/v1/listening/alerts', data);
+    return apiClient.post<ListeningAlertRule>('/api/v1/listening/alerts', {
+      ...data,
+      queryId: data.queryId || data.streamId,
+      streamId: data.streamId || data.queryId,
+    });
+  },
+
+  async searchStream(streamId: string): Promise<ListeningStream & { written?: number; notes?: string[] }> {
+    return apiClient.post(`/api/v1/listening/streams/${streamId}/search`);
+  },
+
+  async sendToInbox(matchId: string): Promise<{ conversationId: string }> {
+    return apiClient.post(`/api/v1/listening/mentions/${matchId}/inbox`);
   },
 };

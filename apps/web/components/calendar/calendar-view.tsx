@@ -1,17 +1,81 @@
 'use client';
 
 import * as React from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import { useCalendarEvents } from '../../lib/query/hooks/use-calendar';
 import { CalendarEventCard } from './calendar-event-card';
 import { Button, Select, Spinner, EmptyState } from '@voxera/ui';
+import { campaignsApi, type CampaignRecord } from '../../lib/api/campaigns';
+import { useContentList } from '../../lib/query/hooks/use-content';
+import { publicationsApi } from '../../lib/api/publications';
+
+function zonedParts(date: Date, timeZone: string) {
+  const parts = Object.fromEntries(
+    new Intl.DateTimeFormat('en-US', {
+      timeZone,
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+      hour: '2-digit',
+      minute: '2-digit',
+      hourCycle: 'h23',
+    })
+      .formatToParts(date)
+      .map((part) => [part.type, part.value])
+  );
+  return {
+    hour: Number(parts.hour),
+    minute: Number(parts.minute),
+  };
+}
+
+function zonedDateTime(timeZone: string, year: number, month: number, day: number, hour: number, minute: number) {
+  const guess = new Date(Date.UTC(year, month - 1, day, hour, minute));
+  const seenParts = new Intl.DateTimeFormat('en-US', {
+    timeZone,
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+    hourCycle: 'h23',
+  }).formatToParts(guess);
+  const seen = Object.fromEntries(seenParts.map((part) => [part.type, part.value]));
+  const seenUtc = Date.UTC(Number(seen.year), Number(seen.month) - 1, Number(seen.day), Number(seen.hour), Number(seen.minute));
+  const wanted = Date.UTC(year, month - 1, day, hour, minute);
+  return new Date(guess.getTime() + (wanted - seenUtc));
+}
 
 export type CalendarViewMode = 'month' | 'week' | 'day' | 'agenda';
 
 export function CalendarView() {
+  const queryClient = useQueryClient();
   const [currentDate, setCurrentDate] = React.useState(new Date());
-  const [viewMode, setViewMode] = React.useState<CalendarViewMode>('month');
+  const [dragNote, setDragNote] = React.useState<string | null>(null);
+  const [viewMode, setViewMode] = React.useState<CalendarViewMode>(() => {
+    if (typeof window === 'undefined') return 'month';
+    const saved = window.localStorage.getItem('voxera_cal_view');
+    return saved === 'week' || saved === 'agenda' || saved === 'day' || saved === 'month' ? saved : 'month';
+  });
   const [selectedProvider, setSelectedProvider] = React.useState<string>('all');
   const [selectedStatus, setSelectedStatus] = React.useState<string>('all');
+  const [selectedCampaign, setSelectedCampaign] = React.useState<string>('all');
+  const [selectedLabel, setSelectedLabel] = React.useState<string>('all');
+  const [campaigns, setCampaigns] = React.useState<CampaignRecord[]>([]);
+  const { data: contentItems = [] } = useContentList();
+  const labels = React.useMemo(() => {
+    const values = new Set<string>();
+    for (const item of contentItems) {
+      for (const label of item.labels || []) {
+        if (label) values.add(label);
+      }
+    }
+    return Array.from(values).sort();
+  }, [contentItems]);
+
+  React.useEffect(() => {
+    campaignsApi.list().then(setCampaigns).catch(() => setCampaigns([]));
+  }, []);
 
   // Compute from/to date range strings based on current date and viewMode
   const { fromDate, toDate } = React.useMemo(() => {
@@ -46,6 +110,8 @@ export function CalendarView() {
     to: toDate,
     provider: selectedProvider !== 'all' ? selectedProvider : undefined,
     status: selectedStatus !== 'all' ? selectedStatus : undefined,
+    campaignId: selectedCampaign !== 'all' ? selectedCampaign : undefined,
+    label: selectedLabel !== 'all' ? selectedLabel : undefined,
   });
 
   const navigateDate = (direction: 'prev' | 'next' | 'today') => {
@@ -101,6 +167,11 @@ export function CalendarView() {
     { value: 'tiktok', label: 'TikTok' },
     { value: 'pinterest', label: 'Pinterest' },
     { value: 'threads', label: 'Threads' },
+    { value: 'bluesky', label: 'Bluesky' },
+    { value: 'reddit', label: 'Reddit' },
+    { value: 'google_business', label: 'Google Business' },
+    { value: 'mastodon', label: 'Mastodon' },
+    { value: 'telegram', label: 'Telegram' },
   ];
 
   const statusOptions = [
@@ -147,6 +218,18 @@ export function CalendarView() {
             options={statusOptions}
             className="w-32"
           />
+          <Select
+            value={selectedCampaign}
+            onChange={(e) => setSelectedCampaign(e.target.value)}
+            options={[{ value: 'all', label: 'All campaigns' }, ...campaigns.map((campaign) => ({ value: campaign.id, label: campaign.name }))]}
+            className="w-40"
+          />
+          <Select
+            value={selectedLabel}
+            onChange={(e) => setSelectedLabel(e.target.value)}
+            options={[{ value: 'all', label: 'All labels' }, ...labels.map((label) => ({ value: label, label }))]}
+            className="w-36"
+          />
           <div className="flex rounded-lg border border-slate-200 bg-slate-50 p-0.5 dark:border-slate-800 dark:bg-slate-800">
             {(['month', 'week', 'agenda'] as CalendarViewMode[]).map((mode) => (
               <button
@@ -165,6 +248,8 @@ export function CalendarView() {
           </div>
         </div>
       </div>
+
+      {dragNote ? <p className="text-xs text-slate-500">{dragNote}</p> : null}
 
       {/* Calendar Body */}
       {isLoading ? (
@@ -210,6 +295,34 @@ export function CalendarView() {
               return (
                 <div
                   key={idx}
+                  onDragOver={(event) => {
+                    if (event.dataTransfer.types.includes('text/plain')) event.preventDefault();
+                  }}
+                  onDrop={(event) => {
+                    event.preventDefault();
+                    const publicationId = event.dataTransfer.getData('text/plain');
+                    const publication = calendarData.find((item: { _id?: string }) => item._id === publicationId);
+                    if (!publication || publication.status !== 'scheduled' || !publication.scheduledAtUtc || !cell.date) return;
+                    const timeZone = publication.timezone || 'UTC';
+                    const clock = zonedParts(new Date(publication.scheduledAtUtc), timeZone);
+                    const next = zonedDateTime(
+                      timeZone,
+                      cell.date.getFullYear(),
+                      cell.date.getMonth() + 1,
+                      cell.date.getDate(),
+                      clock.hour,
+                      clock.minute
+                    );
+                    if (next.getTime() <= Date.now()) {
+                      setDragNote('That day would put this post in the past.');
+                      return;
+                    }
+                    setDragNote(null);
+                    publicationsApi
+                      .reschedule(publication._id, { scheduledAt: next.toISOString(), timezone: timeZone })
+                      .then(() => queryClient.invalidateQueries({ queryKey: ['organizations'] }))
+                      .catch((err: { message?: string }) => setDragNote(err.message || 'The post stayed on its original day.'));
+                  }}
                   className={`min-h-[100px] p-2 transition hover:bg-slate-50/80 dark:hover:bg-slate-800/40 ${
                     isToday ? 'bg-primary-50/30 dark:bg-primary-950/10' : ''
                   }`}

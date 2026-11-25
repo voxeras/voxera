@@ -44,6 +44,20 @@ export class NotificationController extends BaseController {
     }
   };
 
+  public registerDevice = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+    try {
+      if (!req.user) throw new UnauthorizedError('Authentication required');
+      const data = await this.notificationService.registerDevice(
+        req.user.id,
+        String(req.body.token || ''),
+        String(req.body.platform || '')
+      );
+      this.ok(res, data);
+    } catch (err) {
+      next(err);
+    }
+  };
+
   public list = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
       if (!req.user) throw new UnauthorizedError('Authentication required');

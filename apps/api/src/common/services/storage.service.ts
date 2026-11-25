@@ -140,6 +140,29 @@ export class StorageService {
   /**
    * Generates a fast CDN / S3 read URL for an asset.
    */
+  isConfigured(): boolean {
+    return Boolean(this.s3Client && this.bucket);
+  }
+
+  async uploadObject(
+    storageKey: string,
+    body: Buffer,
+    contentType: string
+  ): Promise<{ url: string; bytes: number }> {
+    if (!this.s3Client || !this.bucket) {
+      throw new Error('File storage is not configured.');
+    }
+    await this.s3Client.send(
+      new PutObjectCommand({
+        Bucket: this.bucket,
+        Key: storageKey,
+        Body: body,
+        ContentType: contentType,
+      })
+    );
+    return { url: this.getReadUrl(storageKey), bytes: body.length };
+  }
+
   getReadUrl(storageKey: string): string {
     if (this.cdnUrl) {
       return `${this.cdnUrl}/${storageKey}`;

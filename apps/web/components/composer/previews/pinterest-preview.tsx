@@ -11,13 +11,13 @@ export interface PinterestPreviewProps {
 }
 
 export function PinterestPreview({
-  accountName = 'Voxera',
+  accountName = 'Account',
   profilePictureUrl,
   text,
   mediaUrls = [],
   linkPreview,
 }: PinterestPreviewProps) {
-  const displayText = text || 'Write your Pin title and description here...';
+  const displayText = text;
 
   return (
     <div className="mx-auto w-full max-w-[320px] overflow-hidden rounded-2xl border border-slate-200 bg-white font-sans text-slate-900 shadow-md dark:border-slate-800 dark:bg-slate-900 dark:text-slate-100">
