@@ -78,6 +78,7 @@ import governanceRoutes from '../modules/governance/governance.routes';
 import extendedAnalyticsRoutes from '../modules/analytics/extended-analytics.routes';
 
 import internalRoutes from '../modules/internal/internal.routes';
+import metaComplianceRoutes from '../modules/meta-compliance/meta-compliance.routes';
 
 const router: Router = Router();
 
@@ -95,6 +96,7 @@ router.use('/health', healthRoutes);
 
 // Internal worker endpoints (secret header, no user JWT)
 router.use('/api/v1/internal', internalRoutes);
+router.use('/api/v1/meta', metaComplianceRoutes);
 
 // Auth routes
 router.use('/api/v1/auth', authRoutes);

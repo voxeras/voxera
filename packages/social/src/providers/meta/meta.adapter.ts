@@ -215,6 +215,17 @@ export class MetaProviderAdapter extends BaseSocialProviderAdapter<MetaProviderC
     }
   }
 
+  /** The app-scoped id of the Facebook user behind a user token, or null if Graph won't say. */
+  private async fetchAppScopedUserId(accessToken: string): Promise<string | null> {
+    try {
+      const res = await fetch(`https://graph.facebook.com/${this.apiVersion}/me?fields=id&access_token=${encodeURIComponent(accessToken)}`);
+      const data: any = await res.json();
+      return res.ok && typeof data?.id === 'string' ? data.id : null;
+    } catch {
+      return null;
+    }
+  }
+
   async discoverAccounts(params: DiscoverAccountsParams): Promise<DiscoveryResult> {
     if (this.usesInstagramLogin()) {
       return this.discoverInstagramLoginAccounts(params);
@@ -325,6 +336,16 @@ export class MetaProviderAdapter extends BaseSocialProviderAdapter<MetaProviderC
         throw new SocialOAuthFailedError(
           'No Facebook Pages or linked Instagram Professional accounts were found. Create a Facebook Page and, if needed, link an Instagram Professional account, then try again.'
         );
+      }
+
+      // Remember which Facebook person connected these accounts. Meta's data-deletion and
+      // deauthorize callbacks identify people by this app-scoped id, so without it we
+      // couldn't find their data when they remove the app.
+      const connectedByUserId = await this.fetchAppScopedUserId(accessToken);
+      if (connectedByUserId) {
+        for (const account of accounts) {
+          account.metadata = { ...(account.metadata || {}), connectedByUserId };
+        }
       }
 
       return {

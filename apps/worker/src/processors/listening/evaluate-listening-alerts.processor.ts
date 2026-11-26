@@ -2,7 +2,7 @@ import type { Job } from 'bullmq';
 import type { Logger } from 'pino';
 import { BaseProcessor, type ProcessorConfig } from '../../shared/base-processor';
 import { QUEUE_NAMES } from '../../shared/queue-registry';
-import { callInternalApi } from '../../shared/internal-api';
+import { callInternalApi, internalWorkerSecret } from '../../shared/internal-api';
 
 export interface EvaluateListeningAlertsPayload {
   organizationId: string;
@@ -23,7 +23,7 @@ export class EvaluateListeningAlertsProcessor extends BaseProcessor<EvaluateList
     logger.info({ organizationId, queryId }, 'Evaluating listening spike thresholds');
     await callInternalApi('/api/v1/internal/listening/evaluate', {
       apiUrl: process.env.API_URL || process.env.INTERNAL_API_URL || 'http://localhost:4000',
-      secret: process.env.INTERNAL_WORKER_SECRET || 'dev-internal-worker-secret',
+      secret: internalWorkerSecret(),
     });
   }
 }

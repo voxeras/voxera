@@ -38,6 +38,10 @@ const studio = (word: string): Pack => ({
 
 export const completion: Record<'hi' | 'es' | 'pt' | 'fr' | 'ta' | 'te' | 'gu' | 'bn' | 'ml' | 'or' | 'kn', Pack> = {
   es: {
+    "auth.agreeTerms": "Al crear una cuenta aceptas nuestros {terms} y nuestra {privacy}.",
+    "legal.terms": "Términos del servicio",
+    "legal.privacy": "Política de privacidad",
+    "settings.privacy": "Privacidad y datos",
     "feedback.tryAgain": "Reintentar",
     "feedback.couldNotLoad": "No pudimos cargar {what}.",
     "feedback.offline": "Parece que no tienes conexión o el servidor no responde.",
@@ -83,6 +87,10 @@ export const completion: Record<'hi' | 'es' | 'pt' | 'fr' | 'ta' | 'te' | 'gu' |
     'studios.telegramDescription': 'Revisa los mensajes del canal que enviaste y edítalos, elimínalos, fíjalos o responde en la conversación.',
   },
   pt: {
+    "auth.agreeTerms": "Ao criar uma conta, você concorda com nossos {terms} e nossa {privacy}.",
+    "legal.terms": "Termos de Serviço",
+    "legal.privacy": "Política de Privacidade",
+    "settings.privacy": "Privacidade e dados",
     "feedback.tryAgain": "Tentar novamente",
     "feedback.couldNotLoad": "Não foi possível carregar {what}.",
     "feedback.offline": "Parece que você está offline ou o servidor está inacessível.",
@@ -128,6 +136,10 @@ export const completion: Record<'hi' | 'es' | 'pt' | 'fr' | 'ta' | 'te' | 'gu' |
     'studios.telegramDescription': 'Revise as mensagens do canal que você enviou e edite, exclua, fixe ou responda na discussão.',
   },
   fr: {
+    "auth.agreeTerms": "En créant un compte, vous acceptez nos {terms} et notre {privacy}.",
+    "legal.terms": "Conditions d’utilisation",
+    "legal.privacy": "Politique de confidentialité",
+    "settings.privacy": "Confidentialité et données",
     "feedback.tryAgain": "Réessayer",
     "feedback.couldNotLoad": "Impossible de charger {what}.",
     "feedback.offline": "Vous semblez hors ligne ou le serveur est injoignable.",
@@ -173,6 +185,10 @@ export const completion: Record<'hi' | 'es' | 'pt' | 'fr' | 'ta' | 'te' | 'gu' |
     'studios.telegramDescription': 'Consultez les messages de chaîne envoyés, puis modifiez, supprimez, épinglez ou répondez dans la discussion.',
   },
   hi: {
+    "auth.agreeTerms": "खाता बनाकर आप हमारी {terms} और {privacy} से सहमत होते हैं।",
+    "legal.terms": "सेवा की शर्तें",
+    "legal.privacy": "गोपनीयता नीति",
+    "settings.privacy": "गोपनीयता और डेटा",
     "feedback.tryAgain": "फिर से कोशिश करें",
     "feedback.couldNotLoad": "{what} लोड नहीं हो सका।",
     "feedback.offline": "लगता है आप ऑफ़लाइन हैं या सर्वर उपलब्ध नहीं है।",

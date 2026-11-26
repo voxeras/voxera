@@ -408,9 +408,14 @@ export default function Page() {
             <span className="font-bold text-slate-300">Voxera</span>
             <span>&copy; {new Date().getFullYear()} Voxera SaaS. All rights reserved.</span>
           </div>
-          <Link href="/login" className="text-slate-400 font-medium hover:text-white">
-            Sign in
-          </Link>
+          <nav className="flex items-center gap-5">
+            <Link href="/privacy" className="text-slate-400 hover:text-white">Privacy</Link>
+            <Link href="/terms" className="text-slate-400 hover:text-white">Terms</Link>
+            <Link href="/data-deletion" className="text-slate-400 hover:text-white">Data deletion</Link>
+            <Link href="/login" className="text-slate-400 font-medium hover:text-white">
+              Sign in
+            </Link>
+          </nav>
         </div>
       </footer>
     </div>

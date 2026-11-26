@@ -17,6 +17,10 @@ router.get('/exports/:exportId', (req: Request, res: Response, next: NextFunctio
   controller.getExport(req, res, next)
 );
 
+router.get('/delete-request', (req: Request, res: Response, next: NextFunction) =>
+  controller.getPendingDeletion(req, res, next)
+);
+
 router.post('/delete-request', (req: Request, res: Response, next: NextFunction) =>
   controller.requestDeletion(req, res, next)
 );

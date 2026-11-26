@@ -45,6 +45,30 @@
 
 **Exit:** CI green, staging live, all network reviews submitted, vendors chosen for the editor and translation, others shortlisted, parity checklist agreed.
 
+**Progress (26 Nov 2026), engineering done:**
+- Removed the hardcoded-key fallbacks: SSO now uses the central key service, and the worker refuses to start in production without real keys or internal secret.
+- Meta data-deletion and deauthorize callbacks, verified against `signed_request`; the adapter now records who connected each account.
+- Public `/privacy`, `/terms` and `/data-deletion` pages.
+- Settings → Privacy and data page: data export, account deletion with cancel, and organization deletion.
+- Account and organization deletions now actually run: an hourly job anonymizes accounts after the 30-day grace period and purges deleted organizations, including media, after 30 days. Billing records are kept.
+- The full CI pipeline (typecheck, lint, tests, builds) passes locally.
+- Render blueprints: admin and ops consoles added, plus `render.staging.yaml` deploying from the `staging` branch.
+- [Network review kit](../compliance/network-review-kit.md).
+
+**Found while preparing reviews (new work):**
+- TikTok: the compose screen controls TikTok requires (creator info, privacy picker, toggles, disclosure), and stop hardcoding `SELF_ONLY`. Blocks the TikTok audit.
+- LinkedIn: company Page scopes and discovery. Blocks company Page posting.
+
+**Waiting on you:**
+- Open the PR so GitHub CI runs.
+- Create the Render staging project and `staging` branch.
+- Set the `NEXT_PUBLIC_LEGAL_*` company details and have counsel review the legal text.
+- Meta Business verification and app dashboard settings.
+- Submit each network review.
+- Start SOC 2 with a vendor.
+- Create the Firebase project.
+- Request vendor quotes.
+
 ### Phase 1: Launchable (weeks 3–8)
 - G8 mobile: React Native upgrade first, then push notifications, Android build and previews.
 - G5 CRM: Zendesk and Salesforce first (most requested in RFPs).

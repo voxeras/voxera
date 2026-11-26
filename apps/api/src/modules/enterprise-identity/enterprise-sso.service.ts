@@ -8,26 +8,14 @@ import { OrganizationMembershipModel } from '@voxera/db/models/organization-memb
 import { AuditLogModel } from '@voxera/db/models/audit-log.model';
 import { SessionService } from '../auth/session.service';
 import { TokenService } from '../auth/token.service';
-import { createEncryptionService } from '@voxera/utils';
+import { encryptionService } from '../../common/services/encryption.service';
 import { config } from '../../config/index';
 import { NotFoundError, BadRequestError } from '../../common/errors';
 import { entitlementService } from '../billing/entitlement.service';
 
-function parseEncryptionKeys(keysStr: string): Record<string, string> {
-  try {
-    const parsed = JSON.parse(keysStr);
-    if (typeof parsed === 'object' && parsed !== null) return parsed;
-  } catch {
-    // fallback
-  }
-  return { '1': keysStr || '0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef' };
-}
-
 export class EnterpriseSsoService {
-  private encryptionService = createEncryptionService({
-    keys: parseEncryptionKeys(config.encryptionKeys),
-    activeKeyVersion: parseInt(config.encryptionActiveKeyVersion || '1', 10) || 1,
-  });
+  // The app-wide cipher: validates ENCRYPTION_KEYS at boot and rejects known dev keys in production.
+  private encryptionService = encryptionService;
 
   private sessionService = new SessionService();
   private tokenService = new TokenService();

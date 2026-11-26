@@ -18,6 +18,7 @@ export default function SettingsLayout({
     { href: '/settings/profile', label: t('settings.profile') },
     { href: '/settings/security', label: t('settings.security') },
     { href: '/settings/preferences', label: t('settings.preferences') },
+    { href: '/settings/privacy', label: t('settings.privacy') },
   ];
 
   return (

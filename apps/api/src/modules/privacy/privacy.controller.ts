@@ -42,6 +42,15 @@ export class PrivacyController extends BaseController {
     }
   };
 
+  public getPendingDeletion = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+    try {
+      if (!req.user) throw new UnauthorizedError('Authentication required');
+      this.ok(res, await privacyService.getPendingDeletion(req.user.id));
+    } catch (err) {
+      next(err);
+    }
+  };
+
   public cancelDeletion = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
       if (!req.user) throw new UnauthorizedError('Authentication required');

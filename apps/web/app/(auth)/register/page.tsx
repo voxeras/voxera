@@ -84,6 +84,19 @@ export default function RegisterPage() {
         <Button type="submit" variant="default" size="md" className="w-full" isLoading={isLoading}>
           {t('auth.createAccount')}
         </Button>
+        <p className="text-center text-xs text-slate-500">
+          {t('auth.agreeTerms')
+            .split(/(\{terms\}|\{privacy\})/)
+            .map((part, i) =>
+              part === '{terms}' ? (
+                <Link key={i} href="/terms" className="underline hover:text-ink">{t('legal.terms')}</Link>
+              ) : part === '{privacy}' ? (
+                <Link key={i} href="/privacy" className="underline hover:text-ink">{t('legal.privacy')}</Link>
+              ) : (
+                <React.Fragment key={i}>{part}</React.Fragment>
+              )
+            )}
+        </p>
       </form>
     </AuthShell>
   );

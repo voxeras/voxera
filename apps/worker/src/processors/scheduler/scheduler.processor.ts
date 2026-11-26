@@ -2,7 +2,7 @@ import { Job } from 'bullmq';
 import type { Logger } from 'pino';
 import { BaseProcessor, ProcessorConfig } from '../../shared/base-processor';
 import { QUEUE_NAMES } from '../../shared/queue-registry';
-import { callInternalApi } from '../../shared/internal-api';
+import { callInternalApi, internalWorkerSecret } from '../../shared/internal-api';
 
 export interface SchedulerJobData {
   triggerSource?: string;
@@ -16,11 +16,19 @@ export class SchedulerProcessor extends BaseProcessor<SchedulerJobData> {
     super(logger, config);
   }
 
-  protected async process(_job: Job<SchedulerJobData>, logger: Logger): Promise<void> {
+  protected async process(job: Job<SchedulerJobData>, logger: Logger): Promise<void> {
+    if (job.name === 'run-privacy-deletions') {
+      logger.info('Running due account deletions and organization purges');
+      await callInternalApi('/api/v1/internal/privacy/run-deletions', {
+        apiUrl: process.env.API_URL || process.env.INTERNAL_API_URL || 'http://localhost:4000',
+        secret: internalWorkerSecret(),
+      });
+      return;
+    }
     logger.info('Scheduler processor scanning for due publications');
     await callInternalApi('/api/v1/internal/publications/dispatch-due', {
       apiUrl: process.env.API_URL || process.env.INTERNAL_API_URL || 'http://localhost:4000',
-      secret: process.env.INTERNAL_WORKER_SECRET || 'dev-internal-worker-secret',
+      secret: internalWorkerSecret(),
     });
   }
 }

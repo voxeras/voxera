@@ -2,7 +2,7 @@ import { Job } from 'bullmq';
 import type { Logger } from 'pino';
 import { BaseProcessor, ProcessorConfig } from '../../shared/base-processor';
 import { QUEUE_NAMES } from '../../shared/queue-registry';
-import { callInternalApi } from '../../shared/internal-api';
+import { callInternalApi, internalWorkerSecret } from '../../shared/internal-api';
 
 export interface PublishingJobData {
   publicationId: string;
@@ -26,7 +26,7 @@ export class PublishingProcessor extends BaseProcessor<PublishingJobData> {
     logger.info({ publicationId, correlationId }, 'Executing publication dispatch job in worker');
     await callInternalApi(`/api/v1/internal/publications/${publicationId}/execute`, {
       apiUrl: process.env.API_URL || process.env.INTERNAL_API_URL || 'http://localhost:4000',
-      secret: process.env.INTERNAL_WORKER_SECRET || 'dev-internal-worker-secret',
+      secret: internalWorkerSecret(),
     });
   }
 }

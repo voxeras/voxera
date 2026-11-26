@@ -67,3 +67,73 @@ services:
         sync: false
       - key: OPENAI_API_KEY
         sync: false
+
+  # ---------------------------------------------------------------------------
+  # Voxera Admin console (engineering): admin-api serves the built admin-web.
+  # Put it on an internal domain (e.g. admin.<your-domain>) and restrict access.
+  # ---------------------------------------------------------------------------
+  - type: web
+    name: voxera-admin
+    runtime: node
+    plan: starter
+    buildCommand: npm install -g pnpm@9.12.0 turbo tsx && pnpm install --prod=false && pnpm --filter=@voxera/admin-web build
+    startCommand: tsx apps/admin-api/src/server.ts
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_VERSION
+        value: "20.14.0"
+      - key: NODE_ENV
+        value: production
+      - key: ADMIN_API_PORT
+        value: "10000"
+      - key: MONGODB_URI
+        sync: false
+      - key: REDIS_URL
+        sync: false
+      # Shared with the other console so staff accounts and 2FA work in both.
+      - fromGroup: voxera-staff-auth
+      - key: JWT_SECRET
+        sync: false
+      - key: ADMIN_WEB_ORIGIN
+        sync: false
+      - key: API_URL
+        sync: false
+      - key: OPS_API_URL
+        sync: false
+      - key: WEB_URL
+        sync: false
+
+  # ---------------------------------------------------------------------------
+  # Voxera Ops console (config + CRM): ops-api serves the built ops-web.
+  # ---------------------------------------------------------------------------
+  - type: web
+    name: voxera-ops
+    runtime: node
+    plan: starter
+    buildCommand: npm install -g pnpm@9.12.0 turbo tsx && pnpm install --prod=false && pnpm --filter=@voxera/ops-web build
+    startCommand: tsx apps/ops-api/src/server.ts
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_VERSION
+        value: "20.14.0"
+      - key: NODE_ENV
+        value: production
+      - key: OPS_API_PORT
+        value: "10000"
+      - key: MONGODB_URI
+        sync: false
+      # Shared with the other console so staff accounts and 2FA work in both.
+      - fromGroup: voxera-staff-auth
+      - key: JWT_SECRET
+        sync: false
+      - key: OPS_WEB_ORIGIN
+        sync: false
+
+envVarGroups:
+  - name: voxera-staff-auth
+    envVars:
+      - key: STAFF_JWT_SECRET
+        generateValue: true
+      # 64 hex characters (openssl rand -hex 32). Encrypts staff 2FA secrets; keep it stable.
+      - key: STAFF_ENCRYPTION_KEY
+        sync: false

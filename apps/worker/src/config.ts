@@ -14,7 +14,7 @@ const configSchema = z.object({
   encryptionKeys: z.string().transform((val) => JSON.parse(val) as Record<string, string>),
   encryptionActiveKeyVersion: z.coerce.number(),
   apiUrl: z.string().default('http://localhost:4000'),
-  internalWorkerSecret: z.string().default('dev-internal-worker-secret'),
+  internalWorkerSecret: z.string().optional(),
 });
 
 const parsed = configSchema.safeParse({
@@ -36,7 +36,13 @@ if (!parsed.success) {
   process.exit(1);
 }
 
-export const config = parsed.data;
+// No development fallbacks in production: refuse to start instead of running with known values.
+if (parsed.data.nodeEnv === 'production' && !parsed.data.internalWorkerSecret) {
+  console.error('Worker configuration error: INTERNAL_WORKER_SECRET is required in production');
+  process.exit(1);
+}
+
+export const config = { ...parsed.data, internalWorkerSecret: parsed.data.internalWorkerSecret || 'dev-internal-worker-secret' };
 
 export const logger = pino({
   level: config.logLevel,

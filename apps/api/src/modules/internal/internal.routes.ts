@@ -12,6 +12,7 @@ import { sendDueReportSchedules } from '../reports/report-schedule.runner';
 import { generateScheduledReport } from '../reports/report-generate.service';
 import { runAutomations } from '../automations/automation-runner';
 import { processPrivacyExport } from '../privacy/privacy-export.service';
+import { runDueDeletions } from '../privacy/deletion-runner';
 import { remindDueConversations } from '../inbox/due-reminder';
 import { fillQueueSlots } from '../publishing/queue.service';
 import { ingestRssFeeds } from '../publishing/rss.service';
@@ -81,6 +82,15 @@ router.post(
     }
   }
 );
+
+// Carries out account deletions after their grace period and purges organizations deleted 30+ days ago.
+router.post('/privacy/run-deletions', async (_req: Request, res: Response, next: NextFunction) => {
+  try {
+    res.json({ success: true, data: await runDueDeletions() });
+  } catch (error) {
+    next(error);
+  }
+});
 
 router.post(
   '/publications/dispatch-due',

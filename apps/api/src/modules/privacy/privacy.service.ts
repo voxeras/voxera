@@ -113,6 +113,12 @@ export class PrivacyService {
     };
   }
 
+  /** The person's pending deletion request, if any, so the app can show it and offer to cancel. */
+  public async getPendingDeletion(userId: string) {
+    const doc = await PrivacyDeletionRequestModel.findOne({ userId, status: { $in: ['requested', 'grace_period'] } }).sort({ createdAt: -1 });
+    return doc ? { requestId: doc._id.toString(), status: doc.status, gracePeriodEndsAt: doc.gracePeriodEndsAt.toISOString() } : null;
+  }
+
   /**
    * Cancels a pending deletion request during the grace period.
    */

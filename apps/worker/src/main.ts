@@ -63,6 +63,12 @@ async function bootstrap(): Promise<void> {
     { every: 30000 },
     { name: 'dispatch-due-publications' },
   );
+  // Hourly: carry out account deletions after their grace period and purge old deleted organizations.
+  await schedulerQueue.upsertJobScheduler(
+    'privacy-deletions-scheduler',
+    { every: 60 * 60 * 1000 },
+    { name: 'run-privacy-deletions' },
+  );
 
   const webhookQueue = queueRegistry.getQueue(QUEUE_NAMES.SOCIAL_WEBHOOKS);
   await webhookQueue.upsertJobScheduler(

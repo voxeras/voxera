@@ -13,6 +13,18 @@ export interface RefreshCredentialsJobPayload {
   organizationId?: string;
 }
 
+/** Builds the credential cipher from ENCRYPTION_KEYS. There is deliberately no built-in fallback key. */
+export function encryptionServiceFromEnv(env: NodeJS.ProcessEnv = process.env) {
+  if (!env.ENCRYPTION_KEYS) throw new Error('ENCRYPTION_KEYS is required to refresh social credentials');
+  let keys: Record<string, string>;
+  try {
+    keys = JSON.parse(env.ENCRYPTION_KEYS);
+  } catch {
+    throw new Error('ENCRYPTION_KEYS must be JSON mapping key versions to 64-character hex keys');
+  }
+  return createEncryptionService({ keys, activeKeyVersion: parseInt(env.ENCRYPTION_ACTIVE_KEY_VERSION || '1', 10) || 1 });
+}
+
 export class RefreshCredentialsProcessor extends BaseProcessor<RefreshCredentialsJobPayload> {
   protected readonly queueName = QUEUE_NAMES.SOCIAL_CREDENTIALS;
   protected readonly processorName = 'refresh-credentials-processor';
@@ -27,12 +39,7 @@ export class RefreshCredentialsProcessor extends BaseProcessor<RefreshCredential
   ) {
     super(logger, config);
     this.registry = registry || new ProviderRegistry();
-    this.encryptionService =
-      encryptionService ||
-      createEncryptionService({
-        keys: { '1': '0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef' },
-        activeKeyVersion: 1,
-      });
+    this.encryptionService = encryptionService || encryptionServiceFromEnv();
   }
 
   protected async process(
