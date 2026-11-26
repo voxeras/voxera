@@ -25,6 +25,17 @@ export const updateOrganizationSchema = z.object({
       features: z.record(z.boolean()).optional(),
     })
     .optional(),
+  branding: z
+    .object({
+      displayName: z.string().trim().max(60).optional().nullable(),
+      primaryColor: z
+        .string()
+        .regex(/^#[0-9a-fA-F]{6}$/, 'Use a 6-digit hex color like #4F46E5')
+        .optional()
+        .nullable(),
+      hidePoweredBy: z.boolean().optional(),
+    })
+    .optional(),
 });
 
 export type UpdateOrganizationInput = z.infer<typeof updateOrganizationSchema>;

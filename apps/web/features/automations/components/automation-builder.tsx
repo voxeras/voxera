@@ -14,6 +14,7 @@ import type {
   WorkflowCondition,
   WorkflowAction,
 } from '../types/automation.types';
+import { notify } from '@/lib/feedback/notify';
 
 export interface AutomationBuilderProps {
   initialRule?: AutomationRule;
@@ -68,7 +69,7 @@ export function AutomationBuilder({ initialRule }: AutomationBuilderProps) {
       }
       router.push('/automations');
     } catch (err: any) {
-      alert(err.message || 'Failed to save automation rule');
+      notify.error(err.message || 'Failed to save automation rule');
     }
   };
 

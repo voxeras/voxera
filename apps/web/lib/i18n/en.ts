@@ -214,6 +214,22 @@ export const en = {
   'cmd.plannerSub': 'Publishing schedule',
   'cmd.calendarSub': 'Month and week views',
   'cmd.settingsSub': 'Profile, security, and preferences',
+  'feedback.tryAgain': 'Try again',
+  'feedback.couldNotLoad': "We couldn't load {what}.",
+  'feedback.offline': 'You appear to be offline or the server is unreachable.',
+  'feedback.noPermission': "You don't have permission to view this.",
+  'feedback.serverError': 'Something went wrong on our side.',
+  'feedback.partialTitle': "Some data on this page couldn't load.",
+  'feedback.partialHint': 'What you see may be incomplete.',
+  'feedback.dismiss': 'Dismiss',
+  'feedback.cancel': 'Cancel',
+  'feedback.confirm': 'Confirm',
+  'feedback.areYouSure': 'Are you sure?',
+  'feedback.pleaseConfirm': 'Please confirm',
+  'feedback.yesContinue': 'Yes, continue',
+  'plan.seePlans': 'See plans',
+  'plan.onPlan': '{feature} is on the {plan} plan',
+  'plan.notIncluded': "Your current plan doesn't include this. Upgrade to {plan} to use it across your workspaces.",
 } as const;
 
 export type MessageKey = keyof typeof en;

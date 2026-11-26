@@ -65,6 +65,12 @@ router.post(
   (req: Request, res: Response, next: NextFunction) => controller.draftReply(req, res, next)
 );
 router.post(
+  '/conversations/:conversationId/suggestions',
+  requirePlanFeature('inbox', { write: true }),
+  requirePermission('inbox:create'),
+  (req: Request, res: Response, next: NextFunction) => controller.suggestReplies(req, res, next)
+);
+router.post(
   '/conversations/:conversationId/messages',
   requirePlanFeature('inbox', { write: true }),
   requirePermission('inbox:create'),

@@ -6,9 +6,11 @@ import * as React from 'react';
 import Link from 'next/link';
 import { useAutomations } from '../../../features/automations/hooks/use-automations';
 import { Button, Badge, Spinner, EmptyState } from '@voxera/ui';
+import { EMPTY_LIST } from '@/lib/query/empty';
+import { QueryErrorState } from '@/components/feedback/query-error-state';
 
 export default function AutomationsIndexPage() {
-  const { data: automations = [], isLoading } = useAutomations();
+  const { data: automations = EMPTY_LIST, isLoading, isError: loadFailed, error: loadError, refetch: retryLoad } = useAutomations();
 
   return (
     <div className="space-y-6">
@@ -29,7 +31,9 @@ export default function AutomationsIndexPage() {
         </Link>
       </div>
 
-      {isLoading ? (
+      {loadFailed ? (
+        <QueryErrorState error={loadError} what="your automations" onRetry={() => retryLoad()} />
+      ) : isLoading ? (
         <div className="flex h-64 items-center justify-center rounded-2xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
           <Spinner size="lg" color="primary" />
         </div>

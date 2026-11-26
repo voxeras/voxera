@@ -129,6 +129,14 @@ export interface Organization extends SoftDeletableDocument {
     aiCredits?: number;
     storageMb?: number;
   } | null;
+  /** White-label settings (Business and Enterprise plans). */
+  branding?: OrganizationBranding;
+}
+
+export interface OrganizationBranding {
+  displayName?: string | null;
+  primaryColor?: string | null;
+  hidePoweredBy?: boolean;
 }
 
 export type SubscriptionStatus = 'trialing' | 'active' | 'past_due' | 'canceled';

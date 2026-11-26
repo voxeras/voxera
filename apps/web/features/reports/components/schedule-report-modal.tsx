@@ -4,6 +4,7 @@ import * as React from 'react';
 import { Dialog, Select, Input, Switch, Button } from '@voxera/ui';
 import { useUpdateReportSchedule } from '../hooks/use-reports';
 import type { ReportSchedule } from '../types/report.types';
+import { notify } from '@/lib/feedback/notify';
 
 export interface ScheduleReportModalProps {
   isOpen: boolean;
@@ -47,7 +48,7 @@ export function ScheduleReportModal({
       });
       onClose();
     } catch (err: any) {
-      alert(err.message || 'Failed to update schedule');
+      notify.error(err.message || 'Failed to update schedule');
     }
   };
 

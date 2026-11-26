@@ -7,6 +7,7 @@ import { studioApi } from '../../lib/api/studios';
 import { Button, Spinner } from '@voxera/ui';
 import type { SocialProviderAccount } from '@voxera/types';
 import { useI18n } from '../../lib/i18n/provider';
+import { EMPTY_LIST } from '@/lib/query/empty';
 
 interface StudioContextValue {
   provider: string;
@@ -39,7 +40,7 @@ export function StudioShell({
   storageKey: string;
   children: React.ReactNode;
 }) {
-  const { data: accounts = [], isLoading } = useSocialAccounts();
+  const { data: accounts = EMPTY_LIST, isLoading } = useSocialAccounts();
   const { t } = useI18n();
   const matches = React.useMemo(
     () => accounts.filter((account) => providers.includes(account.provider) && account.status === 'active'),

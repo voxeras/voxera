@@ -3,9 +3,12 @@
 import * as React from 'react';
 import { useWebhooks, useCreateWebhook, useDeleteWebhook } from '../../../../lib/query/hooks/use-developer';
 import { Button, Input, Badge, Dialog, Spinner, EmptyState } from '@voxera/ui';
+import { EMPTY_LIST } from '@/lib/query/empty';
+import { QueryErrorState } from '@/components/feedback/query-error-state';
+import { notify } from '@/lib/feedback/notify';
 
 export default function WebhookSettingsPage() {
-  const { data: webhooks = [], isLoading } = useWebhooks();
+  const { data: webhooks = EMPTY_LIST, isLoading, isError: loadFailed, error: loadError, refetch: retryLoad } = useWebhooks();
   const createMutation = useCreateWebhook();
   const deleteMutation = useDeleteWebhook();
 
@@ -27,7 +30,7 @@ export default function WebhookSettingsPage() {
       setUrl('');
       setDescription('');
     } catch (err: any) {
-      alert(err.message || 'Failed to create webhook');
+      notify.error(err.message || 'Failed to create webhook');
     }
   };
 
@@ -48,7 +51,9 @@ export default function WebhookSettingsPage() {
         </Button>
       </div>
 
-      {isLoading ? (
+      {loadFailed ? (
+        <QueryErrorState error={loadError} what="your webhooks" onRetry={() => retryLoad()} />
+      ) : isLoading ? (
         <div className="flex h-48 items-center justify-center rounded-2xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
           <Spinner size="md" color="primary" />
         </div>

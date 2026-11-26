@@ -3,6 +3,7 @@
 import * as React from 'react';
 import { usePublicationAttempts } from '../../lib/query/hooks/use-publications';
 import { Dialog, Badge, Spinner, Button } from '@voxera/ui';
+import { EMPTY_LIST } from '@/lib/query/empty';
 
 export interface AttemptHistoryModalProps {
   isOpen: boolean;
@@ -15,7 +16,7 @@ export function AttemptHistoryModal({
   onClose,
   publicationId,
 }: AttemptHistoryModalProps) {
-  const { data: attempts = [], isLoading } = usePublicationAttempts(publicationId);
+  const { data: attempts = EMPTY_LIST, isLoading } = usePublicationAttempts(publicationId);
 
   return (
     <Dialog

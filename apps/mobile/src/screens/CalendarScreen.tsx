@@ -1,7 +1,8 @@
 import React, { useCallback, useMemo, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { desk, idOf, rows, textOf } from '../services/desk';
-import { Button, Card, Empty, ErrorText, Field, ListBody, Loading, Screen, color } from '../ui';
+import { Button, Card, Empty, ErrorText, ListBody, Loading, Screen, color } from '../ui';
+import { DateTimeField } from '../components/DateTimeField';
 
 function monthRange(cursor: Date) {
   const start = new Date(cursor.getFullYear(), cursor.getMonth(), 1);
@@ -20,7 +21,7 @@ export function CalendarScreen() {
   const [items, setItems] = useState<any[]>([]);
   const [selectedDay, setSelectedDay] = useState('');
   const [rescheduleId, setRescheduleId] = useState('');
-  const [when, setWhen] = useState('');
+  const [when, setWhen] = useState<Date | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const range = monthRange(cursor);
@@ -69,14 +70,18 @@ export function CalendarScreen() {
 
   const reschedule = async () => {
     if (!rescheduleId || !when) {
-      setError('Pick a post and an ISO time.');
+      setError('Pick a post and a new time.');
+      return;
+    }
+    if (when.getTime() <= Date.now()) {
+      setError('Pick a time in the future.');
       return;
     }
     setError(null);
     try {
-      await desk.post(`/api/v1/publications/${rescheduleId}/reschedule`, { scheduledAt: when });
+      await desk.post(`/api/v1/publications/${rescheduleId}/reschedule`, { scheduledAt: when.toISOString() });
       setRescheduleId('');
-      setWhen('');
+      setWhen(null);
       await load();
     } catch (err: any) {
       setError(err?.message || 'That post could not be rescheduled.');
@@ -107,10 +112,13 @@ export function CalendarScreen() {
             const key = dayKey(day);
             const count = byDay[key]?.length || 0;
             const active = selectedDay === key;
+            const isToday = key === dayKey(new Date());
             return (
               <Pressable
                 key={key}
                 onPress={() => setSelectedDay(key)}
+                accessibilityRole="button"
+                accessibilityLabel={`${day.toDateString()}${isToday ? ', today' : ''}${count ? `, ${count} posts` : ''}`}
                 style={{
                   width: '14.28%',
                   height: 44,
@@ -118,9 +126,11 @@ export function CalendarScreen() {
                   justifyContent: 'center',
                   borderRadius: 8,
                   backgroundColor: active ? color.primarySoft : 'transparent',
+                  borderWidth: isToday ? 1.5 : 0,
+                  borderColor: color.primary,
                 }}
               >
-                <Text style={{ color: color.ink, fontWeight: '600' }}>{day.getDate()}</Text>
+                <Text style={{ color: isToday ? color.primary : color.ink, fontWeight: isToday ? '800' : '600' }}>{day.getDate()}</Text>
                 {count > 0 ? <Text style={{ color: color.primary, fontSize: 10 }}>{count}</Text> : null}
               </Pressable>
             );
@@ -140,7 +150,7 @@ export function CalendarScreen() {
         ))}
         {rescheduleId ? (
           <>
-            <Field label="New time" value={when} onChangeText={setWhen} placeholder="2026-10-03T15:00:00.000Z" />
+            <DateTimeField label="New time" value={when} onChange={setWhen} />
             <Button label="Reschedule" onPress={reschedule} />
           </>
         ) : null}

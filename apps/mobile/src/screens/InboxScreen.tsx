@@ -76,7 +76,7 @@ export function InboxScreen({
         <ErrorText message={error} />
         {loading ? <Loading /> : null}
         <ListBody>
-          {messages.length === 0 && !loading ? <Empty label="No messages in this thread." /> : null}
+          {messages.length === 0 && !loading && !error ? <Empty label="No messages in this thread." /> : null}
           {messages.map((item) => (
             <Card key={idOf(item)}>
               <Text style={{ color: color.muted, fontSize: 12 }}>{item.author || item.direction || item.provider}</Text>
@@ -84,7 +84,7 @@ export function InboxScreen({
             </Card>
           ))}
           {blocked ? (
-            <Text style={{ color: color.warning }}>This network does not accept a reply from the desk.</Text>
+            <Text style={{ color: color.warning }}>This network doesn't allow replies from Voxera. Reply in the network's own app.</Text>
           ) : (
             <>
               {replies.length > 0 ? (
@@ -105,11 +105,11 @@ export function InboxScreen({
   }
 
   return (
-    <Screen title="Inbox" subtitle="Conversations from the connected networks." onBack={onBack}>
+    <Screen title="Inbox" subtitle="Messages and comments from your channels." onBack={onBack}>
       <ErrorText message={error} />
       {loading ? <Loading /> : null}
       <ListBody>
-        {items.length === 0 && !loading ? <Empty label="No conversations yet." /> : null}
+        {items.length === 0 && !loading && !error ? <Empty label="No conversations yet." /> : null}
         {items.map((item) => (
           <Pressable key={idOf(item)} onPress={() => onOpenThread?.(idOf(item))}>
             <Card>

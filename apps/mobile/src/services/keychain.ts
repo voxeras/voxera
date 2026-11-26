@@ -1,5 +1,35 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import * as Keychain from 'react-native-keychain';
 import { ITokenStorage } from '@voxera/client-sdk';
+
+/** Login tokens live in the iOS Keychain / Android Keystore, never in plain AsyncStorage. */
+const SECURE_SERVICE = 'com.voxera.mobile.session';
+const SECURE_OPTIONS = {
+  service: SECURE_SERVICE,
+  // Readable after the first unlock (background refresh works), never synced to other devices.
+  accessible: Keychain.ACCESSIBLE.AFTER_FIRST_UNLOCK_THIS_DEVICE_ONLY,
+};
+
+type SecureTokens = { access: string | null; refresh: string | null };
+
+async function readSecureTokens(): Promise<SecureTokens> {
+  const entry = await Keychain.getGenericPassword({ service: SECURE_SERVICE });
+  if (!entry) return { access: null, refresh: null };
+  try {
+    const parsed = JSON.parse(entry.password) as Partial<SecureTokens>;
+    return { access: parsed.access ?? null, refresh: parsed.refresh ?? null };
+  } catch {
+    return { access: null, refresh: null };
+  }
+}
+
+async function writeSecureTokens(tokens: SecureTokens): Promise<void> {
+  if (!tokens.access && !tokens.refresh) {
+    await Keychain.resetGenericPassword({ service: SECURE_SERVICE });
+    return;
+  }
+  await Keychain.setGenericPassword('voxera', JSON.stringify(tokens), SECURE_OPTIONS);
+}
 
 const ACCESS = 'voxera.access';
 const REFRESH = 'voxera.refresh';
@@ -22,14 +52,23 @@ export class ReactNativeTokenStorage implements ITokenStorage {
 
   async load(): Promise<void> {
     if (this.loaded) return;
-    const [access, refresh, tenant, workspace] = await Promise.all([
+    const [secure, legacyAccess, legacyRefresh, tenant, workspace] = await Promise.all([
+      readSecureTokens(),
       AsyncStorage.getItem(ACCESS),
       AsyncStorage.getItem(REFRESH),
       AsyncStorage.getItem(TENANT),
       AsyncStorage.getItem(WORKSPACE),
     ]);
-    this.memToken = access;
-    this.memRefresh = refresh;
+    // One-time migration: older builds kept tokens in plain AsyncStorage.
+    if (legacyAccess || legacyRefresh) {
+      const migrated = { access: secure.access ?? legacyAccess, refresh: secure.refresh ?? legacyRefresh };
+      await writeSecureTokens(migrated);
+      await AsyncStorage.multiRemove([ACCESS, REFRESH]);
+      secure.access = migrated.access;
+      secure.refresh = migrated.refresh;
+    }
+    this.memToken = secure.access;
+    this.memRefresh = secure.refresh;
     this.memTenant = tenant ? JSON.parse(tenant) : null;
     this.memWorkspace = workspace ? JSON.parse(workspace) : null;
     this.loaded = true;
@@ -41,9 +80,9 @@ export class ReactNativeTokenStorage implements ITokenStorage {
   }
 
   async setAccessToken(token: string): Promise<void> {
+    await this.load();
     this.memToken = token;
-    this.loaded = true;
-    await AsyncStorage.setItem(ACCESS, token);
+    await writeSecureTokens({ access: this.memToken, refresh: this.memRefresh });
   }
 
   async getRefreshToken(): Promise<string | null> {
@@ -52,8 +91,9 @@ export class ReactNativeTokenStorage implements ITokenStorage {
   }
 
   async setRefreshToken(token: string): Promise<void> {
+    await this.load();
     this.memRefresh = token;
-    await AsyncStorage.setItem(REFRESH, token);
+    await writeSecureTokens({ access: this.memToken, refresh: this.memRefresh });
   }
 
   async getTenantContext(): Promise<{ orgId?: string; workspaceId?: string } | null> {
@@ -87,7 +127,10 @@ export class ReactNativeTokenStorage implements ITokenStorage {
     this.memTenant = null;
     this.memWorkspace = null;
     this.loaded = true;
-    await AsyncStorage.multiRemove([ACCESS, REFRESH, TENANT, WORKSPACE]);
+    await Promise.all([
+      writeSecureTokens({ access: null, refresh: null }),
+      AsyncStorage.multiRemove([ACCESS, REFRESH, TENANT, WORKSPACE]),
+    ]);
   }
 }
 

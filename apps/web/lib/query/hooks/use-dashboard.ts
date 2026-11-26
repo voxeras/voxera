@@ -5,6 +5,7 @@ import { publicationsApi } from '../../api/publications';
 import { approvalsApi } from '../../api/approvals';
 import { socialApi } from '../../api/social';
 import { inboxApi } from '../../api/inbox';
+import { useEntitlements } from './use-entitlements';
 
 export interface NeedsYouItem {
   id: string;
@@ -40,9 +41,11 @@ export function useDashboard() {
   const { activeOrganization, activeWorkspace } = useTenantStore();
   const orgId = activeOrganization?._id || (activeOrganization as any)?.id || '';
   const wsId = activeWorkspace?._id || (activeWorkspace as any)?.id || '';
+  const { data: entitlements } = useEntitlements();
+  const hasInbox = Boolean(entitlements?.features.includes('inbox'));
 
   return useQuery<DashboardSummary>({
-    queryKey: ['dashboard', 'summary', orgId, wsId],
+    queryKey: ['dashboard', 'summary', orgId, wsId, hasInbox],
     queryFn: async () => {
       if (!orgId || !wsId) {
         return {
@@ -58,14 +61,17 @@ export function useDashboard() {
       }
 
       const [contentItems, publications, approvalRequests, accounts, inboxResult] = await Promise.all([
-        contentApi.list().catch(() => []),
-        publicationsApi.list().catch(() => []),
-        approvalsApi.listRequests().catch(() => []),
-        socialApi.listAccounts().catch(() => []),
-        inboxApi
-          .listConversations()
-          .then((rows) => ({ ok: true as const, rows }))
-          .catch(() => ({ ok: false as const, rows: [] })),
+        // Core data must load; a failure surfaces as an error instead of a fake "all clear".
+        contentApi.list(),
+        publicationsApi.list(),
+        approvalsApi.listRequests(),
+        socialApi.listAccounts(),
+        hasInbox
+          ? inboxApi
+              .listConversations()
+              .then((rows) => ({ ok: true as const, rows }))
+              .catch(() => ({ ok: false as const, rows: [] }))
+          : Promise.resolve({ ok: false as const, rows: [] }),
       ]);
 
       const now = new Date();
@@ -179,6 +185,7 @@ export function useDashboard() {
         needsYou,
       };
     },
-    enabled: Boolean(orgId && wsId),
+    // Wait for entitlements so we never call features the plan doesn't include.
+    enabled: Boolean(orgId && wsId && entitlements),
   });
 }

@@ -17,19 +17,13 @@ export const inboxApi = {
     unread?: boolean;
     search?: string;
   }): Promise<InboxConversation[]> {
-    try {
-      return await apiClient.get<InboxConversation[]>('/api/v1/inbox/conversations', { params });
-    } catch {
-      return [];
-    }
+    // Errors propagate so the UI can show them instead of an empty or fake-success state.
+    return apiClient.get<InboxConversation[]>('/api/v1/inbox/conversations', { params });
   },
 
   async getMessages(conversationId: string): Promise<InboxMessage[]> {
-    try {
-      return await apiClient.get<InboxMessage[]>(`/api/v1/inbox/conversations/${conversationId}/messages`);
-    } catch {
-      return [];
-    }
+    // Errors propagate so the UI can show them instead of an empty or fake-success state.
+    return apiClient.get<InboxMessage[]>(`/api/v1/inbox/conversations/${conversationId}/messages`);
   },
 
   async sendMessage(
@@ -78,11 +72,8 @@ export const inboxApi = {
   },
 
   async listContacts(): Promise<InboxContact[]> {
-    try {
-      return await apiClient.get<InboxContact[]>('/api/v1/inbox/contacts');
-    } catch {
-      return [];
-    }
+    // Errors propagate so the UI can show them instead of an empty or fake-success state.
+    return apiClient.get<InboxContact[]>('/api/v1/inbox/contacts');
   },
 
   async updateContact(
@@ -99,15 +90,17 @@ export const inboxApi = {
   },
 
   async getSavedReplies(): Promise<SavedReply[]> {
-    try {
-      return await apiClient.get<SavedReply[]>('/api/v1/inbox/saved-replies');
-    } catch {
-      return [];
-    }
+    // Errors propagate so the UI can show them instead of an empty or fake-success state.
+    return apiClient.get<SavedReply[]>('/api/v1/inbox/saved-replies');
   },
 
   async createSavedReply(data: { shortcut: string; title: string; content: string }): Promise<SavedReply> {
     return apiClient.post<SavedReply>('/api/v1/inbox/saved-replies', data);
+  },
+
+  /** Three AI reply options (friendly / professional / brief). A person always reviews and sends. */
+  async suggestReplies(conversationId: string): Promise<{ suggestions: Array<{ tone: 'friendly' | 'professional' | 'brief'; text: string }> }> {
+    return apiClient.post(`/api/v1/inbox/conversations/${conversationId}/suggestions`);
   },
 
   async draftReply(conversationId: string): Promise<{ text: string }> {

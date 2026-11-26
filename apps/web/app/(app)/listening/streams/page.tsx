@@ -5,9 +5,11 @@ import Link from 'next/link';
 import { useListeningStreams } from '../../../../features/listening/hooks/use-listening';
 import { StreamBuilder } from '../../../../features/listening/components/stream-builder';
 import { Button, Badge, Spinner, EmptyState } from '@voxera/ui';
+import { EMPTY_LIST } from '@/lib/query/empty';
+import { QueryErrorState } from '@/components/feedback/query-error-state';
 
 export default function ListeningStreamsPage() {
-  const { data: streams = [], isLoading } = useListeningStreams();
+  const { data: streams = EMPTY_LIST, isLoading, isError: loadFailed, error: loadError, refetch: retryLoad } = useListeningStreams();
   const [showCreate, setShowCreate] = React.useState(false);
 
   return (
@@ -41,7 +43,9 @@ export default function ListeningStreamsPage() {
 
       {showCreate && <StreamBuilder />}
 
-      {isLoading ? (
+      {loadFailed ? (
+        <QueryErrorState error={loadError} what="your listening streams" onRetry={() => retryLoad()} />
+      ) : isLoading ? (
         <div className="flex h-64 items-center justify-center rounded-2xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
           <Spinner size="lg" color="primary" />
         </div>

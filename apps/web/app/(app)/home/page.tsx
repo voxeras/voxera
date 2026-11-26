@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useAuthStore } from '../../../lib/auth/auth-store';
 import { useTenantStore } from '../../../lib/tenant/tenant-store';
 import { useDashboard } from '../../../lib/query/hooks/use-dashboard';
+import { QueryErrorState } from '@/components/feedback/query-error-state';
 import { KpiCard } from '../../../components/dashboard/kpi-card';
 import { UpcomingPosts } from '../../../components/dashboard/upcoming-posts';
 import { ActivityTimeline } from '../../../components/dashboard/activity-timeline';
@@ -12,12 +13,13 @@ import { useAuditLogs } from '../../../lib/query/hooks/use-audit';
 import { OnboardingChecklist } from '../../../components/dashboard/onboarding-checklist';
 import { Button, Spinner } from '@voxera/ui';
 import { useI18n } from '../../../lib/i18n/provider';
+import { EMPTY_LIST } from '@/lib/query/empty';
 
 export default function HomePage() {
   const { user } = useAuthStore();
   const { activeWorkspace, activeOrganization } = useTenantStore();
-  const { data: summary, isLoading } = useDashboard();
-  const { data: auditLogs = [] } = useAuditLogs();
+  const { data: summary, isLoading, isError, error, refetch } = useDashboard();
+  const { data: auditLogs = EMPTY_LIST } = useAuditLogs();
   const { t } = useI18n();
   const activities = React.useMemo(
     () =>
@@ -101,7 +103,9 @@ export default function HomePage() {
       ) : null}
 
       {/* Operational Summary KPI Cards */}
-      {isLoading ? (
+      {isError ? (
+        <QueryErrorState error={error} what="your workspace summary" onRetry={() => refetch()} />
+      ) : isLoading ? (
         <div className="vx-card flex h-32 items-center justify-center">
           <Spinner size="md" color="primary" />
         </div>

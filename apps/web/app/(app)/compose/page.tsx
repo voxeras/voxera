@@ -26,8 +26,11 @@ import { contentApi } from '../../../lib/api/content';
 import { linksApi } from '../../../lib/api/links';
 import { workspacesApi } from '../../../lib/api/workspaces';
 import { integrationsApi } from '../../../lib/api/integrations';
+import { useHasFeature } from '@/lib/query/hooks/use-entitlements';
 import { useContentList } from '../../../lib/query/hooks/use-content';
 import { useTenantStore } from '../../../lib/tenant/tenant-store';
+import { EMPTY_LIST } from '@/lib/query/empty';
+import { notify } from '@/lib/feedback/notify';
 
 function campaignSlug(name?: string) {
   const slug = (name || '')
@@ -74,8 +77,8 @@ function captionWithShortLink(caption: string, link: string, shortUrl: string) {
 export default function ComposePage() {
   const router = useRouter();
   const queryClient = useQueryClient();
-  const { data: orgAccounts = [], isLoading: loadingOrgAccounts } = useSocialAccounts();
-  const { data: connections = [], isLoading: loadingConnections } = useWorkspaceSocialConnections();
+  const { data: orgAccounts = EMPTY_LIST, isLoading: loadingOrgAccounts } = useSocialAccounts();
+  const { data: connections = EMPTY_LIST, isLoading: loadingConnections } = useWorkspaceSocialConnections();
 
   const createContentMutation = useCreateContent();
   const createPubMutation = useCreatePublication();
@@ -99,7 +102,7 @@ export default function ComposePage() {
   const [groupName, setGroupName] = React.useState('');
   const [hashtagGroups, setHashtagGroups] = React.useState<Array<{ name: string; tags: string[] }>>([]);
   const workspaceId = useTenantStore((state) => state.activeWorkspace?._id || '');
-  const { data: templates = [] } = useContentList({ contentType: 'template', limit: 50 });
+  const { data: templates = EMPTY_LIST } = useContentList({ contentType: 'template', limit: 50 });
   const [attachedMedia, setAttachedMedia] = React.useState<MediaAssetRecord[]>([]);
   const [selectedAccountIds, setSelectedAccountIds] = React.useState<string[]>([]);
   const [variants, setVariants] = React.useState<
@@ -136,7 +139,10 @@ export default function ComposePage() {
     campaignsApi.list().then(setCampaigns).catch(() => setCampaigns([]));
   }, []);
 
+  const { allowed: hasIntegrations } = useHasFeature('integrations');
   React.useEffect(() => {
+    // Shopify product tagging is an Integrations feature; don't call it on plans without it.
+    if (!hasIntegrations) return;
     integrationsApi
       .shopifyProducts()
       .then((result) => {
@@ -147,7 +153,7 @@ export default function ComposePage() {
         setShopifyProducts([]);
         setShopifyNote('Shopify products stay empty until the catalog is connected.');
       });
-  }, []);
+  }, [hasIntegrations]);
 
   React.useEffect(() => {
     if (!workspaceId) return;
@@ -301,11 +307,11 @@ export default function ComposePage() {
     scheduleData?: { date: string; time: string; timezone: string }
   ) => {
     if (!text.trim()) {
-      alert('Write a message before posting.');
+      notify.success('Write a message before posting.');
       return;
     }
     if (mode !== 'draft' && selectedAccountIds.length === 0) {
-      alert('Select at least one social account.');
+      notify.success('Select at least one social account.');
       return;
     }
 
@@ -448,7 +454,7 @@ export default function ComposePage() {
       }
     } catch (err: any) {
       setIsSubmitting(false);
-      alert(planUpgradeMessage(err, 'Operation failed'));
+      notify.error(planUpgradeMessage(err, 'Operation failed'));
     }
   };
 

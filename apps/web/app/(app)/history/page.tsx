@@ -8,11 +8,13 @@ import { useLatestPostInsights } from '../../../lib/query/hooks/use-analytics';
 import { HistoryTable } from '../../../components/publishing/history-table';
 import { Button, Select, Spinner } from '@voxera/ui';
 import { linksApi } from '../../../lib/api/links';
+import { EMPTY_LIST } from '@/lib/query/empty';
+import { QueryErrorState } from '@/components/feedback/query-error-state';
 
 export default function PublishingHistoryPage() {
   const [providerFilter, setProviderFilter] = React.useState('all');
 
-  const { data: publications = [], isLoading } = usePublications({
+  const { data: publications = EMPTY_LIST, isLoading, isError: loadFailed, error: loadError, refetch: retryLoad } = usePublications({
     status: 'published',
   });
   const { data: latestPosts } = useLatestPostInsights();
@@ -134,7 +136,9 @@ export default function PublishingHistoryPage() {
         />
       </div>
 
-      {isLoading ? (
+      {loadFailed ? (
+        <QueryErrorState error={loadError} what="publishing history" onRetry={() => retryLoad()} />
+      ) : isLoading ? (
         <div className="flex h-64 items-center justify-center rounded-2xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
           <Spinner size="lg" color="primary" />
         </div>

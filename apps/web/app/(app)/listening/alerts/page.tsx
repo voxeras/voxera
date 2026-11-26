@@ -5,9 +5,11 @@ import Link from 'next/link';
 import { useListeningAlerts } from '../../../../features/listening/hooks/use-listening';
 import { AlertRuleBuilder } from '../../../../features/listening/components/alert-rule-builder';
 import { Button, Badge, Spinner, EmptyState } from '@voxera/ui';
+import { EMPTY_LIST } from '@/lib/query/empty';
+import { QueryErrorState } from '@/components/feedback/query-error-state';
 
 export default function ListeningAlertsPage() {
-  const { data: alerts = [], isLoading } = useListeningAlerts();
+  const { data: alerts = EMPTY_LIST, isLoading, isError: loadFailed, error: loadError, refetch: retryLoad } = useListeningAlerts();
   const [showCreate, setShowCreate] = React.useState(false);
 
   return (
@@ -41,7 +43,9 @@ export default function ListeningAlertsPage() {
 
       {showCreate && <AlertRuleBuilder />}
 
-      {isLoading ? (
+      {loadFailed ? (
+        <QueryErrorState error={loadError} what="your alert rules" onRetry={() => retryLoad()} />
+      ) : isLoading ? (
         <div className="flex h-64 items-center justify-center rounded-2xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
           <Spinner size="lg" color="primary" />
         </div>

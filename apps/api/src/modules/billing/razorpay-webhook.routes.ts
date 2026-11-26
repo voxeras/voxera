@@ -1,3 +1,4 @@
+import { normalizePlanSlug } from '@voxera/constants';
 import { Router, Request, Response } from 'express';
 import { BillingProviderFactory } from './billing-provider.factory';
 import { SubscriptionModel } from '../../database/models/subscription.model';
@@ -35,9 +36,10 @@ router.post('/', async (req: Request, res: Response) => {
       const subEntity = event.payload?.subscription?.entity;
       const notes = subEntity?.notes || {};
       const organizationId = notes.organizationId;
-      const planSlug = notes.planSlug || 'pro';
+      const planSlug = normalizePlanSlug(notes.planSlug);
 
-      if (organizationId) {
+      // Only activate a plan the order itself names; never guess one.
+      if (organizationId && planSlug && planSlug !== 'free') {
         const sub = await billingService.syncOrganizationPlan(organizationId, planSlug, 'INR', 'IN', 'razorpay');
         if (sub && subEntity?.id) {
           sub.gatewaySubscriptionId = subEntity.id;

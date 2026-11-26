@@ -6,7 +6,7 @@ import { Button, Card, Chip, Empty, ErrorText, Field, ListBody, Loading, MenuRow
 
 export function StudioListScreen({ onOpen, onBack }: { onOpen: (provider: string) => void; onBack: () => void }) {
   return (
-    <Screen title="Studios" subtitle="One desk for every connected network." onBack={onBack}>
+    <Screen title="Studios" subtitle="Manage each network in detail." onBack={onBack}>
       <ListBody>
         {STUDIOS.map((studio) => (
           <MenuRow key={studio.id} label={`${studio.label} Studio`} onPress={() => onOpen(studio.id)} />
@@ -107,7 +107,7 @@ export function StudioScreen({ studio, onBack }: { studio: StudioDef; onBack: ()
             );
           })}
         </View>
-        {accounts.length === 0 && !loading ? <Empty label="Connect this network from Social channels." /> : null}
+        {accounts.length === 0 && !loading && !error ? <Empty label="Connect this network from Social channels." /> : null}
         {studio.youtube ? (
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 12 }}>
             <Chip label="Videos" active={section === 'videos'} onPress={() => setSection('videos')} />

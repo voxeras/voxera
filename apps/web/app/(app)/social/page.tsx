@@ -12,6 +12,9 @@ import { socialApi } from '../../../lib/api/social';
 import { planUpgradeMessage } from '../../../lib/billing/plan-error';
 import { Spinner, EmptyState, Button } from '@voxera/ui';
 import { apiClient } from '../../../lib/api/client';
+import { EMPTY_LIST } from '@/lib/query/empty';
+import { QueryErrorState } from '@/components/feedback/query-error-state';
+import { notify } from '@/lib/feedback/notify';
 
 function SnapchatConnect() {
   const [note, setNote] = React.useState<string | null>(null);
@@ -66,7 +69,7 @@ function SocialAccountsContent() {
   const errorParam = searchParams.get('error');
   const cancelledParam = searchParams.get('cancelled') === '1';
   const { activeWorkspace } = useTenantStore();
-  const { data: accounts = [], isLoading, refetch } = useSocialAccounts();
+  const { data: accounts = EMPTY_LIST, isLoading, refetch, isError: loadFailed, error: loadError } = useSocialAccounts();
   const disconnectMutation = useDisconnectSocialAccount();
   const [isConfirming, setIsConfirming] = React.useState(false);
   const [isRefreshingMeta, setIsRefreshingMeta] = React.useState(false);
@@ -127,7 +130,7 @@ function SocialAccountsContent() {
     try {
       await disconnectMutation.mutateAsync(accountId);
     } catch (err: any) {
-      alert(err.message || 'Failed to disconnect account');
+      notify.error(err.message || 'Failed to disconnect account');
     }
   };
 
@@ -276,7 +279,9 @@ function SocialAccountsContent() {
           ) : null}
         </div>
 
-        {isLoading ? (
+        {loadFailed ? (
+        <QueryErrorState error={loadError} what="your channels" onRetry={() => refetch()} />
+      ) : isLoading ? (
           <div className="flex h-40 items-center justify-center rounded-2xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
             <Spinner size="md" color="primary" />
           </div>

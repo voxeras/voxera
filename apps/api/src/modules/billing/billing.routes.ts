@@ -21,6 +21,12 @@ router.get('/plans', (req: Request, res: Response, next: NextFunction) =>
 router.use(authenticate);
 router.use(resolveTenantContext);
 
+// What the organization's plan includes. Readable by every member (no billing:read) so
+// the UI can lock features up front instead of letting requests fail with 403.
+router.get('/entitlements', (req: Request, res: Response, next: NextFunction) =>
+  controller.getEntitlements(req, res, next)
+);
+
 router.get(
   '/subscription',
   requirePermission('billing:read'),

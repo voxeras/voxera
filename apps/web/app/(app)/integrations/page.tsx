@@ -7,6 +7,7 @@ import { useIntegrations, useSaveIntegration, useToggleIntegration } from '../..
 import { integrationsApi } from '../../../lib/api/integrations';
 import { planUpgradeMessage } from '../../../lib/billing/plan-error';
 import { Badge, Button, Input, Switch, Spinner, EmptyState } from '@voxera/ui';
+import { EMPTY_LIST } from '@/lib/query/empty';
 
 const EVENT_OPTIONS = [
   'publication.live',
@@ -17,7 +18,7 @@ const EVENT_OPTIONS = [
 ] as const;
 
 export default function IntegrationsPage() {
-  const { data: integrations = [], isLoading, isError, error } = useIntegrations();
+  const { data: integrations = EMPTY_LIST, isLoading, isError, error } = useIntegrations();
   const toggleMutation = useToggleIntegration();
   const saveMutation = useSaveIntegration();
   const [drafts, setDrafts] = React.useState<Record<string, string>>({});

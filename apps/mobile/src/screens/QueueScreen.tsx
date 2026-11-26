@@ -40,7 +40,7 @@ export function QueueScreen({ onBack }: { onBack?: () => void }) {
       <ErrorText message={error} />
       {loading ? <Loading /> : null}
       <ListBody>
-        {items.length === 0 && !loading ? <Empty label="The queue is empty." /> : null}
+        {items.length === 0 && !loading && !error ? <Empty label="The queue is empty." /> : null}
         {items.map((item) => (
           <Card key={idOf(item)}>
             <Text style={{ fontWeight: '700', color: color.primaryText }}>{item.provider}</Text>

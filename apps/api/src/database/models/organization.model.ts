@@ -33,6 +33,12 @@ const OrganizationSchema = new Schema<IOrganizationDocument>(
       features: { type: Schema.Types.Mixed, default: {} },
     },
     limitOverrides: { type: Schema.Types.Mixed, default: null },
+    // White-label: what clients see on approval links, the client portal, bio pages and reports.
+    branding: {
+      displayName: { type: String, default: null, trim: true },
+      primaryColor: { type: String, default: null },
+      hidePoweredBy: { type: Boolean, default: false },
+    },
     // Denormalized convenience field. Authoritative ownership is verified via organization_memberships (orgRole === 'owner')
     ownerId: { type: String, required: true, ref: 'user' },
     deletedAt: { type: Date, default: null },

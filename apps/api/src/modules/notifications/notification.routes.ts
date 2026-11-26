@@ -9,6 +9,20 @@ const router: Router = Router();
 const controller = new NotificationController();
 
 router.use(authenticate);
+// Browsers' EventSource cannot send custom headers, so the stream passes its tenant
+// context as query params. Membership is still verified by resolveTenantContext.
+router.use((req: Request, _res: Response, next: NextFunction) => {
+  if (req.method === 'GET' && req.path === '/stream') {
+    const { organizationId, workspaceId } = req.query;
+    if (typeof organizationId === 'string' && !req.headers['x-organization-id']) {
+      req.headers['x-organization-id'] = organizationId;
+    }
+    if (typeof workspaceId === 'string' && !req.headers['x-workspace-id']) {
+      req.headers['x-workspace-id'] = workspaceId;
+    }
+  }
+  next();
+});
 router.use(resolveTenantContext({ requireOrg: false }));
 
 // Real-time SSE Stream (authenticated & tenant-isolated)

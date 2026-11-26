@@ -9,6 +9,9 @@ import { MediaGrid } from '../../../components/media/media-grid';
 import { Button, Select, Spinner, EmptyState, Input } from '@voxera/ui';
 import { mediaApi } from '../../../lib/api/media';
 import { usePlanRoom } from '../../../lib/billing/plan-room';
+import { EMPTY_LIST } from '@/lib/query/empty';
+import { QueryErrorState } from '@/components/feedback/query-error-state';
+import { confirmAction } from '@/lib/feedback/notify';
 
 export default function MediaLibraryPage() {
   const [filterType, setFilterType] = React.useState('all');
@@ -16,14 +19,14 @@ export default function MediaLibraryPage() {
   const [showUploader, setShowUploader] = React.useState(false);
   const { full } = usePlanRoom();
 
-  const { data: assets = [], isLoading } = useMediaList({
+  const { data: assets = EMPTY_LIST, isLoading, isError: loadFailed, error: loadError, refetch: retryLoad } = useMediaList({
     mediaType: filterType !== 'all' ? filterType : undefined,
   });
 
   const deleteMutation = useDeleteMedia();
 
   const handleDelete = async (assetId: string) => {
-    if (confirm('Are you sure you want to delete this media asset?')) {
+    if ((await confirmAction('Are you sure you want to delete this media asset?'))) {
       await deleteMutation.mutateAsync(assetId);
     }
   };
@@ -104,7 +107,9 @@ export default function MediaLibraryPage() {
       </div>
 
       {/* Grid or Empty / Loading State */}
-      {isLoading ? (
+      {loadFailed ? (
+        <QueryErrorState error={loadError} what="your media library" onRetry={() => retryLoad()} />
+      ) : isLoading ? (
         <div className="flex h-64 items-center justify-center rounded-2xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
           <Spinner size="lg" color="primary" />
         </div>

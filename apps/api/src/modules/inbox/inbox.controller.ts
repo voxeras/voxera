@@ -93,6 +93,22 @@ export class InboxController extends BaseController {
     }
   };
 
+  public suggestReplies = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+    try {
+      if (!req.user) throw new UnauthorizedError('Authentication required');
+      if (!req.tenantContext) throw new UnauthorizedError('Tenant context required');
+      const data = await this.inboxService.suggestReplies(
+        req.tenantContext.organizationId,
+        req.tenantContext.workspaceId || '',
+        req.user.id,
+        req.params.conversationId
+      );
+      this.ok(res, data);
+    } catch (err) {
+      next(err);
+    }
+  };
+
   public updateConversation = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
       if (!req.tenantContext) throw new UnauthorizedError('Tenant context required');

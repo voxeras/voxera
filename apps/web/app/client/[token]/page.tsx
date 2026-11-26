@@ -3,9 +3,11 @@
 import * as React from 'react';
 import { useParams } from 'next/navigation';
 import { Button } from '@voxera/ui';
+import { BrandedHeader, PoweredBy, brandAccent, type PublicBranding } from '@/components/public/branding';
 
 interface ClientView {
   organizationName: string;
+  branding?: PublicBranding;
   organizationLogo?: string | null;
   workspaceName: string;
   workspaceColor?: string | null;
@@ -57,13 +59,16 @@ export default function ClientViewPage() {
     load();
   };
 
-  const accent = brandColor(view?.workspaceColor);
+  const accent = view?.branding?.primaryColor ? brandAccent(view.branding) : brandColor(view?.workspaceColor);
   const logo = view?.organizationLogo && /^https?:\/\//.test(view.organizationLogo) ? view.organizationLogo : null;
 
   return (
     <main className="mx-auto flex min-h-screen max-w-2xl flex-col px-6 py-16">
       {logo ? <img src={logo} alt="" className="mb-4 h-10 w-10 rounded-xl object-cover" /> : null}
-      <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">{view?.organizationName || 'Voxera'}</p>
+      <BrandedHeader
+        branding={view?.branding ?? (view ? { name: view.organizationName, logoUrl: logo, primaryColor: null, showPoweredBy: true } : null)}
+        fallbackName={view?.organizationName}
+      />
       <h1 className="mt-2 text-2xl font-semibold text-slate-900 dark:text-white" style={accent ? { color: accent } : undefined}>
         {view?.workspaceName || 'Client view'}
       </h1>
@@ -117,6 +122,7 @@ export default function ClientViewPage() {
       ) : !error ? (
         <p className="mt-6 text-sm text-slate-500">Loading the workspace...</p>
       ) : null}
+      <PoweredBy branding={view?.branding} />
     </main>
   );
 }

@@ -32,7 +32,7 @@ export function ResourceScreen({
       <ErrorText message={error} />
       {loading ? <Loading /> : null}
       <ListBody>
-        {items.length === 0 && !loading ? <Empty label={empty} /> : null}
+        {items.length === 0 && !loading && !error ? <Empty label={empty} /> : null}
         {items.map((item) => (
           <Card key={idOf(item) || textOf(item)}>
             <Text style={{ fontWeight: '700', color: color.ink }}>{textOf(item) || item.email || item.url || 'Item'}</Text>
@@ -57,7 +57,7 @@ export function WorkspacesScreen({ onBack }: { onBack: () => void }) {
     <Screen title="Workspaces" subtitle={workspace?.workspaceName} onBack={onBack}>
       <ErrorText message={error} />
       <ListBody>
-        {choices.length === 0 ? <Empty label="No other workspaces were returned." /> : null}
+        {choices.length === 0 ? <Empty label="You don't belong to any other workspaces." /> : null}
         {choices.map((choice) => (
           <Card key={choice.workspaceId}>
             <Text style={{ fontWeight: '700', color: color.ink }}>{choice.workspaceName}</Text>
@@ -88,11 +88,11 @@ export function AnalyticsScreen({ onBack }: { onBack: () => void }) {
     : [];
 
   return (
-    <Screen title="Analytics" subtitle="Counts appear only when the API sends them." onBack={onBack}>
+    <Screen title="Analytics" subtitle="Performance across your connected channels." onBack={onBack}>
       <ErrorText message={error} />
       {loading ? <Loading /> : null}
       <ListBody>
-        {entries.length === 0 && !loading ? <Empty label="No overview figures were returned." /> : null}
+        {entries.length === 0 && !loading && !error ? <Empty label="No figures yet. They appear once your channels have activity." /> : null}
         {entries.map(([key, value]) => (
           <Card key={key}>
             <Text style={{ color: color.muted, fontSize: 11, fontWeight: '700', letterSpacing: 0.6, textTransform: 'uppercase' }}>{key}</Text>

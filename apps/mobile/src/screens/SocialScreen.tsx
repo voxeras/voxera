@@ -44,7 +44,7 @@ export function SocialScreen({ onBack, accountId }: { onBack: () => void; accoun
       setProviders(rows(providerData));
       setAccounts(rows(accountData));
     } catch (err: any) {
-      setError(err?.message || 'Social channels could not load.');
+      setError(err?.message || 'Your channels couldn\'t load.');
     } finally {
       setLoading(false);
     }
@@ -72,7 +72,7 @@ export function SocialScreen({ onBack, accountId }: { onBack: () => void; accoun
       takeConnection();
       await load();
     } catch (err: any) {
-      setError(err?.message || 'The connection session could not be confirmed.');
+      setError(err?.message || 'We couldn\'t finish connecting that account. Please try again.');
     }
   };
 
@@ -110,7 +110,7 @@ export function SocialScreen({ onBack, accountId }: { onBack: () => void; accoun
       <ErrorText message={error} />
       {loading ? <Loading /> : null}
       <ListBody>
-        {providers.length === 0 && !loading ? <Empty label="No networks were returned." /> : null}
+        {providers.length === 0 && !loading && !error ? <Empty label="No networks are available yet." /> : null}
         {providers.map((provider) => {
           const id = provider.provider || provider.id;
           return (

@@ -4,7 +4,9 @@ import * as React from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { useOrganization, useUpdateOrganization, useDeleteOrganization } from '../../../../../lib/query/hooks/use-organizations';
 import { DangerZone } from '../../../../../components/settings/danger-zone';
+import { BrandingSettings } from '../../../../../components/settings/branding-settings';
 import { Input, Select, Button, Spinner } from '@voxera/ui';
+import { notify } from '@/lib/feedback/notify';
 
 export default function OrganizationSettingsPage() {
   const params = useParams();
@@ -80,7 +82,7 @@ export default function OrganizationSettingsPage() {
       await deleteMutation.mutateAsync(orgId);
       router.push('/organizations');
     } catch (err: any) {
-      alert(err.message || 'Failed to delete organization');
+      notify.error(err.message || 'Failed to delete organization');
     }
   };
 
@@ -162,6 +164,8 @@ export default function OrganizationSettingsPage() {
           </Button>
         </div>
       </form>
+
+      <BrandingSettings organization={org} />
 
       <DangerZone
         title="Delete Organization"

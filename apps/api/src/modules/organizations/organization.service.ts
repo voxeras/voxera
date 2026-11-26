@@ -1,3 +1,4 @@
+import { entitlementService } from '../billing/entitlement.service';
 import { OrganizationModel, IOrganizationDocument } from '../../database/models/organization.model';
 import { UserModel } from '../../database/models/user.model';
 import { OrganizationMembershipModel } from '../../database/models/organization-membership.model';
@@ -198,6 +199,12 @@ export class OrganizationService {
         ...org.settings,
         ...input.settings,
       };
+    }
+    if (input.branding !== undefined) {
+      // White-label is a Business/Enterprise feature.
+      await entitlementService.assertFeature(organizationId, 'branding');
+      const current = (org.get('branding') || {}) as Record<string, unknown>;
+      org.set('branding', { ...current, ...input.branding });
     }
 
     await org.save();

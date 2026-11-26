@@ -13,6 +13,11 @@ export default function AnalyticsLayout({ children }: { children: React.ReactNod
     { href: '/analytics/social', label: 'Channel Performance' },
     { href: '/analytics/content', label: 'Content Intelligence' },
     { href: '/analytics/audience', label: 'Audience & Demographics' },
+    { href: '/analytics/web-traffic', label: 'Web Traffic (GA4)' },
+    { href: '/analytics/dashboards', label: 'Dashboards' },
+    { href: '/analytics/anomalies', label: 'Anomalies' },
+    { href: '/analytics/benchmarks', label: 'Benchmarks' },
+    { href: '/analytics/custom-metrics', label: 'Custom Metrics' },
   ];
 
   return (
@@ -31,7 +36,7 @@ export default function AnalyticsLayout({ children }: { children: React.ReactNod
       {/* Analytics Sub-nav */}
       <div className="flex gap-2 border-b border-slate-200 dark:border-slate-800 pb-2 overflow-x-auto">
         {tabs.map((tab) => {
-          const isActive = pathname === tab.href;
+          const isActive = pathname === tab.href || pathname.startsWith(`${tab.href}/`);
           return (
             <Link
               key={tab.href}

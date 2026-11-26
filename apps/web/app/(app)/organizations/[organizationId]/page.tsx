@@ -20,16 +20,20 @@ import { RolePermissionMatrix } from '../../../../components/team/role-permissio
 import { TransferOwnershipModal } from '../../../../components/organizations/transfer-ownership-modal';
 import { DangerZone } from '../../../../components/settings/danger-zone';
 import { Avatar, Tabs, Button, Spinner } from '@voxera/ui';
+import { EMPTY_LIST } from '@/lib/query/empty';
+import { QueryErrorState } from '@/components/feedback/query-error-state';
+import { ApiClientError } from '@/lib/api/errors';
+import { notify } from '@/lib/feedback/notify';
 
 export default function OrganizationDetailPage() {
   const params = useParams();
   const router = useRouter();
   const orgId = params.organizationId as string;
 
-  const { data: organization, isLoading: loadingOrg } = useOrganization(orgId);
-  const { data: members = [], isLoading: loadingMembers } = useOrganizationMembers(orgId);
-  const { data: workspaces = [] } = useWorkspaces(orgId);
-  const { data: invitations = [] } = useOrganizationInvitations(orgId);
+  const { data: organization, isLoading: loadingOrg, isError: loadFailed, error: loadError, refetch: retryLoad } = useOrganization(orgId);
+  const { data: members = EMPTY_LIST, isLoading: loadingMembers } = useOrganizationMembers(orgId);
+  const { data: workspaces = EMPTY_LIST } = useWorkspaces(orgId);
+  const { data: invitations = EMPTY_LIST } = useOrganizationInvitations(orgId);
 
   const deleteOrgMutation = useDeleteOrganization();
   const leaveOrgMutation = useLeaveOrganization();
@@ -46,6 +50,11 @@ export default function OrganizationDetailPage() {
         <Spinner size="lg" color="primary" />
       </div>
     );
+  }
+
+  // A failed request is not the same as "doesn't exist": only a 404 should say Not Found.
+  if (loadFailed && !(loadError instanceof ApiClientError && loadError.statusCode === 404)) {
+    return <QueryErrorState error={loadError} what="this organization" onRetry={() => retryLoad()} />;
   }
 
   if (!organization) {
@@ -72,7 +81,7 @@ export default function OrganizationDetailPage() {
       await deleteOrgMutation.mutateAsync(orgId);
       router.push('/organizations');
     } catch (err: any) {
-      alert(err.message || 'Failed to delete organization');
+      notify.error(err.message || 'Failed to delete organization');
     }
   };
 
@@ -81,7 +90,7 @@ export default function OrganizationDetailPage() {
       await leaveOrgMutation.mutateAsync(orgId);
       router.push('/organizations');
     } catch (err: any) {
-      alert(err.message || 'Failed to leave organization');
+      notify.error(err.message || 'Failed to leave organization');
     }
   };
 

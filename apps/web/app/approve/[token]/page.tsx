@@ -3,12 +3,14 @@
 import * as React from 'react';
 import { useParams } from 'next/navigation';
 import { Button } from '@voxera/ui';
+import { BrandedHeader, PoweredBy, type PublicBranding } from '@/components/public/branding';
 
 interface ClientApproval {
   status: string;
   title: string;
   text: string;
   organizationName: string;
+  branding?: PublicBranding;
   contentVersion: number;
 }
 
@@ -50,7 +52,7 @@ export default function ClientApprovalPage() {
 
   return (
     <main className="mx-auto flex min-h-screen max-w-xl flex-col justify-center px-6 py-16">
-      <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">{item?.organizationName || 'Voxera'}</p>
+      <BrandedHeader branding={item?.branding} fallbackName={item?.organizationName} />
       <h1 className="mt-2 text-2xl font-semibold text-slate-900 dark:text-white">{item?.title || 'Client approval'}</h1>
       {error ? <p className="mt-4 text-sm text-rose-600">{error}</p> : null}
       {item ? (
@@ -88,6 +90,7 @@ export default function ClientApprovalPage() {
       ) : !error ? (
         <p className="mt-6 text-sm text-slate-500">Loading the post...</p>
       ) : null}
+      <PoweredBy branding={item?.branding} />
     </main>
   );
 }

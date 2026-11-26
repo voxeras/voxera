@@ -8,12 +8,22 @@ import { BillingCustomerModel } from '../../database/models/billing-customer.mod
 import { OrganizationModel } from '../../database/models/organization.model';
 import { AuditLogModel } from '../../database/models/audit-log.model';
 import { BillingProviderFactory } from './billing-provider.factory';
-import { getPppPricingForCountry, BASE_PLANS_USD } from '@voxera/constants';
+import { getPppPricingForCountry, BASE_PLANS_USD, getBasePlan, normalizePlanSlug } from '@voxera/constants';
 import { syncOrganizationBillingFields } from './entitlement.service';
 import { config } from '../../config/index';
 import { NotFoundError, BadRequestError } from '../../common/errors';
 
 export { BASE_PLANS_USD as DEFAULT_PLANS };
+
+function sameOriginUrl(url: string | undefined): string | undefined {
+  if (!url) return undefined;
+  try {
+    const allowed = new URL(config.corsOrigin.split(',')[0].trim()).origin;
+    return new URL(url).origin === allowed ? url : undefined;
+  } catch {
+    return undefined;
+  }
+}
 
 export class BillingService {
   /**
@@ -48,8 +58,7 @@ export class BillingService {
       });
     }
 
-    const planSlug = sub.planId.replace('plan_', '');
-    const planConfig = BASE_PLANS_USD.find((p) => p.slug === planSlug) || BASE_PLANS_USD[0];
+    const planConfig = getBasePlan(sub.planId);
     const limits = planConfig.limits;
 
     return {
@@ -75,8 +84,7 @@ export class BillingService {
    */
   public async getUsage(organizationId: string) {
     const sub = await SubscriptionModel.findOne({ organizationId, deletedAt: null });
-    const planSlug = sub?.planId?.replace('plan_', '') || 'free';
-    const planConfig = BASE_PLANS_USD.find((p) => p.slug === planSlug) || BASE_PLANS_USD[0];
+    const planConfig = getBasePlan(sub?.planId);
     const limits = planConfig.limits;
 
     const currentMonth = new Date().toISOString().slice(0, 7);
@@ -134,20 +142,18 @@ export class BillingService {
     countryCode: string = 'IN',
     provider: 'stripe' | 'razorpay' | 'paypal' = 'razorpay'
   ) {
-    const planConfig = BASE_PLANS_USD.find((p) => p.slug === planSlug) || BASE_PLANS_USD[0];
+    const canonicalSlug = normalizePlanSlug(planSlug);
+    if (!canonicalSlug) {
+      throw new BadRequestError(`Unknown plan "${planSlug}"`);
+    }
+    planSlug = canonicalSlug;
+    const planConfig = getBasePlan(canonicalSlug);
     const limits = planConfig.limits;
     const planName = planConfig.name;
 
-    const priceMonthly =
-      currency.toUpperCase() === 'INR'
-        ? planSlug === 'pro'
-          ? 3999
-          : planSlug === 'business'
-          ? 9999
-          : planSlug === 'enterprise'
-          ? 24999
-          : 0
-        : planConfig.priceMonthly;
+    // Price comes from the same localized catalog that checkout charges.
+    const localized = getPppPricingForCountry(countryCode, currency).plans.find((p) => p.slug === canonicalSlug);
+    const priceMonthly = localized?.priceMonthly ?? planConfig.priceMonthly;
 
     const sub = await SubscriptionModel.findOneAndUpdate(
       { organizationId },
@@ -281,13 +287,21 @@ export class BillingService {
 
     const countryCode = params.countryCode || 'US';
     const currency = params.currency || (countryCode === 'IN' ? 'INR' : 'USD');
-    const planSlug = params.planSlug || 'pro';
+    const planSlug = normalizePlanSlug(params.planSlug || 'pro');
+    if (!planSlug) {
+      throw new BadRequestError(`Unknown plan "${params.planSlug}"`);
+    }
+    if (planSlug === 'free') {
+      throw new BadRequestError('The free plan does not need checkout.');
+    }
     const billingInterval = params.billingInterval || 'monthly';
 
-    // Calculate localized PPP amount
+    // Calculate localized PPP amount. Never fall back to a different plan's price.
     const localizedCatalog = getPppPricingForCountry(countryCode, currency);
-    const selectedPlan =
-      localizedCatalog.plans.find((p) => p.slug === planSlug) || localizedCatalog.plans[1];
+    const selectedPlan = localizedCatalog.plans.find((p) => p.slug === planSlug);
+    if (!selectedPlan) {
+      throw new BadRequestError(`Plan "${planSlug}" is not available in ${currency}.`);
+    }
     const amount =
       billingInterval === 'yearly' ? selectedPlan.priceYearly : selectedPlan.priceMonthly;
 
@@ -299,11 +313,11 @@ export class BillingService {
 
     const customerId = await this.getOrCreateCustomerId(organizationId, resolvedGateway);
 
+    // Only redirect back to our own web app; never to a URL the client supplies elsewhere.
     const sUrl =
-      params.successUrl ||
-      `${config.corsOrigin}/app/settings/billing?status=success&gateway=${resolvedGateway}`;
-    const cUrl =
-      params.cancelUrl || `${config.corsOrigin}/app/settings/billing?status=cancelled`;
+      sameOriginUrl(params.successUrl) ||
+      `${config.corsOrigin}/settings/billing?status=success&gateway=${resolvedGateway}`;
+    const cUrl = sameOriginUrl(params.cancelUrl) || `${config.corsOrigin}/settings/billing?status=cancelled`;
 
     if (!provider) {
       throw new BadRequestError(
@@ -316,7 +330,6 @@ export class BillingService {
     return provider.createCheckoutSession({
       customerId,
       planSlug,
-      priceId: params.priceId,
       amount,
       currency,
       countryCode,
@@ -363,8 +376,20 @@ export class BillingService {
       throw new BadRequestError('Invalid Razorpay payment signature');
     }
 
-    const planSlug = paymentData.planSlug || 'pro';
-    const sub = await this.syncOrganizationPlan(organizationId, planSlug, 'INR', 'IN', 'razorpay');
+    // The signature proves the payment, not which plan it was for. Read the plan from the
+    // order's own notes (set server-side at checkout), never from the client request.
+    const order = await razorpay.fetchOrder(paymentData.razorpay_order_id);
+    if (order.notes?.organizationId !== organizationId) {
+      throw new BadRequestError('This payment does not belong to this organization');
+    }
+    if (order.status !== 'paid' && !(order.amount_paid > 0)) {
+      throw new BadRequestError('This order has not been paid');
+    }
+    const planSlug = normalizePlanSlug(order.notes?.planSlug);
+    if (!planSlug || planSlug === 'free') {
+      throw new BadRequestError('This order is not for a paid plan');
+    }
+    const sub = await this.syncOrganizationPlan(organizationId, planSlug, order.currency || 'INR', 'IN', 'razorpay');
     if (sub) {
       sub.gatewaySubscriptionId =
         paymentData.razorpay_subscription_id || paymentData.razorpay_payment_id;

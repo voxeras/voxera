@@ -4,6 +4,7 @@ import * as React from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { useMediaAsset, useDeleteMedia } from '../../../../lib/query/hooks/use-media';
 import { Button, Spinner, Badge } from '@voxera/ui';
+import { confirmAction } from '@/lib/feedback/notify';
 
 export default function MediaDetailPage() {
   const params = useParams();
@@ -33,7 +34,7 @@ export default function MediaDetailPage() {
   }
 
   const handleDelete = async () => {
-    if (confirm('Delete this asset permanently?')) {
+    if ((await confirmAction('Delete this asset permanently?'))) {
       await deleteMutation.mutateAsync(assetId);
       router.push('/media');
     }

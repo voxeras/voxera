@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Linking, Text, View } from 'react-native';
 import { getApiBase, setApiBase } from '../services/api';
+import { ALLOW_API_OVERRIDE, SHOW_BILLING_LINKS } from '../config';
 import { desk, rows } from '../services/desk';
 import { useSession } from '../session';
 import { Button, Card, Chip, Empty, ErrorText, Field, ListBody, Loading, Screen, color } from '../ui';
@@ -37,7 +38,7 @@ export function SettingsScreen({ onBack }: { onBack: () => void }) {
   const save = async () => {
     setError(null);
     try {
-      await setApiBase(apiOrigin);
+      if (ALLOW_API_OVERRIDE) await setApiBase(apiOrigin);
       const result = await desk.patch<any>('/api/v1/auth/me', { locale, theme });
       const person = result.user || result;
       setMe(person);
@@ -66,7 +67,9 @@ export function SettingsScreen({ onBack }: { onBack: () => void }) {
           <Text style={{ fontWeight: '700', color: color.ink }}>{me?.firstName} {me?.lastName}</Text>
           <Text style={{ color: color.muted, marginTop: 4 }}>{me?.email}</Text>
         </Card>
-        <Field label="API origin" value={apiOrigin} onChangeText={setApiOrigin} placeholder="https://api.example.com" />
+        {ALLOW_API_OVERRIDE ? (
+          <Field label="API origin (debug builds only)" value={apiOrigin} onChangeText={setApiOrigin} placeholder="https://api.example.com" />
+        ) : null}
         <Field label="Locale" value={locale} onChangeText={setLocale} placeholder="en" />
         <Text style={{ fontWeight: '700', color: color.ink, marginBottom: 8 }}>Theme</Text>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 8 }}>
@@ -76,10 +79,11 @@ export function SettingsScreen({ onBack }: { onBack: () => void }) {
         </View>
         <Button label="Save preferences" onPress={save} />
         <Card>
-          <Text style={{ fontWeight: '700', color: color.ink }}>Billing & Plans</Text>
-          <Text style={{ color: color.ink, marginTop: 6 }}>{billing?.plan || billing?.status || 'No subscription was returned.'}</Text>
+          <Text style={{ fontWeight: '700', color: color.ink }}>Plan</Text>
+          <Text style={{ color: color.ink, marginTop: 6 }}>{billing?.planName || billing?.plan || 'Unavailable'}</Text>
+          <Text style={{ color: color.muted, marginTop: 4 }}>Plans are managed by your workspace admin.</Text>
         </Card>
-        <Button label="Open billing" tone="ghost" onPress={openBilling} />
+        {SHOW_BILLING_LINKS ? <Button label="Open billing" tone="ghost" onPress={openBilling} /> : null}
         <Text style={{ fontWeight: '700', color: color.ink, marginVertical: 8 }}>Sessions</Text>
         {sessions.length === 0 ? <Empty label="No other sessions were returned." /> : null}
         {sessions.map((session) => (

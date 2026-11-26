@@ -8,6 +8,8 @@ import { inboxApi } from '../../../lib/api/inbox';
 import { useAuthStore } from '../../../lib/auth/auth-store';
 import { useTenantStore } from '../../../lib/tenant/tenant-store';
 import { useWorkspaceMembers } from '../../../lib/query/hooks/use-workspaces';
+import { EMPTY_LIST } from '@/lib/query/empty';
+import { notify } from '@/lib/feedback/notify';
 
 function messageTime(message: { sentAt?: string; createdAt?: string }) {
   const value = message.sentAt || message.createdAt;
@@ -44,12 +46,12 @@ export function ConversationThread({
   conversation,
   onOpenCustomerDetails,
 }: ConversationThreadProps) {
-  const { data: messages = [], isLoading } = useConversationMessages(conversation.id);
+  const { data: messages = EMPTY_LIST, isLoading } = useConversationMessages(conversation.id);
   const sendMessageMutation = useSendMessage();
 
   const user = useAuthStore((state) => state.user);
   const workspaceId = useTenantStore((state) => state.activeWorkspace?._id || '');
-  const { data: members = [] } = useWorkspaceMembers(workspaceId);
+  const { data: members = EMPTY_LIST } = useWorkspaceMembers(workspaceId);
   const replyUnavailable = conversation.provider === 'pinterest';
   const canHideComment =
     (conversation.provider === 'facebook' || conversation.provider === 'instagram') &&
@@ -71,6 +73,9 @@ export function ConversationThread({
   const [hideError, setHideError] = React.useState<string | null>(null);
   const [draftError, setDraftError] = React.useState<string | null>(null);
   const [drafting, setDrafting] = React.useState(false);
+  const [suggestions, setSuggestions] = React.useState<Array<{ tone: string; text: string }>>([]);
+  // Suggestions belong to one conversation; never carry them into another thread.
+  React.useEffect(() => setSuggestions([]), [conversation.id]);
   const messagesEndRef = React.useRef<HTMLDivElement>(null);
 
   React.useEffect(() => {
@@ -113,7 +118,7 @@ export function ConversationThread({
         isInternalNote: isInternalNote || replyUnavailable,
       });
     } catch (err: any) {
-      alert(err.message || 'Failed to send message');
+      notify.error(err.message || 'Failed to send message');
     }
   };
 
@@ -429,28 +434,52 @@ export function ConversationThread({
         />
 
         {draftError ? <p className="text-xs text-rose-600">{draftError}</p> : null}
+        {suggestions.length > 0 && !isInternalNote ? (
+          <div className="space-y-1.5" aria-label="Suggested replies">
+            <p className="text-[11px] font-semibold uppercase tracking-wider text-ink/50">Suggested replies · pick one to edit</p>
+            {suggestions.map((suggestion) => (
+              <button
+                key={suggestion.tone}
+                type="button"
+                onClick={() => {
+                  setText(suggestion.text);
+                  setSuggestions([]);
+                }}
+                className="block w-full rounded-xl border border-line bg-canvas px-3 py-2 text-left text-xs text-ink hover:border-indigo-400"
+              >
+                <span className="mr-2 rounded-full bg-indigo-500/10 px-1.5 py-0.5 text-[10px] font-bold capitalize text-indigo-600 dark:text-indigo-300">
+                  {suggestion.tone}
+                </span>
+                {suggestion.text}
+              </button>
+            ))}
+          </div>
+        ) : null}
         <div className="flex justify-end gap-2">
-          <Button
-            variant="outline"
-            size="sm"
-            type="button"
-            isLoading={drafting}
-            className="text-xs"
-            onClick={async () => {
-              setDraftError(null);
-              setDrafting(true);
-              try {
-                const result = await inboxApi.draftReply(conversation.id);
-                if (result.text) setText(result.text);
-              } catch (err: any) {
-                setDraftError(err.message || 'The draft could not be written.');
-              } finally {
-                setDrafting(false);
-              }
-            }}
-          >
-            Draft reply
-          </Button>
+          {!isInternalNote ? (
+            <Button
+              variant="outline"
+              size="sm"
+              type="button"
+              isLoading={drafting}
+              className="text-xs"
+              onClick={async () => {
+                setDraftError(null);
+                setDrafting(true);
+                try {
+                  const result = await inboxApi.suggestReplies(conversation.id);
+                  if (!result.suggestions?.length) setDraftError('No suggestions this time. Try again or write your own.');
+                  setSuggestions(result.suggestions || []);
+                } catch (err: any) {
+                  setDraftError(err.message || "Suggestions couldn't be generated.");
+                } finally {
+                  setDrafting(false);
+                }
+              }}
+            >
+              {suggestions.length ? 'New suggestions' : 'Suggest replies'}
+            </Button>
+          ) : null}
           <Button
             variant="default"
             size="sm"

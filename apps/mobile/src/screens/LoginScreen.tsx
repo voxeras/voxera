@@ -125,10 +125,6 @@ export function LoginScreen() {
                         return;
                       }
                       const base = getApiBase();
-                      if (!base) {
-                        setError('Set the API origin in Settings before SSO.');
-                        return;
-                      }
                       Linking.openURL(`${base}/api/v1/enterprise/sso/login/${encodeURIComponent(slug)}?appReturn=1`);
                     }}
                   />

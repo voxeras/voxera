@@ -4,6 +4,8 @@ import { PublicationModel } from '../../database/models/publication.model';
 import { AnalyticsAggregateModel } from '../../database/models/analytics-aggregate.model';
 import { storageService } from '../../common/services/storage.service';
 import { emailService } from '../auth/email/email.service';
+import { getPublicBranding, brandColor } from '../organizations/branding.service';
+import { renderReportCsv, renderReportPdf } from './report-pdf';
 
 function dateRangeStart(range?: string) {
   const days = Number(/^(\d+)d$/.exec(range || '')?.[1] || 30);
@@ -118,20 +120,33 @@ export async function generateScheduledReport(input: {
   }
 
   const format = (input.format || 'json').toLowerCase();
-  const asHtml = format === 'html' || format === 'pdf';
-  const body = asHtml
-    ? Buffer.from(
-        `<html><body><h1>${payload.title}</h1><pre>${JSON.stringify(payload, null, 2)}</pre></body></html>`,
-        'utf8'
-      )
-    : Buffer.from(JSON.stringify(payload, null, 2), 'utf8');
-  const ext = asHtml ? 'html' : 'json';
+  let body: Buffer;
+  let ext: string;
+  let contentType: string;
+  if (format === 'pdf') {
+    const branding = await getPublicBranding(input.organizationId);
+    body = await renderReportPdf(payload, {
+      organizationName: branding.name,
+      accentColor: brandColor(branding),
+      poweredBy: branding.showPoweredBy,
+    });
+    ext = 'pdf';
+    contentType = 'application/pdf';
+  } else if (format === 'csv') {
+    body = renderReportCsv(payload);
+    ext = 'csv';
+    contentType = 'text/csv';
+  } else {
+    body = Buffer.from(JSON.stringify(payload, null, 2), 'utf8');
+    ext = 'json';
+    contentType = 'application/json';
+  }
   const storageKey = storageService.generateStorageKey(
     input.organizationId,
     input.workspaceId || 'org',
     `report-${report._id.toString()}.${ext}`
   );
-  const uploaded = await storageService.uploadObject(storageKey, body, asHtml ? 'text/html' : 'application/json');
+  const uploaded = await storageService.uploadObject(storageKey, body, contentType);
   const recipients = (input.recipients || []).filter((email) => email.includes('@'));
   const sections = filled.map((section) => section.title).filter(Boolean);
   for (const email of recipients) {

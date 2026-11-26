@@ -108,7 +108,6 @@ export function ComposerEditor({
               return (
                 <div key={asset._id} className="group relative h-20 w-20 shrink-0 overflow-hidden rounded-xl bg-slate-100">
                   {previewUrl ? (
-                    // eslint-disable-next-line @next/next/no-img-element
                     <img src={previewUrl} alt="" className="h-full w-full object-cover" />
                   ) : (
                     <div className="flex h-full items-center justify-center text-[10px] text-slate-400">File</div>

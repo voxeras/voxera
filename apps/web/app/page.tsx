@@ -5,6 +5,21 @@ import Link from 'next/link';
 import { Button } from '@voxera/ui';
 import { ThemeToggle } from '../components/layout/theme-toggle';
 import { useAuthStore } from '../lib/auth/auth-store';
+import { getPppPricingForCountry, yearlySavingsPercent } from '@voxera/constants';
+
+// Public pricing comes from the same catalog the API bills and enforces.
+const LANDING_PLANS = getPppPricingForCountry('US', 'USD').plans;
+const LANDING_YEARLY_SAVINGS = Math.max(
+  ...LANDING_PLANS.filter((plan) => plan.priceMonthly > 0).map((plan) =>
+    yearlySavingsPercent(plan.priceMonthly, plan.priceYearly)
+  )
+);
+const LANDING_PLAN_TAGLINES: Record<string, string> = {
+  free: 'For creators getting started',
+  pro: 'For growing marketing teams',
+  business: 'For agencies and multi-brand teams',
+  enterprise: 'For global brands with security needs',
+};
 
 const SUPPORTED_NETWORKS = [
   { name: 'YouTube', color: 'from-red-500/20 to-red-600/10', border: 'border-red-500/30', text: 'text-red-500', icon: '▶', note: 'Publish, comments, captions' },
@@ -300,84 +315,66 @@ export default function Page() {
               }`}
             >
               <span>Annual</span>
-              <span className="rounded-full bg-emerald-500/20 text-emerald-400 px-1.5 py-0.2 text-[9px]">Save 20%</span>
+              <span className="rounded-full bg-emerald-500/20 text-emerald-400 px-1.5 py-0.2 text-[9px]">Save {LANDING_YEARLY_SAVINGS}%</span>
             </button>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6 text-left max-w-5xl mx-auto">
-            {/* Starter Tier */}
-            <div className="rounded-3xl border border-white/10 bg-slate-900/50 p-6 flex flex-col justify-between">
-              <div>
-                <h4 className="text-base font-bold text-white">Starter</h4>
-                <p className="text-xs text-slate-400 mt-1">For creators & solo operators</p>
-                <div className="mt-4 mb-6">
-                  <span className="text-3xl font-black text-white">{billingCycle === 'yearly' ? '$29' : '$35'}</span>
-                  <span className="text-xs text-slate-400"> / month</span>
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 text-left max-w-6xl mx-auto">
+            {LANDING_PLANS.map((plan) => {
+              const highlighted = plan.slug === 'pro';
+              const monthly = billingCycle === 'yearly' ? plan.priceYearly / 12 : plan.priceMonthly;
+              return (
+                <div
+                  key={plan.slug}
+                  className={
+                    highlighted
+                      ? 'rounded-3xl border-2 border-indigo-500 bg-gradient-to-b from-slate-900 via-indigo-950/40 to-slate-900 p-6 flex flex-col justify-between relative shadow-2xl shadow-indigo-950/60'
+                      : 'rounded-3xl border border-white/10 bg-slate-900/50 p-6 flex flex-col justify-between'
+                  }
+                >
+                  {highlighted && (
+                    <div className="absolute -top-3 left-1/2 -translate-x-1/2 rounded-full bg-indigo-500 px-3 py-0.5 text-[10px] font-extrabold uppercase tracking-widest text-white shadow-md">
+                      Most Popular
+                    </div>
+                  )}
+                  <div>
+                    <h4 className="text-base font-bold text-white">{plan.name}</h4>
+                    <p className={`text-xs mt-1 ${highlighted ? 'text-indigo-300' : 'text-slate-400'}`}>{LANDING_PLAN_TAGLINES[plan.slug]}</p>
+                    <div className="mt-4 mb-6">
+                      <span className="text-3xl font-black text-white">
+                        {plan.currencySymbol}
+                        {Math.round(monthly).toLocaleString('en-US')}
+                      </span>
+                      <span className="text-xs text-slate-400"> / month</span>
+                      {billingCycle === 'yearly' && plan.priceYearly > 0 && (
+                        <p className="text-[11px] text-slate-500 mt-1">
+                          Billed {plan.formattedYearly} yearly
+                        </p>
+                      )}
+                    </div>
+                    <ul className={`space-y-2.5 text-xs ${highlighted ? 'text-slate-200' : 'text-slate-300'}`}>
+                      {plan.features.map((feature) => (
+                        <li key={feature} className="flex items-center gap-2">
+                          ✓ {feature}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                  <Link href="/register" className="mt-8">
+                    <Button
+                      variant={highlighted ? 'default' : 'outline'}
+                      className={
+                        highlighted
+                          ? 'w-full rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold shadow-lg shadow-indigo-500/30'
+                          : 'w-full rounded-xl border-white/10 bg-slate-800 hover:bg-slate-700 text-white text-xs font-semibold'
+                      }
+                    >
+                      {plan.slug === 'enterprise' ? 'Contact Sales' : plan.slug === 'free' ? 'Start free' : 'Get started'}
+                    </Button>
+                  </Link>
                 </div>
-                <ul className="space-y-2.5 text-xs text-slate-300">
-                  <li className="flex items-center gap-2">✓ 5 Connected Channels</li>
-                  <li className="flex items-center gap-2">✓ Unlimited Scheduling</li>
-                  <li className="flex items-center gap-2">✓ AI Caption Generator</li>
-                  <li className="flex items-center gap-2">✓ Basic Analytics</li>
-                </ul>
-              </div>
-              <Link href="/register" className="mt-8">
-                <Button variant="outline" className="w-full rounded-xl border-white/10 bg-slate-800 hover:bg-slate-700 text-xs font-semibold">
-                  Get Started
-                </Button>
-              </Link>
-            </div>
-
-            {/* Pro Tier (Highlighted) */}
-            <div className="rounded-3xl border-2 border-indigo-500 bg-gradient-to-b from-slate-900 via-indigo-950/40 to-slate-900 p-6 flex flex-col justify-between relative shadow-2xl shadow-indigo-950/60">
-              <div className="absolute -top-3 left-1/2 -translate-x-1/2 rounded-full bg-indigo-500 px-3 py-0.5 text-[10px] font-extrabold uppercase tracking-widest text-white shadow-md">
-                Most Popular
-              </div>
-              <div>
-                <h4 className="text-base font-bold text-white">Professional</h4>
-                <p className="text-xs text-indigo-300 mt-1">For growing marketing teams</p>
-                <div className="mt-4 mb-6">
-                  <span className="text-3xl font-black text-white">{billingCycle === 'yearly' ? '$79' : '$99'}</span>
-                  <span className="text-xs text-slate-400"> / month</span>
-                </div>
-                <ul className="space-y-2.5 text-xs text-slate-200">
-                  <li className="flex items-center gap-2">✓ 15 Connected Channels</li>
-                  <li className="flex items-center gap-2">✓ Unified Social Inbox & DMs</li>
-                  <li className="flex items-center gap-2">✓ Multi-Tier Approval Workflows</li>
-                  <li className="flex items-center gap-2">✓ Advanced Real-Time Analytics</li>
-                  <li className="flex items-center gap-2">✓ 5 Team Workspaces</li>
-                </ul>
-              </div>
-              <Link href="/register" className="mt-8">
-                <Button variant="default" className="w-full rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold shadow-lg shadow-indigo-500/30">
-                  Start Pro Trial
-                </Button>
-              </Link>
-            </div>
-
-            {/* Enterprise Tier */}
-            <div className="rounded-3xl border border-white/10 bg-slate-900/50 p-6 flex flex-col justify-between">
-              <div>
-                <h4 className="text-base font-bold text-white">Enterprise</h4>
-                <p className="text-xs text-slate-400 mt-1">For global brands & agencies</p>
-                <div className="mt-4 mb-6">
-                  <span className="text-3xl font-black text-white">{billingCycle === 'yearly' ? '$199' : '$249'}</span>
-                  <span className="text-xs text-slate-400"> / month</span>
-                </div>
-                <ul className="space-y-2.5 text-xs text-slate-300">
-                  <li className="flex items-center gap-2">✓ Unlimited Connected Channels</li>
-                  <li className="flex items-center gap-2">✓ SAML SSO & SCIM Directory Sync</li>
-                  <li className="flex items-center gap-2">✓ Custom Roles & Compliance Logs</li>
-                  <li className="flex items-center gap-2">✓ Dedicated Account Manager</li>
-                  <li className="flex items-center gap-2">✓ Dedicated support</li>
-                </ul>
-              </div>
-              <Link href="/register" className="mt-8">
-                <Button variant="outline" className="w-full rounded-xl border-white/10 bg-slate-800 hover:bg-slate-700 text-xs font-semibold">
-                  Contact Sales
-                </Button>
-              </Link>
-            </div>
+              );
+            })}
           </div>
         </div>
 

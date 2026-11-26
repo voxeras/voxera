@@ -1,3 +1,4 @@
+import type { PlanFeature, PlanSlug } from '@voxera/constants';
 import { apiClient } from './client';
 
 export interface PlanLimitInfo {
@@ -83,11 +84,24 @@ export interface CheckoutResult {
   currency?: string;
 }
 
+export interface OrganizationEntitlements {
+  planSlug: PlanSlug;
+  planName: string;
+  status: string;
+  features: PlanFeature[];
+  limits: { workspaces: number; socialAccounts: number; members: number; aiCredits: number; storageMb: number };
+}
+
 export const billingApi = {
   async getPlans(country: string = 'US', currency?: string): Promise<PlanCatalogResponse> {
     const query = new URLSearchParams({ country });
     if (currency) query.append('currency', currency);
     return apiClient.get<PlanCatalogResponse>(`/api/v1/billing/plans?${query.toString()}`);
+  },
+
+  /** What the active organization's plan includes. Readable by every member. */
+  async getEntitlements(): Promise<OrganizationEntitlements> {
+    return apiClient.get<OrganizationEntitlements>('/api/v1/billing/entitlements');
   },
 
   async getSubscription(): Promise<SubscriptionInfo> {

@@ -6,14 +6,17 @@ import { useListeningStream, useListeningFeed } from '../../../../features/liste
 import { ListeningFeed } from '../../../../features/listening/components/listening-feed';
 import { listeningApi } from '../../../../lib/api/listening';
 import { Button, Badge, Spinner } from '@voxera/ui';
+import { EMPTY_LIST } from '@/lib/query/empty';
+import { QueryErrorState } from '@/components/feedback/query-error-state';
+import { ApiClientError } from '@/lib/api/errors';
 
 export default function StreamDetailPage() {
   const params = useParams();
   const router = useRouter();
   const streamId = params.streamId as string;
 
-  const { data: stream, isLoading: isStreamLoading } = useListeningStream(streamId);
-  const { data: mentions = [], isLoading: isFeedLoading, refetch } = useListeningFeed({ streamId });
+  const { data: stream, isLoading: isStreamLoading, isError: loadFailed, error: loadError, refetch: retryLoad } = useListeningStream(streamId);
+  const { data: mentions = EMPTY_LIST, isLoading: isFeedLoading, refetch } = useListeningFeed({ streamId });
   const [searching, setSearching] = React.useState(false);
   const [searchNote, setSearchNote] = React.useState<string | null>(null);
 
@@ -23,6 +26,11 @@ export default function StreamDetailPage() {
         <Spinner size="lg" color="primary" />
       </div>
     );
+  }
+
+  // A failed request is not the same as "doesn't exist": only a 404 should say Not Found.
+  if (loadFailed && !(loadError instanceof ApiClientError && loadError.statusCode === 404)) {
+    return <QueryErrorState error={loadError} what="this listening stream" onRetry={() => retryLoad()} />;
   }
 
   return (

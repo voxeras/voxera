@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { Text, View } from 'react-native';
 import { desk, idOf, rows } from '../services/desk';
 import { uploadLibraryAsset } from '../services/media';
+import { DateTimeField } from '../components/DateTimeField';
 import { Button, Chip, ErrorText, Field, ListBody, Screen, color } from '../ui';
 
 export function ComposeScreen() {
@@ -10,7 +11,7 @@ export function ComposeScreen() {
   const [selected, setSelected] = useState<string[]>([]);
   const [mediaIds, setMediaIds] = useState<string[]>([]);
   const [text, setText] = useState('');
-  const [when, setWhen] = useState('');
+  const [when, setWhen] = useState<Date | null>(null);
   const [subreddit, setSubreddit] = useState('');
   const [topicType, setTopicType] = useState('STANDARD');
   const [visibility, setVisibility] = useState('public');
@@ -84,8 +85,9 @@ export function ComposeScreen() {
           providerOptions: providerOptions(account?.provider),
         });
         if (mode === 'schedule') {
-          if (!when) throw new Error('Add a schedule time in ISO format, such as 2026-10-03T15:00:00.000Z.');
-          await desk.post(`/api/v1/publications/${idOf(publication)}/schedule`, { scheduledAt: when });
+          if (!when) throw new Error('Pick a date and time to schedule.');
+          if (when.getTime() <= Date.now()) throw new Error('Pick a time in the future.');
+          await desk.post(`/api/v1/publications/${idOf(publication)}/schedule`, { scheduledAt: when.toISOString() });
         }
         if (mode === 'now') {
           await desk.post(`/api/v1/publications/${idOf(publication)}/publish`, {});
@@ -127,7 +129,7 @@ export function ComposeScreen() {
   };
 
   return (
-    <Screen title="Compose" subtitle="WhatsApp stays in its studio. This desk publishes the accounts you connect.">
+    <Screen title="Compose" subtitle="Write once, post to the accounts you pick.">
       <ErrorText message={error} />
       {notice ? <Text style={{ color: color.success, paddingHorizontal: 20, marginBottom: 8 }}>{notice}</Text> : null}
       <ListBody>
@@ -174,7 +176,7 @@ export function ComposeScreen() {
                 setMediaIds((current) => (current.includes(id) ? current : [id, ...current]));
               }
             } catch (err: any) {
-              setError(err?.message || 'The file was not uploaded.');
+              setError(err?.message || 'The file wasn\'t uploaded. Please try again.');
             }
           }}
         />
@@ -192,7 +194,7 @@ export function ComposeScreen() {
             );
           })}
         </View>
-        <Field label="Schedule time" value={when} onChangeText={setWhen} placeholder="2026-10-03T15:00:00.000Z" />
+        <DateTimeField label="Schedule time" value={when} onChange={setWhen} />
         <Button label="Draft with AI" tone="ghost" onPress={() => assist('generate')} disabled={busy} />
         <Button label="Rewrite" tone="ghost" onPress={() => assist('rewrite')} disabled={busy} />
         <Button label="Hashtags" tone="ghost" onPress={() => assist('hashtags')} disabled={busy} />

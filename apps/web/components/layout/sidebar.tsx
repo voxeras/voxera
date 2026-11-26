@@ -6,6 +6,8 @@ import { usePathname } from 'next/navigation';
 import { cn } from '@voxera/ui';
 import { usePermission } from '../../lib/permissions/use-permission';
 import { useI18n } from '../../lib/i18n/provider';
+import type { PlanFeature } from '@voxera/constants';
+import { useEntitlements } from '../../lib/query/hooks/use-entitlements';
 
 const NAV_KEYS: Record<string, string> = {
   Home: 'nav.home',
@@ -74,6 +76,23 @@ export interface NavSection {
 
 const STUDIO_HREFS = ['/facebook', '/instagram', '/pinterest', '/linkedin', '/x', '/tiktok', '/threads', '/youtube', '/bluesky', '/reddit', '/google-business', '/mastodon', '/whatsapp', '/telegram'];
 
+/** Nav items that open a plan-gated feature; they show a lock when the plan lacks it. */
+const NAV_FEATURES: Record<string, PlanFeature> = {
+  '/inbox': 'inbox',
+  '/inbox/contacts': 'inbox',
+  '/listening': 'listening',
+  '/analytics/dashboards': 'dashboards',
+  '/analytics/benchmarks': 'dashboards',
+  '/reports': 'reports',
+  '/automations': 'automations',
+  '/integrations': 'integrations',
+  '/settings/developer': 'developer',
+  '/settings/webhooks': 'developer',
+  '/settings/enterprise': 'enterprise',
+};
+
+const PLAN_BADGES: Record<string, string> = { free: 'Free', pro: 'Pro', business: 'Business', enterprise: 'Enterprise' };
+
 function studioAreaOpen(pathname: string) {
   return pathname === '/social' || STUDIO_HREFS.some((href) => pathname === href || pathname.startsWith(`${href}/`));
 }
@@ -88,6 +107,11 @@ export function Sidebar({ isCollapsed = false, onToggleCollapse, className }: Si
   const pathname = usePathname();
   const { hasPermission } = usePermission();
   const { t } = useI18n();
+  const { data: entitlements } = useEntitlements();
+  const isLocked = (href: string) => {
+    const feature = NAV_FEATURES[href];
+    return Boolean(feature && entitlements && !entitlements.features.includes(feature));
+  };
   const [studiosForced, setStudiosForced] = React.useState<boolean | null>(null);
   React.useEffect(() => {
     setStudiosForced(null);
@@ -568,10 +592,12 @@ export function Sidebar({ isCollapsed = false, onToggleCollapse, className }: Si
   const renderLink = (item: NavItem, nested = false) => {
     const label = t(NAV_KEYS[item.name] || item.name);
     const active = pathname === item.href || (item.href !== '/home' && pathname.startsWith(`${item.href}/`));
+    const locked = isLocked(item.href);
     return (
       <Link
         href={item.href}
-        title={isCollapsed ? label : undefined}
+        title={isCollapsed ? label : locked ? 'Not included in your plan' : undefined}
+        aria-label={locked ? `${label} (upgrade required)` : undefined}
         className={cn(
           'group relative flex min-w-0 flex-1 items-center gap-2.5 rounded-xl px-2.5 py-2 text-[13px] font-medium transition-all duration-150',
           active
@@ -589,10 +615,16 @@ export function Sidebar({ isCollapsed = false, onToggleCollapse, className }: Si
           {item.icon}
         </span>
         {!isCollapsed && <span className="min-w-0 truncate">{label}</span>}
-        {!isCollapsed && item.badge && (
+        {!isCollapsed && item.badge && !locked && (
           <span className="ml-auto rounded-full bg-canvas px-1.5 py-0.2 text-[10px] font-bold text-ink">
             {item.badge}
           </span>
+        )}
+        {!isCollapsed && locked && (
+          <svg aria-hidden className="ml-auto h-3.5 w-3.5 shrink-0 text-ink/35" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}>
+            <rect x="4" y="11" width="16" height="10" rx="2" />
+            <path d="M8 11V7a4 4 0 0 1 8 0v4" />
+          </svg>
         )}
       </Link>
     );
@@ -661,9 +693,11 @@ export function Sidebar({ isCollapsed = false, onToggleCollapse, className }: Si
               <span className="text-sm font-semibold tracking-tight text-ink">
                 Voxera
               </span>
-              <span className="rounded-full bg-indigo-500/10 border border-indigo-500/20 px-1.5 py-0.2 text-[9px] font-extrabold uppercase tracking-wider text-indigo-600 dark:text-indigo-400">
-                {t('common.pro')}
-              </span>
+              {entitlements && (
+                <span className="rounded-full bg-indigo-500/10 border border-indigo-500/20 px-1.5 py-0.2 text-[9px] font-extrabold uppercase tracking-wider text-indigo-600 dark:text-indigo-400">
+                  {PLAN_BADGES[entitlements.planSlug] ?? entitlements.planName}
+                </span>
+              )}
             </div>
           )}
         </Link>

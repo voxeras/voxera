@@ -8,13 +8,14 @@ import { useListeningFeed, useListeningStreams } from '../../../features/listeni
 import { ListeningFeed } from '../../../features/listening/components/listening-feed';
 import { Button, Select } from '@voxera/ui';
 import { planUpgradeMessage } from '../../../lib/billing/plan-error';
+import { EMPTY_LIST } from '@/lib/query/empty';
 
 export default function ListeningMainPage() {
   const [streamId, setStreamId] = React.useState<string>('');
   const [sentiment, setSentiment] = React.useState<string>('all');
 
-  const { data: streams = [], isError, error } = useListeningStreams();
-  const { data: mentions = [], isLoading } = useListeningFeed({
+  const { data: streams = EMPTY_LIST, isError, error } = useListeningStreams();
+  const { data: mentions = EMPTY_LIST, isLoading } = useListeningFeed({
     streamId: streamId || undefined,
     sentiment: sentiment !== 'all' ? sentiment : undefined,
   });

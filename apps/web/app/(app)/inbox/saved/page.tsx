@@ -5,10 +5,12 @@ import { useRouter } from 'next/navigation';
 import { useSavedReplies } from '../../../../features/inbox/hooks/use-inbox';
 import type { SavedReply } from '../../../../features/inbox/types/inbox.types';
 import { Button, Spinner, EmptyState } from '@voxera/ui';
+import { EMPTY_LIST } from '@/lib/query/empty';
+import { QueryErrorState } from '@/components/feedback/query-error-state';
 
 export default function SavedRepliesPage() {
   const router = useRouter();
-  const { data: savedReplies = [], isLoading } = useSavedReplies();
+  const { data: savedReplies = EMPTY_LIST, isLoading, isError: loadFailed, error: loadError, refetch: retryLoad } = useSavedReplies();
 
   return (
     <div className="space-y-6">
@@ -32,7 +34,9 @@ export default function SavedRepliesPage() {
         </Button>
       </div>
 
-      {isLoading ? (
+      {loadFailed ? (
+        <QueryErrorState error={loadError} what="your saved replies" onRetry={() => retryLoad()} />
+      ) : isLoading ? (
         <div className="flex h-48 items-center justify-center">
           <Spinner size="md" color="primary" />
         </div>

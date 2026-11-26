@@ -6,6 +6,8 @@ import { useUpdateOrganizationMember, useRemoveOrganizationMember } from '../../
 import { useWorkspaces, useAddWorkspaceMember } from '../../lib/query/hooks/use-workspaces';
 import type { MemberRecord } from './member-table';
 import type { OrgRole, WorkspaceRole } from '@voxera/types';
+import { EMPTY_LIST } from '@/lib/query/empty';
+import { confirmAction, notify } from '@/lib/feedback/notify';
 
 export interface MemberDetailDrawerProps {
   isOpen: boolean;
@@ -25,7 +27,7 @@ export function MemberDetailDrawer({
   const updateOrgRoleMutation = useUpdateOrganizationMember();
   const removeMemberMutation = useRemoveOrganizationMember();
 
-  const { data: workspaces = [] } = useWorkspaces(orgId);
+  const { data: workspaces = EMPTY_LIST } = useWorkspaces(orgId);
   const addWorkspaceMemberMutation = useAddWorkspaceMember();
 
   const [selectedRole, setSelectedRole] = React.useState<OrgRole>('member');
@@ -51,15 +53,15 @@ export function MemberDetailDrawer({
         orgRole: newRole,
       });
     } catch (err: any) {
-      alert(err.message || 'Failed to update member role');
+      notify.error(err.message || 'Failed to update member role');
     }
   };
 
   const handleRemoveMember = async () => {
     if (
-      confirm(
+      (await confirmAction(
         `Are you sure you want to remove ${fullName} (${member.email}) from this organization? This will revoke all workspace access.`
-      )
+      ))
     ) {
       try {
         await removeMemberMutation.mutateAsync({
@@ -68,7 +70,7 @@ export function MemberDetailDrawer({
         });
         onClose();
       } catch (err: any) {
-        alert(err.message || 'Failed to remove member');
+        notify.error(err.message || 'Failed to remove member');
       }
     }
   };
@@ -83,7 +85,7 @@ export function MemberDetailDrawer({
       });
       setSelectedWorkspaceId('');
     } catch (err: any) {
-      alert(err.message || 'Failed to assign workspace access');
+      notify.error(err.message || 'Failed to assign workspace access');
     }
   };
 

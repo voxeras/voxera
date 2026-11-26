@@ -8,14 +8,15 @@ import { publicationsApi } from '../../lib/api/publications';
 import { usePublications } from '../../lib/query/hooks/use-publications';
 import { useWorkspaceSocialConnections } from '../../lib/query/hooks/use-social';
 import { approvalsApi } from '../../lib/api/approvals';
+import { EMPTY_LIST } from '@/lib/query/empty';
 
 const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 
 export function QueuePanel() {
   const workspace = useTenantStore((state) => state.activeWorkspace);
   const workspaceId = workspace?._id || '';
-  const { data: publications = [] } = usePublications();
-  const { data: connections = [] } = useWorkspaceSocialConnections();
+  const { data: publications = EMPTY_LIST } = usePublications();
+  const { data: connections = EMPTY_LIST } = useWorkspaceSocialConnections();
   const [slots, setSlots] = React.useState<Array<{ weekday: number; time: string; paused?: boolean }>>(
     workspace?.settings?.queueSlots || []
   );

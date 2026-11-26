@@ -2,6 +2,19 @@
 @tailwind components;
 @tailwind utilities;
 
+:root {
+  /* Self-hosted families (see app/layout.tsx). */
+  --font-sans: 'Plus Jakarta Sans Variable';
+  --font-deva: 'Noto Sans Devanagari';
+  --font-tamil: 'Noto Sans Tamil';
+  --font-telugu: 'Noto Sans Telugu';
+  --font-gujarati: 'Noto Sans Gujarati';
+  --font-bengali: 'Noto Sans Bengali';
+  --font-malayalam: 'Noto Sans Malayalam';
+  --font-kannada: 'Noto Sans Kannada';
+  --font-oriya: 'Noto Sans Oriya';
+}
+
 @layer base {
   :root {
     --background: 247 245 242;

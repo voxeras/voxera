@@ -7,6 +7,9 @@ export async function registerDeviceToken() {
     if (granted !== PermissionsAndroid.RESULTS.GRANTED) return;
   }
   try {
+    // Firebase messaging is not a dependency yet (push is tracked separately), so it is
+    // loaded optionally and the app keeps working with in-app notifications only.
+    // eslint-disable-next-line @typescript-eslint/no-var-requires
     const messaging = require('@react-native-firebase/messaging').default;
     if (!messaging) return;
     const status = await messaging().requestPermission();

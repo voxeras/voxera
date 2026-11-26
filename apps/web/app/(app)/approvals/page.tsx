@@ -9,6 +9,9 @@ import { ApprovalActionModal } from '../../../components/approvals/approval-acti
 import { Tabs, Spinner, EmptyState, Button } from '@voxera/ui';
 import { apiClient } from '../../../lib/api/client';
 import { approvalsApi } from '../../../lib/api/approvals';
+import { EMPTY_LIST } from '@/lib/query/empty';
+import { QueryErrorState } from '@/components/feedback/query-error-state';
+import { notify } from '@/lib/feedback/notify';
 
 export default function ApprovalsPage() {
   const [activeTab, setActiveTab] = React.useState('pending');
@@ -18,7 +21,7 @@ export default function ApprovalsPage() {
   const [pathRole, setPathRole] = React.useState('manager');
   const [pathNote, setPathNote] = React.useState<string | null>(null);
 
-  const { data: requests = [], isLoading } = useApprovalRequests({
+  const { data: requests = EMPTY_LIST, isLoading, isError: loadFailed, error: loadError, refetch: retryLoad } = useApprovalRequests({
     status: activeTab !== 'all' ? activeTab : undefined,
   });
 
@@ -37,7 +40,7 @@ export default function ApprovalsPage() {
       });
       setSelectedRequest(null);
     } catch (err: any) {
-      alert(err.message || 'Failed to submit approval decision');
+      notify.error(err.message || 'Failed to submit approval decision');
     }
   };
 
@@ -133,7 +136,9 @@ export default function ApprovalsPage() {
         <Tabs tabs={tabs} activeTab={activeTab} onChange={setActiveTab} variant="pills" />
       </div>
 
-      {isLoading ? (
+      {loadFailed ? (
+        <QueryErrorState error={loadError} what="approvals" onRetry={() => retryLoad()} />
+      ) : isLoading ? (
         <div className="flex h-64 items-center justify-center rounded-2xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
           <Spinner size="lg" color="primary" />
         </div>

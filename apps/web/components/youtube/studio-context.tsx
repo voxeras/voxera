@@ -6,6 +6,7 @@ import { useSocialAccounts } from '../../lib/query/hooks/use-social';
 import { youtubeApi } from '../../lib/api/youtube';
 import { Spinner } from '@voxera/ui';
 import type { SocialProviderAccount } from '@voxera/types';
+import { EMPTY_LIST } from '@/lib/query/empty';
 
 const STORAGE_KEY = 'voxera.youtube.account';
 
@@ -25,7 +26,7 @@ export function useYoutubeStudio() {
 }
 
 export function YoutubeStudioProvider({ children }: { children: React.ReactNode }) {
-  const { data: accounts = [], isLoading } = useSocialAccounts();
+  const { data: accounts = EMPTY_LIST, isLoading } = useSocialAccounts();
   const channels = React.useMemo(
     () => accounts.filter((account) => account.provider === 'youtube' && account.status === 'active'),
     [accounts]

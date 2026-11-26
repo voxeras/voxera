@@ -1,8 +1,8 @@
 import React, { useCallback, useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, Text, View, Alert } from 'react-native';
 import { desk, idOf, rows, textOf } from '../services/desk';
 import { useSession } from '../session';
-import { Button, Card, Empty, ErrorText, KpiCard, ListBody, Loading, Screen, color, t } from '../ui';
+import { Button, Card, Empty, ErrorText, KpiCard, ListBody, Loading, Screen, color, t, SectionLabel } from '../ui';
 
 interface NeedsGroup {
   title: string;
@@ -108,6 +108,21 @@ export function HomeScreen({ onOpen }: { onOpen: (screen: string, extra?: { id?:
     load();
   }, [load]);
 
+  const confirmPause = () => {
+    if (paused > 0) {
+      pause();
+      return;
+    }
+    Alert.alert(
+      'Pause all scheduled posts?',
+      "Nothing scheduled in this workspace will publish until you resume. Posts that are already sending may still go out.",
+      [
+        { text: 'Cancel', style: 'cancel' },
+        { text: 'Pause posts', style: 'destructive', onPress: pause },
+      ]
+    );
+  };
+
   const pause = async () => {
     setBusy(true);
     setError(null);
@@ -210,15 +225,18 @@ export function HomeScreen({ onOpen }: { onOpen: (screen: string, extra?: { id?:
             </Card>
           ))
         )}
+        <SectionLabel label="Emergency stop" />
+        <Text style={{ color: color.muted, fontSize: 12, marginBottom: 8 }}>
+          {paused > 0
+            ? `${paused} ${paused === 1 ? 'post is' : 'posts are'} paused and won't publish until you resume.`
+            : 'Stops every scheduled post in this workspace from publishing, for example after a mistake or a crisis.'}
+        </Text>
         <Button
-          label={paused > 0 ? `Resume ${paused} paused posts` : 'Pause scheduled and ready posts'}
+          label={paused > 0 ? `Resume ${paused} paused ${paused === 1 ? 'post' : 'posts'}` : 'Pause all scheduled posts'}
           tone={paused > 0 ? 'primary' : 'danger'}
-          onPress={pause}
+          onPress={confirmPause}
           disabled={busy}
         />
-        <Text style={{ color: color.muted, fontSize: 12, marginTop: 8 }}>
-          Scheduled and ready posts are paused. In-flight sends that already left the worker may still finish.
-        </Text>
       </ListBody>
     </Screen>
   );

@@ -6,9 +6,11 @@ import * as React from 'react';
 import { useAuditLogs } from '../../../lib/query/hooks/use-audit';
 import { Badge, Spinner, EmptyState } from '@voxera/ui';
 import { Can } from '../../../lib/permissions/can';
+import { EMPTY_LIST } from '@/lib/query/empty';
+import { QueryErrorState } from '@/components/feedback/query-error-state';
 
 export default function AuditLogsPage() {
-  const { data: logs = [], isLoading } = useAuditLogs();
+  const { data: logs = EMPTY_LIST, isLoading, isError: loadFailed, error: loadError, refetch: retryLoad } = useAuditLogs();
 
   return (
     <Can permission="audit_logs:read" fallback={<p className="p-8 text-center text-xs text-slate-400">You do not have permission to view enterprise audit logs.</p>}>
@@ -22,7 +24,9 @@ export default function AuditLogsPage() {
           </p>
         </div>
 
-        {isLoading ? (
+        {loadFailed ? (
+        <QueryErrorState error={loadError} what="the audit log" onRetry={() => retryLoad()} />
+      ) : isLoading ? (
           <div className="flex h-64 items-center justify-center rounded-2xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
             <Spinner size="lg" color="primary" />
           </div>

@@ -6,6 +6,7 @@ import { MediaUploader } from './media-uploader';
 import { MediaGrid } from './media-grid';
 import { Dialog, Tabs, Button, Spinner, EmptyState } from '@voxera/ui';
 import type { MediaAssetRecord } from '../../lib/api/media';
+import { EMPTY_LIST } from '@/lib/query/empty';
 
 export interface MediaPickerModalProps {
   isOpen: boolean;
@@ -24,7 +25,7 @@ export function MediaPickerModal({
 }: MediaPickerModalProps) {
   const [activeTab, setActiveTab] = React.useState('library');
   const [selected, setSelected] = React.useState<MediaAssetRecord[]>([]);
-  const { data: assets = [], isLoading } = useMediaList();
+  const { data: assets = EMPTY_LIST, isLoading } = useMediaList();
 
   React.useEffect(() => {
     if (isOpen) {

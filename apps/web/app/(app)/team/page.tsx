@@ -11,12 +11,14 @@ import { MemberDetailDrawer } from '../../../components/team/member-detail-drawe
 import { InviteMemberModal } from '../../../components/team/invite-member-modal';
 import { Button, Spinner } from '@voxera/ui';
 import { usePlanRoom } from '../../../lib/billing/plan-room';
+import { EMPTY_LIST } from '@/lib/query/empty';
+import { QueryErrorState } from '@/components/feedback/query-error-state';
 
 export default function TeamPage() {
   const { activeOrganization } = useTenantStore();
   const orgId = activeOrganization?._id || '';
 
-  const { data: members = [], isLoading } = useOrganizationMembers(orgId);
+  const { data: members = EMPTY_LIST, isLoading, isError: loadFailed, error: loadError, refetch: retryLoad } = useOrganizationMembers(orgId);
 
   const [selectedMember, setSelectedMember] = React.useState<MemberRecord | null>(null);
   const [isInviteModalOpen, setIsInviteModalOpen] = React.useState(false);
@@ -54,7 +56,9 @@ export default function TeamPage() {
         </div>
       </div>
 
-      {isLoading ? (
+      {loadFailed ? (
+        <QueryErrorState error={loadError} what="your team" onRetry={() => retryLoad()} />
+      ) : isLoading ? (
         <div className="flex h-64 items-center justify-center rounded-2xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
           <Spinner size="lg" color="primary" />
         </div>

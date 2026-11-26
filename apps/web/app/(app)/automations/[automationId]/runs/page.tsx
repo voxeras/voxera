@@ -5,6 +5,8 @@ import { useParams, useRouter } from 'next/navigation';
 import { useAutomation, useAutomationRuns } from '../../../../../features/automations/hooks/use-automations';
 import { ExecutionRunsTable } from '../../../../../features/automations/components/execution-runs-table';
 import { Spinner, Button } from '@voxera/ui';
+import { EMPTY_LIST } from '@/lib/query/empty';
+import { QueryErrorState } from '@/components/feedback/query-error-state';
 
 export default function AutomationRunsPage() {
   const params = useParams();
@@ -12,7 +14,7 @@ export default function AutomationRunsPage() {
   const automationId = params.automationId as string;
 
   const { data: rule } = useAutomation(automationId);
-  const { data: runs = [], isLoading } = useAutomationRuns(automationId);
+  const { data: runs = EMPTY_LIST, isLoading, isError: loadFailed, error: loadError, refetch: retryLoad } = useAutomationRuns(automationId);
 
   return (
     <div className="space-y-6">
@@ -30,7 +32,9 @@ export default function AutomationRunsPage() {
         </div>
       </div>
 
-      {isLoading ? (
+      {loadFailed ? (
+        <QueryErrorState error={loadError} what="automation runs" onRetry={() => retryLoad()} />
+      ) : isLoading ? (
         <div className="flex h-64 items-center justify-center rounded-2xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
           <Spinner size="lg" color="primary" />
         </div>

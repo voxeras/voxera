@@ -6,6 +6,7 @@ import { useYoutubeStudio } from '../../../../../components/youtube/studio-conte
 import { fileToBase64, youtubeApi } from '../../../../../lib/api/youtube';
 import { Button, Input, Select, Textarea, Spinner } from '@voxera/ui';
 import { PromotePanel } from '../../../../../components/ads/promote-panel';
+import { confirmAction } from '@/lib/feedback/notify';
 
 export default function YoutubeVideoPage() {
   const { videoId } = useParams<{ videoId: string }>();
@@ -182,7 +183,7 @@ export default function YoutubeVideoPage() {
           <Button
             variant="danger"
             onClick={async () => {
-              if (!window.confirm('Delete this video from YouTube?')) return;
+              if (!(await confirmAction('Delete this video from YouTube?'))) return;
               await youtubeApi.deleteVideo(accountId, videoId);
               router.push('/youtube/content');
             }}

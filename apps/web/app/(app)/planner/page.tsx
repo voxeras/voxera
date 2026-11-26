@@ -7,13 +7,16 @@ import Link from 'next/link';
 import { useContentList, useDeleteContent } from '../../../lib/query/hooks/use-content';
 import { ContentCard } from '../../../components/content/content-card';
 import { Button, SearchInput, Select, Spinner, EmptyState } from '@voxera/ui';
+import { EMPTY_LIST } from '@/lib/query/empty';
+import { QueryErrorState } from '@/components/feedback/query-error-state';
+import { confirmAction } from '@/lib/feedback/notify';
 
 export default function PlannerPage() {
   const [search, setSearch] = React.useState('');
   const [selectedStatus, setSelectedStatus] = React.useState<string>('all');
   const [viewMode, setViewMode] = React.useState<'grid' | 'list'>('grid');
 
-  const { data: contentList = [], isLoading } = useContentList({
+  const { data: contentList = EMPTY_LIST, isLoading, isError: loadFailed, error: loadError, refetch: retryLoad } = useContentList({
     status: selectedStatus !== 'all' ? selectedStatus : undefined,
   });
 
@@ -30,7 +33,7 @@ export default function PlannerPage() {
   }, [contentList, search]);
 
   const handleDelete = async (id: string) => {
-    if (confirm('Are you sure you want to delete this content item?')) {
+    if ((await confirmAction('Are you sure you want to delete this content item?'))) {
       await deleteMutation.mutateAsync(id);
     }
   };
@@ -109,7 +112,9 @@ export default function PlannerPage() {
       </div>
 
       {/* Content Stream */}
-      {isLoading ? (
+      {loadFailed ? (
+        <QueryErrorState error={loadError} what="the planner" onRetry={() => retryLoad()} />
+      ) : isLoading ? (
         <div className="flex h-64 items-center justify-center rounded-2xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
           <Spinner size="lg" color="primary" />
         </div>

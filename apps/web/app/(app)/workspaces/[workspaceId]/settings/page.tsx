@@ -8,6 +8,7 @@ import { Input, Textarea, Select, Button, Spinner } from '@voxera/ui';
 import { useTenantStore } from '../../../../../lib/tenant/tenant-store';
 import { linksApi } from '../../../../../lib/api/links';
 import { workspacesApi } from '../../../../../lib/api/workspaces';
+import { notify } from '@/lib/feedback/notify';
 
 export default function WorkspaceSettingsPage() {
   const params = useParams();
@@ -98,7 +99,7 @@ export default function WorkspaceSettingsPage() {
       await deleteMutation.mutateAsync(workspaceId);
       router.push('/workspaces');
     } catch (err: any) {
-      alert(err.message || 'Failed to delete workspace');
+      notify.error(err.message || 'Failed to delete workspace');
     }
   };
 

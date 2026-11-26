@@ -1,32 +1,34 @@
 import type { Metadata } from 'next';
-import {
-  Plus_Jakarta_Sans,
-  Noto_Sans_Devanagari,
-  Noto_Sans_Tamil,
-  Noto_Sans_Telugu,
-  Noto_Sans_Gujarati,
-  Noto_Sans_Bengali,
-  Noto_Sans_Malayalam,
-  Noto_Sans_Kannada,
-  Noto_Sans_Oriya,
-} from 'next/font/google';
+// Fonts are bundled from npm (Fontsource) and served from our own domain: no build-time
+// download from Google, no third-party request at runtime. Each script's font has a
+// unicode-range, so browsers only fetch it when a page actually uses that script.
+import '@fontsource-variable/plus-jakarta-sans';
+import '@fontsource/noto-sans-devanagari/400.css';
+import '@fontsource/noto-sans-devanagari/600.css';
+import '@fontsource/noto-sans-devanagari/700.css';
+import '@fontsource/noto-sans-tamil/400.css';
+import '@fontsource/noto-sans-tamil/600.css';
+import '@fontsource/noto-sans-tamil/700.css';
+import '@fontsource/noto-sans-telugu/400.css';
+import '@fontsource/noto-sans-telugu/600.css';
+import '@fontsource/noto-sans-telugu/700.css';
+import '@fontsource/noto-sans-gujarati/400.css';
+import '@fontsource/noto-sans-gujarati/600.css';
+import '@fontsource/noto-sans-gujarati/700.css';
+import '@fontsource/noto-sans-bengali/400.css';
+import '@fontsource/noto-sans-bengali/600.css';
+import '@fontsource/noto-sans-bengali/700.css';
+import '@fontsource/noto-sans-malayalam/400.css';
+import '@fontsource/noto-sans-malayalam/600.css';
+import '@fontsource/noto-sans-malayalam/700.css';
+import '@fontsource/noto-sans-kannada/400.css';
+import '@fontsource/noto-sans-kannada/600.css';
+import '@fontsource/noto-sans-kannada/700.css';
+import '@fontsource/noto-sans-oriya/400.css';
+import '@fontsource/noto-sans-oriya/600.css';
+import '@fontsource/noto-sans-oriya/700.css';
 import './globals.css';
 import { Providers } from './providers';
-
-const sans = Plus_Jakarta_Sans({
-  subsets: ['latin'],
-  variable: '--font-sans',
-  display: 'swap',
-});
-
-const deva = Noto_Sans_Devanagari({ subsets: ['devanagari'], weight: ['400', '600', '700'], variable: '--font-deva', display: 'swap' });
-const tamil = Noto_Sans_Tamil({ subsets: ['tamil'], weight: ['400', '600', '700'], variable: '--font-tamil', display: 'swap' });
-const telugu = Noto_Sans_Telugu({ subsets: ['telugu'], weight: ['400', '600', '700'], variable: '--font-telugu', display: 'swap' });
-const gujarati = Noto_Sans_Gujarati({ subsets: ['gujarati'], weight: ['400', '600', '700'], variable: '--font-gujarati', display: 'swap' });
-const bengali = Noto_Sans_Bengali({ subsets: ['bengali'], weight: ['400', '600', '700'], variable: '--font-bengali', display: 'swap' });
-const malayalam = Noto_Sans_Malayalam({ subsets: ['malayalam'], weight: ['400', '600', '700'], variable: '--font-malayalam', display: 'swap' });
-const kannada = Noto_Sans_Kannada({ subsets: ['kannada'], weight: ['400', '600', '700'], variable: '--font-kannada', display: 'swap' });
-const oriya = Noto_Sans_Oriya({ subsets: ['oriya'], weight: ['400', '600', '700'], variable: '--font-oriya', display: 'swap' });
 
 export const metadata: Metadata = {
   title: 'Voxera — Social Media Management',
@@ -43,7 +45,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           }}
         />
       </head>
-      <body className={`${sans.variable} ${deva.variable} ${tamil.variable} ${telugu.variable} ${gujarati.variable} ${bengali.variable} ${malayalam.variable} ${kannada.variable} ${oriya.variable} font-sans`}>
+      <body className="font-sans">
         <Providers>{children}</Providers>
       </body>
     </html>

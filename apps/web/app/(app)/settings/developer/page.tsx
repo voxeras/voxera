@@ -3,9 +3,12 @@
 import * as React from 'react';
 import { useApiKeys, useCreateApiKey, useDeleteApiKey } from '../../../../lib/query/hooks/use-developer';
 import { Button, Input, Badge, Dialog, Spinner, EmptyState } from '@voxera/ui';
+import { EMPTY_LIST } from '@/lib/query/empty';
+import { QueryErrorState } from '@/components/feedback/query-error-state';
+import { notify } from '@/lib/feedback/notify';
 
 export default function DeveloperSettingsPage() {
-  const { data: keys = [], isLoading } = useApiKeys();
+  const { data: keys = EMPTY_LIST, isLoading, isError: loadFailed, error: loadError, refetch: retryLoad } = useApiKeys();
   const createMutation = useCreateApiKey();
   const deleteMutation = useDeleteApiKey();
 
@@ -25,7 +28,7 @@ export default function DeveloperSettingsPage() {
       setGeneratedSecret(result.apiKey);
       setKeyName('');
     } catch (err: any) {
-      alert(err.message || 'Failed to create API key');
+      notify.error(err.message || 'Failed to create API key');
     }
   };
 
@@ -46,7 +49,9 @@ export default function DeveloperSettingsPage() {
         </Button>
       </div>
 
-      {isLoading ? (
+      {loadFailed ? (
+        <QueryErrorState error={loadError} what="your API keys" onRetry={() => retryLoad()} />
+      ) : isLoading ? (
         <div className="flex h-48 items-center justify-center rounded-2xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
           <Spinner size="md" color="primary" />
         </div>

@@ -9,9 +9,11 @@ import { WorkspaceCard } from '../../../components/workspaces/workspace-card';
 import { CreateWorkspaceModal } from '../../../components/workspaces/create-workspace-modal';
 import { Button, Spinner, EmptyState } from '@voxera/ui';
 import { usePlanRoom } from '../../../lib/billing/plan-room';
+import { EMPTY_LIST } from '@/lib/query/empty';
+import { QueryErrorState } from '@/components/feedback/query-error-state';
 
 export default function WorkspacesPage() {
-  const { data: workspaces = [], isLoading } = useWorkspaces();
+  const { data: workspaces = EMPTY_LIST, isLoading, isError: loadFailed, error: loadError, refetch: retryLoad } = useWorkspaces();
   const { activeWorkspace, setActiveWorkspace } = useTenantStore();
   const [isCreateModalOpen, setIsCreateModalOpen] = React.useState(false);
   const { full } = usePlanRoom();
@@ -41,7 +43,9 @@ export default function WorkspacesPage() {
         </Button>
       </div>
 
-      {isLoading ? (
+      {loadFailed ? (
+        <QueryErrorState error={loadError} what="your workspaces" onRetry={() => retryLoad()} />
+      ) : isLoading ? (
         <div className="flex h-64 items-center justify-center rounded-2xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
           <Spinner size="lg" color="primary" />
         </div>

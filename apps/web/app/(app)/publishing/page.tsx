@@ -12,11 +12,14 @@ import {
 } from '../../../lib/query/hooks/use-publications';
 import { QueueList } from '../../../components/publishing/queue-list';
 import { Button, Spinner, Tabs } from '@voxera/ui';
+import { EMPTY_LIST } from '@/lib/query/empty';
+import { QueryErrorState } from '@/components/feedback/query-error-state';
+import { confirmAction } from '@/lib/feedback/notify';
 
 export default function PublishingQueuePage() {
   const [activeTab, setActiveTab] = React.useState('all');
 
-  const { data: publications = [], isLoading } = usePublications({
+  const { data: publications = EMPTY_LIST, isLoading, isError: loadFailed, error: loadError, refetch: retryLoad } = usePublications({
     status: activeTab !== 'all' ? activeTab : undefined,
   });
 
@@ -25,7 +28,7 @@ export default function PublishingQueuePage() {
   const publishNowMutation = usePublishImmediately();
 
   const handleCancel = async (id: string) => {
-    if (confirm('Cancel this scheduled publication?')) {
+    if ((await confirmAction('Cancel this scheduled publication?'))) {
       await cancelMutation.mutateAsync({ publicationId: id, reason: 'Cancelled via web dashboard' });
     }
   };
@@ -68,7 +71,9 @@ export default function PublishingQueuePage() {
         <Tabs tabs={tabs} activeTab={activeTab} onChange={setActiveTab} variant="pills" />
       </div>
 
-      {isLoading ? (
+      {loadFailed ? (
+        <QueryErrorState error={loadError} what="the publishing queue" onRetry={() => retryLoad()} />
+      ) : isLoading ? (
         <div className="flex h-64 items-center justify-center rounded-2xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
           <Spinner size="lg" color="primary" />
         </div>

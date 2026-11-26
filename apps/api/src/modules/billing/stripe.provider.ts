@@ -11,6 +11,9 @@ import {
   PortalSessionResult,
 } from './billing-provider.interface';
 
+/** Currencies Stripe charges in whole units (no minor unit). */
+const STRIPE_ZERO_DECIMAL_CURRENCIES = new Set(['jpy', 'krw', 'vnd', 'clp', 'pyg', 'ugx', 'xaf', 'xof']);
+
 export class StripeBillingProvider implements IBillingProvider {
   public readonly providerName = 'stripe' as const;
   private readonly secretKey: string;
@@ -82,19 +85,37 @@ export class StripeBillingProvider implements IBillingProvider {
     params: CheckoutSessionParams | { customerId: string; priceId: string; successUrl: string; cancelUrl: string }
   ): Promise<CheckoutSessionResult> {
     const customerId = 'customerId' in params ? params.customerId : (params as any).customerId;
-    const priceId = (params as any).priceId || `price_${(params as any).planSlug || 'pro'}_monthly`;
     const successUrl = params.successUrl;
     const cancelUrl = params.cancelUrl;
+    const checkout = params as CheckoutSessionParams;
 
-    const metadata = (params as CheckoutSessionParams).metadata || {};
+    const metadata = checkout.metadata || {};
     const metaParams: Record<string, string> = {};
     Object.entries(metadata).forEach(([key, value]) => {
       metaParams[`metadata[${key}]`] = value;
+      // Subscription webhooks read metadata from the subscription, not the session.
+      metaParams[`subscription_data[metadata][${key}]`] = value;
     });
+
+    // Price the line item inline from our own catalog amount. This needs no Stripe
+    // price IDs to be configured and can't be swapped for a cheaper price by a client.
+    if (!checkout.amount || checkout.amount <= 0) {
+      throw new Error('Stripe checkout requires a positive amount');
+    }
+    const currency = checkout.currency.toLowerCase();
+    const unitAmount = STRIPE_ZERO_DECIMAL_CURRENCIES.has(currency)
+      ? Math.round(checkout.amount)
+      : Math.round(checkout.amount * 100);
+    const lineItem: Record<string, string> = {
+      'line_items[0][price_data][currency]': currency,
+      'line_items[0][price_data][unit_amount]': String(unitAmount),
+      'line_items[0][price_data][recurring][interval]': checkout.billingInterval === 'yearly' ? 'year' : 'month',
+      'line_items[0][price_data][product_data][name]': `Voxera ${checkout.planSlug} plan`,
+    };
 
     const result = await this.stripeRequest<{ id: string; url: string }>('POST', '/checkout/sessions', {
       customer: customerId,
-      'line_items[0][price]': priceId,
+      ...lineItem,
       'line_items[0][quantity]': '1',
       mode: 'subscription',
       success_url: successUrl,

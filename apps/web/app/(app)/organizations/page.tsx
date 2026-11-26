@@ -8,9 +8,11 @@ import { useTenantStore } from '../../../lib/tenant/tenant-store';
 import { OrganizationCard } from '../../../components/organizations/organization-card';
 import { CreateOrganizationModal } from '../../../components/organizations/create-organization-modal';
 import { Button, Spinner, EmptyState } from '@voxera/ui';
+import { EMPTY_LIST } from '@/lib/query/empty';
+import { QueryErrorState } from '@/components/feedback/query-error-state';
 
 export default function OrganizationsPage() {
-  const { data: organizations = [], isLoading } = useOrganizations();
+  const { data: organizations = EMPTY_LIST, isLoading, isError: loadFailed, error: loadError, refetch: retryLoad } = useOrganizations();
   const { activeOrganization, setActiveOrganization } = useTenantStore();
   const [isCreateModalOpen, setIsCreateModalOpen] = React.useState(false);
 
@@ -37,7 +39,9 @@ export default function OrganizationsPage() {
         </Button>
       </div>
 
-      {isLoading ? (
+      {loadFailed ? (
+        <QueryErrorState error={loadError} what="your organizations" onRetry={() => retryLoad()} />
+      ) : isLoading ? (
         <div className="flex h-64 items-center justify-center rounded-2xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
           <Spinner size="lg" color="primary" />
         </div>

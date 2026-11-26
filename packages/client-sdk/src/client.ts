@@ -7,6 +7,19 @@ export interface VoxeraClientConfig {
   onUnauthorized?: () => void;
 }
 
+/** API failure with the HTTP status and the API's error code (e.g. `plan_feature`). */
+export class ApiRequestError extends Error {
+  constructor(
+    message: string,
+    public readonly status: number,
+    public readonly code?: string,
+    public readonly details?: unknown
+  ) {
+    super(message);
+    this.name = 'ApiRequestError';
+  }
+}
+
 export class VoxeraClient {
   private readonly baseUrl: string;
   private readonly storage: ITokenStorage;
@@ -67,10 +80,17 @@ export class VoxeraClient {
       this.onUnauthorized?.();
     }
 
-    const json = (await response.json()) as any;
+    // Empty bodies (204, or proxies returning HTML) must not crash the caller.
+    const raw = await response.text();
+    let json: any = {};
+    try {
+      json = raw ? JSON.parse(raw) : {};
+    } catch {
+      json = {};
+    }
     if (!response.ok) {
-      const msg = json.error?.message || json.message || 'API request failed';
-      throw new Error(msg);
+      const msg = json.error?.message || json.message || `Request failed (${response.status})`;
+      throw new ApiRequestError(msg, response.status, json.error?.code, json.error?.details);
     }
 
     return json.data !== undefined ? json.data : json;

@@ -40,7 +40,6 @@ export function ComposeAccountPicker({
                 }`}
               >
                 {acc.profilePictureUrl ? (
-                  // eslint-disable-next-line @next/next/no-img-element
                   <img src={acc.profilePictureUrl} alt="" className="h-full w-full object-cover" />
                 ) : (
                   initials(name)

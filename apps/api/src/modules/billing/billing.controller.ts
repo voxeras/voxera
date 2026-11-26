@@ -2,6 +2,7 @@ import { Request, Response, NextFunction } from 'express';
 import { BaseController } from '../../common/base/base-controller';
 import { UnauthorizedError } from '../../common/errors/unauthorized-error';
 import { BillingService } from './billing.service';
+import { entitlementService } from './entitlement.service';
 
 export class BillingController extends BaseController {
   constructor(private readonly billingService: BillingService = new BillingService()) {
@@ -19,6 +20,22 @@ export class BillingController extends BaseController {
 
       const data = await this.billingService.getPlans(country, currency);
       this.ok(res, data);
+    } catch (err) {
+      next(err);
+    }
+  };
+
+  public getEntitlements = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+    try {
+      if (!req.tenantContext) throw new UnauthorizedError('Tenant context required');
+      const entitlement = await entitlementService.getEntitlement(req.tenantContext.organizationId);
+      this.ok(res, {
+        planSlug: entitlement.planSlug,
+        planName: entitlement.planName,
+        status: entitlement.status,
+        features: entitlement.features,
+        limits: entitlement.limits,
+      });
     } catch (err) {
       next(err);
     }

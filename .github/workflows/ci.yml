@@ -5,11 +5,28 @@ on:
     branches: [main]
   pull_request:
 
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   check:
-    name: Typecheck and tests
+    name: Typecheck, lint, test, build
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
+    services:
+      mongo:
+        image: mongo:7
+        ports: ['27017:27017']
+        options: >-
+          --health-cmd "mongosh --quiet --eval 'db.runCommand({ ping: 1 })'"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+      redis:
+        image: redis:7
+        ports: ['6379:6379']
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s --health-timeout 5s --health-retries 10
     env:
       NODE_ENV: test
       ENCRYPTION_KEYS: '{"1":"0000000000000000000000000000000000000000000000000000000000000000"}'
@@ -18,6 +35,8 @@ jobs:
       MONGODB_URI: mongodb://localhost:27017/voxera_test
       REDIS_URL: redis://localhost:6379
       INTERNAL_WORKER_SECRET: test-internal-worker-secret
+      CORS_ORIGIN: http://localhost:3000
+      NEXT_PUBLIC_API_URL: http://localhost:4000
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -28,12 +47,14 @@ jobs:
           node-version: 20
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - run: pnpm --filter=@voxera/social typecheck
-      - run: pnpm --filter=@voxera/validation typecheck
-      - run: pnpm --filter=@voxera/api typecheck
-      - run: pnpm --filter=@voxera/worker typecheck
-      - run: pnpm --filter=@voxera/web typecheck
-      - run: pnpm --filter=@voxera/social test
-      - run: pnpm --filter=@voxera/worker test
-      - run: pnpm --filter=@voxera/api test -- phase7-inbox.test.ts social-oauth.test.ts oauth-state.test.ts
-      - run: pnpm --filter=@voxera/web test -- auth-store.test.ts
+
+      # Every package, every PR. A package with no tests now fails the build,
+      # so deleting a test suite can't slip through unnoticed.
+      - name: Typecheck
+        run: pnpm turbo run typecheck
+      - name: Lint
+        run: pnpm turbo run lint
+      - name: Test
+        run: pnpm turbo run test
+      - name: Build
+        run: pnpm turbo run build --filter=@voxera/api --filter=@voxera/worker --filter=@voxera/web

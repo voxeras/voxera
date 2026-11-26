@@ -7,15 +7,19 @@ import { useWorkspaceSocialConnections } from '../../../../lib/query/hooks/use-s
 import { ConnectedAccountCard } from '../../../../components/social/connected-account-card';
 import { DangerZone } from '../../../../components/settings/danger-zone';
 import { Badge, Button, Spinner, EmptyState } from '@voxera/ui';
+import { EMPTY_LIST } from '@/lib/query/empty';
+import { QueryErrorState } from '@/components/feedback/query-error-state';
+import { ApiClientError } from '@/lib/api/errors';
+import { notify } from '@/lib/feedback/notify';
 
 export default function WorkspaceDetailPage() {
   const params = useParams();
   const router = useRouter();
   const workspaceId = params.workspaceId as string;
 
-  const { data: workspace, isLoading: loadingWs } = useWorkspace(workspaceId);
-  const { data: members = [], isLoading: loadingMembers } = useWorkspaceMembers(workspaceId);
-  const { data: connections = [] } = useWorkspaceSocialConnections();
+  const { data: workspace, isLoading: loadingWs, isError: loadFailed, error: loadError, refetch: retryLoad } = useWorkspace(workspaceId);
+  const { data: members = EMPTY_LIST, isLoading: loadingMembers } = useWorkspaceMembers(workspaceId);
+  const { data: connections = EMPTY_LIST } = useWorkspaceSocialConnections();
   const deleteMutation = useDeleteWorkspace();
 
   if (loadingWs) {
@@ -24,6 +28,11 @@ export default function WorkspaceDetailPage() {
         <Spinner size="lg" color="primary" />
       </div>
     );
+  }
+
+  // A failed request is not the same as "doesn't exist": only a 404 should say Not Found.
+  if (loadFailed && !(loadError instanceof ApiClientError && loadError.statusCode === 404)) {
+    return <QueryErrorState error={loadError} what="this workspace" onRetry={() => retryLoad()} />;
   }
 
   if (!workspace) {
@@ -42,7 +51,7 @@ export default function WorkspaceDetailPage() {
       await deleteMutation.mutateAsync(workspaceId);
       router.push('/workspaces');
     } catch (err: any) {
-      alert(err.message || 'Failed to delete workspace');
+      notify.error(err.message || 'Failed to delete workspace');
     }
   };
 

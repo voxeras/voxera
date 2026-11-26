@@ -7,9 +7,11 @@ import Link from 'next/link';
 import { useReports } from '../../../features/reports/hooks/use-reports';
 import { Button, Badge, Spinner, EmptyState, Select } from '@voxera/ui';
 import { campaignsApi, type CampaignRecord } from '../../../lib/api/campaigns';
+import { EMPTY_LIST } from '@/lib/query/empty';
+import { QueryErrorState } from '@/components/feedback/query-error-state';
 
 export default function ReportsIndexPage() {
-  const { data: reports = [], isLoading } = useReports();
+  const { data: reports = EMPTY_LIST, isLoading, isError: loadFailed, error: loadError, refetch: retryLoad } = useReports();
   const [campaignId, setCampaignId] = React.useState('all');
   const [campaigns, setCampaigns] = React.useState<CampaignRecord[]>([]);
   const visible = campaignId === 'all' ? reports : reports.filter((report) => report.campaignId === campaignId);
@@ -43,7 +45,9 @@ export default function ReportsIndexPage() {
         </Link>
       </div>
 
-      {isLoading ? (
+      {loadFailed ? (
+        <QueryErrorState error={loadError} what="your reports" onRetry={() => retryLoad()} />
+      ) : isLoading ? (
         <div className="flex h-64 items-center justify-center rounded-2xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
           <Spinner size="lg" color="primary" />
         </div>

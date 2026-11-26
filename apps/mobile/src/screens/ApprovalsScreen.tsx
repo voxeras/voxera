@@ -47,7 +47,7 @@ export function ApprovalsScreen({ onBack, requestId }: { onBack?: () => void; re
       setComment('');
       await load();
     } catch (err: any) {
-      setError(err?.message || 'That decision was not saved.');
+      setError(err?.message || 'Your decision wasn\'t saved. Please try again.');
     }
   };
 
@@ -77,7 +77,7 @@ export function ApprovalsScreen({ onBack, requestId }: { onBack?: () => void; re
       <ErrorText message={error} />
       {loading ? <Loading /> : null}
       <ListBody>
-        {items.length === 0 && !loading ? <Empty label="Nothing is waiting for approval." /> : null}
+        {items.length === 0 && !loading && !error ? <Empty label="Nothing is waiting for approval." /> : null}
         {items.map((item) => (
           <Pressable key={idOf(item)} onPress={() => setDetail(item)}>
             <Card>

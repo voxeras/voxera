@@ -3,11 +3,8 @@ import type { ListeningStream, ListeningMention, ListeningAlertRule } from '../.
 
 export const listeningApi = {
   async listStreams(): Promise<ListeningStream[]> {
-    try {
-      return await apiClient.get<ListeningStream[]>('/api/v1/listening/streams');
-    } catch {
-      return [];
-    }
+    // Errors propagate so the UI can show them instead of an empty or fake-success state.
+    return apiClient.get<ListeningStream[]>('/api/v1/listening/streams');
   },
 
   async getStream(streamId: string): Promise<ListeningStream> {
@@ -19,19 +16,13 @@ export const listeningApi = {
   },
 
   async getFeed(params?: { streamId?: string; sentiment?: string; provider?: string }): Promise<ListeningMention[]> {
-    try {
-      return await apiClient.get<ListeningMention[]>('/api/v1/listening/feed', { params });
-    } catch {
-      return [];
-    }
+    // Errors propagate so the UI can show them instead of an empty or fake-success state.
+    return apiClient.get<ListeningMention[]>('/api/v1/listening/feed', { params });
   },
 
   async listAlerts(): Promise<ListeningAlertRule[]> {
-    try {
-      return await apiClient.get<ListeningAlertRule[]>('/api/v1/listening/alerts');
-    } catch {
-      return [];
-    }
+    // Errors propagate so the UI can show them instead of an empty or fake-success state.
+    return apiClient.get<ListeningAlertRule[]>('/api/v1/listening/alerts');
   },
 
   async createAlert(data: Partial<ListeningAlertRule>): Promise<ListeningAlertRule> {

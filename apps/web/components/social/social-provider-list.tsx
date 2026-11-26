@@ -1,11 +1,12 @@
 'use client';
 
 import * as React from 'react';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { useQuery } from '@tanstack/react-query';
 import { ProviderBadge, Button, Dialog, Input } from '@voxera/ui';
 import { socialApi } from '../../lib/api/social';
 import { usePlanRoom } from '../../lib/billing/plan-room';
+import { notify } from '@/lib/feedback/notify';
 
 interface ProviderInfo {
   provider: string;
@@ -31,76 +32,80 @@ export const DISTINCT_PROVIDERS = [
   'telegram',
 ];
 
+/** The API this web app talks to; OAuth callbacks and webhooks must be registered against it. */
+const API_ORIGIN = (process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000').replace(/\/+$/, '');
+const API_HOST = API_ORIGIN.replace(/^https?:\/\//, '');
+
 const PROVIDER_ENV_MAP: Record<string, { id: string; secret: string; callback: string }> = {
   instagram: {
     id: 'INSTAGRAM_CLIENT_ID (Instagram App ID, not Facebook App ID)',
     secret: 'INSTAGRAM_CLIENT_SECRET',
-    callback: 'https://voxera-api-wuvl.onrender.com/api/v1/social/instagram/callback',
+    callback: `${API_ORIGIN}/api/v1/social/instagram/callback`,
   },
   facebook: {
     id: 'FACEBOOK_CLIENT_ID (or META_CLIENT_ID)',
     secret: 'FACEBOOK_CLIENT_SECRET (or META_CLIENT_SECRET)',
-    callback: 'https://voxera-api-wuvl.onrender.com/api/v1/social/facebook/callback',
+    callback: `${API_ORIGIN}/api/v1/social/facebook/callback`,
   },
   threads: {
     id: 'THREADS_CLIENT_ID',
     secret: 'THREADS_CLIENT_SECRET',
-    callback: 'https://voxera-api-wuvl.onrender.com/api/v1/social/threads/callback',
+    callback: `${API_ORIGIN}/api/v1/social/threads/callback`,
   },
   youtube: {
     id: 'YOUTUBE_CLIENT_ID',
     secret: 'YOUTUBE_CLIENT_SECRET',
-    callback: 'https://voxera-api-wuvl.onrender.com/api/v1/social/youtube/callback',
+    callback: `${API_ORIGIN}/api/v1/social/youtube/callback`,
   },
   linkedin: {
     id: 'LINKEDIN_CLIENT_ID',
     secret: 'LINKEDIN_CLIENT_SECRET',
-    callback: 'https://voxera-api-wuvl.onrender.com/api/v1/social/linkedin/callback',
+    callback: `${API_ORIGIN}/api/v1/social/linkedin/callback`,
   },
   x: {
     id: 'X_CLIENT_ID',
     secret: 'X_CLIENT_SECRET',
-    callback: 'https://voxera-api-wuvl.onrender.com/api/v1/social/x/callback',
+    callback: `${API_ORIGIN}/api/v1/social/x/callback`,
   },
   tiktok: {
     id: 'TIKTOK_CLIENT_ID',
     secret: 'TIKTOK_CLIENT_SECRET',
-    callback: 'https://voxera-api-wuvl.onrender.com/api/v1/social/tiktok/callback',
+    callback: `${API_ORIGIN}/api/v1/social/tiktok/callback`,
   },
   bluesky: {
     id: 'No client id. Bluesky identifies Voxera from the callback URL.',
     secret: 'No client secret',
-    callback: 'https://voxera-api-wuvl.onrender.com/api/v1/social/bluesky/callback',
+    callback: `${API_ORIGIN}/api/v1/social/bluesky/callback`,
   },
   reddit: {
     id: 'REDDIT_CLIENT_ID',
     secret: 'REDDIT_CLIENT_SECRET',
-    callback: 'https://voxera-api-wuvl.onrender.com/api/v1/social/reddit/callback',
+    callback: `${API_ORIGIN}/api/v1/social/reddit/callback`,
   },
   google_business: {
     id: 'GOOGLE_BUSINESS_CLIENT_ID',
     secret: 'GOOGLE_BUSINESS_CLIENT_SECRET',
-    callback: 'https://voxera-api-wuvl.onrender.com/api/v1/social/google_business/callback',
+    callback: `${API_ORIGIN}/api/v1/social/google_business/callback`,
   },
   mastodon: {
     id: 'No client id. The server registers Voxera when you connect.',
     secret: 'No client secret',
-    callback: 'https://voxera-api-wuvl.onrender.com/api/v1/social/mastodon/callback',
+    callback: `${API_ORIGIN}/api/v1/social/mastodon/callback`,
   },
   whatsapp: {
     id: 'WHATSAPP_CLIENT_ID (or META_CLIENT_ID)',
     secret: 'WHATSAPP_CLIENT_SECRET (or META_CLIENT_SECRET)',
-    callback: 'https://voxera-api-wuvl.onrender.com/api/v1/social/whatsapp/callback',
+    callback: `${API_ORIGIN}/api/v1/social/whatsapp/callback`,
   },
   telegram: {
     id: 'No client id. Paste the bot token from BotFather.',
     secret: 'No client secret',
-    callback: 'https://voxera-api-wuvl.onrender.com/api/v1/social/telegram/connect',
+    callback: `${API_ORIGIN}/api/v1/social/telegram/connect`,
   },
   pinterest: {
     id: 'PINTEREST_CLIENT_ID',
     secret: 'PINTEREST_CLIENT_SECRET',
-    callback: 'https://voxera-api-wuvl.onrender.com/api/v1/social/pinterest/callback',
+    callback: `${API_ORIGIN}/api/v1/social/pinterest/callback`,
   },
 };
 
@@ -123,6 +128,14 @@ export function SocialProviderList() {
   const [botToken, setBotToken] = React.useState('');
   const [channel, setChannel] = React.useState('');
   const [showTelegram, setShowTelegram] = React.useState(false);
+
+  // Onboarding links here with ?connect=<network> for networks that need extra details.
+  const searchParams = useSearchParams();
+  const connectParam = searchParams?.get('connect');
+  React.useEffect(() => {
+    if (connectParam === 'mastodon') setShowMastodon(true);
+    if (connectParam === 'telegram') setShowTelegram(true);
+  }, [connectParam]);
 
   const { data: providersData } = useQuery({
     queryKey: ['social', 'providers'],
@@ -183,7 +196,7 @@ export function SocialProviderList() {
           err?.response?.data?.error?.message ||
           err?.message ||
           `OAuth for ${provider} is not configured or failed to connect.`;
-        alert(msg);
+        notify.success(msg);
       }
       setConnectingProvider(null);
     }
@@ -296,7 +309,7 @@ export function SocialProviderList() {
                 {selectedEnvVars?.callback}
               </code>
               <p className="mt-2 opacity-90">
-                Also add App Domain <span className="font-mono">voxera-api-wuvl.onrender.com</span> and
+                Also add App Domain <span className="font-mono">{API_HOST}</span> and
                 your web app domain. If the app is in Development mode, add your Facebook user as an
                 Admin/Developer/Tester.
               </p>
@@ -305,7 +318,7 @@ export function SocialProviderList() {
                 In Webhooks, use this callback and subscribe the Page to messages and feed:
               </p>
               <code className="mt-2 block break-all rounded-md bg-white/80 px-2 py-1.5 font-mono text-[10px] dark:bg-slate-950/60">
-                https://voxera-api-wuvl.onrender.com/api/v1/webhooks/facebook
+                {API_ORIGIN}/api/v1/webhooks/facebook
               </code>
             </div>
           ) : null}
@@ -337,7 +350,7 @@ export function SocialProviderList() {
               </p>
               <p className="mt-2 font-semibold">Webhooks (inbox)</p>
               <code className="mt-2 block break-all rounded-md bg-white/80 px-2 py-1.5 font-mono text-[10px] dark:bg-slate-950/60">
-                https://voxera-api-wuvl.onrender.com/api/v1/webhooks/instagram
+                {API_ORIGIN}/api/v1/webhooks/instagram
               </code>
             </div>
           ) : null}
@@ -355,7 +368,7 @@ export function SocialProviderList() {
               <div className="flex justify-between">
                 <span className="text-primary-400">{selectedEnvVars.callback}</span>
                 <span className="text-slate-500">
-                  =https://voxera-api-wuvl.onrender.com/api/v1/social/{setupModalProvider?.toLowerCase()}/callback
+                  ={API_ORIGIN}/api/v1/social/{setupModalProvider?.toLowerCase()}/callback
                 </span>
               </div>
             </div>
@@ -378,7 +391,7 @@ export function SocialProviderList() {
                 const res = await socialApi.initiateConnect('mastodon', undefined, { instance: mastodonHost });
                 if (res?.authorizationUrl) window.location.href = res.authorizationUrl;
               } catch (err: any) {
-                alert(err?.message || 'Mastodon did not start the login.');
+                notify.error(err?.message || 'Mastodon did not start the login.');
                 setConnectingProvider(null);
               }
             }}
@@ -399,7 +412,7 @@ export function SocialProviderList() {
                 const res = await socialApi.connectTelegram(botToken, channel);
                 router.push(`/social?connectionSessionId=${res.sessionId}&provider=telegram`);
               } catch (err: any) {
-                alert(err?.message || 'Telegram did not accept that bot.');
+                notify.error(err?.message || 'Telegram did not accept that bot.');
                 setConnectingProvider(null);
               }
             }}

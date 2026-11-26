@@ -8,6 +8,9 @@ import { useContentList, useDeleteContent } from '../../../lib/query/hooks/use-c
 import { ContentCard } from '../../../components/content/content-card';
 import { Button, SearchInput, Select, Spinner, EmptyState } from '@voxera/ui';
 import { campaignsApi, type CampaignRecord } from '../../../lib/api/campaigns';
+import { EMPTY_LIST } from '@/lib/query/empty';
+import { QueryErrorState } from '@/components/feedback/query-error-state';
+import { confirmAction } from '@/lib/feedback/notify';
 
 export default function ContentLibraryPage() {
   const [search, setSearch] = React.useState('');
@@ -23,7 +26,7 @@ export default function ContentLibraryPage() {
     campaignsApi.list().then(setCampaigns).catch(() => setCampaigns([]));
   }, []);
 
-  const { data: contentList = [], isLoading } = useContentList({
+  const { data: contentList = EMPTY_LIST, isLoading, isError: loadFailed, error: loadError, refetch: retryLoad } = useContentList({
     status: statusFilter !== 'all' ? statusFilter : undefined,
     campaignId: campaignId !== 'all' ? campaignId : undefined,
   });
@@ -41,7 +44,7 @@ export default function ContentLibraryPage() {
   }, [contentList, search]);
 
   const handleDelete = async (id: string) => {
-    if (confirm('Delete this content item? This action will remove all linked draft publications.')) {
+    if ((await confirmAction('Delete this content item? This action will remove all linked draft publications.'))) {
       await deleteMutation.mutateAsync(id);
     }
   };
@@ -150,7 +153,9 @@ export default function ContentLibraryPage() {
         {campaignNote ? <p className="text-xs text-slate-500">{campaignNote}</p> : null}
       </form>
 
-      {isLoading ? (
+      {loadFailed ? (
+        <QueryErrorState error={loadError} what="your content library" onRetry={() => retryLoad()} />
+      ) : isLoading ? (
         <div className="flex h-64 items-center justify-center rounded-2xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
           <Spinner size="lg" color="primary" />
         </div>

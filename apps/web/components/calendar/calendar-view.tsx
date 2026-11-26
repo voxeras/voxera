@@ -8,6 +8,7 @@ import { Button, Select, Spinner, EmptyState } from '@voxera/ui';
 import { campaignsApi, type CampaignRecord } from '../../lib/api/campaigns';
 import { useContentList } from '../../lib/query/hooks/use-content';
 import { publicationsApi } from '../../lib/api/publications';
+import { EMPTY_LIST } from '@/lib/query/empty';
 
 function zonedParts(date: Date, timeZone: string) {
   const parts = Object.fromEntries(
@@ -62,7 +63,7 @@ export function CalendarView() {
   const [selectedCampaign, setSelectedCampaign] = React.useState<string>('all');
   const [selectedLabel, setSelectedLabel] = React.useState<string>('all');
   const [campaigns, setCampaigns] = React.useState<CampaignRecord[]>([]);
-  const { data: contentItems = [] } = useContentList();
+  const { data: contentItems = EMPTY_LIST } = useContentList();
   const labels = React.useMemo(() => {
     const values = new Set<string>();
     for (const item of contentItems) {
@@ -105,7 +106,7 @@ export function CalendarView() {
     };
   }, [currentDate, viewMode]);
 
-  const { data: calendarData = [], isLoading } = useCalendarEvents({
+  const { data: calendarData = EMPTY_LIST, isLoading } = useCalendarEvents({
     from: fromDate,
     to: toDate,
     provider: selectedProvider !== 'all' ? selectedProvider : undefined,

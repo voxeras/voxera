@@ -13,6 +13,7 @@ import { inboxApi } from '../../../lib/api/inbox';
 import { useQueryClient } from '@tanstack/react-query';
 import { useTenantStore } from '../../../lib/tenant/tenant-store';
 import { useWorkspaceMembers } from '../../../lib/query/hooks/use-workspaces';
+import { EMPTY_LIST } from '@/lib/query/empty';
 
 export function InboxLayout({ initialConversationId }: { initialConversationId?: string }) {
   const [status, setStatus] = React.useState('all');
@@ -20,7 +21,7 @@ export function InboxLayout({ initialConversationId }: { initialConversationId?:
   const [priority, setPriority] = React.useState('all');
   const [search, setSearch] = React.useState('');
 
-  const { data: conversations = [], isLoading, isError, error } = useConversations({
+  const { data: conversations = EMPTY_LIST, isLoading, isError, error } = useConversations({
     status: status !== 'all' ? status : undefined,
     provider: provider !== 'all' ? provider : undefined,
     priority: priority !== 'all' ? priority : undefined,
@@ -35,7 +36,7 @@ export function InboxLayout({ initialConversationId }: { initialConversationId?:
   const queryClient = useQueryClient();
   const workspaceId = useTenantStore((state) => state.activeWorkspace?._id || '');
   const orgId = useTenantStore((state) => state.activeOrganization?._id || '');
-  const { data: members = [] } = useWorkspaceMembers(workspaceId);
+  const { data: members = EMPTY_LIST } = useWorkspaceMembers(workspaceId);
 
   React.useEffect(() => {
     if (conversations.length > 0 && !selectedConversation) {

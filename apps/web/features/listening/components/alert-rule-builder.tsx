@@ -4,10 +4,12 @@ import * as React from 'react';
 import { useRouter } from 'next/navigation';
 import { Input, Select, Button } from '@voxera/ui';
 import { useCreateListeningAlert, useListeningStreams } from '../hooks/use-listening';
+import { EMPTY_LIST } from '@/lib/query/empty';
+import { notify } from '@/lib/feedback/notify';
 
 export function AlertRuleBuilder() {
   const router = useRouter();
-  const { data: streams = [] } = useListeningStreams();
+  const { data: streams = EMPTY_LIST } = useListeningStreams();
   const createAlertMutation = useCreateListeningAlert();
 
   const [streamId, setStreamId] = React.useState(streams[0]?.id || 'str-1');
@@ -35,7 +37,7 @@ export function AlertRuleBuilder() {
       });
       router.push('/listening/alerts');
     } catch (err: any) {
-      alert(err.message || 'Failed to create listening alert');
+      notify.error(err.message || 'Failed to create listening alert');
     }
   };
 

@@ -5,10 +5,11 @@ import { Popover } from '@voxera/ui';
 import { NotificationPanel } from './notification-panel';
 import { useNotifications } from '../../lib/query/hooks/use-notifications';
 import { useSSENotifications } from '../../lib/hooks/use-sse-notifications';
+import { EMPTY_LIST } from '@/lib/query/empty';
 
 export function NotificationBell() {
   useSSENotifications();
-  const { data: notifications = [] } = useNotifications();
+  const { data: notifications = EMPTY_LIST } = useNotifications();
   const unreadCount = notifications.filter((n) => !n.read).length;
 
   return (

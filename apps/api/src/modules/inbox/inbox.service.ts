@@ -16,6 +16,7 @@ import { AiService } from '../ai/ai.service';
 import { InboxContactModel, type InboxContactStage } from '../../database/models/inbox-contact.model';
 import { IntegrationModel } from '../../database/models/integration.model';
 import { decryptIntegrationSecret } from '../integrations/integrations.service';
+import { buildSuggestionPrompt, parseSuggestions } from './reply-suggestions';
 
 export class InboxService {
   public async listConversations(
@@ -480,6 +481,26 @@ export class InboxService {
       .join('\n\n');
     const result = await new AiService().generate(organizationId, userId, prompt, { maxTokens: 400 });
     return { text: String(result.content || '').trim() };
+  }
+
+  /** Three alternative AI replies (friendly / professional / brief) for a person to choose from. */
+  public async suggestReplies(organizationId: string, workspaceId: string, userId: string, conversationId: string) {
+    const conversation = await SocialConversationModel.findOne({ _id: conversationId, organizationId, deletedAt: null });
+    if (!conversation) throw new NotFoundError('Conversation not found');
+    const messages = await SocialMessageModel.find({ organizationId, conversationId, deletedAt: null, isInternalNote: false })
+      .sort({ sentAt: -1 })
+      .limit(12);
+    const saved = workspaceId ? await CannedReplyModel.find({ organizationId, workspaceId, deletedAt: null }).limit(8) : [];
+    const thread = messages
+      .reverse()
+      .map((message) => `${message.author?.name || 'Someone'}: ${message.content}`)
+      .join('\n');
+    const prompt = buildSuggestionPrompt({
+      thread: thread || String(conversation.lastMessageText || ''),
+      savedReplies: saved.map((reply) => `${reply.title}: ${reply.content}`),
+    });
+    const result = await new AiService().generate(organizationId, userId, prompt, { maxTokens: 700, temperature: 0.7 });
+    return { suggestions: parseSuggestions(String(result.content || '')) };
   }
 
   public async setCommentHidden(organizationId: string, conversationId: string, hidden: boolean) {

@@ -1,146 +1,84 @@
-import React, { useEffect, useState } from 'react';
-import { Appearance, BackHandler, Linking, Pressable, SafeAreaView, StatusBar, StyleSheet, Text, View } from 'react-native';
+import React, { useEffect } from 'react';
+import { Appearance, Linking, Pressable, StatusBar, StyleSheet, Text, View } from 'react-native';
+import { NavigationContainer, DefaultTheme, DarkTheme } from '@react-navigation/native';
+import { createBottomTabNavigator, type BottomTabBarProps } from '@react-navigation/bottom-tabs';
+import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { parseAuthUrl, parseConnectUrl, publishConnection } from './services/connect';
 import { SessionProvider, useSession } from './session';
-import { STUDIOS } from './studios';
 import { LoginScreen } from './screens/LoginScreen';
 import { HomeScreen } from './screens/HomeScreen';
 import { CalendarScreen } from './screens/CalendarScreen';
 import { ComposeScreen } from './screens/ComposeScreen';
 import { InboxScreen } from './screens/InboxScreen';
-import { ApprovalsScreen } from './screens/ApprovalsScreen';
-import { QueueScreen } from './screens/QueueScreen';
-import { HistoryScreen } from './screens/HistoryScreen';
-import { SocialScreen } from './screens/SocialScreen';
-import { SettingsScreen } from './screens/SettingsScreen';
-import { StudioListScreen, StudioScreen } from './screens/StudioScreen';
-import { AnalyticsScreen, ResourceScreen, WorkspacesScreen } from './screens/ResourceScreen';
-import {
-  AdsScreen,
-  AdvocacyScreen,
-  AutomationsScreen,
-  BioLinksScreen,
-  CompetitorsScreen,
-  ContactsScreen,
-  ContentDetailScreen,
-  ContentListScreen,
-  IdeasScreen,
-  ListeningFeedScreen,
-  ListeningScreen,
-  MediaDetailScreen,
-  MediaScreen,
-  NotificationsScreen,
-  OrganizationsScreen,
-  PlannerScreen,
-  ReportDetailScreen,
-  ReportsScreen,
-  SearchScreen,
-  TeamScreen,
-} from './screens/DeskScreens';
 import { registerDeviceToken } from './services/push';
+import { navigationRef, openByName, pushRoute, sharedScreens, Stack, type PushableRoute, type TabName } from './navigation';
 import { applyTheme, BrandMark, ListBody, Loading, MenuRow, Screen, SectionLabel, TabGlyph, color, t } from './ui';
 
-export type Route =
-  | { name: 'tabs' }
-  | { name: 'approvals'; id?: string }
-  | { name: 'queue' }
-  | { name: 'history'; id?: string }
-  | { name: 'content' }
-  | { name: 'content-detail'; id: string }
-  | { name: 'media' }
-  | { name: 'media-detail'; id: string }
-  | { name: 'planner' }
-  | { name: 'listening' }
-  | { name: 'listening-feed'; id: string }
-  | { name: 'analytics' }
-  | { name: 'competitors' }
-  | { name: 'contacts' }
-  | { name: 'advocacy' }
-  | { name: 'ideas' }
-  | { name: 'bio' }
-  | { name: 'reports' }
-  | { name: 'report-detail'; id: string }
-  | { name: 'automations'; id?: string }
-  | { name: 'ads' }
-  | { name: 'social'; id?: string }
-  | { name: 'studios' }
-  | { name: 'studio'; provider: string }
-  | { name: 'workspaces' }
-  | { name: 'organizations' }
-  | { name: 'team' }
-  | { name: 'integrations' }
-  | { name: 'settings' }
-  | { name: 'search' }
-  | { name: 'notifications' }
-  | { name: 'inbox-thread'; id: string };
-
-type Tab = 'Home' | 'Calendar' | 'Compose' | 'Inbox' | 'More';
-
-const TABS: Array<{ id: Tab; glyph: 'home' | 'calendar' | 'compose' | 'inbox' | 'more'; key: string }> = [
-  { id: 'Home', glyph: 'home', key: 'home' },
-  { id: 'Calendar', glyph: 'calendar', key: 'calendar' },
-  { id: 'Compose', glyph: 'compose', key: 'compose' },
-  { id: 'Inbox', glyph: 'inbox', key: 'inbox' },
-  { id: 'More', glyph: 'more', key: 'more' },
+const TABS: Array<{ id: TabName; glyph: 'home' | 'calendar' | 'compose' | 'inbox' | 'more'; key: string }> = [
+  { id: 'HomeTab', glyph: 'home', key: 'home' },
+  { id: 'CalendarTab', glyph: 'calendar', key: 'calendar' },
+  { id: 'ComposeTab', glyph: 'compose', key: 'compose' },
+  { id: 'InboxTab', glyph: 'inbox', key: 'inbox' },
+  { id: 'MoreTab', glyph: 'more', key: 'more' },
 ];
 
-const MORE: Array<{ title: string; items: Array<{ label: string; route: Route }> }> = [
+const MORE: Array<{ title: string; items: Array<{ label: string; route: PushableRoute }> }> = [
   {
     title: 'Publish',
     items: [
-      { label: 'Publishing Queue', route: { name: 'queue' } },
-      { label: 'History', route: { name: 'history' } },
-      { label: 'Planner', route: { name: 'planner' } },
-      { label: 'Content Library', route: { name: 'content' } },
-      { label: 'Media Library', route: { name: 'media' } },
+      { label: 'Publishing Queue', route: 'queue' },
+      { label: 'History', route: 'history' },
+      { label: 'Planner', route: 'planner' },
+      { label: 'Content Library', route: 'content' },
+      { label: 'Media Library', route: 'media' },
     ],
   },
   {
     title: 'Engage',
     items: [
-      { label: 'Approvals', route: { name: 'approvals' } },
-      { label: 'Streams & Listening', route: { name: 'listening' } },
-      { label: 'Contacts', route: { name: 'contacts' } },
-      { label: 'Advocacy', route: { name: 'advocacy' } },
-      { label: 'Ideas', route: { name: 'ideas' } },
+      { label: 'Approvals', route: 'approvals' },
+      { label: 'Streams & Listening', route: 'listening' },
+      { label: 'Contacts', route: 'contacts' },
+      { label: 'Advocacy', route: 'advocacy' },
+      { label: 'Ideas', route: 'ideas' },
     ],
   },
   {
     title: 'Insights',
     items: [
-      { label: 'Analytics', route: { name: 'analytics' } },
-      { label: 'Competitors', route: { name: 'competitors' } },
-      { label: 'Reports', route: { name: 'reports' } },
-      { label: 'Automations', route: { name: 'automations' } },
+      { label: 'Analytics', route: 'analytics' },
+      { label: 'Competitors', route: 'competitors' },
+      { label: 'Reports', route: 'reports' },
+      { label: 'Automations', route: 'automations' },
     ],
   },
   {
     title: 'Workspace',
     items: [
-      { label: 'Studios', route: { name: 'studios' } },
-      { label: 'Social Channels', route: { name: 'social' } },
-      { label: 'Bio links', route: { name: 'bio' } },
-      { label: 'Workspaces', route: { name: 'workspaces' } },
-      { label: 'Organizations', route: { name: 'organizations' } },
-      { label: 'Team & Roles', route: { name: 'team' } },
-      { label: 'Ads', route: { name: 'ads' } },
-      { label: 'Search', route: { name: 'search' } },
-      { label: 'Notifications', route: { name: 'notifications' } },
-      { label: 'Integrations', route: { name: 'integrations' } },
-      { label: 'Settings', route: { name: 'settings' } },
+      { label: 'Studios', route: 'studios' },
+      { label: 'Social Channels', route: 'social' },
+      { label: 'Bio links', route: 'bio' },
+      { label: 'Workspaces', route: 'workspaces' },
+      { label: 'Organizations', route: 'organizations' },
+      { label: 'Team & Roles', route: 'team' },
+      { label: 'Ads', route: 'ads' },
+      { label: 'Search', route: 'search' },
+      { label: 'Notifications', route: 'notifications' },
+      { label: 'Integrations', route: 'integrations' },
+      { label: 'Settings', route: 'settings' },
     ],
   },
 ];
 
-function MoreScreen({ onOpen }: { onOpen: (route: Route) => void }) {
+function MoreScreen() {
   return (
-    <Screen title={t('more')} subtitle="The rest of the desk.">
+    <Screen title={t('more')}>
       <ListBody>
         {MORE.map((section) => (
           <View key={section.title} style={{ marginBottom: 8 }}>
             <SectionLabel label={section.title} />
             {section.items.map((item) => (
-              <MenuRow key={item.label} label={item.label} onPress={() => onOpen(item.route)} />
+              <MenuRow key={item.label} label={item.label} onPress={() => pushRoute(item.route)} />
             ))}
           </View>
         ))}
@@ -149,85 +87,61 @@ function MoreScreen({ onOpen }: { onOpen: (route: Route) => void }) {
   );
 }
 
+const Tabs = createBottomTabNavigator();
+
+/** Each tab owns a native stack, so sub-screens keep the tab bar and support swipe-back. */
+function tabStack(root: React.ComponentType<any>) {
+  return function TabStack() {
+    // Swipe back from anywhere on screen (iOS); safe because no screen scrolls horizontally.
+    return (
+      <Stack.Navigator screenOptions={{ headerShown: false, gestureEnabled: true, fullScreenGestureEnabled: true, contentStyle: { backgroundColor: color.canvas } }}>
+        <Stack.Screen name="Root" component={root} />
+        {sharedScreens()}
+      </Stack.Navigator>
+    );
+  };
+}
+
+const HomeStack = tabStack(() => <HomeScreen onOpen={openByName} />);
+const CalendarStack = tabStack(CalendarScreen);
+const ComposeStack = tabStack(ComposeScreen);
+const InboxStack = tabStack(() => <InboxScreen onOpenThread={(id) => pushRoute('inbox-thread', { id })} />);
+const MoreStack = tabStack(MoreScreen);
+
+function TabBar({ state, navigation }: BottomTabBarProps) {
+  return (
+    <View style={[styles.tabs, { borderTopColor: color.line, backgroundColor: color.card }]} accessibilityRole="tablist">
+      {state.routes.map((route, index) => {
+        const item = TABS.find((tab) => tab.id === route.name)!;
+        const active = state.index === index;
+        return (
+          <Pressable
+            key={route.key}
+            style={styles.tab}
+            accessibilityRole="tab"
+            accessibilityState={{ selected: active }}
+            onPress={() => {
+              const event = navigation.emit({ type: 'tabPress', target: route.key, canPreventDefault: true });
+              if (!active && !event.defaultPrevented) navigation.navigate(route.name);
+              // Tapping the active tab again returns to its first screen, as in native apps.
+              if (active) navigation.navigate(route.name, { screen: 'Root' });
+            }}
+          >
+            <TabGlyph name={item.glyph} active={active} />
+            <Text style={[styles.tabLabel, { color: active ? color.primary : color.faint }]}>{t(item.key)}</Text>
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+}
+
 function Desk() {
   const { workspace, completeWithTokens } = useSession();
-  const [tab, setTab] = useState<Tab>('Home');
-  const [stack, setStack] = useState<Route[]>([{ name: 'tabs' }]);
-  const route = stack[stack.length - 1];
 
   useEffect(() => {
     registerDeviceToken().catch(() => undefined);
   }, [workspace?.workspaceId]);
-
-  const push = (next: Route) => setStack((current) => [...current, next]);
-  const pop = () => setStack((current) => (current.length > 1 ? current.slice(0, -1) : current));
-
-  const openName = (name: string, extra?: { id?: string }) => {
-    if (name === 'compose') {
-      setStack([{ name: 'tabs' }]);
-      setTab('Compose');
-      return;
-    }
-    if (name === 'calendar') {
-      setStack([{ name: 'tabs' }]);
-      setTab('Calendar');
-      return;
-    }
-    if (name === 'inbox' && extra?.id) {
-      push({ name: 'inbox-thread', id: extra.id });
-      return;
-    }
-    if (name === 'approvals' && extra?.id) {
-      push({ name: 'approvals', id: extra.id });
-      return;
-    }
-    if (name === 'history' && extra?.id) {
-      push({ name: 'history', id: extra.id });
-      return;
-    }
-    if (name === 'content' && extra?.id) {
-      push({ name: 'content-detail', id: extra.id });
-      return;
-    }
-    if (name === 'media' && extra?.id) {
-      push({ name: 'media-detail', id: extra.id });
-      return;
-    }
-    if (name === 'reports' && extra?.id) {
-      push({ name: 'report-detail', id: extra.id });
-      return;
-    }
-    if (name === 'automations' && extra?.id) {
-      push({ name: 'automations', id: extra.id });
-      return;
-    }
-    if (name === 'social' && extra?.id) {
-      push({ name: 'social', id: extra.id });
-      return;
-    }
-    if (name === 'listening' && extra?.id) {
-      push({ name: 'listening-feed', id: extra.id });
-      return;
-    }
-    if (name === 'inbox') {
-      setStack([{ name: 'tabs' }]);
-      setTab('Inbox');
-      return;
-    }
-    const match = MORE.flatMap((section) => section.items).find((item) => item.route.name === name);
-    if (match) push(match.route);
-  };
-
-  useEffect(() => {
-    const sub = BackHandler.addEventListener('hardwareBackPress', () => {
-      if (stack.length > 1) {
-        pop();
-        return true;
-      }
-      return false;
-    });
-    return () => sub.remove();
-  }, [stack.length]);
 
   useEffect(() => {
     const handle = async (url: string | null) => {
@@ -240,7 +154,7 @@ function Desk() {
       const connection = parseConnectUrl(url);
       if (connection) {
         publishConnection(connection);
-        push({ name: 'social' });
+        pushRoute('social');
       }
     };
     Linking.getInitialURL().then(handle).catch(() => undefined);
@@ -248,57 +162,14 @@ function Desk() {
     return () => subscription.remove();
   }, [completeWithTokens]);
 
-  let body: React.ReactNode = null;
-  if (route.name === 'approvals') body = <ApprovalsScreen onBack={pop} requestId={route.id} />;
-  else if (route.name === 'queue') body = <QueueScreen onBack={pop} />;
-  else if (route.name === 'history') body = <HistoryScreen onBack={pop} highlightId={route.id} />;
-  else if (route.name === 'content') body = <ContentListScreen onBack={pop} onOpen={(id) => push({ name: 'content-detail', id })} />;
-  else if (route.name === 'content-detail') body = <ContentDetailScreen id={route.id} onBack={pop} />;
-  else if (route.name === 'media') body = <MediaScreen onBack={pop} onOpen={(id) => push({ name: 'media-detail', id })} />;
-  else if (route.name === 'media-detail') body = <MediaDetailScreen id={route.id} onBack={pop} />;
-  else if (route.name === 'planner') body = <PlannerScreen onBack={pop} onOpen={(id) => push({ name: 'content-detail', id })} />;
-  else if (route.name === 'listening') body = <ListeningScreen onBack={pop} onOpen={(id) => push({ name: 'listening-feed', id })} />;
-  else if (route.name === 'listening-feed') body = <ListeningFeedScreen streamId={route.id} onBack={pop} />;
-  else if (route.name === 'analytics') body = <AnalyticsScreen onBack={pop} />;
-  else if (route.name === 'competitors') body = <CompetitorsScreen onBack={pop} />;
-  else if (route.name === 'contacts') body = <ContactsScreen onBack={pop} />;
-  else if (route.name === 'advocacy') body = <AdvocacyScreen onBack={pop} />;
-  else if (route.name === 'ideas') body = <IdeasScreen onBack={pop} />;
-  else if (route.name === 'bio') body = <BioLinksScreen onBack={pop} />;
-  else if (route.name === 'reports') body = <ReportsScreen onBack={pop} onOpen={(id) => push({ name: 'report-detail', id })} />;
-  else if (route.name === 'report-detail') body = <ReportDetailScreen id={route.id} onBack={pop} />;
-  else if (route.name === 'automations') body = <AutomationsScreen onBack={pop} automationId={route.id} />;
-  else if (route.name === 'ads') body = <AdsScreen onBack={pop} />;
-  else if (route.name === 'social') body = <SocialScreen onBack={pop} accountId={route.id} />;
-  else if (route.name === 'studios') body = <StudioListScreen onBack={pop} onOpen={(provider) => push({ name: 'studio', provider })} />;
-  else if (route.name === 'studio') {
-    const studio = STUDIOS.find((item) => item.id === route.provider);
-    body = studio ? (
-      <StudioScreen key={studio.id} studio={studio} onBack={pop} />
-    ) : (
-      <Screen title="Studio" onBack={pop}>
-        <Text style={{ color: color.muted, paddingHorizontal: 20 }}>That network is not on the desk.</Text>
-      </Screen>
-    );
-  } else if (route.name === 'workspaces') body = <WorkspacesScreen onBack={pop} />;
-  else if (route.name === 'organizations') body = <OrganizationsScreen onBack={pop} />;
-  else if (route.name === 'team') body = <TeamScreen onBack={pop} />;
-  else if (route.name === 'integrations') body = <ResourceScreen title="Integrations" path="/api/v1/integrations" empty="No integrations are connected." onBack={pop} />;
-  else if (route.name === 'settings') body = <SettingsScreen onBack={pop} />;
-  else if (route.name === 'search') {
-    body = <SearchScreen onBack={pop} onOpen={openName} />;
-  } else if (route.name === 'notifications') body = <NotificationsScreen onBack={pop} />;
-  else if (route.name === 'inbox-thread') body = <InboxScreen onBack={pop} conversationId={route.id} />;
-  else if (tab === 'Home') body = <HomeScreen onOpen={openName} />;
-  else if (tab === 'Calendar') body = <CalendarScreen />;
-  else if (tab === 'Compose') body = <ComposeScreen />;
-  else if (tab === 'Inbox') body = <InboxScreen onOpenThread={(id) => push({ name: 'inbox-thread', id })} />;
-  else body = <MoreScreen onOpen={push} />;
-
   const dark = color.canvas === '#1c1917';
+  const navTheme = {
+    ...(dark ? DarkTheme : DefaultTheme),
+    colors: { ...(dark ? DarkTheme : DefaultTheme).colors, background: color.canvas, card: color.card, primary: color.primary },
+  };
 
   return (
-    <SafeAreaView style={[styles.safe, { backgroundColor: color.card }]}>
+    <SafeAreaView edges={['top', 'bottom']} style={[styles.safe, { backgroundColor: color.card }]}>
       <StatusBar barStyle={dark ? 'light-content' : 'dark-content'} backgroundColor={color.card} />
       <View style={[styles.top, { borderBottomColor: color.line, backgroundColor: color.card }]}>
         <View style={styles.brand}>
@@ -306,10 +177,10 @@ function Desk() {
           <Text style={[styles.logo, { color: color.ink }]}>Voxera</Text>
         </View>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-          <Pressable onPress={() => push({ name: 'search' })}>
+          <Pressable onPress={() => pushRoute('search')} accessibilityRole="button" hitSlop={8}>
             <Text style={{ color: color.primary, fontWeight: '600', fontSize: 13 }}>Search</Text>
           </Pressable>
-          <Pressable onPress={() => push({ name: 'notifications' })}>
+          <Pressable onPress={() => pushRoute('notifications')} accessibilityRole="button" hitSlop={8}>
             <Text style={{ color: color.primary, fontWeight: '600', fontSize: 13 }}>Alerts</Text>
           </Pressable>
           <Text style={[styles.workspace, { color: color.muted }]} numberOfLines={1}>
@@ -317,20 +188,17 @@ function Desk() {
           </Text>
         </View>
       </View>
-      <View style={[styles.body, { backgroundColor: color.canvas }]}>{body}</View>
-      {route.name === 'tabs' ? (
-        <View style={[styles.tabs, { borderTopColor: color.line, backgroundColor: color.card }]}>
-          {TABS.map((item) => {
-            const active = tab === item.id;
-            return (
-              <Pressable key={item.id} style={styles.tab} onPress={() => setTab(item.id)}>
-                <TabGlyph name={item.glyph} active={active} />
-                <Text style={[styles.tabLabel, { color: active ? color.primary : color.faint }]}>{t(item.key)}</Text>
-              </Pressable>
-            );
-          })}
-        </View>
-      ) : null}
+      <View style={[styles.body, { backgroundColor: color.canvas }]}>
+        <NavigationContainer ref={navigationRef} theme={navTheme}>
+          <Tabs.Navigator screenOptions={{ headerShown: false }} tabBar={(props) => <TabBar {...props} />} backBehavior="history">
+            <Tabs.Screen name="HomeTab" component={HomeStack} />
+            <Tabs.Screen name="CalendarTab" component={CalendarStack} />
+            <Tabs.Screen name="ComposeTab" component={ComposeStack} />
+            <Tabs.Screen name="InboxTab" component={InboxStack} />
+            <Tabs.Screen name="MoreTab" component={MoreStack} />
+          </Tabs.Navigator>
+        </NavigationContainer>
+      </View>
     </SafeAreaView>
   );
 }
@@ -338,9 +206,15 @@ function Desk() {
 function Gate() {
   const { ready, user, workspace, theme, completeWithTokens } = useSession();
 
+  // applyTheme mutates the shared palette; bump state so the whole tree re-renders with it.
+  const [, setThemeVersion] = React.useState(0);
   useEffect(() => {
     applyTheme(theme, Appearance.getColorScheme());
-    const sub = Appearance.addChangeListener(({ colorScheme }) => applyTheme(theme, colorScheme));
+    setThemeVersion((version) => version + 1);
+    const sub = Appearance.addChangeListener(({ colorScheme }) => {
+      applyTheme(theme, colorScheme);
+      setThemeVersion((version) => version + 1);
+    });
     return () => sub.remove();
   }, [theme]);
 
@@ -369,9 +243,11 @@ function Gate() {
 
 export default function App() {
   return (
-    <SessionProvider>
-      <Gate />
-    </SessionProvider>
+    <SafeAreaProvider>
+      <SessionProvider>
+        <Gate />
+      </SessionProvider>
+    </SafeAreaProvider>
   );
 }
 

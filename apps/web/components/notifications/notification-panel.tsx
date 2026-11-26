@@ -8,6 +8,7 @@ import {
   useMarkNotificationRead,
   useMarkAllNotificationsRead,
 } from '../../lib/query/hooks/use-notifications';
+import { EMPTY_LIST } from '@/lib/query/empty';
 
 export interface NotificationPanelProps {
   onClose?: () => void;
@@ -15,7 +16,7 @@ export interface NotificationPanelProps {
 
 export function NotificationPanel({ onClose }: NotificationPanelProps) {
   const [filter, setFilter] = React.useState<string>('all');
-  const { data: notifications = [], isLoading } = useNotifications(
+  const { data: notifications = EMPTY_LIST, isLoading } = useNotifications(
     filter === 'unread' ? { unreadOnly: true } : filter !== 'all' ? { category: filter } : undefined
   );
 

@@ -30,7 +30,12 @@ const configSchema = z.object({
   WEB_URL: z.string().optional(),
   FRONTEND_URL: z.string().optional(),
   RATE_LIMIT_WINDOW_MS: z.string().default('60000').transform((val) => parseInt(val, 10)),
-  RATE_LIMIT_MAX: z.string().default('100').transform((val) => parseInt(val, 10)),
+  // Anonymous (per-IP) budget. RATE_LIMIT_MAX_REQUESTS is the name documented in .env.example;
+  // RATE_LIMIT_MAX is kept for older deployments.
+  RATE_LIMIT_MAX_REQUESTS: z.string().optional(),
+  RATE_LIMIT_MAX: z.string().optional(),
+  // Signed-in (per-user) budget. A single dashboard page makes ~10 calls.
+  RATE_LIMIT_MAX_AUTHENTICATED: z.string().default('600').transform((val) => parseInt(val, 10)),
   S3_ENDPOINT: z.string().optional(),
   S3_BUCKET: z.string().optional(),
   S3_REGION: z.string().optional().default('ap-south-1'),
@@ -126,7 +131,8 @@ export const config = {
   })(),
   rateLimiting: {
     windowMs: parsed.data.RATE_LIMIT_WINDOW_MS,
-    max: parsed.data.RATE_LIMIT_MAX,
+    max: parseInt(parsed.data.RATE_LIMIT_MAX_REQUESTS || parsed.data.RATE_LIMIT_MAX || '100', 10),
+    maxAuthenticated: parsed.data.RATE_LIMIT_MAX_AUTHENTICATED,
   },
   s3: {
     endpoint: parsed.data.S3_ENDPOINT,

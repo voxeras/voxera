@@ -23,7 +23,7 @@ export function ContentListScreen({ onBack, onOpen }: { onBack: () => void; onOp
       <ErrorText message={error} />
       {loading ? <Loading /> : null}
       <ListBody>
-        {items.length === 0 && !loading ? <Empty label="No content yet." /> : null}
+        {items.length === 0 && !loading && !error ? <Empty label="No content yet." /> : null}
         {items.map((item) => (
           <Pressable key={idOf(item)} onPress={() => onOpen(idOf(item))}>
             <Card>
@@ -80,7 +80,7 @@ export function ContentDetailScreen({ id, onBack }: { id: string; onBack: () => 
           </Card>
         ) : null}
         <Text style={{ fontWeight: '700', color: color.ink, marginVertical: 8 }}>Notes</Text>
-        {returnedNotes.length === 0 ? <Empty label="No notes were returned." /> : null}
+        {returnedNotes.length === 0 ? <Empty label="No notes yet." /> : null}
         {returnedNotes.map((note: any, index: number) => (
           <Card key={idOf(note) || index}>
             <Text style={{ color: color.ink }}>{note.text || note.body || textOf(note)}</Text>
@@ -124,7 +124,7 @@ export function PlannerScreen({ onBack, onOpen }: { onBack: () => void; onOpen: 
   }, [load]);
 
   return (
-    <Screen title="Planner" subtitle="Draft and scheduled content." onBack={onBack}>
+    <Screen title="Planner" subtitle="Drafts and scheduled posts." onBack={onBack}>
       <ErrorText message={error} />
       {loading ? <Loading /> : null}
       <ListBody>
@@ -132,7 +132,7 @@ export function PlannerScreen({ onBack, onOpen }: { onBack: () => void; onOpen: 
           <Chip label="Draft" active={status === 'draft'} onPress={() => setStatus('draft')} />
           <Chip label="Scheduled" active={status === 'scheduled'} onPress={() => setStatus('scheduled')} />
         </View>
-        {items.length === 0 && !loading ? <Empty label="Nothing in this filter." /> : null}
+        {items.length === 0 && !loading && !error ? <Empty label="Nothing in this filter." /> : null}
         {items.map((item) => (
           <Pressable key={idOf(item)} onPress={() => onOpen(idOf(item))}>
             <Card>
@@ -170,17 +170,17 @@ export function MediaScreen({ onBack, onOpen }: { onBack: () => void; onOpen: (i
       await uploadLibraryAsset();
       await load();
     } catch (err: any) {
-      setError(err?.message || 'The file was not uploaded.');
+      setError(err?.message || 'The file wasn\'t uploaded. Please try again.');
     }
   };
 
   return (
-    <Screen title="Media Library" subtitle="Upload from this phone, then confirm stores the asset." onBack={onBack}>
+    <Screen title="Media Library" subtitle="Photos and videos for your posts." onBack={onBack}>
       <ErrorText message={error} />
       {loading ? <Loading /> : null}
       <ListBody>
         <Button label="Upload from library" onPress={upload} />
-        {items.length === 0 && !loading ? <Empty label="No media yet." /> : null}
+        {items.length === 0 && !loading && !error ? <Empty label="No media yet." /> : null}
         {items.map((item) => (
           <Pressable key={idOf(item)} onPress={() => onOpen(idOf(item))}>
             <Card>
@@ -261,7 +261,7 @@ export function ListeningScreen({ onBack, onOpen }: { onBack: () => void; onOpen
       <ErrorText message={error} />
       {loading ? <Loading /> : null}
       <ListBody>
-        {items.length === 0 && !loading ? <Empty label="No listening streams yet." /> : null}
+        {items.length === 0 && !loading && !error ? <Empty label="No listening streams yet." /> : null}
         {items.map((item) => (
           <Pressable key={idOf(item)} onPress={() => onOpen(idOf(item))}>
             <Card>
@@ -300,14 +300,14 @@ export function ListeningFeedScreen({ streamId, onBack }: { streamId: string; on
       {loading ? <Loading /> : null}
       <ListBody>
         <Text style={{ fontWeight: '700', color: color.ink, marginBottom: 8 }}>Feed</Text>
-        {feed.length === 0 && !loading ? <Empty label="No feed items were returned." /> : null}
+        {feed.length === 0 && !loading && !error ? <Empty label="No mentions yet." /> : null}
         {feed.map((item) => (
           <Card key={idOf(item) || textOf(item)}>
             <Text style={{ color: color.ink }}>{textOf(item) || item.snippet || 'Mention'}</Text>
           </Card>
         ))}
         <Text style={{ fontWeight: '700', color: color.ink, marginVertical: 8 }}>Mentions</Text>
-        {mentions.length === 0 ? <Empty label="No mentions were returned." /> : null}
+        {mentions.length === 0 ? <Empty label="No mentions yet." /> : null}
         {mentions.map((item) => (
           <Card key={idOf(item) || textOf(item)}>
             <Text style={{ color: color.ink }}>{textOf(item) || item.snippet || 'Mention'}</Text>
@@ -336,7 +336,7 @@ export function ReportsScreen({ onBack, onOpen }: { onBack: () => void; onOpen: 
       <ErrorText message={error} />
       {loading ? <Loading /> : null}
       <ListBody>
-        {items.length === 0 && !loading ? <Empty label="No reports yet." /> : null}
+        {items.length === 0 && !loading && !error ? <Empty label="No reports yet." /> : null}
         {items.map((item) => (
           <Pressable key={idOf(item)} onPress={() => onOpen(idOf(item))}>
             <Card>
@@ -372,7 +372,7 @@ export function ReportDetailScreen({ id, onBack }: { id: string; onBack: () => v
       <ErrorText message={error} />
       {loading ? <Loading /> : null}
       <ListBody>
-        {fields.length === 0 && !loading ? <Empty label="This report has no returned fields." /> : null}
+        {fields.length === 0 && !loading && !error ? <Empty label="This report has no data yet." /> : null}
         {fields.map(([key, value]) => (
           <Card key={key}>
             <Text style={{ color: color.muted, fontSize: 11, fontWeight: '700', textTransform: 'uppercase' }}>{key}</Text>
@@ -449,7 +449,7 @@ export function AutomationsScreen({ onBack, automationId }: { onBack: () => void
       <ErrorText message={error} />
       {loading ? <Loading /> : null}
       <ListBody>
-        {items.length === 0 && !loading ? <Empty label="No automations yet." /> : null}
+        {items.length === 0 && !loading && !error ? <Empty label="No automations yet." /> : null}
         {items.map((item) => (
           <Pressable key={idOf(item)} onPress={() => setDetail(item)}>
             <Card>
@@ -506,11 +506,11 @@ export function AdsScreen({ onBack }: { onBack: () => void }) {
   };
 
   return (
-    <Screen title="Ads" subtitle="Turn a campaign on or off. The network must accept the change." onBack={onBack}>
+    <Screen title="Ads" subtitle="Turn campaigns on or off. Changes can take a few minutes to apply on the network." onBack={onBack}>
       <ErrorText message={error} />
       {loading ? <Loading /> : null}
       <ListBody>
-        {items.length === 0 && !loading ? <Empty label="No ad campaigns were returned." /> : null}
+        {items.length === 0 && !loading && !error ? <Empty label="No ad campaigns yet." /> : null}
         {items.map((item) => (
           <Card key={idOf(item)}>
             <Text style={{ fontWeight: '700', color: color.ink }}>{item.name || textOf(item) || 'Campaign'}</Text>
@@ -575,7 +575,7 @@ export function SearchScreen({
         <Field label="Query" value={q} onChangeText={setQ} placeholder="Find a post, thread, or report" />
         <Button label="Search" onPress={run} disabled={loading} />
         {loading ? <Loading /> : null}
-        {items.length === 0 && !loading ? <Empty label="No results." /> : null}
+        {items.length === 0 && !loading && !error ? <Empty label="No results." /> : null}
         {items.map((item) => (
           <Pressable key={idOf(item) || textOf(item)} onPress={() => open(item)}>
             <Card>
@@ -626,7 +626,7 @@ export function NotificationsScreen({ onBack }: { onBack: () => void }) {
       {loading ? <Loading /> : null}
       <ListBody>
         <Button label="Mark all read" tone="ghost" onPress={() => desk.post('/api/v1/notifications/read-all', {}).then(load)} />
-        {items.length === 0 && !loading ? <Empty label="No notifications." /> : null}
+        {items.length === 0 && !loading && !error ? <Empty label="No notifications." /> : null}
         {items.map((item) => (
           <Card key={idOf(item)}>
             <Text style={{ fontWeight: '700', color: color.ink }}>{item.title || textOf(item) || 'Notification'}</Text>
@@ -674,7 +674,7 @@ export function TeamScreen({ onBack }: { onBack: () => void }) {
       setNotice('Invitation sent.');
       await load();
     } catch (err: any) {
-      setError(err?.message || 'The invitation was not sent.');
+      setError(err?.message || 'The invitation wasn\'t sent. Please try again.');
     }
   };
 
@@ -686,7 +686,7 @@ export function TeamScreen({ onBack }: { onBack: () => void }) {
       <ListBody>
         <Field label="Invite email" value={email} onChangeText={setEmail} placeholder="teammate@company.com" />
         <Button label="Send invite" onPress={invite} />
-        {members.length === 0 && !loading ? <Empty label="No teammates were returned." /> : null}
+        {members.length === 0 && !loading && !error ? <Empty label="No teammates yet." /> : null}
         {members.map((item) => (
           <Card key={idOf(item)}>
             <Text style={{ fontWeight: '700', color: color.ink }}>{item.email || item.user?.email || textOf(item)}</Text>
@@ -712,7 +712,7 @@ export function OrganizationsScreen({ onBack }: { onBack: () => void }) {
     <Screen title="Organizations" onBack={onBack}>
       <ErrorText message={error} />
       <ListBody>
-        {orgs.length === 0 ? <Empty label="No organizations were returned." /> : null}
+        {orgs.length === 0 ? <Empty label="No organizations yet." /> : null}
         {orgs.map((org) => (
           <Card key={org.orgId}>
             <Text style={{ fontWeight: '700', color: color.ink }}>{org.orgName}</Text>
@@ -755,12 +755,12 @@ export function CompetitorsScreen({ onBack }: { onBack: () => void }) {
   }, []);
 
   return (
-    <Screen title="Competitors" subtitle="Counts appear only when a network returns them." onBack={onBack}>
+    <Screen title="Competitors" subtitle="Follower counts appear when the network shares them." onBack={onBack}>
       <ErrorText message={error} />
       {note ? <Text style={{ color: color.muted, paddingHorizontal: 20, marginBottom: 8 }}>{note}</Text> : null}
       {loading ? <Loading /> : null}
       <ListBody>
-        {items.length === 0 && !loading ? <Empty label="No competitors are tracked yet." /> : null}
+        {items.length === 0 && !loading && !error ? <Empty label="No competitors are tracked yet." /> : null}
         {items.map((item) => (
           <Card key={idOf(item)}>
             <Text style={{ fontWeight: '700', color: color.ink }}>{item.name || textOf(item)}</Text>
@@ -815,7 +815,7 @@ export function ContactsScreen({ onBack }: { onBack: () => void }) {
       setSelected(null);
       await load();
     } catch (err: any) {
-      setError(err?.message || 'Those notes were not saved.');
+      setError(err?.message || 'Your notes weren\'t saved. Please try again.');
     }
   };
 
@@ -836,11 +836,11 @@ export function ContactsScreen({ onBack }: { onBack: () => void }) {
   }
 
   return (
-    <Screen title="Contacts" subtitle="People who already wrote in." onBack={onBack}>
+    <Screen title="Contacts" subtitle="People who have messaged or commented." onBack={onBack}>
       <ErrorText message={error} />
       {loading ? <Loading /> : null}
       <ListBody>
-        {items.length === 0 && !loading ? <Empty label="No contacts yet." /> : null}
+        {items.length === 0 && !loading && !error ? <Empty label="No contacts yet." /> : null}
         {items.map((item) => (
           <Pressable
             key={idOf(item)}
@@ -886,12 +886,12 @@ export function AdvocacyScreen({ onBack }: { onBack: () => void }) {
   }, []);
 
   return (
-    <Screen title="Advocacy" subtitle="Approved packs and shares with a real publication id." onBack={onBack}>
+    <Screen title="Advocacy" subtitle="Approved posts your team can share, and how far they spread." onBack={onBack}>
       <ErrorText message={error} />
       {loading ? <Loading /> : null}
       <ListBody>
         <Text style={{ fontWeight: '700', color: color.ink, marginBottom: 8 }}>Packs</Text>
-        {packs.length === 0 && !loading ? <Empty label="No advocacy packs yet." /> : null}
+        {packs.length === 0 && !loading && !error ? <Empty label="No advocacy packs yet." /> : null}
         {packs.map((item) => (
           <Card key={idOf(item)}>
             <Text style={{ fontWeight: '700', color: color.ink }}>{item.title || textOf(item)}</Text>
@@ -899,7 +899,7 @@ export function AdvocacyScreen({ onBack }: { onBack: () => void }) {
           </Card>
         ))}
         <Text style={{ fontWeight: '700', color: color.ink, marginTop: 16, marginBottom: 8 }}>Leaderboard</Text>
-        {board.length === 0 && !loading ? <Empty label="No counted shares yet." /> : null}
+        {board.length === 0 && !loading && !error ? <Empty label="No shares yet." /> : null}
         {board.map((item) => (
           <Card key={idOf(item) || item.accountId || item.handle}>
             <Text style={{ fontWeight: '700', color: color.ink }}>
@@ -952,13 +952,13 @@ export function IdeasScreen({ onBack }: { onBack: () => void }) {
   };
 
   return (
-    <Screen title="Ideas" subtitle="Unused drafts plus AI generate into the library." onBack={onBack}>
+    <Screen title="Ideas" subtitle="Unused drafts and fresh AI ideas, saved to your library." onBack={onBack}>
       <ErrorText message={error} />
       <ListBody>
         <Field label="Prompt" value={prompt} onChangeText={setPrompt} multiline placeholder="Product launch angles" />
         <Button label={busy ? 'Generating…' : 'Generate idea'} onPress={generate} />
         {loading ? <Loading /> : null}
-        {items.length === 0 && !loading ? <Empty label="No unused drafts yet." /> : null}
+        {items.length === 0 && !loading && !error ? <Empty label="No unused drafts yet." /> : null}
         {items.map((item) => (
           <Card key={idOf(item)}>
             <Text style={{ fontWeight: '700', color: color.ink }}>{item.title || textOf(item)}</Text>
@@ -1014,21 +1014,21 @@ export function BioLinksScreen({ onBack }: { onBack: () => void }) {
         settings: { bioText, bioAvatarUrl, bioLinks: links },
       });
     } catch (err: any) {
-      setError(err?.message || 'Bio settings were not saved.');
+      setError(err?.message || 'Your bio settings weren\'t saved. Please try again.');
     } finally {
       setBusy(false);
     }
   };
 
   return (
-    <Screen title="Bio links" subtitle="Avatar, bio text, and click counts from real short links." onBack={onBack}>
+    <Screen title="Bio links" subtitle="Your link-in-bio page and how many clicks each link gets." onBack={onBack}>
       <ErrorText message={error} />
       {loading ? <Loading /> : null}
       <ListBody>
         <Field label="Avatar URL" value={bioAvatarUrl} onChangeText={setBioAvatarUrl} />
         <Field label="Bio" value={bioText} onChangeText={setBioText} multiline />
         <Button label={busy ? 'Saving…' : 'Save bio'} onPress={save} />
-        {links.length === 0 && !loading ? <Empty label="No bio links yet. Add them on the desk." /> : null}
+        {links.length === 0 && !loading && !error ? <Empty label="No bio links yet. Add them on the web app." /> : null}
         {links.map((link) => (
           <Card key={link.code || link.title}>
             <Text style={{ fontWeight: '700', color: color.ink }}>{link.title}</Text>

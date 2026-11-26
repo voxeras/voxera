@@ -4,6 +4,7 @@ import * as React from 'react';
 import { useRouter } from 'next/navigation';
 import { Input, Button } from '@voxera/ui';
 import { useCreateListeningStream } from '../hooks/use-listening';
+import { notify } from '@/lib/feedback/notify';
 
 export function StreamBuilder() {
   const router = useRouter();
@@ -29,7 +30,7 @@ export function StreamBuilder() {
       });
       router.push('/listening');
     } catch (err: any) {
-      alert(err.message || 'Failed to create listening stream');
+      notify.error(err.message || 'Failed to create listening stream');
     }
   };
 

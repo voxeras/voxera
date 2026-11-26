@@ -3,6 +3,8 @@
 import * as React from 'react';
 import { useContentVersions, useRestoreContentVersion } from '../../lib/query/hooks/use-content';
 import { Drawer, Button, Spinner, Badge } from '@voxera/ui';
+import { EMPTY_LIST } from '@/lib/query/empty';
+import { notify } from '@/lib/feedback/notify';
 
 export interface VersionHistoryDrawerProps {
   isOpen: boolean;
@@ -15,7 +17,7 @@ export function VersionHistoryDrawer({
   onClose,
   contentId,
 }: VersionHistoryDrawerProps) {
-  const { data: versions = [], isLoading } = useContentVersions(contentId);
+  const { data: versions = EMPTY_LIST, isLoading } = useContentVersions(contentId);
   const restoreMutation = useRestoreContentVersion();
   const [restoringVersion, setRestoringVersion] = React.useState<number | null>(null);
 
@@ -31,7 +33,7 @@ export function VersionHistoryDrawer({
       onClose();
     } catch (err: any) {
       setRestoringVersion(null);
-      alert(err.message || 'Failed to restore version');
+      notify.error(err.message || 'Failed to restore version');
     }
   };
 

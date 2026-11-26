@@ -1,4 +1,29 @@
+import { ApiRequestError } from '@voxera/client-sdk';
 import { getApiClient } from './api';
+
+/**
+ * Turns API failures into messages fit for a phone screen. Plan refusals get neutral wording:
+ * store policy forbids in-app calls to action to buy or upgrade outside the store.
+ */
+export function friendlyError(error: unknown): Error {
+  if (error instanceof ApiRequestError) {
+    if (error.code === 'plan_feature') return new Error("This isn't included in your workspace's plan.");
+    if (error.code === 'plan_limit') return new Error("Your workspace's plan limit has been reached.");
+    if (error.status === 403) return new Error("You don't have permission to do this.");
+    if (error.status >= 500) return new Error('Something went wrong on our side. Please try again.');
+    return error;
+  }
+  if (error instanceof TypeError && /Network request failed/i.test(error.message)) {
+    return new Error("You're offline or the server can't be reached.");
+  }
+  return error instanceof Error ? error : new Error('Something went wrong.');
+}
+
+function call<T>(promise: Promise<T>): Promise<T> {
+  return promise.catch((error) => {
+    throw friendlyError(error);
+  });
+}
 
 export function rows(data: unknown): any[] {
   if (Array.isArray(data)) return data;
@@ -44,22 +69,22 @@ function query(path: string, params?: Record<string, string | number | undefined
 
 export const desk = {
   get<T = any>(path: string, params?: Record<string, string | number | undefined | null>): Promise<T> {
-    return getApiClient().request<T>(query(path, params));
+    return call(getApiClient().request<T>(query(path, params)));
   },
   post<T = any>(path: string, body?: unknown): Promise<T> {
-    return getApiClient().request<T>(path, {
+    return call(getApiClient().request<T>(path, {
       method: 'POST',
       body: body === undefined ? undefined : JSON.stringify(body),
-    });
+    }));
   },
   patch<T = any>(path: string, body?: unknown): Promise<T> {
-    return getApiClient().request<T>(path, {
+    return call(getApiClient().request<T>(path, {
       method: 'PATCH',
       body: body === undefined ? undefined : JSON.stringify(body),
-    });
+    }));
   },
   remove<T = any>(path: string): Promise<T> {
-    return getApiClient().request<T>(path, { method: 'DELETE' });
+    return call(getApiClient().request<T>(path, { method: 'DELETE' }));
   },
 };
 

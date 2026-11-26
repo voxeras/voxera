@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { Button, Badge, Spinner } from '@voxera/ui';
 import { billingApi, PlanCatalogResponse, SubscriptionInfo, PlanInfo } from '../../../../lib/api/billing';
 import { planUpgradeMessage } from '../../../../lib/billing/plan-error';
+import { notify } from '@/lib/feedback/notify';
 
 declare global {
   interface Window {
@@ -108,12 +109,12 @@ export default function BillingOverviewPage() {
                 razorpay_signature: response.razorpay_signature,
                 planSlug: targetPlan.slug,
               });
-              alert('Payment successful! Your subscription is now active.');
+              notify.success('Payment successful! Your subscription is now active.');
               setShowCheckoutModal(false);
               const updatedSub = await billingApi.getSubscription();
               setSubscription(updatedSub);
             } catch (err: any) {
-              alert(err.message || 'Payment verification failed');
+              notify.error(err.message || 'Payment verification failed');
             }
           },
           theme: {
@@ -128,11 +129,11 @@ export default function BillingOverviewPage() {
         // Redirect to Stripe Checkout or Hosted Session
         window.location.href = res.url;
       } else {
-        alert('Checkout is not configured. No plan was activated.');
+        notify.error('Checkout is not configured. No plan was activated.');
         setCheckoutLoading(false);
       }
     } catch (err: any) {
-      alert(err.message || 'Failed to start checkout session');
+      notify.error(err.message || 'Failed to start checkout session');
       setCheckoutLoading(false);
     }
   };

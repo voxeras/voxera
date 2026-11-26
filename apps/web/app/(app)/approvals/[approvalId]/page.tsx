@@ -4,6 +4,7 @@ import * as React from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { useApprovalRequest, useSubmitApprovalAction } from '../../../../lib/query/hooks/use-approvals';
 import { ApprovalStatusBadge, Button, Spinner, Textarea } from '@voxera/ui';
+import { notify } from '@/lib/feedback/notify';
 
 export default function ApprovalDetailPage() {
   const params = useParams();
@@ -42,7 +43,7 @@ export default function ApprovalDetailPage() {
       });
       router.push('/approvals');
     } catch (err: any) {
-      alert(err.message || 'Failed to submit decision');
+      notify.error(err.message || 'Failed to submit decision');
     }
   };
 

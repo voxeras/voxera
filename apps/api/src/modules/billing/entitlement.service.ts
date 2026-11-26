@@ -1,4 +1,4 @@
-import { BASE_PLANS_USD } from '@voxera/constants';
+import { getBasePlan, PLAN_FEATURES, type PlanFeature } from '@voxera/constants';
 import { ForbiddenError } from '../../common/errors/forbidden-error';
 import { SubscriptionModel } from '../../database/models/subscription.model';
 import { OrganizationModel } from '../../database/models/organization.model';
@@ -8,34 +8,10 @@ import { WorkspaceModel } from '../../database/models/workspace.model';
 import { SocialProviderAccountModel } from '../../database/models/social-provider-account.model';
 import { QuotaUsageModel } from '../../database/models/quota-usage.model';
 
-export type PlanFeature =
-  | 'listening'
-  | 'inbox'
-  | 'reports'
-  | 'enterprise'
-  | 'automations'
-  | 'integrations'
-  | 'dashboards'
-  | 'developer'
-  | 'governance';
+export type { PlanFeature };
 export type PlanLimitName = 'workspaces' | 'socialAccounts' | 'members' | 'storage' | 'aiCredits';
 
-const FEATURES: Record<string, PlanFeature[]> = {
-  free: [],
-  pro: ['listening', 'inbox', 'automations', 'integrations'],
-  business: ['listening', 'inbox', 'automations', 'integrations', 'reports', 'dashboards'],
-  enterprise: [
-    'listening',
-    'inbox',
-    'automations',
-    'integrations',
-    'reports',
-    'dashboards',
-    'enterprise',
-    'developer',
-    'governance',
-  ],
-};
+const FEATURES: Record<string, PlanFeature[]> = PLAN_FEATURES;
 
 export interface OrganizationEntitlement {
   organizationId: string;
@@ -53,9 +29,7 @@ export interface OrganizationEntitlement {
 }
 
 function resolvePlan(planId?: string | null) {
-  const raw = (planId || 'free').replace(/^plan_/, '');
-  const slug = raw === 'professional' ? 'pro' : raw === 'starter' ? 'free' : raw;
-  return BASE_PLANS_USD.find((plan) => plan.slug === slug) || BASE_PLANS_USD[0];
+  return getBasePlan(planId);
 }
 
 function currentMonth() {

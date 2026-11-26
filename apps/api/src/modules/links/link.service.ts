@@ -5,6 +5,7 @@ import { WorkspaceModel } from '../../database/models/workspace.model';
 import { BadRequestError } from '../../common/errors/bad-request-error';
 import { NotFoundError } from '../../common/errors/not-found-error';
 import { config } from '../../config';
+import { getPublicBranding } from '../organizations/branding.service';
 
 function httpDestination(url: string) {
   let parsed: URL;
@@ -69,6 +70,7 @@ export class LinkService {
     return {
       workspaceName: workspace.name,
       color: workspace.color,
+      branding: await getPublicBranding(organization._id.toString()),
       bioText: workspace.settings?.bioText || '',
       avatarUrl: workspace.settings?.bioAvatarUrl || '',
       socials: Array.isArray(workspace.settings?.bioSocials) ? workspace.settings.bioSocials : [],

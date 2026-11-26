@@ -9,18 +9,22 @@ import { ContentStatusBadge, ProviderBadge, PublicationStatusBadge, Button, Spin
 import { contentApi } from '../../../../lib/api/content';
 import { useTenantStore } from '../../../../lib/tenant/tenant-store';
 import { useWorkspaceMembers } from '../../../../lib/query/hooks/use-workspaces';
+import { EMPTY_LIST } from '@/lib/query/empty';
+import { QueryErrorState } from '@/components/feedback/query-error-state';
+import { ApiClientError } from '@/lib/api/errors';
+import { confirmAction } from '@/lib/feedback/notify';
 
 export default function ContentDetailPage() {
   const params = useParams();
   const router = useRouter();
   const contentId = params.contentId as string;
 
-  const { data: item, isLoading } = useContentItem(contentId);
-  const { data: linkedPubs = [] } = usePublications({ contentItemId: contentId });
+  const { data: item, isLoading, isError: loadFailed, error: loadError, refetch: retryLoad } = useContentItem(contentId);
+  const { data: linkedPubs = EMPTY_LIST } = usePublications({ contentItemId: contentId });
   const deleteMutation = useDeleteContent();
   const [isVersionDrawerOpen, setIsVersionDrawerOpen] = React.useState(false);
   const workspaceId = useTenantStore((state) => state.activeWorkspace?._id || '');
-  const { data: members = [] } = useWorkspaceMembers(workspaceId);
+  const { data: members = EMPTY_LIST } = useWorkspaceMembers(workspaceId);
   const [mentionId, setMentionId] = React.useState('');
   const [noteText, setNoteText] = React.useState('');
   const [noteError, setNoteError] = React.useState<string | null>(null);
@@ -39,6 +43,11 @@ export default function ContentDetailPage() {
     );
   }
 
+  // A failed request is not the same as "doesn't exist": only a 404 should say Not Found.
+  if (loadFailed && !(loadError instanceof ApiClientError && loadError.statusCode === 404)) {
+    return <QueryErrorState error={loadError} what="this content item" onRetry={() => retryLoad()} />;
+  }
+
   if (!item) {
     return (
       <div className="rounded-2xl border border-slate-200 bg-white p-8 text-center dark:border-slate-800 dark:bg-slate-900">
@@ -51,7 +60,7 @@ export default function ContentDetailPage() {
   }
 
   const handleDelete = async () => {
-    if (confirm('Are you sure you want to delete this content item and its linked publications?')) {
+    if ((await confirmAction('Are you sure you want to delete this content item and its linked publications?'))) {
       await deleteMutation.mutateAsync(contentId);
       router.push('/content');
     }

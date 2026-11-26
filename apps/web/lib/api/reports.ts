@@ -3,11 +3,8 @@ import type { ReportDocument, ReportSchedule } from '../../features/reports/type
 
 export const reportsApi = {
   async list(): Promise<ReportDocument[]> {
-    try {
-      return await apiClient.get<ReportDocument[]>('/api/v1/reports');
-    } catch {
-      return [];
-    }
+    // Errors propagate so the UI can show them instead of an empty or fake-success state.
+    return apiClient.get<ReportDocument[]>('/api/v1/reports');
   },
 
   async getById(reportId: string): Promise<ReportDocument> {

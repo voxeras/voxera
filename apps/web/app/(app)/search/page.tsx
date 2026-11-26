@@ -6,12 +6,14 @@ import * as React from 'react';
 import Link from 'next/link';
 import { useGlobalSearch } from '../../../lib/query/hooks/use-search';
 import { SearchInput, Tabs, Badge, Spinner, EmptyState } from '@voxera/ui';
+import { EMPTY_LIST } from '@/lib/query/empty';
+import { QueryErrorState } from '@/components/feedback/query-error-state';
 
 export default function SearchPage() {
   const [query, setQuery] = React.useState('');
   const [category, setCategory] = React.useState('all');
 
-  const { data: results = [], isLoading } = useGlobalSearch(query, category);
+  const { data: results = EMPTY_LIST, isLoading, isError: loadFailed, error: loadError, refetch: retryLoad } = useGlobalSearch(query, category);
 
   const tabs = [
     { id: 'all', label: 'All Results' },
@@ -52,7 +54,9 @@ export default function SearchPage() {
 
       {/* Results Container */}
       <div className="space-y-3">
-        {isLoading ? (
+        {loadFailed ? (
+        <QueryErrorState error={loadError} what="search results" onRetry={() => retryLoad()} />
+      ) : isLoading ? (
           <div className="flex h-48 items-center justify-center rounded-2xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
             <Spinner size="lg" color="primary" />
           </div>

@@ -2,9 +2,11 @@
 
 import * as React from 'react';
 import { useParams } from 'next/navigation';
+import { PoweredBy, brandAccent, type PublicBranding } from '@/components/public/branding';
 
 interface BioPage {
   workspaceName: string;
+  branding?: PublicBranding;
   color?: string | null;
   bioText?: string;
   avatarUrl?: string;
@@ -32,7 +34,7 @@ export default function PublicBioPage() {
       .catch((err) => setError(err.message || 'This link page was not found.'));
   }, [params.orgSlug, params.workspaceSlug]);
 
-  const accent = brandColor(page?.color);
+  const accent = page?.branding?.primaryColor ? brandAccent(page.branding) : brandColor(page?.color);
 
   return (
     <main className="mx-auto flex min-h-screen max-w-md flex-col gap-6 px-6 py-16">
@@ -74,6 +76,7 @@ export default function PublicBioPage() {
           </ul>
         </>
       ) : null}
+      <PoweredBy branding={page?.branding} />
     </main>
   );
 }

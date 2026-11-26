@@ -169,8 +169,8 @@ export function Screen({
     <View style={[styles.screen, { backgroundColor: color.canvas }]}>
       <View style={styles.header}>
         {onBack ? (
-          <Pressable onPress={onBack} hitSlop={8} style={styles.backHit}>
-            <Text style={[styles.back, { color: color.primary }]}>Back</Text>
+          <Pressable onPress={onBack} hitSlop={12} style={styles.backHit} accessibilityRole="button" accessibilityLabel="Back">
+            <Text style={[styles.back, { color: color.primary }]}>‹ Back</Text>
           </Pressable>
         ) : null}
         {eyebrow ? <Text style={[styles.eyebrow, { color: color.muted }]}>{eyebrow}</Text> : null}
@@ -301,7 +301,6 @@ export function KpiCard({
         <Text style={styles.kpiTitle}>{title}</Text>
         <Text style={[styles.kpiValue, danger && { color: color.error }]}>{value}</Text>
       </View>
-      <View style={[styles.kpiIcon, danger && styles.kpiIconDanger]} />
     </Pressable>
   );
 }
@@ -389,7 +388,12 @@ export function TabGlyph({
   );
 }
 
-const styles = StyleSheet.create({
+/**
+ * Styles read palette colors, so they are rebuilt whenever the theme changes. A plain
+ * module-level StyleSheet froze the light palette at startup, which broke dark mode.
+ */
+function buildStyles() {
+  return StyleSheet.create({
   screen: { flex: 1, backgroundColor: color.canvas },
   header: { paddingHorizontal: 20, paddingTop: 4, paddingBottom: 12 },
   backHit: { marginBottom: 8 },
@@ -506,4 +510,17 @@ const styles = StyleSheet.create({
   },
   menuLabel: { fontSize: 15, fontWeight: '600', color: color.ink },
   menuChevron: { fontSize: 20, color: color.faint, marginTop: -2 },
+});
+}
+
+let stylesFor: Palette | null = null;
+let stylesCache: ReturnType<typeof buildStyles> | null = null;
+const styles = new Proxy({} as ReturnType<typeof buildStyles>, {
+  get(_target, key: string) {
+    if (!stylesCache || stylesFor?.canvas !== color.canvas || stylesFor?.ink !== color.ink) {
+      stylesCache = buildStyles();
+      stylesFor = { ...color };
+    }
+    return stylesCache[key as keyof typeof stylesCache];
+  },
 });

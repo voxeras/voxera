@@ -52,7 +52,7 @@ export function HistoryScreen({ onBack, highlightId }: { onBack?: () => void; hi
             <Chip key={item} label={item} active={provider === item} onPress={() => setProvider(item)} />
           ))}
         </View>
-        {items.length === 0 && !loading ? <Empty label="No published or failed posts for this filter." /> : null}
+        {items.length === 0 && !loading && !error ? <Empty label="No published or failed posts for this filter." /> : null}
         {items.map((item) => (
           <Card key={idOf(item)}>
             {highlightId && idOf(item) === highlightId ? (

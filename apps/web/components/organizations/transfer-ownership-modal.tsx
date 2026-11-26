@@ -3,6 +3,7 @@
 import * as React from 'react';
 import { Dialog, Select, Button } from '@voxera/ui';
 import { useTransferOwnership, useOrganizationMembers } from '../../lib/query/hooks/use-organizations';
+import { EMPTY_LIST } from '@/lib/query/empty';
 
 export interface TransferOwnershipModalProps {
   isOpen: boolean;
@@ -21,7 +22,7 @@ export function TransferOwnershipModal({
   currentOwnerId,
   onSuccess,
 }: TransferOwnershipModalProps) {
-  const { data: members = [] } = useOrganizationMembers(orgId);
+  const { data: members = EMPTY_LIST } = useOrganizationMembers(orgId);
   const transferMutation = useTransferOwnership();
 
   const eligibleMembers = React.useMemo(() => {

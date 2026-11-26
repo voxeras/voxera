@@ -4,12 +4,14 @@ import type { ProviderConfigs } from '@voxera/social';
 export { ProviderRegistry };
 
 export function createProviderRegistry(): ProviderRegistry {
-  const apiBaseUrl =
+  // OAuth callbacks must point at this API. Render provides RENDER_EXTERNAL_URL; API_URL is
+  // the documented override. No hardcoded production host: it breaks every other environment.
+  const apiBaseUrl = (
+    process.env.API_URL ||
     process.env.RENDER_EXTERNAL_URL ||
     process.env.API_BASE_URL ||
-    (process.env.NODE_ENV === 'production'
-      ? 'https://voxera-api-wuvl.onrender.com'
-      : 'http://localhost:4000');
+    `http://localhost:${process.env.PORT || 4000}`
+  ).replace(/\/+$/, '');
 
   const instagramAppId = process.env.INSTAGRAM_CLIENT_ID || process.env.INSTAGRAM_APP_ID || '';
   const metaAppId = process.env.META_CLIENT_ID || process.env.FACEBOOK_CLIENT_ID || '';

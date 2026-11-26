@@ -7,6 +7,7 @@ import { ReportCanvas } from './report-canvas';
 import { useCreateReport, useUpdateReport } from '../hooks/use-reports';
 import type { ReportDocument, ReportSection } from '../types/report.types';
 import { campaignsApi, type CampaignRecord } from '../../../lib/api/campaigns';
+import { notify } from '@/lib/feedback/notify';
 
 export interface ReportBuilderProps {
   initialReport?: ReportDocument;
@@ -117,7 +118,7 @@ export function ReportBuilder({ initialReport }: ReportBuilderProps) {
       }
       router.push('/reports');
     } catch (err: any) {
-      alert(err.message || 'Failed to save report');
+      notify.error(err.message || 'Failed to save report');
     }
   };
 

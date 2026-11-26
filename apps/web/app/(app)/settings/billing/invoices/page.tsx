@@ -5,9 +5,10 @@ import Link from 'next/link';
 import { useInvoices } from '../../../../../lib/query/hooks/use-billing';
 import { planUpgradeMessage } from '../../../../../lib/billing/plan-error';
 import { Button, Badge, Spinner, EmptyState } from '@voxera/ui';
+import { EMPTY_LIST } from '@/lib/query/empty';
 
 export default function BillingInvoicesPage() {
-  const { data: invoices = [], isLoading, isError, error } = useInvoices();
+  const { data: invoices = EMPTY_LIST, isLoading, isError, error } = useInvoices();
 
   return (
     <div className="space-y-6">

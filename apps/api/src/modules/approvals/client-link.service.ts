@@ -12,6 +12,8 @@ import { NotFoundError } from '../../common/errors/not-found-error';
 import { UnauthorizedError } from '../../common/errors/unauthorized-error';
 import { ConflictError } from '../../common/errors/conflict-error';
 import { enqueueAutomations } from '../automations/automation-runner';
+import { getPublicBranding, brandColor } from '../organizations/branding.service';
+import { renderReportPdf } from '../reports/report-pdf';
 
 const PURPOSE = 'client_approval';
 const WORKSPACE_PURPOSE = 'client_workspace';
@@ -55,6 +57,7 @@ export class ClientLinkService {
       title: content?.title || 'Post',
       text: snapshot.text || content?.notes || '',
       organizationName: (organization as { name?: string } | null)?.name || 'Voxera',
+      branding: await getPublicBranding(request.organizationId),
       expiresAt: request.clientLinkExpiresAt,
     };
   }
@@ -145,6 +148,7 @@ export class ClientLinkService {
     return {
       organizationName: organizationRecord?.name || 'Voxera',
       organizationLogo: organizationRecord?.logo || null,
+      branding: await getPublicBranding(workspace.organizationId),
       workspaceColor: workspace.color || null,
       workspaceName: workspace.name,
       scheduled: scheduled.map((item) => ({
@@ -176,27 +180,74 @@ export class ClientLinkService {
 
   async workspaceReportPdf(token: string) {
     const view = await this.viewWorkspace(token);
-    const lines = [
-      view.organizationName,
-      `${view.workspaceName} client report`,
-      'Scheduled',
-      ...view.scheduled.map((item) => `${item.provider}: ${item.text || 'Post'}`),
-      'Pending approvals',
-      ...view.approvals.map((item) => `${item.title} v${item.contentVersion}`),
-    ];
-    return brandedPdf(lines.length > 2 ? lines : [...lines, 'Nothing is waiting.']);
+    return renderReportPdf(
+      {
+        title: `${view.workspaceName} client report`,
+        generatedAt: new Date().toISOString(),
+        totals: { impressions: 0, engagements: 0, reach: 0, postsPublished: 0 },
+        timeline: { categories: [], impressions: [], engagements: [] },
+        posts: [],
+        sections: [
+          {
+            id: 'scheduled',
+            title: 'Scheduled posts',
+            blocks: [
+              {
+                id: 'scheduled-table',
+                type: 'table',
+                title: '',
+                config: {
+                  tableHeaders: ['Post', 'Network', 'Scheduled for'],
+                  tableRows: view.scheduled.map((item) => [
+                    item.text || 'Post',
+                    item.provider,
+                    item.scheduledAt ? new Date(item.scheduledAt).toUTCString() : '',
+                  ]),
+                },
+              },
+            ],
+          },
+          {
+            id: 'approvals',
+            title: 'Waiting for your approval',
+            blocks: [
+              {
+                id: 'approvals-table',
+                type: 'table',
+                title: '',
+                config: {
+                  tableHeaders: ['Post', 'Status', 'Version'],
+                  tableRows: view.approvals.map((item) => [item.title, item.status, `v${item.contentVersion}`]),
+                },
+              },
+            ],
+          },
+        ],
+      },
+      { organizationName: view.branding.name, accentColor: brandColor(view.branding), poweredBy: view.branding.showPoweredBy }
+    );
   }
 
   async reportPdf(token: string) {
     const view = await this.view(token);
-    return brandedPdf([
-      view.organizationName,
-      'Approval report',
-      view.title,
-      `Status: ${view.status}`,
-      `Version ${view.contentVersion}`,
-      view.text || 'No caption stored for this post.',
-    ]);
+    return renderReportPdf(
+      {
+        title: view.title,
+        description: `Approval report · Status: ${view.status} · Version ${view.contentVersion}`,
+        generatedAt: new Date().toISOString(),
+        totals: { impressions: 0, engagements: 0, reach: 0, postsPublished: 0 },
+        timeline: { categories: [], impressions: [], engagements: [] },
+        posts: [],
+        sections: [
+          {
+            id: 'caption',
+            title: 'Post',
+            blocks: [{ id: 'text', type: 'text', title: '', config: { textContent: view.text || 'No caption stored for this post.' } }],
+          },
+        ],
+      },
+      { organizationName: view.branding.name, accentColor: brandColor(view.branding), poweredBy: view.branding.showPoweredBy }
+    );
   }
 
   private async load(token: string) {
@@ -245,33 +296,5 @@ export class ClientLinkService {
   }
 }
 
-function brandedPdf(lines: string[]) {
-  const escaped = lines
-    .map((line) => line.replace(/[^\x20-\x7E]/g, ' ').replace(/[()\\]/g, (char) => `\\${char}`).slice(0, 180))
-    .map((line, index) => `${index === 0 ? '' : 'T* '}(${line}) Tj`)
-    .join('\n');
-  const stream = `BT /F1 14 Tf 50 760 Td 16 TL\n${escaped}\nET`;
-  const objects = [
-    '1 0 obj << /Type /Catalog /Pages 2 0 R >> endobj',
-    '2 0 obj << /Type /Pages /Count 1 /Kids [3 0 R] >> endobj',
-    '3 0 obj << /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >> endobj',
-    `4 0 obj << /Length ${Buffer.byteLength(stream)} >> stream\n${stream}\nendstream endobj`,
-    '5 0 obj << /Type /Font /Subtype /Type1 /BaseFont /Helvetica >> endobj',
-  ];
-  let body = '%PDF-1.4\n';
-  const offsets = [0];
-  for (const object of objects) {
-    offsets.push(Buffer.byteLength(body));
-    body += `${object}\n`;
-  }
-  const xref = Buffer.byteLength(body);
-  body += `xref\n0 ${objects.length + 1}\n`;
-  body += '0000000000 65535 f \n';
-  for (let index = 1; index < offsets.length; index += 1) {
-    body += `${String(offsets[index]).padStart(10, '0')} 00000 n \n`;
-  }
-  body += `trailer << /Size ${objects.length + 1} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF`;
-  return Buffer.from(body);
-}
 
 export const clientLinkService = new ClientLinkService();

@@ -1,3 +1,4 @@
+import { launchImageLibrary } from 'react-native-image-picker';
 import { desk } from './desk';
 
 type PickedAsset = {
@@ -8,17 +9,8 @@ type PickedAsset = {
 };
 
 async function pickLibraryAsset(): Promise<PickedAsset> {
-  const picker = require('react-native-image-picker') as {
-    launchImageLibrary: (
-      options: { mediaType: string; selectionLimit: number },
-      callback: (result: { didCancel?: boolean; errorMessage?: string; assets?: PickedAsset[] }) => void
-    ) => void;
-  };
-  if (!picker?.launchImageLibrary) {
-    throw new Error('The media picker is not installed on this build.');
-  }
   return new Promise((resolve, reject) => {
-    picker.launchImageLibrary({ mediaType: 'mixed', selectionLimit: 1 }, (result) => {
+    launchImageLibrary({ mediaType: 'mixed', selectionLimit: 1 }, (result) => {
       if (result.didCancel) {
         reject(new Error('No file was picked.'));
         return;

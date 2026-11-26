@@ -2,6 +2,9 @@
 
 import * as React from 'react';
 import { QueryClientProvider } from '@tanstack/react-query';
+import { LoadErrorBanner } from '../components/feedback/load-error-banner';
+import { AppFeedback } from '../components/feedback/app-feedback';
+import { membershipRoles } from '../lib/auth/membership-roles';
 import { queryClient } from '../lib/query/query-client';
 import { PermissionProvider } from '../lib/permissions/permission-provider';
 import { useAuthStore } from '../lib/auth/auth-store';
@@ -147,8 +150,8 @@ export function Providers({ children }: { children: React.ReactNode }) {
     bootstrap();
   }, [bootstrap]);
 
-  const effectiveOrgRole = (activeOrganization as any)?.role || null;
-  const effectiveWorkspaceRole = (activeWorkspace as any)?.role || null;
+  // Reading the wrong field here once left every user (owners included) with no permissions.
+  const { orgRole: effectiveOrgRole, workspaceRole: effectiveWorkspaceRole } = membershipRoles(activeOrganization, activeWorkspace);
 
   return (
     <ThemeProvider>
@@ -159,6 +162,8 @@ export function Providers({ children }: { children: React.ReactNode }) {
           workspaceRole={effectiveWorkspaceRole}
         >
           {children}
+          <LoadErrorBanner />
+          <AppFeedback />
         </PermissionProvider>
       </QueryClientProvider>
       </I18nProvider>

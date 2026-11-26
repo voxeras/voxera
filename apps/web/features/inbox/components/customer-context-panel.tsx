@@ -10,6 +10,7 @@ import type {
   ConversationPriority,
   InboxContact,
 } from '../types/inbox.types';
+import { notify } from '@/lib/feedback/notify';
 
 export interface CustomerContextPanelProps {
   conversation: InboxConversation;
@@ -54,7 +55,7 @@ export function CustomerContextPanel({
         data: { status },
       });
     } catch (err: any) {
-      alert(err.message || 'Failed to update status');
+      notify.error(err.message || 'Failed to update status');
     }
   };
 
@@ -65,7 +66,7 @@ export function CustomerContextPanel({
         data: { priority },
       });
     } catch (err: any) {
-      alert(err.message || 'Failed to update priority');
+      notify.error(err.message || 'Failed to update priority');
     }
   };
 

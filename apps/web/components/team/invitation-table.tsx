@@ -3,6 +3,7 @@
 import * as React from 'react';
 import { Badge, Button, EmptyState } from '@voxera/ui';
 import { useResendInvitation, useRevokeInvitation } from '../../lib/query/hooks/use-organizations';
+import { confirmAction, notify } from '@/lib/feedback/notify';
 
 export interface InvitationRecord {
   _id: string;
@@ -30,18 +31,18 @@ export function InvitationTable({
   const handleResend = async (id: string) => {
     try {
       await resendMutation.mutateAsync({ orgId, invitationId: id });
-      alert('Invitation resent successfully');
+      notify.success('Invitation resent successfully');
     } catch (err: any) {
-      alert(err.message || 'Failed to resend invitation');
+      notify.error(err.message || 'Failed to resend invitation');
     }
   };
 
   const handleRevoke = async (id: string) => {
-    if (confirm('Revoke this invitation? The recipient will no longer be able to use the join link.')) {
+    if ((await confirmAction('Revoke this invitation? The recipient will no longer be able to use the join link.'))) {
       try {
         await revokeMutation.mutateAsync({ orgId, invitationId: id });
       } catch (err: any) {
-        alert(err.message || 'Failed to revoke invitation');
+        notify.error(err.message || 'Failed to revoke invitation');
       }
     }
   };
