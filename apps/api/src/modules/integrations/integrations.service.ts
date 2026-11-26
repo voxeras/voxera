@@ -1,4 +1,4 @@
-import { IntegrationModel } from '../../database/models/integration.model';
+import { IntegrationModel } from '@voxera/db/models/integration.model';
 import { encryptionService } from '../../common/services/encryption.service';
 import { BadRequestError } from '../../common/errors/bad-request-error';
 import type { EncryptedField } from '@voxera/types';

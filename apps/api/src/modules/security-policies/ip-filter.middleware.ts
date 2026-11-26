@@ -1,5 +1,5 @@
 import { Request, Response, NextFunction } from 'express';
-import { OrganizationSecurityPolicyModel } from '../../database/models/organization-security-policy.model';
+import { OrganizationSecurityPolicyModel } from '@voxera/db/models/organization-security-policy.model';
 import { ForbiddenError } from '../../common/errors';
 
 /**

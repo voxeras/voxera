@@ -1,9 +1,9 @@
-import { ListeningQueryModel } from '../../database/models/listening-query.model';
-import { ListeningMatchModel } from '../../database/models/listening-match.model';
-import { ListeningAlertRuleModel } from '../../database/models/listening-alert-rule.model';
-import { WorkspaceModel } from '../../database/models/workspace.model';
-import { SocialConversationModel } from '../../database/models/social-conversation.model';
-import { SocialMessageModel } from '../../database/models/social-message.model';
+import { ListeningQueryModel } from '@voxera/db/models/listening-query.model';
+import { ListeningMatchModel } from '@voxera/db/models/listening-match.model';
+import { ListeningAlertRuleModel } from '@voxera/db/models/listening-alert-rule.model';
+import { WorkspaceModel } from '@voxera/db/models/workspace.model';
+import { SocialConversationModel } from '@voxera/db/models/social-conversation.model';
+import { SocialMessageModel } from '@voxera/db/models/social-message.model';
 import { notifyListeningSpike } from '../integrations/publish-notifier';
 import { enqueueAutomations } from '../automations/automation-runner';
 import { AiService } from '../ai/ai.service';

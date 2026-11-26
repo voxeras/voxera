@@ -1,9 +1,9 @@
-import { OrganizationInvitationModel } from '../../database/models/organization-invitation.model';
-import { OrganizationMembershipModel } from '../../database/models/organization-membership.model';
-import { WorkspaceMembershipModel } from '../../database/models/workspace-membership.model';
-import { OrganizationModel } from '../../database/models/organization.model';
-import { UserModel } from '../../database/models/user.model';
-import { OutboxEventModel } from '../../database/models/outbox-event.model';
+import { OrganizationInvitationModel } from '@voxera/db/models/organization-invitation.model';
+import { OrganizationMembershipModel } from '@voxera/db/models/organization-membership.model';
+import { WorkspaceMembershipModel } from '@voxera/db/models/workspace-membership.model';
+import { OrganizationModel } from '@voxera/db/models/organization.model';
+import { UserModel } from '@voxera/db/models/user.model';
+import { OutboxEventModel } from '@voxera/db/models/outbox-event.model';
 import { tokenService, ITokenService } from '../auth/token.service';
 import { emailService, IEmailService } from '../auth/email/email.service';
 import { ConflictError } from '../../common/errors/conflict-error';

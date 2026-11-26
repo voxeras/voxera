@@ -1,7 +1,7 @@
 import { Router, Request, Response, NextFunction } from 'express';
-import { StripeWebhookEventModel } from '../../database/models/stripe-webhook-event.model';
-import { SubscriptionModel } from '../../database/models/subscription.model';
-import { BillingCustomerModel } from '../../database/models/billing-customer.model';
+import { StripeWebhookEventModel } from '@voxera/db/models/stripe-webhook-event.model';
+import { SubscriptionModel } from '@voxera/db/models/subscription.model';
+import { BillingCustomerModel } from '@voxera/db/models/billing-customer.model';
 import { createStripeBillingProvider } from './stripe.provider';
 import { billingService } from './billing.service';
 import { syncOrganizationBillingFields } from './entitlement.service';

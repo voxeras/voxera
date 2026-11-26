@@ -1,6 +1,6 @@
-import { SocialWebhookEventModel } from '../../../database/models/social-webhook-event.model';
-import { SocialProviderAccountModel } from '../../../database/models/social-provider-account.model';
-import { OutboxEventModel } from '../../../database/models/outbox-event.model';
+import { SocialWebhookEventModel } from '@voxera/db/models/social-webhook-event.model';
+import { SocialProviderAccountModel } from '@voxera/db/models/social-provider-account.model';
+import { OutboxEventModel } from '@voxera/db/models/outbox-event.model';
 import { providerRegistry, ProviderRegistry } from '../provider-registry.service';
 import { inboxIngestService } from '../../inbox/inbox-ingest.service';
 import { EVENT_TYPES } from '@voxera/constants';

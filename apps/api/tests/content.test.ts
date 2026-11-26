@@ -1,9 +1,9 @@
 import { ContentService } from '../src/modules/content/content.service';
-import { ContentItemModel } from '../src/database/models/content-item.model';
-import { ContentVersionModel } from '../src/database/models/content-version.model';
-import { PublicationModel } from '../src/database/models/publication.model';
-import { ApprovalRequestModel } from '../src/database/models/approval-request.model';
-import { OutboxEventModel } from '../src/database/models/outbox-event.model';
+import { ContentItemModel } from '@voxera/db/models/content-item.model';
+import { ContentVersionModel } from '@voxera/db/models/content-version.model';
+import { PublicationModel } from '@voxera/db/models/publication.model';
+import { ApprovalRequestModel } from '@voxera/db/models/approval-request.model';
+import { OutboxEventModel } from '@voxera/db/models/outbox-event.model';
 import { ConflictError } from '../src/common/errors/conflict-error';
 import { NotFoundError } from '../src/common/errors/not-found-error';
 import type { TenantContext } from '@voxera/types';

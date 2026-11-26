@@ -1,11 +1,11 @@
 import http from 'http';
 import { createApp } from '../src/app';
-import { UserModel } from '../src/database/models/user.model';
-import { OrganizationModel } from '../src/database/models/organization.model';
-import { OrganizationMembershipModel } from '../src/database/models/organization-membership.model';
-import { OrganizationInvitationModel } from '../src/database/models/organization-invitation.model';
-import { WorkspaceMembershipModel } from '../src/database/models/workspace-membership.model';
-import { OutboxEventModel } from '../src/database/models/outbox-event.model';
+import { UserModel } from '@voxera/db/models/user.model';
+import { OrganizationModel } from '@voxera/db/models/organization.model';
+import { OrganizationMembershipModel } from '@voxera/db/models/organization-membership.model';
+import { OrganizationInvitationModel } from '@voxera/db/models/organization-invitation.model';
+import { WorkspaceMembershipModel } from '@voxera/db/models/workspace-membership.model';
+import { OutboxEventModel } from '@voxera/db/models/outbox-event.model';
 import { tokenService } from '../src/modules/auth/token.service';
 
 describe('Organization Invitations (Phase 3 Suite)', () => {

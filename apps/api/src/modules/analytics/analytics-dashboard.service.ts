@@ -1,4 +1,4 @@
-import { AnalyticsDashboardModel } from '../../database/models/analytics-dashboard.model';
+import { AnalyticsDashboardModel } from '@voxera/db/models/analytics-dashboard.model';
 import { NotFoundError } from '../../common/errors';
 
 export class AnalyticsDashboardService {

@@ -1,9 +1,9 @@
-import { SocialProviderAccountModel } from '../../database/models/social-provider-account.model';
-import { SocialAccountConnectionModel } from '../../database/models/social-account-connection.model';
-import { SocialProviderCredentialModel } from '../../database/models/social-provider-credential.model';
-import { SocialConnectionSessionModel } from '../../database/models/social-connection-session.model';
-import { WorkspaceModel } from '../../database/models/workspace.model';
-import { OutboxEventModel } from '../../database/models/outbox-event.model';
+import { SocialProviderAccountModel } from '@voxera/db/models/social-provider-account.model';
+import { SocialAccountConnectionModel } from '@voxera/db/models/social-account-connection.model';
+import { SocialProviderCredentialModel } from '@voxera/db/models/social-provider-credential.model';
+import { SocialConnectionSessionModel } from '@voxera/db/models/social-connection-session.model';
+import { WorkspaceModel } from '@voxera/db/models/workspace.model';
+import { OutboxEventModel } from '@voxera/db/models/outbox-event.model';
 import { encryptionService } from '../../common/services/encryption.service';
 import { providerRegistry, ProviderRegistry } from './provider-registry.service';
 import { EVENT_TYPES } from '@voxera/constants';

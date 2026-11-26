@@ -1,5 +1,5 @@
-import { NotificationModel } from '../../database/models/notification.model';
-import { NotificationPreferencesModel } from '../../database/models/notification-preferences.model';
+import { NotificationModel } from '@voxera/db/models/notification.model';
+import { NotificationPreferencesModel } from '@voxera/db/models/notification-preferences.model';
 import { redisPubSubService } from './redis-pubsub.service';
 import { registerDevice, sendPushToUser } from './push.service';
 

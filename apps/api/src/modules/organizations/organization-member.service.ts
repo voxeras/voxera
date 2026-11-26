@@ -1,8 +1,8 @@
-import { OrganizationMembershipModel } from '../../database/models/organization-membership.model';
-import { WorkspaceMembershipModel } from '../../database/models/workspace-membership.model';
-import { OrganizationModel } from '../../database/models/organization.model';
-import { UserModel } from '../../database/models/user.model';
-import { OutboxEventModel } from '../../database/models/outbox-event.model';
+import { OrganizationMembershipModel } from '@voxera/db/models/organization-membership.model';
+import { WorkspaceMembershipModel } from '@voxera/db/models/workspace-membership.model';
+import { OrganizationModel } from '@voxera/db/models/organization.model';
+import { UserModel } from '@voxera/db/models/user.model';
+import { OutboxEventModel } from '@voxera/db/models/outbox-event.model';
 import { NotFoundError } from '../../common/errors/not-found-error';
 import { ForbiddenError } from '../../common/errors/forbidden-error';
 import { randomUUID } from 'crypto';

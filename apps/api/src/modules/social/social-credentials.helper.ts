@@ -1,4 +1,4 @@
-import { SocialProviderCredentialModel } from '../../database/models/social-provider-credential.model';
+import { SocialProviderCredentialModel } from '@voxera/db/models/social-provider-credential.model';
 import { encryptionService } from '../../common/services/encryption.service';
 import type { RawCredentials } from '@voxera/social';
 

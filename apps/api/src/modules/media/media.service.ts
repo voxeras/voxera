@@ -1,10 +1,10 @@
 import mongoose from 'mongoose';
-import { MediaAssetModel, IMediaAssetDocument } from '../../database/models/media-asset.model';
+import { MediaAssetModel, IMediaAssetDocument } from '@voxera/db/models/media-asset.model';
 import {
   MediaUploadSessionModel,
   IMediaUploadSessionDocument,
-} from '../../database/models/media-upload-session.model';
-import { OutboxEventModel } from '../../database/models/outbox-event.model';
+} from '@voxera/db/models/media-upload-session.model';
+import { OutboxEventModel } from '@voxera/db/models/outbox-event.model';
 import { NotFoundError } from '../../common/errors/not-found-error';
 import { BadRequestError } from '../../common/errors/bad-request-error';
 import { ConflictError } from '../../common/errors/conflict-error';

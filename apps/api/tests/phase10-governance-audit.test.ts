@@ -1,9 +1,9 @@
 import { AuditIntegrityService } from '../src/modules/governance/audit-integrity.service';
 import { legalHoldService } from '../src/modules/governance/legal-hold.service';
-import { LegalHoldModel } from '../src/database/models/legal-hold.model';
-import { AuditLogModel } from '../src/database/models/audit-log.model';
+import { LegalHoldModel } from '@voxera/db/models/legal-hold.model';
+import { AuditLogModel } from '@voxera/db/models/audit-log.model';
 
-jest.mock('../src/database/models/legal-hold.model', () => {
+jest.mock('@voxera/db/models/legal-hold.model', () => {
   const holds = new Map<string, any>();
   return {
     LegalHoldModel: {
@@ -25,7 +25,7 @@ jest.mock('../src/database/models/legal-hold.model', () => {
   };
 });
 
-jest.mock('../src/database/models/audit-log.model', () => {
+jest.mock('@voxera/db/models/audit-log.model', () => {
   let logs: any[] = [];
   return {
     AuditLogModel: {

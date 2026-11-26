@@ -1,7 +1,7 @@
-import { ReportModel } from '../../database/models/report.model';
-import { ReportScheduleModel } from '../../database/models/report-schedule.model';
-import { PublicationModel } from '../../database/models/publication.model';
-import { AnalyticsAggregateModel } from '../../database/models/analytics-aggregate.model';
+import { ReportModel } from '@voxera/db/models/report.model';
+import { ReportScheduleModel } from '@voxera/db/models/report-schedule.model';
+import { PublicationModel } from '@voxera/db/models/publication.model';
+import { AnalyticsAggregateModel } from '@voxera/db/models/analytics-aggregate.model';
 import { storageService } from '../../common/services/storage.service';
 import { emailService } from '../auth/email/email.service';
 import { getPublicBranding, brandColor } from '../organizations/branding.service';

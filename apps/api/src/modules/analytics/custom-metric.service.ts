@@ -1,4 +1,4 @@
-import { CustomMetricDefinitionModel } from '../../database/models/custom-metric-definition.model';
+import { CustomMetricDefinitionModel } from '@voxera/db/models/custom-metric-definition.model';
 import { SafeFormulaEvaluator } from '@voxera/data-platform';
 import { NotFoundError, BadRequestError } from '../../common/errors';
 

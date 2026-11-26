@@ -1,10 +1,10 @@
 import http from 'http';
 import { createApp } from '../src/app';
-import { UserModel } from '../src/database/models/user.model';
-import { SessionModel } from '../src/database/models/session.model';
-import { AuthIdentityModel } from '../src/database/models/auth-identity.model';
-import { PasswordResetTokenModel } from '../src/database/models/password-reset-token.model';
-import { EmailVerificationTokenModel } from '../src/database/models/email-verification-token.model';
+import { UserModel } from '@voxera/db/models/user.model';
+import { SessionModel } from '@voxera/db/models/session.model';
+import { AuthIdentityModel } from '@voxera/db/models/auth-identity.model';
+import { PasswordResetTokenModel } from '@voxera/db/models/password-reset-token.model';
+import { EmailVerificationTokenModel } from '@voxera/db/models/email-verification-token.model';
 import { passwordService } from '../src/modules/auth/password.service';
 import { tokenService } from '../src/modules/auth/token.service';
 import { oAuthStateService } from '../src/modules/auth/oauth/oauth-state.service';

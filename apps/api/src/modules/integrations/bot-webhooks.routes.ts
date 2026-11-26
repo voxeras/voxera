@@ -1,6 +1,6 @@
 import { Router, Request, Response } from 'express';
 import { SlackBotService } from './slack-bot.service';
-import { IntegrationModel } from '../../database/models/integration.model';
+import { IntegrationModel } from '@voxera/db/models/integration.model';
 import { decryptIntegrationSecret, parseSlackDestination } from './integrations.service';
 import { clientLinkService } from '../approvals/client-link.service';
 

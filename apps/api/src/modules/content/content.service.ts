@@ -1,8 +1,8 @@
-import { ContentItemModel, IContentItemDocument } from '../../database/models/content-item.model';
-import { ContentVersionModel } from '../../database/models/content-version.model';
-import { PublicationModel } from '../../database/models/publication.model';
-import { ApprovalRequestModel } from '../../database/models/approval-request.model';
-import { OutboxEventModel } from '../../database/models/outbox-event.model';
+import { ContentItemModel, IContentItemDocument } from '@voxera/db/models/content-item.model';
+import { ContentVersionModel } from '@voxera/db/models/content-version.model';
+import { PublicationModel } from '@voxera/db/models/publication.model';
+import { ApprovalRequestModel } from '@voxera/db/models/approval-request.model';
+import { OutboxEventModel } from '@voxera/db/models/outbox-event.model';
 import { NotFoundError } from '../../common/errors/not-found-error';
 import { BadRequestError } from '../../common/errors/bad-request-error';
 import { ConflictError } from '../../common/errors/conflict-error';
@@ -14,7 +14,7 @@ import type {
   ContentQueryInput,
 } from '@voxera/validation';
 import { v4 as uuidv4 } from 'uuid';
-import { WorkspaceMembershipModel } from '../../database/models/workspace-membership.model';
+import { WorkspaceMembershipModel } from '@voxera/db/models/workspace-membership.model';
 import { notifyUser } from '../notifications/workspace-notify';
 
 export class ContentService {

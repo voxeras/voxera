@@ -1,9 +1,9 @@
 import { Request, Response } from 'express';
 import { resolveTenantContext } from '../src/common/middleware/tenant-context';
-import { OrganizationModel } from '../src/database/models/organization.model';
-import { OrganizationMembershipModel } from '../src/database/models/organization-membership.model';
-import { WorkspaceModel } from '../src/database/models/workspace.model';
-import { WorkspaceMembershipModel } from '../src/database/models/workspace-membership.model';
+import { OrganizationModel } from '@voxera/db/models/organization.model';
+import { OrganizationMembershipModel } from '@voxera/db/models/organization-membership.model';
+import { WorkspaceModel } from '@voxera/db/models/workspace.model';
+import { WorkspaceMembershipModel } from '@voxera/db/models/workspace-membership.model';
 import { ForbiddenError } from '../src/common/errors/forbidden-error';
 import { NotFoundError } from '../src/common/errors/not-found-error';
 import { BadRequestError } from '../src/common/errors/bad-request-error';

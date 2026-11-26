@@ -1,8 +1,8 @@
 import { SseService } from '../src/modules/notifications/sse.service';
 import { NotificationService } from '../src/modules/notifications/notification.service';
-import { NotificationModel } from '../src/database/models/notification.model';
+import { NotificationModel } from '@voxera/db/models/notification.model';
 
-jest.mock('../src/database/models/notification.model', () => ({
+jest.mock('@voxera/db/models/notification.model', () => ({
   NotificationModel: {
     create: jest.fn(),
     find: jest.fn(),
@@ -12,7 +12,7 @@ jest.mock('../src/database/models/notification.model', () => ({
   },
 }));
 
-jest.mock('../src/database/models/notification-preferences.model', () => ({
+jest.mock('@voxera/db/models/notification-preferences.model', () => ({
   NotificationPreferencesModel: {
     findOne: jest.fn(),
     create: jest.fn(),

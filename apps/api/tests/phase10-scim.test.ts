@@ -1,9 +1,9 @@
 import { scimService } from '../src/modules/scim/scim.service';
-import { UserModel } from '../src/database/models/user.model';
-import { OrganizationMembershipModel } from '../src/database/models/organization-membership.model';
-import { AuditLogModel } from '../src/database/models/audit-log.model';
+import { UserModel } from '@voxera/db/models/user.model';
+import { OrganizationMembershipModel } from '@voxera/db/models/organization-membership.model';
+import { AuditLogModel } from '@voxera/db/models/audit-log.model';
 
-jest.mock('../src/database/models/user.model', () => {
+jest.mock('@voxera/db/models/user.model', () => {
   const users = new Map<string, any>();
   return {
     UserModel: {
@@ -33,7 +33,7 @@ jest.mock('../src/database/models/user.model', () => {
   };
 });
 
-jest.mock('../src/database/models/organization-membership.model', () => {
+jest.mock('@voxera/db/models/organization-membership.model', () => {
   const memberships = new Map<string, any>();
   return {
     OrganizationMembershipModel: {
@@ -64,7 +64,7 @@ jest.mock('../src/database/models/organization-membership.model', () => {
   };
 });
 
-jest.mock('../src/database/models/audit-log.model', () => ({
+jest.mock('@voxera/db/models/audit-log.model', () => ({
   AuditLogModel: {
     create: jest.fn().mockResolvedValue({ _id: 'audit-1' }),
   },

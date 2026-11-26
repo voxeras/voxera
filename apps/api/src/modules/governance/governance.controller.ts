@@ -51,7 +51,8 @@ export class GovernanceController extends BaseController {
 
   // --- Audit Integrity ---
   public verifyAuditIntegrity = async (req: Request, res: Response): Promise<void> => {
-    const orgId = req.user?.platformRole === 'platform_admin' ? undefined : req.tenantContext?.organizationId;
+    // Always scoped to the caller's organization. Cross-tenant checks run from the admin console.
+    const orgId = req.tenantContext!.organizationId;
     const result = await auditIntegrityService.verifyIntegrity(orgId);
     this.ok(res, result);
   };

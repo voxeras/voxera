@@ -1,11 +1,11 @@
-import { AiUsageModel } from '../models/ai-usage.model';
-import { BillingCustomerModel } from '../models/billing-customer.model';
-import { StripeWebhookEventModel } from '../models/stripe-webhook-event.model';
-import { SocialSyncCheckpointModel } from '../models/social-sync-checkpoint.model';
-import { NotificationModel } from '../models/notification.model';
-import { WebhookDeliveryModel } from '../models/webhook-delivery.model';
-import { SubscriptionModel } from '../models/subscription.model';
-import { QuotaUsageModel } from '../models/quota-usage.model';
+import { AiUsageModel } from '@voxera/db/models/ai-usage.model';
+import { BillingCustomerModel } from '@voxera/db/models/billing-customer.model';
+import { StripeWebhookEventModel } from '@voxera/db/models/stripe-webhook-event.model';
+import { SocialSyncCheckpointModel } from '@voxera/db/models/social-sync-checkpoint.model';
+import { NotificationModel } from '@voxera/db/models/notification.model';
+import { WebhookDeliveryModel } from '@voxera/db/models/webhook-delivery.model';
+import { SubscriptionModel } from '@voxera/db/models/subscription.model';
+import { QuotaUsageModel } from '@voxera/db/models/quota-usage.model';
 
 /**
  * Ensures all Phase 8 indexes are cleanly created across MongoDB collections.

@@ -1,7 +1,7 @@
 import { SocialOAuthService } from '../src/modules/social/social-oauth.service';
 import { ProviderRegistry } from '@voxera/social';
-import { SocialConnectionSessionModel } from '../src/database/models/social-connection-session.model';
-import { OutboxEventModel } from '../src/database/models/outbox-event.model';
+import { SocialConnectionSessionModel } from '@voxera/db/models/social-connection-session.model';
+import { OutboxEventModel } from '@voxera/db/models/outbox-event.model';
 import {
   SocialOAuthStateInvalidError,
   SocialOAuthStateExpiredError,

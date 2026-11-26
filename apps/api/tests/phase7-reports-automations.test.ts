@@ -1,7 +1,7 @@
 import { ReportsService } from '../src/modules/reports/reports.service';
 import { AutomationsService } from '../src/modules/automations/automations.service';
-import { ReportModel } from '../src/database/models/report.model';
-import { AutomationRuleModel } from '../src/database/models/automation-rule.model';
+import { ReportModel } from '@voxera/db/models/report.model';
+import { AutomationRuleModel } from '@voxera/db/models/automation-rule.model';
 
 describe('Phase 7 Reports & Automations Services', () => {
   let reportsService: ReportsService;

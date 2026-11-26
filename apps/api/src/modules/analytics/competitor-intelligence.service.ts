@@ -1,6 +1,6 @@
-import { CompetitorProfileModel } from '../../database/models/competitor-profile.model';
-import { CompetitorSnapshotModel } from '../../database/models/competitor-snapshot.model';
-import { SocialProviderAccountModel } from '../../database/models/social-provider-account.model';
+import { CompetitorProfileModel } from '@voxera/db/models/competitor-profile.model';
+import { CompetitorSnapshotModel } from '@voxera/db/models/competitor-snapshot.model';
+import { SocialProviderAccountModel } from '@voxera/db/models/social-provider-account.model';
 import { NotFoundError } from '../../common/errors';
 import { loadDecryptedCredentials } from '../social/social-credentials.helper';
 import { queryDataPartner, dataPartnerNote } from '../../common/services/data-partner.service';

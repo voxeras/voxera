@@ -3,7 +3,7 @@ import { BaseController } from '../../common/base/base-controller';
 import { publishingService } from './publishing.service';
 import { publicationSchedulerService } from './publication-scheduler.service';
 import { importScheduledPosts } from './schedule-import';
-import { PublicationModel } from '../../database/models/publication.model';
+import { PublicationModel } from '@voxera/db/models/publication.model';
 import { NotFoundError } from '../../common/errors/not-found-error';
 import { UnauthorizedError } from '../../common/errors/unauthorized-error';
 

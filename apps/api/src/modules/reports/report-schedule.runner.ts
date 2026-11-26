@@ -1,5 +1,5 @@
-import { ReportModel } from '../../database/models/report.model';
-import { ReportScheduleModel } from '../../database/models/report-schedule.model';
+import { ReportModel } from '@voxera/db/models/report.model';
+import { ReportScheduleModel } from '@voxera/db/models/report-schedule.model';
 import { enqueueJob } from '../../common/services/job-queue';
 import { QUEUE_NAMES } from '@voxera/constants';
 

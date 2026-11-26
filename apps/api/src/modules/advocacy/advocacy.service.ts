@@ -1,7 +1,7 @@
-import { AdvocacyContentModel } from '../../database/models/advocacy-content.model';
-import { AdvocacyShareModel } from '../../database/models/advocacy-share.model';
-import { SocialProviderAccountModel } from '../../database/models/social-provider-account.model';
-import { UserModel } from '../../database/models/user.model';
+import { AdvocacyContentModel } from '@voxera/db/models/advocacy-content.model';
+import { AdvocacyShareModel } from '@voxera/db/models/advocacy-share.model';
+import { SocialProviderAccountModel } from '@voxera/db/models/social-provider-account.model';
+import { UserModel } from '@voxera/db/models/user.model';
 import { BadRequestError } from '../../common/errors/bad-request-error';
 import { NotFoundError } from '../../common/errors/not-found-error';
 import { contentService } from '../content/content.service';

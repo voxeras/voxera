@@ -1,7 +1,7 @@
 import { AnalyticsService } from '../src/modules/analytics/analytics.service';
-import { AnalyticsAggregateModel } from '../src/database/models/analytics-aggregate.model';
-import { SocialProviderAccountModel } from '../src/database/models/social-provider-account.model';
-import { PublicationModel } from '../src/database/models/publication.model';
+import { AnalyticsAggregateModel } from '@voxera/db/models/analytics-aggregate.model';
+import { SocialProviderAccountModel } from '@voxera/db/models/social-provider-account.model';
+import { PublicationModel } from '@voxera/db/models/publication.model';
 import { mockQuery } from './setup/mock-query';
 
 describe('Phase 7 Analytics & Intelligence Service', () => {

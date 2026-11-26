@@ -1,6 +1,6 @@
-import { CampaignModel } from '../../database/models/campaign.model';
-import { ContentItemModel } from '../../database/models/content-item.model';
-import { PublicationModel } from '../../database/models/publication.model';
+import { CampaignModel } from '@voxera/db/models/campaign.model';
+import { ContentItemModel } from '@voxera/db/models/content-item.model';
+import { PublicationModel } from '@voxera/db/models/publication.model';
 import { BadRequestError } from '../../common/errors/bad-request-error';
 import { NotFoundError } from '../../common/errors/not-found-error';
 

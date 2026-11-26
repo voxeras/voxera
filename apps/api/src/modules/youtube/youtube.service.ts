@@ -1,6 +1,6 @@
 import { YouTubeClient, YouTubeRequestError, type VideoUpdateInput } from '@voxera/social';
-import { AnalyticsMetricModel } from '../../database/models/analytics-metric.model';
-import { SocialProviderAccountModel } from '../../database/models/social-provider-account.model';
+import { AnalyticsMetricModel } from '@voxera/db/models/analytics-metric.model';
+import { SocialProviderAccountModel } from '@voxera/db/models/social-provider-account.model';
 import { BadRequestError } from '../../common/errors/bad-request-error';
 import { NotFoundError } from '../../common/errors/not-found-error';
 import { hasScope, loadStudioSession } from '../social/studio-session';

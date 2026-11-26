@@ -1,5 +1,5 @@
-import { PublicationModel } from '../../database/models/publication.model';
-import { SocialProviderAccountModel } from '../../database/models/social-provider-account.model';
+import { PublicationModel } from '@voxera/db/models/publication.model';
+import { SocialProviderAccountModel } from '@voxera/db/models/social-provider-account.model';
 import { NotFoundError } from '../../common/errors/not-found-error';
 import { BadRequestError } from '../../common/errors/bad-request-error';
 import { providerRegistry } from '../social/provider-registry.service';

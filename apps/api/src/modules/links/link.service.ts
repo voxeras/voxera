@@ -1,7 +1,7 @@
 import { randomBytes } from 'crypto';
-import { ShortLinkModel } from '../../database/models/short-link.model';
-import { OrganizationModel } from '../../database/models/organization.model';
-import { WorkspaceModel } from '../../database/models/workspace.model';
+import { ShortLinkModel } from '@voxera/db/models/short-link.model';
+import { OrganizationModel } from '@voxera/db/models/organization.model';
+import { WorkspaceModel } from '@voxera/db/models/workspace.model';
 import { BadRequestError } from '../../common/errors/bad-request-error';
 import { NotFoundError } from '../../common/errors/not-found-error';
 import { config } from '../../config';

@@ -1,4 +1,4 @@
-import { WorkspaceMembershipModel } from '../../database/models/workspace-membership.model';
+import { WorkspaceMembershipModel } from '@voxera/db/models/workspace-membership.model';
 import { NotificationService, type CreateNotificationInput } from './notification.service';
 
 const notifications = new NotificationService();

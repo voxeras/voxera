@@ -1,15 +1,15 @@
-import { PublicationModel, IPublicationDocument } from '../../database/models/publication.model';
+import { PublicationModel, IPublicationDocument } from '@voxera/db/models/publication.model';
 import {
   PublicationAttemptModel,
   IPublicationAttemptDocument,
-} from '../../database/models/publication-attempt.model';
-import { ContentItemModel } from '../../database/models/content-item.model';
-import { SocialProviderAccountModel } from '../../database/models/social-provider-account.model';
-import { SocialAccountConnectionModel } from '../../database/models/social-account-connection.model';
-import { SocialProviderCredentialModel } from '../../database/models/social-provider-credential.model';
-import { MediaAssetModel } from '../../database/models/media-asset.model';
+} from '@voxera/db/models/publication-attempt.model';
+import { ContentItemModel } from '@voxera/db/models/content-item.model';
+import { SocialProviderAccountModel } from '@voxera/db/models/social-provider-account.model';
+import { SocialAccountConnectionModel } from '@voxera/db/models/social-account-connection.model';
+import { SocialProviderCredentialModel } from '@voxera/db/models/social-provider-credential.model';
+import { MediaAssetModel } from '@voxera/db/models/media-asset.model';
 import { PublicationStateMachine } from '../publications/publication-state-machine';
-import { OutboxEventModel } from '../../database/models/outbox-event.model';
+import { OutboxEventModel } from '@voxera/db/models/outbox-event.model';
 import { NotFoundError } from '../../common/errors/not-found-error';
 import { BadRequestError } from '../../common/errors/bad-request-error';
 import { ConflictError } from '../../common/errors/conflict-error';

@@ -1,4 +1,4 @@
-import { ProviderRateLimitModel } from '../../database/models/provider-rate-limit.model';
+import { ProviderRateLimitModel } from '@voxera/db/models/provider-rate-limit.model';
 
 export class ProviderRateLimitService {
   /**

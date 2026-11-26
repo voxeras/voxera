@@ -1,12 +1,12 @@
 import { getBasePlan, PLAN_FEATURES, type PlanFeature } from '@voxera/constants';
 import { ForbiddenError } from '../../common/errors/forbidden-error';
-import { SubscriptionModel } from '../../database/models/subscription.model';
-import { OrganizationModel } from '../../database/models/organization.model';
-import { OrganizationMembershipModel } from '../../database/models/organization-membership.model';
-import { OrganizationInvitationModel } from '../../database/models/organization-invitation.model';
-import { WorkspaceModel } from '../../database/models/workspace.model';
-import { SocialProviderAccountModel } from '../../database/models/social-provider-account.model';
-import { QuotaUsageModel } from '../../database/models/quota-usage.model';
+import { SubscriptionModel } from '@voxera/db/models/subscription.model';
+import { OrganizationModel } from '@voxera/db/models/organization.model';
+import { OrganizationMembershipModel } from '@voxera/db/models/organization-membership.model';
+import { OrganizationInvitationModel } from '@voxera/db/models/organization-invitation.model';
+import { WorkspaceModel } from '@voxera/db/models/workspace.model';
+import { SocialProviderAccountModel } from '@voxera/db/models/social-provider-account.model';
+import { QuotaUsageModel } from '@voxera/db/models/quota-usage.model';
 
 export type { PlanFeature };
 export type PlanLimitName = 'workspaces' | 'socialAccounts' | 'members' | 'storage' | 'aiCredits';

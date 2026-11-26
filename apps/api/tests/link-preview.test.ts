@@ -1,5 +1,5 @@
 import { LinkPreviewService } from '../src/modules/link-previews/link-preview.service';
-import { LinkPreviewModel } from '../src/database/models/link-preview.model';
+import { LinkPreviewModel } from '@voxera/db/models/link-preview.model';
 import { BadRequestError } from '../src/common/errors/bad-request-error';
 
 describe('Link Preview Service & SSRF Protection (Phase 5 Suite)', () => {

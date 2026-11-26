@@ -1,10 +1,10 @@
 import { PublicationService } from '../src/modules/publications/publication.service';
-import { PublicationModel } from '../src/database/models/publication.model';
-import { ContentItemModel } from '../src/database/models/content-item.model';
-import { SocialProviderAccountModel } from '../src/database/models/social-provider-account.model';
-import { SocialAccountConnectionModel } from '../src/database/models/social-account-connection.model';
-import { MediaAssetModel } from '../src/database/models/media-asset.model';
-import { OutboxEventModel } from '../src/database/models/outbox-event.model';
+import { PublicationModel } from '@voxera/db/models/publication.model';
+import { ContentItemModel } from '@voxera/db/models/content-item.model';
+import { SocialProviderAccountModel } from '@voxera/db/models/social-provider-account.model';
+import { SocialAccountConnectionModel } from '@voxera/db/models/social-account-connection.model';
+import { MediaAssetModel } from '@voxera/db/models/media-asset.model';
+import { OutboxEventModel } from '@voxera/db/models/outbox-event.model';
 import { ForbiddenError } from '../src/common/errors/forbidden-error';
 import { NotFoundError } from '../src/common/errors/not-found-error';
 import type { TenantContext } from '@voxera/types';

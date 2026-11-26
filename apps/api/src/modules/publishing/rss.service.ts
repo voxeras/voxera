@@ -1,7 +1,7 @@
-import { WorkspaceModel } from '../../database/models/workspace.model';
-import { SocialProviderAccountModel } from '../../database/models/social-provider-account.model';
-import { ContentItemModel } from '../../database/models/content-item.model';
-import { PublicationModel } from '../../database/models/publication.model';
+import { WorkspaceModel } from '@voxera/db/models/workspace.model';
+import { SocialProviderAccountModel } from '@voxera/db/models/social-provider-account.model';
+import { ContentItemModel } from '@voxera/db/models/content-item.model';
+import { PublicationModel } from '@voxera/db/models/publication.model';
 import { contentService } from '../content/content.service';
 import { publicationService } from '../publications/publication.service';
 import type { TenantContext } from '@voxera/types';

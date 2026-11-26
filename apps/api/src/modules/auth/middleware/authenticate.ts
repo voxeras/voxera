@@ -1,6 +1,6 @@
 import { Request, Response, NextFunction } from 'express';
 import { tokenService } from '../token.service';
-import { UserModel } from '../../../database/models/user.model';
+import { UserModel } from '@voxera/db/models/user.model';
 import { UnauthorizedError } from '../../../common/errors/unauthorized-error';
 import { ForbiddenError } from '../../../common/errors/forbidden-error';
 

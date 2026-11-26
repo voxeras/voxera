@@ -6,7 +6,7 @@ import {
   GoogleAiProvider,
   type AiProviderName,
 } from '@voxera/ai';
-import { AiUsageModel } from '../../database/models/ai-usage.model';
+import { AiUsageModel } from '@voxera/db/models/ai-usage.model';
 import { entitlementService } from '../billing/entitlement.service';
 import { config } from '../../config/index';
 import { BadRequestError } from '../../common/errors/bad-request-error';

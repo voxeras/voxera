@@ -1,17 +1,17 @@
 import {
   ApprovalWorkflowModel,
   IApprovalWorkflowDocument,
-} from '../../database/models/approval-workflow.model';
+} from '@voxera/db/models/approval-workflow.model';
 import {
   ApprovalRequestModel,
   IApprovalRequestDocument,
-} from '../../database/models/approval-request.model';
-import { ApprovalStepModel, IApprovalStepDocument } from '../../database/models/approval-step.model';
-import { ApprovalActionModel } from '../../database/models/approval-action.model';
-import { ContentItemModel } from '../../database/models/content-item.model';
-import { ContentVersionModel } from '../../database/models/content-version.model';
-import { PublicationModel } from '../../database/models/publication.model';
-import { OutboxEventModel } from '../../database/models/outbox-event.model';
+} from '@voxera/db/models/approval-request.model';
+import { ApprovalStepModel, IApprovalStepDocument } from '@voxera/db/models/approval-step.model';
+import { ApprovalActionModel } from '@voxera/db/models/approval-action.model';
+import { ContentItemModel } from '@voxera/db/models/content-item.model';
+import { ContentVersionModel } from '@voxera/db/models/content-version.model';
+import { PublicationModel } from '@voxera/db/models/publication.model';
+import { OutboxEventModel } from '@voxera/db/models/outbox-event.model';
 import { NotFoundError } from '../../common/errors/not-found-error';
 import { BadRequestError } from '../../common/errors/bad-request-error';
 import { ForbiddenError } from '../../common/errors/forbidden-error';

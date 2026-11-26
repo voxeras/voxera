@@ -1,5 +1,5 @@
-import { PublicationModel } from '../../database/models/publication.model';
-import { WorkspaceModel } from '../../database/models/workspace.model';
+import { PublicationModel } from '@voxera/db/models/publication.model';
+import { WorkspaceModel } from '@voxera/db/models/workspace.model';
 import { publicationSchedulerService } from './publication-scheduler.service';
 import type { TenantContext } from '@voxera/types';
 

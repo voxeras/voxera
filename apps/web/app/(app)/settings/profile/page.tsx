@@ -53,9 +53,6 @@ export default function ProfileSettingsPage() {
                 {user.emailVerified ? 'Verified' : 'Unverified Email'}
               </Badge>
             </div>
-            <span className="block text-[11px] text-slate-400">
-              Platform Role: <span className="capitalize">{user.platformRole || 'user'}</span>
-            </span>
           </div>
         </div>
 

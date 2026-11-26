@@ -1,7 +1,7 @@
-import { PublicationModel } from '../src/database/models/publication.model';
-import { ContentItemModel } from '../src/database/models/content-item.model';
-import { OutboxEventModel } from '../src/database/models/outbox-event.model';
-import { PublicationStatusHistoryModel } from '../src/database/models/publication-status-history.model';
+import { PublicationModel } from '@voxera/db/models/publication.model';
+import { ContentItemModel } from '@voxera/db/models/content-item.model';
+import { OutboxEventModel } from '@voxera/db/models/outbox-event.model';
+import { PublicationStatusHistoryModel } from '@voxera/db/models/publication-status-history.model';
 import { publicationSchedulerService } from '../src/modules/publishing/publication-scheduler.service';
 import type { TenantContext } from '@voxera/types';
 

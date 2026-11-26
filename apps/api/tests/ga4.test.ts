@@ -1,5 +1,5 @@
 import crypto from 'crypto';
-import { Ga4ConnectionModel } from '../src/database/models/ga4-connection.model';
+import { Ga4ConnectionModel } from '@voxera/db/models/ga4-connection.model';
 import { buildRunReportRequest, ga4Service, parseRunReportResponse } from '../src/modules/analytics/ga4.service';
 
 const { privateKey } = crypto.generateKeyPairSync('rsa', { modulusLength: 2048 });

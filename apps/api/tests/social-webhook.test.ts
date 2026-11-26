@@ -1,7 +1,7 @@
 import { SocialWebhookService } from '../src/modules/social/webhooks/social-webhook.service';
-import { SocialWebhookEventModel } from '../src/database/models/social-webhook-event.model';
-import { SocialProviderAccountModel } from '../src/database/models/social-provider-account.model';
-import { OutboxEventModel } from '../src/database/models/outbox-event.model';
+import { SocialWebhookEventModel } from '@voxera/db/models/social-webhook-event.model';
+import { SocialProviderAccountModel } from '@voxera/db/models/social-provider-account.model';
+import { OutboxEventModel } from '@voxera/db/models/outbox-event.model';
 import { ProviderRegistry } from '@voxera/social';
 import { SocialWebhookSignatureInvalidError } from '@voxera/social';
 

@@ -5,7 +5,7 @@ import { resolveTenantContext } from '../../common/middleware/tenant-context';
 import { requirePermission } from '../../common/middleware/rbac';
 import { validate } from '../../common/middleware/validate';
 import { createScimTokenSchema } from '@voxera/validation';
-import { ScimProvisioningTokenModel } from '../../database/models/scim-provisioning-token.model';
+import { ScimProvisioningTokenModel } from '@voxera/db/models/scim-provisioning-token.model';
 import { NotFoundError } from '../../common/errors';
 import { requirePlanFeature } from '../billing/require-plan';
 

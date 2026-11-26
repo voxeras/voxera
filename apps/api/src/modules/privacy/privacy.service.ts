@@ -1,6 +1,6 @@
-import { PrivacyExportRequestModel } from '../../database/models/privacy-export-request.model';
-import { PrivacyDeletionRequestModel } from '../../database/models/privacy-deletion-request.model';
-import { AuditLogModel } from '../../database/models/audit-log.model';
+import { PrivacyExportRequestModel } from '@voxera/db/models/privacy-export-request.model';
+import { PrivacyDeletionRequestModel } from '@voxera/db/models/privacy-deletion-request.model';
+import { AuditLogModel } from '@voxera/db/models/audit-log.model';
 import { NotFoundError } from '../../common/errors';
 import { enqueueJob } from '../../common/services/job-queue';
 import { QUEUE_NAMES } from '@voxera/constants';

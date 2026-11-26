@@ -1,10 +1,10 @@
 import { NotificationService } from '../src/modules/notifications/notification.service';
 import { SearchService } from '../src/modules/search/search.service';
-import { NotificationModel } from '../src/database/models/notification.model';
-import { ContentItemModel } from '../src/database/models/content-item.model';
-import { PublicationModel } from '../src/database/models/publication.model';
-import { MediaAssetModel } from '../src/database/models/media-asset.model';
-import { SocialConversationModel } from '../src/database/models/social-conversation.model';
+import { NotificationModel } from '@voxera/db/models/notification.model';
+import { ContentItemModel } from '@voxera/db/models/content-item.model';
+import { PublicationModel } from '@voxera/db/models/publication.model';
+import { MediaAssetModel } from '@voxera/db/models/media-asset.model';
+import { SocialConversationModel } from '@voxera/db/models/social-conversation.model';
 
 describe('Phase 7 Notifications & Search Services', () => {
   let notifService: NotificationService;

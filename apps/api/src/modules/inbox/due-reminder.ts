@@ -1,5 +1,5 @@
-import { SocialConversationModel } from '../../database/models/social-conversation.model';
-import { UserModel } from '../../database/models/user.model';
+import { SocialConversationModel } from '@voxera/db/models/social-conversation.model';
+import { UserModel } from '@voxera/db/models/user.model';
 import { emailService } from '../auth/email/email.service';
 import { notifyUser, notifyWorkspaceMembers } from '../notifications/workspace-notify';
 import { config } from '../../config/index';

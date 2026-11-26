@@ -1,20 +1,20 @@
-import { SocialConversationModel } from '../../database/models/social-conversation.model';
-import { SocialMessageModel } from '../../database/models/social-message.model';
-import { CannedReplyModel } from '../../database/models/canned-reply.model';
-import { SocialProviderAccountModel } from '../../database/models/social-provider-account.model';
-import { SocialProviderCredentialModel } from '../../database/models/social-provider-credential.model';
+import { SocialConversationModel } from '@voxera/db/models/social-conversation.model';
+import { SocialMessageModel } from '@voxera/db/models/social-message.model';
+import { CannedReplyModel } from '@voxera/db/models/canned-reply.model';
+import { SocialProviderAccountModel } from '@voxera/db/models/social-provider-account.model';
+import { SocialProviderCredentialModel } from '@voxera/db/models/social-provider-credential.model';
 import { NotFoundError } from '../../common/errors';
 import { BadRequestError } from '../../common/errors/bad-request-error';
 import { encryptionService } from '../../common/services/encryption.service';
 import { providerRegistry } from '../social/provider-registry.service';
 import { loadDecryptedCredentials } from '../social/social-credentials.helper';
 import { MetaStudioClient } from '@voxera/social';
-import { UserModel } from '../../database/models/user.model';
+import { UserModel } from '@voxera/db/models/user.model';
 import { emailService } from '../auth/email/email.service';
 import { config } from '../../config/index';
 import { AiService } from '../ai/ai.service';
-import { InboxContactModel, type InboxContactStage } from '../../database/models/inbox-contact.model';
-import { IntegrationModel } from '../../database/models/integration.model';
+import { InboxContactModel, type InboxContactStage } from '@voxera/db/models/inbox-contact.model';
+import { IntegrationModel } from '@voxera/db/models/integration.model';
 import { decryptIntegrationSecret } from '../integrations/integrations.service';
 import { buildSuggestionPrompt, parseSuggestions } from './reply-suggestions';
 

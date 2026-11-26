@@ -1,7 +1,7 @@
 import { createHmac } from 'crypto';
-import { PublicationModel } from '../../database/models/publication.model';
-import { AuditLogModel } from '../../database/models/audit-log.model';
-import { SocialConversationModel } from '../../database/models/social-conversation.model';
+import { PublicationModel } from '@voxera/db/models/publication.model';
+import { AuditLogModel } from '@voxera/db/models/audit-log.model';
+import { SocialConversationModel } from '@voxera/db/models/social-conversation.model';
 
 export interface SlackBlockKitCard {
   text: string;

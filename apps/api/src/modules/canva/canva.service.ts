@@ -1,5 +1,5 @@
 import { config, canvaReady } from '../../config/index';
-import { OauthConnectionModel } from '../../database/models/oauth-connection.model';
+import { OauthConnectionModel } from '@voxera/db/models/oauth-connection.model';
 import { encryptionService } from '../../common/services/encryption.service';
 import { BadRequestError } from '../../common/errors/bad-request-error';
 import { mediaService } from '../media/media.service';

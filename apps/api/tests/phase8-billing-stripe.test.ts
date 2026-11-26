@@ -2,11 +2,11 @@ import crypto from 'crypto';
 import { StripeBillingProvider } from '../src/modules/billing/stripe.provider';
 import { BillingService } from '../src/modules/billing/billing.service';
 import { BillingProviderFactory } from '../src/modules/billing/billing-provider.factory';
-import { SubscriptionModel } from '../src/database/models/subscription.model';
-import { BillingCustomerModel } from '../src/database/models/billing-customer.model';
-import { OrganizationModel } from '../src/database/models/organization.model';
+import { SubscriptionModel } from '@voxera/db/models/subscription.model';
+import { BillingCustomerModel } from '@voxera/db/models/billing-customer.model';
+import { OrganizationModel } from '@voxera/db/models/organization.model';
 
-jest.mock('../src/database/models/subscription.model', () => ({
+jest.mock('@voxera/db/models/subscription.model', () => ({
   SubscriptionModel: {
     findOne: jest.fn(),
     create: jest.fn(),
@@ -14,20 +14,20 @@ jest.mock('../src/database/models/subscription.model', () => ({
   },
 }));
 
-jest.mock('../src/database/models/billing-customer.model', () => ({
+jest.mock('@voxera/db/models/billing-customer.model', () => ({
   BillingCustomerModel: {
     findOne: jest.fn(),
     create: jest.fn(),
   },
 }));
 
-jest.mock('../src/database/models/organization.model', () => ({
+jest.mock('@voxera/db/models/organization.model', () => ({
   OrganizationModel: {
     findById: jest.fn(),
   },
 }));
 
-jest.mock('../src/database/models/audit-log.model', () => ({
+jest.mock('@voxera/db/models/audit-log.model', () => ({
   AuditLogModel: {
     create: jest.fn().mockResolvedValue({ _id: 'audit_mock_1' }),
   },

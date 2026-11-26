@@ -1,10 +1,10 @@
 import { isIpInCidr } from '../src/modules/security-policies/ip-filter.middleware';
 import { securityPolicyService } from '../src/modules/security-policies/security-policy.service';
-import { OrganizationSecurityPolicyModel } from '../src/database/models/organization-security-policy.model';
-import { SessionModel } from '../src/database/models/session.model';
-import { OrganizationMembershipModel } from '../src/database/models/organization-membership.model';
+import { OrganizationSecurityPolicyModel } from '@voxera/db/models/organization-security-policy.model';
+import { SessionModel } from '@voxera/db/models/session.model';
+import { OrganizationMembershipModel } from '@voxera/db/models/organization-membership.model';
 
-jest.mock('../src/database/models/organization-security-policy.model', () => {
+jest.mock('@voxera/db/models/organization-security-policy.model', () => {
   let policy: any = null;
   return {
     OrganizationSecurityPolicyModel: {
@@ -21,7 +21,7 @@ jest.mock('../src/database/models/organization-security-policy.model', () => {
   };
 });
 
-jest.mock('../src/database/models/data-residency-policy.model', () => ({
+jest.mock('@voxera/db/models/data-residency-policy.model', () => ({
   DataResidencyPolicyModel: {
     findOne: jest.fn().mockResolvedValue({
       organizationId: 'org-sec-1',
@@ -40,19 +40,19 @@ jest.mock('../src/database/models/data-residency-policy.model', () => ({
   },
 }));
 
-jest.mock('../src/database/models/session.model', () => ({
+jest.mock('@voxera/db/models/session.model', () => ({
   SessionModel: {
     updateMany: jest.fn().mockResolvedValue({ modifiedCount: 3 }),
   },
 }));
 
-jest.mock('../src/database/models/organization-membership.model', () => ({
+jest.mock('@voxera/db/models/organization-membership.model', () => ({
   OrganizationMembershipModel: {
     find: jest.fn().mockResolvedValue([{ userId: 'u1' }, { userId: 'u2' }]),
   },
 }));
 
-jest.mock('../src/database/models/audit-log.model', () => ({
+jest.mock('@voxera/db/models/audit-log.model', () => ({
   AuditLogModel: {
     create: jest.fn().mockResolvedValue({ _id: 'audit-sec-1' }),
   },

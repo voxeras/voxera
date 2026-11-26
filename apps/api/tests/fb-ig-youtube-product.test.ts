@@ -1,10 +1,10 @@
 import { InboxIngestService } from '../src/modules/inbox/inbox-ingest.service';
 import { InsightsService } from '../src/modules/analytics/insights.service';
-import { SocialConversationModel } from '../src/database/models/social-conversation.model';
-import { SocialMessageModel } from '../src/database/models/social-message.model';
-import { SocialProviderAccountModel } from '../src/database/models/social-provider-account.model';
-import { SocialAccountConnectionModel } from '../src/database/models/social-account-connection.model';
-import { PublicationModel } from '../src/database/models/publication.model';
+import { SocialConversationModel } from '@voxera/db/models/social-conversation.model';
+import { SocialMessageModel } from '@voxera/db/models/social-message.model';
+import { SocialProviderAccountModel } from '@voxera/db/models/social-provider-account.model';
+import { SocialAccountConnectionModel } from '@voxera/db/models/social-account-connection.model';
+import { PublicationModel } from '@voxera/db/models/publication.model';
 import { providerRegistry } from '../src/modules/social/provider-registry.service';
 import { loadDecryptedCredentials } from '../src/modules/social/social-credentials.helper';
 import { NotFoundError } from '../src/common/errors/not-found-error';

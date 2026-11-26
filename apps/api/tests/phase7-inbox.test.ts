@@ -1,8 +1,8 @@
 import { InboxService } from '../src/modules/inbox/inbox.service';
-import { SocialConversationModel } from '../src/database/models/social-conversation.model';
-import { SocialMessageModel } from '../src/database/models/social-message.model';
-import { SocialProviderAccountModel } from '../src/database/models/social-provider-account.model';
-import { SocialProviderCredentialModel } from '../src/database/models/social-provider-credential.model';
+import { SocialConversationModel } from '@voxera/db/models/social-conversation.model';
+import { SocialMessageModel } from '@voxera/db/models/social-message.model';
+import { SocialProviderAccountModel } from '@voxera/db/models/social-provider-account.model';
+import { SocialProviderCredentialModel } from '@voxera/db/models/social-provider-credential.model';
 import { providerRegistry } from '../src/modules/social/provider-registry.service';
 import { encryptionService } from '../src/common/services/encryption.service';
 

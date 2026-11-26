@@ -1,8 +1,8 @@
-import { SocialConversationModel } from '../../database/models/social-conversation.model';
-import { SocialMessageModel } from '../../database/models/social-message.model';
-import { SocialProviderAccountModel } from '../../database/models/social-provider-account.model';
-import { SocialAccountConnectionModel } from '../../database/models/social-account-connection.model';
-import { SocialWebhookEventModel } from '../../database/models/social-webhook-event.model';
+import { SocialConversationModel } from '@voxera/db/models/social-conversation.model';
+import { SocialMessageModel } from '@voxera/db/models/social-message.model';
+import { SocialProviderAccountModel } from '@voxera/db/models/social-provider-account.model';
+import { SocialAccountConnectionModel } from '@voxera/db/models/social-account-connection.model';
+import { SocialWebhookEventModel } from '@voxera/db/models/social-webhook-event.model';
 import { loadDecryptedCredentials } from '../social/social-credentials.helper';
 import { providerRegistry } from '../social/provider-registry.service';
 import { notifyInboxComment } from '../integrations/publish-notifier';

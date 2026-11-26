@@ -1,4 +1,4 @@
-import { SocialProviderAccountModel } from '../../database/models/social-provider-account.model';
+import { SocialProviderAccountModel } from '@voxera/db/models/social-provider-account.model';
 import { loadDecryptedCredentials } from '../social/social-credentials.helper';
 import { queryDataPartner } from '../../common/services/data-partner.service';
 

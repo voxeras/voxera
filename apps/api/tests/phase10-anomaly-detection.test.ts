@@ -1,7 +1,7 @@
 import { AnomalyDetectionService } from '../src/modules/analytics/anomaly-detection.service';
-import { AnalyticsAnomalyModel } from '../src/database/models/analytics-anomaly.model';
+import { AnalyticsAnomalyModel } from '@voxera/db/models/analytics-anomaly.model';
 
-jest.mock('../src/database/models/analytics-anomaly.model', () => ({
+jest.mock('@voxera/db/models/analytics-anomaly.model', () => ({
   AnalyticsAnomalyModel: {
     create: jest.fn().mockImplementation((a: any) => Promise.resolve({ _id: 'anomaly-1', ...a })),
     find: jest.fn().mockReturnValue({

@@ -1,5 +1,5 @@
-import { UgcAssetModel } from '../../database/models/ugc-asset.model';
-import { ListeningMatchModel } from '../../database/models/listening-match.model';
+import { UgcAssetModel } from '@voxera/db/models/ugc-asset.model';
+import { ListeningMatchModel } from '@voxera/db/models/listening-match.model';
 import { BadRequestError } from '../../common/errors/bad-request-error';
 import { NotFoundError } from '../../common/errors/not-found-error';
 

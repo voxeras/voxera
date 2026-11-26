@@ -8,11 +8,11 @@ import { AiService } from '../src/modules/ai/ai.service';
 import { entitlementService } from '../src/modules/billing/entitlement.service';
 import { ForbiddenError } from '../src/common/errors/forbidden-error';
 import { registerFakeAiProvider } from './setup/fake-ai-provider';
-import { QuotaUsageModel } from '../src/database/models/quota-usage.model';
-import { AiUsageModel } from '../src/database/models/ai-usage.model';
+import { QuotaUsageModel } from '@voxera/db/models/quota-usage.model';
+import { AiUsageModel } from '@voxera/db/models/ai-usage.model';
 
 // Mock DB models
-jest.mock('../src/database/models/quota-usage.model', () => ({
+jest.mock('@voxera/db/models/quota-usage.model', () => ({
   QuotaUsageModel: {
     findOne: jest.fn(),
     findOneAndUpdate: jest.fn(),
@@ -21,7 +21,7 @@ jest.mock('../src/database/models/quota-usage.model', () => ({
   },
 }));
 
-jest.mock('../src/database/models/ai-usage.model', () => ({
+jest.mock('@voxera/db/models/ai-usage.model', () => ({
   AiUsageModel: {
     create: jest.fn().mockResolvedValue({ _id: 'usage-1' }),
   },

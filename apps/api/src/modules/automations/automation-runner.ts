@@ -1,6 +1,6 @@
-import { AutomationRuleModel } from '../../database/models/automation-rule.model';
-import { AutomationRunModel } from '../../database/models/automation-run.model';
-import { SocialConversationModel } from '../../database/models/social-conversation.model';
+import { AutomationRuleModel } from '@voxera/db/models/automation-rule.model';
+import { AutomationRunModel } from '@voxera/db/models/automation-run.model';
+import { SocialConversationModel } from '@voxera/db/models/social-conversation.model';
 import { notifyUser, notifyWorkspaceMembers } from '../notifications/workspace-notify';
 import { enqueueJob } from '../../common/services/job-queue';
 import { QUEUE_NAMES } from '@voxera/constants';

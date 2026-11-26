@@ -66,7 +66,6 @@ import stripeWebhookRoutes from '../modules/billing/stripe-webhook.routes';
 import razorpayWebhookRoutes from '../modules/billing/razorpay-webhook.routes';
 
 // Phase 9 Modules
-import adminRoutes from '../modules/admin/admin.routes';
 import privacyRoutes from '../modules/privacy/privacy.routes';
 import featureFlagRoutes from '../modules/feature-flags/feature-flag.routes';
 
@@ -194,7 +193,6 @@ router.use('/api/v1/audit-logs', auditRoutes);
 router.use('/api/v1/billing', billingRoutes);
 
 // Phase 9 Routes
-router.use('/api/v1/admin', adminRoutes);
 router.use('/api/v1/privacy', privacyRoutes);
 router.use('/api/v1/feature-flags', featureFlagRoutes);
 

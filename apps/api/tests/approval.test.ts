@@ -1,11 +1,11 @@
 import { ApprovalService } from '../src/modules/approvals/approval.service';
-import { ApprovalWorkflowModel } from '../src/database/models/approval-workflow.model';
-import { ApprovalRequestModel } from '../src/database/models/approval-request.model';
-import { ApprovalStepModel } from '../src/database/models/approval-step.model';
-import { ApprovalActionModel } from '../src/database/models/approval-action.model';
-import { ContentItemModel } from '../src/database/models/content-item.model';
-import { PublicationModel } from '../src/database/models/publication.model';
-import { OutboxEventModel } from '../src/database/models/outbox-event.model';
+import { ApprovalWorkflowModel } from '@voxera/db/models/approval-workflow.model';
+import { ApprovalRequestModel } from '@voxera/db/models/approval-request.model';
+import { ApprovalStepModel } from '@voxera/db/models/approval-step.model';
+import { ApprovalActionModel } from '@voxera/db/models/approval-action.model';
+import { ContentItemModel } from '@voxera/db/models/content-item.model';
+import { PublicationModel } from '@voxera/db/models/publication.model';
+import { OutboxEventModel } from '@voxera/db/models/outbox-event.model';
 import { ForbiddenError } from '../src/common/errors/forbidden-error';
 import { ConflictError } from '../src/common/errors/conflict-error';
 import type { TenantContext } from '@voxera/types';

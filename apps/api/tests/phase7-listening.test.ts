@@ -1,6 +1,6 @@
 import { ListeningService } from '../src/modules/listening/listening.service';
-import { ListeningQueryModel } from '../src/database/models/listening-query.model';
-import { ListeningMatchModel } from '../src/database/models/listening-match.model';
+import { ListeningQueryModel } from '@voxera/db/models/listening-query.model';
+import { ListeningMatchModel } from '@voxera/db/models/listening-match.model';
 
 describe('Phase 7 Social Listening Service', () => {
   let service: ListeningService;

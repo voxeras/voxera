@@ -1,5 +1,5 @@
 import { ProviderRequestError } from '@voxera/social';
-import { AnalyticsMetricModel } from '../../database/models/analytics-metric.model';
+import { AnalyticsMetricModel } from '@voxera/db/models/analytics-metric.model';
 import { AppError } from '../../common/errors/app-error';
 
 const CACHE_MS = 6 * 60 * 60 * 1000;

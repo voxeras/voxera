@@ -1,7 +1,7 @@
 import { MediaService } from '../src/modules/media/media.service';
-import { MediaAssetModel } from '../src/database/models/media-asset.model';
-import { MediaUploadSessionModel } from '../src/database/models/media-upload-session.model';
-import { OutboxEventModel } from '../src/database/models/outbox-event.model';
+import { MediaAssetModel } from '@voxera/db/models/media-asset.model';
+import { MediaUploadSessionModel } from '@voxera/db/models/media-upload-session.model';
+import { OutboxEventModel } from '@voxera/db/models/outbox-event.model';
 import type { TenantContext } from '@voxera/types';
 
 describe('Media Asset Management & Direct Uploads (Phase 5 Suite)', () => {

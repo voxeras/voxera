@@ -1,8 +1,8 @@
 import { SocialSyncService } from '../src/modules/social/sync.service';
-import { SocialSyncCheckpointModel } from '../src/database/models/social-sync-checkpoint.model';
-import { SocialProviderAccountModel } from '../src/database/models/social-provider-account.model';
+import { SocialSyncCheckpointModel } from '@voxera/db/models/social-sync-checkpoint.model';
+import { SocialProviderAccountModel } from '@voxera/db/models/social-provider-account.model';
 
-jest.mock('../src/database/models/social-sync-checkpoint.model', () => ({
+jest.mock('@voxera/db/models/social-sync-checkpoint.model', () => ({
   SocialSyncCheckpointModel: {
     find: jest.fn(),
     findOne: jest.fn(),
@@ -11,7 +11,7 @@ jest.mock('../src/database/models/social-sync-checkpoint.model', () => ({
   },
 }));
 
-jest.mock('../src/database/models/social-provider-account.model', () => ({
+jest.mock('@voxera/db/models/social-provider-account.model', () => ({
   SocialProviderAccountModel: {
     findOne: jest.fn(),
   },

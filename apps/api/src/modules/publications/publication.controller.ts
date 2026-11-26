@@ -5,7 +5,7 @@ import { publishingService } from '../publishing/publishing.service';
 import { publicationSchedulerService } from '../publishing/publication-scheduler.service';
 import { insightsService } from '../analytics/insights.service';
 import { UnauthorizedError } from '../../common/errors/unauthorized-error';
-import { PublicationModel } from '../../database/models/publication.model';
+import { PublicationModel } from '@voxera/db/models/publication.model';
 
 export class PublicationController extends BaseController {
   async create(req: Request, res: Response, next: NextFunction): Promise<void> {

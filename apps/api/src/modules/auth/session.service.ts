@@ -1,4 +1,4 @@
-import { SessionModel, ISessionDocument } from '../../database/models/session.model';
+import { SessionModel, ISessionDocument } from '@voxera/db/models/session.model';
 import { tokenService, ITokenService } from './token.service';
 import { randomUUID } from 'crypto';
 import { UnauthorizedError } from '../../common/errors/unauthorized-error';

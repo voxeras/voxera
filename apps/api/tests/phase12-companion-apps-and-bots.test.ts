@@ -1,11 +1,11 @@
 import { SlackBotService } from '../src/modules/integrations/slack-bot.service';
 import { TeamsBotService } from '../src/modules/integrations/teams-bot.service';
 import { VoxeraClient, MemoryTokenStorage } from '@voxera/client-sdk';
-import { PublicationModel } from '../src/database/models/publication.model';
-import { ApprovalRequestModel } from '../src/database/models/approval-request.model';
-import { AuditLogModel } from '../src/database/models/audit-log.model';
+import { PublicationModel } from '@voxera/db/models/publication.model';
+import { ApprovalRequestModel } from '@voxera/db/models/approval-request.model';
+import { AuditLogModel } from '@voxera/db/models/audit-log.model';
 
-jest.mock('../src/database/models/publication.model', () => ({
+jest.mock('@voxera/db/models/publication.model', () => ({
   PublicationModel: {
     updateMany: jest.fn().mockResolvedValue({ modifiedCount: 8 }),
     find: jest.fn().mockReturnValue({
@@ -21,13 +21,13 @@ jest.mock('../src/database/models/publication.model', () => ({
   },
 }));
 
-jest.mock('../src/database/models/approval-request.model', () => ({
+jest.mock('@voxera/db/models/approval-request.model', () => ({
   ApprovalRequestModel: {
     findByIdAndUpdate: jest.fn().mockResolvedValue({ _id: 'req-1', status: 'approved' }),
   },
 }));
 
-jest.mock('../src/database/models/audit-log.model', () => ({
+jest.mock('@voxera/db/models/audit-log.model', () => ({
   AuditLogModel: {
     create: jest.fn().mockResolvedValue({ _id: 'audit_mock_1' }),
   },

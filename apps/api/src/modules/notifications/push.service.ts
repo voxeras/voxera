@@ -1,6 +1,6 @@
 import crypto from 'crypto';
 import { config } from '../../config/index';
-import { NotificationDeviceModel } from '../../database/models/notification-device.model';
+import { NotificationDeviceModel } from '@voxera/db/models/notification-device.model';
 
 async function sendWithServerKey(tokens: string[], title: string, body: string) {
   const response = await fetch('https://fcm.googleapis.com/fcm/send', {

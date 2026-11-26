@@ -1,6 +1,6 @@
 import type { RawCredentials } from '@voxera/social';
-import { SocialProviderAccountModel } from '../../database/models/social-provider-account.model';
-import { SocialProviderCredentialModel } from '../../database/models/social-provider-credential.model';
+import { SocialProviderAccountModel } from '@voxera/db/models/social-provider-account.model';
+import { SocialProviderCredentialModel } from '@voxera/db/models/social-provider-credential.model';
 import { encryptionService } from '../../common/services/encryption.service';
 import { loadDecryptedCredentials } from './social-credentials.helper';
 import { providerRegistry } from './provider-registry.service';

@@ -3,7 +3,7 @@ import { BaseController } from '../../common/base/base-controller';
 import { UnauthorizedError } from '../../common/errors/unauthorized-error';
 import { AnalyticsService } from './analytics.service';
 import { insightsService } from './insights.service';
-import { AnalyticsMetricModel } from '../../database/models/analytics-metric.model';
+import { AnalyticsMetricModel } from '@voxera/db/models/analytics-metric.model';
 
 export class AnalyticsController extends BaseController {
   constructor(private readonly analyticsService: AnalyticsService = new AnalyticsService()) {

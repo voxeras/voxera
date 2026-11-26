@@ -1,7 +1,7 @@
-import { PublicationModel, IPublicationDocument } from '../../database/models/publication.model';
-import { ContentItemModel } from '../../database/models/content-item.model';
+import { PublicationModel, IPublicationDocument } from '@voxera/db/models/publication.model';
+import { ContentItemModel } from '@voxera/db/models/content-item.model';
 import { PublicationStateMachine } from '../publications/publication-state-machine';
-import { OutboxEventModel } from '../../database/models/outbox-event.model';
+import { OutboxEventModel } from '@voxera/db/models/outbox-event.model';
 import { NotFoundError } from '../../common/errors/not-found-error';
 import { BadRequestError } from '../../common/errors/bad-request-error';
 import { ConflictError } from '../../common/errors/conflict-error';

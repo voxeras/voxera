@@ -1,7 +1,7 @@
 import { featureFlagService, hashToBucket } from '../src/modules/feature-flags/feature-flag.service';
-import { FeatureFlagModel } from '../src/database/models/feature-flag.model';
+import { FeatureFlagModel } from '@voxera/db/models/feature-flag.model';
 
-jest.mock('../src/database/models/feature-flag.model', () => {
+jest.mock('@voxera/db/models/feature-flag.model', () => {
   const store = [
     { _id: 'ff-def-1', key: 'new-composer', name: 'New Composer', enabled: true, scope: 'global', rolloutPercentage: 100 },
     { _id: 'ff-def-2', key: 'social-listening-live', name: 'Social Listening', enabled: true, scope: 'global', rolloutPercentage: 100 },

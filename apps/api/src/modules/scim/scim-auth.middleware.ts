@@ -1,6 +1,6 @@
 import { Request, Response, NextFunction } from 'express';
 import crypto from 'crypto';
-import { ScimProvisioningTokenModel } from '../../database/models/scim-provisioning-token.model';
+import { ScimProvisioningTokenModel } from '@voxera/db/models/scim-provisioning-token.model';
 import { UnauthorizedError } from '../../common/errors';
 
 export async function authenticateScim(req: Request, _res: Response, next: NextFunction): Promise<void> {

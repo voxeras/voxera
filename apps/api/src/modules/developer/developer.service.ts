@@ -1,6 +1,6 @@
 import crypto from 'crypto';
-import { ApiKeyModel } from '../../database/models/api-key.model';
-import { WebhookEndpointModel } from '../../database/models/webhook-endpoint.model';
+import { ApiKeyModel } from '@voxera/db/models/api-key.model';
+import { WebhookEndpointModel } from '@voxera/db/models/webhook-endpoint.model';
 import { NotFoundError } from '../../common/errors';
 
 export class DeveloperService {

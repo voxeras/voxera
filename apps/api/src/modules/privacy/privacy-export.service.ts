@@ -1,9 +1,9 @@
-import { PrivacyExportRequestModel } from '../../database/models/privacy-export-request.model';
-import { UserModel } from '../../database/models/user.model';
-import { NotificationModel } from '../../database/models/notification.model';
-import { SocialConversationModel } from '../../database/models/social-conversation.model';
-import { SocialMessageModel } from '../../database/models/social-message.model';
-import { AuditLogModel } from '../../database/models/audit-log.model';
+import { PrivacyExportRequestModel } from '@voxera/db/models/privacy-export-request.model';
+import { UserModel } from '@voxera/db/models/user.model';
+import { NotificationModel } from '@voxera/db/models/notification.model';
+import { SocialConversationModel } from '@voxera/db/models/social-conversation.model';
+import { SocialMessageModel } from '@voxera/db/models/social-message.model';
+import { AuditLogModel } from '@voxera/db/models/audit-log.model';
 import { storageService } from '../../common/services/storage.service';
 import { zipStore } from '../../common/utils/store-zip';
 

@@ -1,4 +1,4 @@
-import { Ga4ConnectionModel } from '../../database/models/ga4-connection.model';
+import { Ga4ConnectionModel } from '@voxera/db/models/ga4-connection.model';
 import { encryptionService } from '../../common/services/encryption.service';
 import { googleServiceAccountToken } from '../../common/services/google-auth';
 import { BadRequestError, NotFoundError } from '../../common/errors';

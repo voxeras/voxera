@@ -1,13 +1,13 @@
 import { AiService } from '../src/modules/ai/ai.service';
 import { IntegrationsService } from '../src/modules/integrations/integrations.service';
 import { BillingService } from '../src/modules/billing/billing.service';
-import { AiUsageModel } from '../src/database/models/ai-usage.model';
-import { QuotaUsageModel } from '../src/database/models/quota-usage.model';
-import { IntegrationModel } from '../src/database/models/integration.model';
-import { SubscriptionModel } from '../src/database/models/subscription.model';
-import { OrganizationMembershipModel } from '../src/database/models/organization-membership.model';
-import { WorkspaceModel } from '../src/database/models/workspace.model';
-import { SocialProviderAccountModel } from '../src/database/models/social-provider-account.model';
+import { AiUsageModel } from '@voxera/db/models/ai-usage.model';
+import { QuotaUsageModel } from '@voxera/db/models/quota-usage.model';
+import { IntegrationModel } from '@voxera/db/models/integration.model';
+import { SubscriptionModel } from '@voxera/db/models/subscription.model';
+import { OrganizationMembershipModel } from '@voxera/db/models/organization-membership.model';
+import { WorkspaceModel } from '@voxera/db/models/workspace.model';
+import { SocialProviderAccountModel } from '@voxera/db/models/social-provider-account.model';
 
 import { registerFakeAiProvider } from './setup/fake-ai-provider';
 

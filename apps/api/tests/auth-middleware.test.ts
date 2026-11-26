@@ -1,7 +1,7 @@
 import { Request, Response } from 'express';
 import { authenticate } from '../src/modules/auth/middleware/authenticate';
 import { tokenService } from '../src/modules/auth/token.service';
-import { UserModel } from '../src/database/models/user.model';
+import { UserModel } from '@voxera/db/models/user.model';
 import { UnauthorizedError } from '../src/common/errors/unauthorized-error';
 import { ForbiddenError } from '../src/common/errors/forbidden-error';
 

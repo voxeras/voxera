@@ -1,8 +1,8 @@
 import { normalizePlanSlug } from '@voxera/constants';
 import { Router, Request, Response } from 'express';
 import { BillingProviderFactory } from './billing-provider.factory';
-import { SubscriptionModel } from '../../database/models/subscription.model';
-import { AuditLogModel } from '../../database/models/audit-log.model';
+import { SubscriptionModel } from '@voxera/db/models/subscription.model';
+import { AuditLogModel } from '@voxera/db/models/audit-log.model';
 import { billingService } from './billing.service';
 import { syncOrganizationBillingFields } from './entitlement.service';
 

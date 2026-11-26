@@ -1,6 +1,6 @@
-import { PublicationModel } from '../src/database/models/publication.model';
-import { PublicationStatusHistoryModel } from '../src/database/models/publication-status-history.model';
-import { OutboxEventModel } from '../src/database/models/outbox-event.model';
+import { PublicationModel } from '@voxera/db/models/publication.model';
+import { PublicationStatusHistoryModel } from '@voxera/db/models/publication-status-history.model';
+import { OutboxEventModel } from '@voxera/db/models/outbox-event.model';
 import { PublicationStateMachine } from '../src/modules/publications/publication-state-machine';
 import { ConflictError } from '../src/common/errors/conflict-error';
 

@@ -1,5 +1,5 @@
-import { AutomationRuleModel } from '../../database/models/automation-rule.model';
-import { AutomationRunModel } from '../../database/models/automation-run.model';
+import { AutomationRuleModel } from '@voxera/db/models/automation-rule.model';
+import { AutomationRunModel } from '@voxera/db/models/automation-run.model';
 import { NotFoundError } from '../../common/errors';
 
 export class AutomationsService {

@@ -1,6 +1,6 @@
-import { AnalyticsAggregateModel } from '../../database/models/analytics-aggregate.model';
-import { PublicationModel } from '../../database/models/publication.model';
-import { SocialProviderAccountModel } from '../../database/models/social-provider-account.model';
+import { AnalyticsAggregateModel } from '@voxera/db/models/analytics-aggregate.model';
+import { PublicationModel } from '@voxera/db/models/publication.model';
+import { SocialProviderAccountModel } from '@voxera/db/models/social-provider-account.model';
 
 const PROVIDER_COLORS: Record<string, string> = {
   instagram: '#E1306C',

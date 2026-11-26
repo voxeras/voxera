@@ -1,8 +1,8 @@
-import { IntegrationModel } from '../../database/models/integration.model';
-import { SocialProviderAccountModel } from '../../database/models/social-provider-account.model';
-import { ApprovalRequestModel } from '../../database/models/approval-request.model';
-import { ContentItemModel } from '../../database/models/content-item.model';
-import type { IPublicationDocument } from '../../database/models/publication.model';
+import { IntegrationModel } from '@voxera/db/models/integration.model';
+import { SocialProviderAccountModel } from '@voxera/db/models/social-provider-account.model';
+import { ApprovalRequestModel } from '@voxera/db/models/approval-request.model';
+import { ContentItemModel } from '@voxera/db/models/content-item.model';
+import type { IPublicationDocument } from '@voxera/db/models/publication.model';
 import { decryptIntegrationSecret, parseSlackDestination } from './integrations.service';
 import { clientLinkService } from '../approvals/client-link.service';
 import { config } from '../../config/index';

@@ -1,5 +1,5 @@
-import { AdAccountModel } from '../../database/models/ad-account.model';
-import { AdCampaignModel, type IAdCampaignDocument } from '../../database/models/ad-campaign.model';
+import { AdAccountModel } from '@voxera/db/models/ad-account.model';
+import { AdCampaignModel, type IAdCampaignDocument } from '@voxera/db/models/ad-campaign.model';
 import { encryptionService } from '../../common/services/encryption.service';
 import { BadRequestError } from '../../common/errors/bad-request-error';
 import { NotFoundError } from '../../common/errors/not-found-error';

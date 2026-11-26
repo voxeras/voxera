@@ -1,17 +1,17 @@
 import { privacyService } from '../src/modules/privacy/privacy.service';
-import { PrivacyExportRequestModel } from '../src/database/models/privacy-export-request.model';
-import { PrivacyDeletionRequestModel } from '../src/database/models/privacy-deletion-request.model';
+import { PrivacyExportRequestModel } from '@voxera/db/models/privacy-export-request.model';
+import { PrivacyDeletionRequestModel } from '@voxera/db/models/privacy-deletion-request.model';
 import { enqueueJob } from '../src/common/services/job-queue';
 
 jest.mock('../src/common/services/job-queue', () => ({ enqueueJob: jest.fn().mockResolvedValue(undefined) }));
 
-jest.mock('../src/database/models/audit-log.model', () => ({
+jest.mock('@voxera/db/models/audit-log.model', () => ({
   AuditLogModel: {
     create: jest.fn().mockResolvedValue({ _id: 'audit-1' }),
   },
 }));
 
-jest.mock('../src/database/models/privacy-export-request.model', () => {
+jest.mock('@voxera/db/models/privacy-export-request.model', () => {
   const exportsStore = new Map<string, any>();
   return {
     PrivacyExportRequestModel: {
@@ -30,7 +30,7 @@ jest.mock('../src/database/models/privacy-export-request.model', () => {
   };
 });
 
-jest.mock('../src/database/models/privacy-deletion-request.model', () => {
+jest.mock('@voxera/db/models/privacy-deletion-request.model', () => {
   const deletionStore = new Map<string, any>();
   return {
     PrivacyDeletionRequestModel: {

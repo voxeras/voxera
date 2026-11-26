@@ -21,6 +21,7 @@
     "@voxera/cache": "workspace:*",
     "@voxera/constants": "workspace:*",
     "@voxera/data-platform": "workspace:*",
+    "@voxera/db": "workspace:*",
     "@voxera/events": "workspace:*",
     "@voxera/observability": "workspace:*",
     "@voxera/platform": "workspace:*",

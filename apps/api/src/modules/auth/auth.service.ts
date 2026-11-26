@@ -1,8 +1,8 @@
-import { UserModel, IUserDocument } from '../../database/models/user.model';
-import { AuthIdentityModel } from '../../database/models/auth-identity.model';
-import { PasswordResetTokenModel } from '../../database/models/password-reset-token.model';
-import { EmailVerificationTokenModel } from '../../database/models/email-verification-token.model';
-import { SessionModel } from '../../database/models/session.model';
+import { UserModel, IUserDocument } from '@voxera/db/models/user.model';
+import { AuthIdentityModel } from '@voxera/db/models/auth-identity.model';
+import { PasswordResetTokenModel } from '@voxera/db/models/password-reset-token.model';
+import { EmailVerificationTokenModel } from '@voxera/db/models/email-verification-token.model';
+import { SessionModel } from '@voxera/db/models/session.model';
 import { passwordService, IPasswordService } from './password.service';
 import { tokenService, ITokenService } from './token.service';
 import { sessionService, ISessionService } from './session.service';
@@ -12,9 +12,9 @@ import { oAuthStateService } from './oauth/oauth-state.service';
 import { ConflictError } from '../../common/errors/conflict-error';
 import { UnauthorizedError } from '../../common/errors/unauthorized-error';
 import { ForbiddenError } from '../../common/errors/forbidden-error';
-import { OrganizationModel } from '../../database/models/organization.model';
-import { OrganizationMembershipModel } from '../../database/models/organization-membership.model';
-import { WorkspaceModel } from '../../database/models/workspace.model';
+import { OrganizationModel } from '@voxera/db/models/organization.model';
+import { OrganizationMembershipModel } from '@voxera/db/models/organization-membership.model';
+import { WorkspaceModel } from '@voxera/db/models/workspace.model';
 import { organizationService } from '../organizations/organization.service';
 import { billingService } from '../billing/billing.service';
 import type {

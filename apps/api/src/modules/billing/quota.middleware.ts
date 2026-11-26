@@ -1,5 +1,5 @@
 import { Request, Response, NextFunction } from 'express';
-import { QuotaUsageModel } from '../../database/models/quota-usage.model';
+import { QuotaUsageModel } from '@voxera/db/models/quota-usage.model';
 import { ForbiddenError } from '../../common/errors/forbidden-error';
 
 export function requireQuota(quotaType: 'ai_credits' | 'storage' | 'publications') {

@@ -1,7 +1,7 @@
 import { createHmac, createHash, randomBytes } from 'crypto';
 import { providerRegistry, ProviderRegistry } from './provider-registry.service';
-import { SocialConnectionSessionModel } from '../../database/models/social-connection-session.model';
-import { OutboxEventModel } from '../../database/models/outbox-event.model';
+import { SocialConnectionSessionModel } from '@voxera/db/models/social-connection-session.model';
+import { OutboxEventModel } from '@voxera/db/models/outbox-event.model';
 import { encryptionService } from '../../common/services/encryption.service';
 import { config } from '../../config/index';
 import { EVENT_TYPES } from '@voxera/constants';

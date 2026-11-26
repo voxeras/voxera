@@ -1,15 +1,15 @@
 import { enterpriseSsoService } from '../src/modules/enterprise-identity/enterprise-sso.service';
 import { enterpriseDomainService } from '../src/modules/enterprise-identity/enterprise-domain.service';
-import { EnterpriseSsoConfigurationModel } from '../src/database/models/enterprise-sso-configuration.model';
-import { EnterpriseDomainModel } from '../src/database/models/enterprise-domain.model';
-import { OrganizationModel } from '../src/database/models/organization.model';
-import { UserModel } from '../src/database/models/user.model';
-import { OrganizationMembershipModel } from '../src/database/models/organization-membership.model';
-import { SessionModel } from '../src/database/models/session.model';
-import { AuditLogModel } from '../src/database/models/audit-log.model';
+import { EnterpriseSsoConfigurationModel } from '@voxera/db/models/enterprise-sso-configuration.model';
+import { EnterpriseDomainModel } from '@voxera/db/models/enterprise-domain.model';
+import { OrganizationModel } from '@voxera/db/models/organization.model';
+import { UserModel } from '@voxera/db/models/user.model';
+import { OrganizationMembershipModel } from '@voxera/db/models/organization-membership.model';
+import { SessionModel } from '@voxera/db/models/session.model';
+import { AuditLogModel } from '@voxera/db/models/audit-log.model';
 import { SAML } from '@node-saml/node-saml';
 
-jest.mock('../src/database/models/enterprise-sso-configuration.model', () => {
+jest.mock('@voxera/db/models/enterprise-sso-configuration.model', () => {
   let store: any = null;
   return {
     EnterpriseSsoConfigurationModel: {
@@ -23,7 +23,7 @@ jest.mock('../src/database/models/enterprise-sso-configuration.model', () => {
   };
 });
 
-jest.mock('../src/database/models/enterprise-domain.model', () => {
+jest.mock('@voxera/db/models/enterprise-domain.model', () => {
   const domains = new Map<string, any>();
   return {
     EnterpriseDomainModel: {
@@ -65,14 +65,14 @@ jest.mock('../src/database/models/enterprise-domain.model', () => {
   };
 });
 
-jest.mock('../src/database/models/organization.model', () => ({
+jest.mock('@voxera/db/models/organization.model', () => ({
   OrganizationModel: {
     findById: jest.fn().mockResolvedValue({ _id: 'org-ent-1', slug: 'acme-corp' }),
     findOne: jest.fn().mockResolvedValue({ _id: 'org-ent-1', slug: 'acme-corp' }),
   },
 }));
 
-jest.mock('../src/database/models/user.model', () => {
+jest.mock('@voxera/db/models/user.model', () => {
   const users = new Map<string, any>();
   return {
     UserModel: {
@@ -90,14 +90,14 @@ jest.mock('../src/database/models/user.model', () => {
   };
 });
 
-jest.mock('../src/database/models/organization-membership.model', () => ({
+jest.mock('@voxera/db/models/organization-membership.model', () => ({
   OrganizationMembershipModel: {
     findOne: jest.fn().mockResolvedValue(null),
     create: jest.fn().mockResolvedValue({ _id: 'mem-1', orgRole: 'member', status: 'active' }),
   },
 }));
 
-jest.mock('../src/database/models/session.model', () => ({
+jest.mock('@voxera/db/models/session.model', () => ({
   SessionModel: {
     create: jest.fn().mockImplementation((s: any) => {
       const id = `sess-${Date.now()}`;
@@ -110,7 +110,7 @@ jest.mock('../src/database/models/session.model', () => ({
   },
 }));
 
-jest.mock('../src/database/models/audit-log.model', () => ({
+jest.mock('@voxera/db/models/audit-log.model', () => ({
   AuditLogModel: {
     create: jest.fn().mockResolvedValue({ _id: 'audit-1' }),
   },

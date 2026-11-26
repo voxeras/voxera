@@ -1,5 +1,5 @@
 import { updateOrganizationSchema } from '@voxera/validation';
-import { OrganizationModel } from '../src/database/models/organization.model';
+import { OrganizationModel } from '@voxera/db/models/organization.model';
 import { entitlementService } from '../src/modules/billing/entitlement.service';
 import { getPublicBranding } from '../src/modules/organizations/branding.service';
 import { renderReportPdf } from '../src/modules/reports/report-pdf';

@@ -5,7 +5,7 @@ import { RazorpayBillingProvider } from '../src/modules/billing/razorpay.provide
 import { StripeBillingProvider } from '../src/modules/billing/stripe.provider';
 import { BillingService } from '../src/modules/billing/billing.service';
 
-jest.mock('../src/database/models/subscription.model', () => ({
+jest.mock('@voxera/db/models/subscription.model', () => ({
   SubscriptionModel: {
     findOne: jest.fn().mockResolvedValue({
       organizationId: 'org_test_123',
@@ -27,7 +27,7 @@ jest.mock('../src/database/models/subscription.model', () => ({
   },
 }));
 
-jest.mock('../src/database/models/billing-customer.model', () => ({
+jest.mock('@voxera/db/models/billing-customer.model', () => ({
   BillingCustomerModel: {
     findOne: jest.fn().mockResolvedValue({
       organizationId: 'org_test_123',
@@ -40,7 +40,7 @@ jest.mock('../src/database/models/billing-customer.model', () => ({
   },
 }));
 
-jest.mock('../src/database/models/organization.model', () => ({
+jest.mock('@voxera/db/models/organization.model', () => ({
   OrganizationModel: {
     findById: jest.fn().mockResolvedValue({
       _id: 'org_test_123',
@@ -55,7 +55,7 @@ jest.mock('../src/database/models/organization.model', () => ({
   },
 }));
 
-jest.mock('../src/database/models/audit-log.model', () => ({
+jest.mock('@voxera/db/models/audit-log.model', () => ({
   AuditLogModel: {
     create: jest.fn().mockResolvedValue({ _id: 'audit_mock_1' }),
   },

@@ -1,6 +1,6 @@
 import { BadRequestError } from '../../common/errors/bad-request-error';
-import { PublicationModel } from '../../database/models/publication.model';
-import { SocialConversationModel } from '../../database/models/social-conversation.model';
+import { PublicationModel } from '@voxera/db/models/publication.model';
+import { SocialConversationModel } from '@voxera/db/models/social-conversation.model';
 import { hasScope, loadStudioSession } from '../social/studio-session';
 import { cachedStudioReport, runStudio } from './studio-support';
 import {

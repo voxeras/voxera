@@ -1,8 +1,8 @@
 import { DeveloperService } from '../src/modules/developer/developer.service';
 import { AuditService } from '../src/modules/audit/audit.service';
-import { ApiKeyModel } from '../src/database/models/api-key.model';
-import { WebhookEndpointModel } from '../src/database/models/webhook-endpoint.model';
-import { AuditLogModel } from '../src/database/models/audit-log.model';
+import { ApiKeyModel } from '@voxera/db/models/api-key.model';
+import { WebhookEndpointModel } from '@voxera/db/models/webhook-endpoint.model';
+import { AuditLogModel } from '@voxera/db/models/audit-log.model';
 
 describe('Phase 7 Developer Platform & Audit Services', () => {
   let devService: DeveloperService;

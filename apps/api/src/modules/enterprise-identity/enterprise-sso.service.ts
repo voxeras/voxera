@@ -1,11 +1,11 @@
 import crypto from 'crypto';
 import { SAML } from '@node-saml/node-saml';
-import { EnterpriseDomainModel } from '../../database/models/enterprise-domain.model';
-import { EnterpriseSsoConfigurationModel } from '../../database/models/enterprise-sso-configuration.model';
-import { OrganizationModel } from '../../database/models/organization.model';
-import { UserModel } from '../../database/models/user.model';
-import { OrganizationMembershipModel } from '../../database/models/organization-membership.model';
-import { AuditLogModel } from '../../database/models/audit-log.model';
+import { EnterpriseDomainModel } from '@voxera/db/models/enterprise-domain.model';
+import { EnterpriseSsoConfigurationModel } from '@voxera/db/models/enterprise-sso-configuration.model';
+import { OrganizationModel } from '@voxera/db/models/organization.model';
+import { UserModel } from '@voxera/db/models/user.model';
+import { OrganizationMembershipModel } from '@voxera/db/models/organization-membership.model';
+import { AuditLogModel } from '@voxera/db/models/audit-log.model';
 import { SessionService } from '../auth/session.service';
 import { TokenService } from '../auth/token.service';
 import { createEncryptionService } from '@voxera/utils';

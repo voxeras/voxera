@@ -1,9 +1,9 @@
 import { Request, Response } from 'express';
 import { distributedRateLimiter, getRateLimitKey } from '../src/common/middleware/distributed-rate-limiter';
 import { providerRateLimitService } from '../src/modules/social/provider-rate-limit.service';
-import { ProviderRateLimitModel } from '../src/database/models/provider-rate-limit.model';
+import { ProviderRateLimitModel } from '@voxera/db/models/provider-rate-limit.model';
 
-jest.mock('../src/database/models/provider-rate-limit.model', () => ({
+jest.mock('@voxera/db/models/provider-rate-limit.model', () => ({
   ProviderRateLimitModel: {
     findOneAndUpdate: jest.fn().mockResolvedValue({}),
     findOne: jest.fn(),

@@ -1,4 +1,4 @@
-import { OrganizationModel } from '../../database/models/organization.model';
+import { OrganizationModel } from '@voxera/db/models/organization.model';
 import { entitlementService } from '../billing/entitlement.service';
 
 /** What a client (not a Voxera user) sees on approval links, the client portal, bio pages and reports. */
