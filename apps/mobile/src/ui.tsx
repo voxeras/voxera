@@ -125,7 +125,7 @@ export function applyLocale(locale: string): void {
   currentLocale = locale || 'en';
 }
 
-export function applyTheme(theme: string, scheme?: ColorSchemeName): void {
+export function applyTheme(theme: string, scheme?: ColorSchemeName | null): void {
   const resolved = theme === 'dark' || (theme === 'system' && (scheme || Appearance.getColorScheme()) === 'dark')
     ? dark
     : light;

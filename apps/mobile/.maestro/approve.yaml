@@ -1,0 +1,18 @@
+# Needs at least one pending approval in the test workspace.
+appId: com.voxera.mobile
+name: Approve a request
+---
+- runFlow: subflows/sign-in.yaml
+- tapOn: "More"
+- tapOn: "Approvals"
+- extendedWaitUntil:
+    visible: "Approvals"
+    timeout: 10000
+- assertNotVisible: "Nothing is waiting for approval."
+- tapOn:
+    id: "approval-item"
+    index: 0
+- tapOn: "Approve"
+- extendedWaitUntil:
+    visible: "approved"
+    timeout: 10000

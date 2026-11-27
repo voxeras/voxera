@@ -77,6 +77,14 @@ export const desk = {
       body: body === undefined ? undefined : JSON.stringify(body),
     }));
   },
+  /** POST with extra headers, e.g. a tenant other than the selected workspace. */
+  postWith<T = any>(path: string, body: unknown, headers: Record<string, string>): Promise<T> {
+    return call(getApiClient().request<T>(path, {
+      method: 'POST',
+      body: JSON.stringify(body),
+      headers,
+    }));
+  },
   patch<T = any>(path: string, body?: unknown): Promise<T> {
     return call(getApiClient().request<T>(path, {
       method: 'PATCH',

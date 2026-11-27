@@ -9,7 +9,7 @@
     "typecheck": "tsc --noEmit",
     "lint": "eslint src/ --ext .ts,.tsx",
     "test": "jest",
-    "e2e": "maestro test .maestro"
+    "e2e": "sh .maestro/run.sh"
   },
   "dependencies": {
     "@react-native-async-storage/async-storage": "3.1.1",
@@ -37,6 +37,7 @@
     "@react-native-community/cli-platform-android": "20.2.0",
     "@react-native-community/cli-platform-ios": "20.2.0",
     "@react-native/babel-preset": "0.88.1",
+    "@react-native/gradle-plugin": "0.88.1",
     "@react-native/metro-config": "0.88.1",
     "@react-native/typescript-config": "0.88.1",
     "@types/jest": "^29.5.13",

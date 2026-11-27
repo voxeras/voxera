@@ -1,5 +1,5 @@
-import React, { useEffect } from 'react';
-import { Appearance, Linking, Pressable, StatusBar, StyleSheet, Text, View } from 'react-native';
+import React, { useCallback, useEffect, useRef } from 'react';
+import { Alert, Appearance, Linking, Pressable, StatusBar, StyleSheet, Text, View } from 'react-native';
 import { NavigationContainer, DefaultTheme, DarkTheme } from '@react-navigation/native';
 import { createBottomTabNavigator, type BottomTabBarProps } from '@react-navigation/bottom-tabs';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
@@ -10,7 +10,8 @@ import { HomeScreen } from './screens/HomeScreen';
 import { CalendarScreen } from './screens/CalendarScreen';
 import { ComposeScreen } from './screens/ComposeScreen';
 import { InboxScreen } from './screens/InboxScreen';
-import { registerDeviceToken } from './services/push';
+import { attachPushHandlers, decideFromNotification, registerForPush } from './services/push';
+import { targetFromUrl, type PushTarget } from './services/pushRouting';
 import { navigationRef, openByName, pushRoute, sharedScreens, Stack, type PushableRoute, type TabName } from './navigation';
 import { applyTheme, BrandMark, ListBody, Loading, MenuRow, Screen, SectionLabel, TabGlyph, color, t } from './ui';
 
@@ -90,7 +91,7 @@ function MoreScreen() {
 const Tabs = createBottomTabNavigator();
 
 /** Each tab owns a native stack, so sub-screens keep the tab bar and support swipe-back. */
-function tabStack(root: React.ComponentType<any>) {
+function tabStack(root: React.ComponentType) {
   return function TabStack() {
     // Swipe back from anywhere on screen (iOS); safe because no screen scrolls horizontally.
     return (
@@ -136,15 +137,58 @@ function TabBar({ state, navigation }: BottomTabBarProps) {
   );
 }
 
+/** Opens the screen a notification points at; Approve / Reject taps act first, then show it. */
+async function openTarget(target: PushTarget) {
+  if (target.action && target.id) {
+    try {
+      await decideFromNotification(target);
+      Alert.alert(target.action === 'approve' ? 'Approved' : 'Rejected', 'Your decision was saved.');
+    } catch (err: any) {
+      Alert.alert('Not saved', err?.message || "Your decision wasn't saved. Please try again.");
+    }
+  }
+  if (target.screen === 'notifications') return pushRoute('notifications');
+  if (target.screen === 'inbox-thread' && target.id) return pushRoute('inbox-thread', { id: target.id });
+  if (target.screen === 'approvals') return pushRoute('approvals', target.id ? { id: target.id } : undefined);
+  if (target.screen === 'history') return pushRoute('history', target.id ? { id: target.id } : undefined);
+}
+
 function Desk() {
   const { workspace, completeWithTokens } = useSession();
 
+  // Targets that arrive before the navigator is ready (cold start from a notification) wait here.
+  const navReady = useRef(false);
+  const queued = useRef<PushTarget[]>([]);
+  const handleTarget = useCallback((target: PushTarget) => {
+    if (navReady.current) openTarget(target);
+    else queued.current.push(target);
+  }, []);
+  const onNavReady = useCallback(() => {
+    navReady.current = true;
+    const pending = queued.current.splice(0);
+    pending.reduce((chain, target) => chain.then(() => openTarget(target)), Promise.resolve());
+  }, []);
+
+  // Shown only once signed in: asks for notification permission and registers the device.
   useEffect(() => {
-    registerDeviceToken().catch(() => undefined);
+    let stop: () => void = () => undefined;
+    let closed = false;
+    registerForPush()
+      .then((cleanup) => {
+        if (closed) cleanup();
+        else stop = cleanup;
+      })
+      .catch(() => undefined);
+    return () => {
+      closed = true;
+      stop();
+    };
   }, [workspace?.workspaceId]);
 
+  useEffect(() => attachPushHandlers(handleTarget), [handleTarget]);
+
   useEffect(() => {
-    const handle = async (url: string | null) => {
+    const handle = async (url: string | null | undefined) => {
       if (!url) return;
       const auth = parseAuthUrl(url);
       if (auth) {
@@ -155,12 +199,15 @@ function Desk() {
       if (connection) {
         publishConnection(connection);
         pushRoute('social');
+        return;
       }
+      const target = targetFromUrl(url);
+      if (target) handleTarget(target);
     };
     Linking.getInitialURL().then(handle).catch(() => undefined);
     const subscription = Linking.addEventListener('url', (event) => handle(event.url));
     return () => subscription.remove();
-  }, [completeWithTokens]);
+  }, [completeWithTokens, handleTarget]);
 
   const dark = color.canvas === '#1c1917';
   const navTheme = {
@@ -170,7 +217,7 @@ function Desk() {
 
   return (
     <SafeAreaView edges={['top', 'bottom']} style={[styles.safe, { backgroundColor: color.card }]}>
-      <StatusBar barStyle={dark ? 'light-content' : 'dark-content'} backgroundColor={color.card} />
+      <StatusBar barStyle={dark ? 'light-content' : 'dark-content'} />
       <View style={[styles.top, { borderBottomColor: color.line, backgroundColor: color.card }]}>
         <View style={styles.brand}>
           <BrandMark size={28} />
@@ -189,7 +236,7 @@ function Desk() {
         </View>
       </View>
       <View style={[styles.body, { backgroundColor: color.canvas }]}>
-        <NavigationContainer ref={navigationRef} theme={navTheme}>
+        <NavigationContainer ref={navigationRef} theme={navTheme} onReady={onNavReady}>
           <Tabs.Navigator screenOptions={{ headerShown: false }} tabBar={(props) => <TabBar {...props} />} backBehavior="history">
             <Tabs.Screen name="HomeTab" component={HomeStack} />
             <Tabs.Screen name="CalendarTab" component={CalendarStack} />
@@ -219,7 +266,7 @@ function Gate() {
   }, [theme]);
 
   useEffect(() => {
-    const handle = async (url: string | null) => {
+    const handle = async (url: string | null | undefined) => {
       if (!url) return;
       const auth = parseAuthUrl(url);
       if (auth) await completeWithTokens(auth.access, auth.refresh);

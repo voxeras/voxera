@@ -1,6 +1,8 @@
 package com.voxera.mobile
 
+import android.content.Intent
 import android.os.Bundle
+import androidx.core.app.NotificationManagerCompat
 import com.facebook.react.ReactActivity
 import com.facebook.react.ReactActivityDelegate
 import com.facebook.react.defaults.DefaultNewArchitectureEntryPoint.fabricEnabled
@@ -20,6 +22,18 @@ class MainActivity : ReactActivity() {
    */
   override fun onCreate(savedInstanceState: Bundle?) {
     super.onCreate(null)
+    dismissActedNotification(intent)
+  }
+
+  override fun onNewIntent(intent: Intent) {
+    super.onNewIntent(intent)
+    dismissActedNotification(intent)
+  }
+
+  /** An Approve / Reject tap opens the app with a deep link; clear the notification it came from. */
+  private fun dismissActedNotification(intent: Intent?) {
+    val id = intent?.getIntExtra(VoxeraMessagingService.EXTRA_NOTIFICATION_ID, -1) ?: -1
+    if (id >= 0) NotificationManagerCompat.from(this).cancel(id)
   }
 
   /**

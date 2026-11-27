@@ -79,7 +79,7 @@ export function ApprovalsScreen({ onBack, requestId }: { onBack?: () => void; re
       <ListBody>
         {items.length === 0 && !loading && !error ? <Empty label="Nothing is waiting for approval." /> : null}
         {items.map((item) => (
-          <Pressable key={idOf(item)} onPress={() => setDetail(item)}>
+          <Pressable key={idOf(item)} testID="approval-item" onPress={() => setDetail(item)}>
             <Card>
               <Text style={{ fontWeight: '700', color: color.ink }}>{item.contentItem?.title || item.contentSnapshot?.title || 'Approval'}</Text>
               <Text style={{ color: color.ink, marginTop: 6 }}>{textOf(item.contentSnapshot) || textOf(item.contentItem) || textOf(item)}</Text>

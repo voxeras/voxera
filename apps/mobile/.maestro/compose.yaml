@@ -1,0 +1,15 @@
+appId: com.voxera.mobile
+name: Compose a draft
+---
+- runFlow: subflows/sign-in.yaml
+- tapOn: "Compose"
+- extendedWaitUntil:
+    visible: "Write the post"
+    timeout: 10000
+- tapOn: "Write the post"
+- inputText: "Maestro draft ${new Date().toISOString()}"
+- hideKeyboard
+- scrollUntilVisible:
+    element: "Save draft"
+- tapOn: "Save draft"
+- assertNotVisible: "Something went wrong"

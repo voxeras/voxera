@@ -3,6 +3,7 @@ import { Appearance } from 'react-native';
 import { apiClient, getApiClient, loadApiBase, setUnauthorizedHandler } from './services/api';
 import { desk, rows } from './services/desk';
 import { tokenStorage, WorkspaceChoice } from './services/keychain';
+import { unregisterPush } from './services/push';
 import { applyLocale, applyTheme } from './ui';
 
 interface SessionValue {
@@ -71,6 +72,7 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
   };
 
   const signOut = React.useCallback(async () => {
+    await unregisterPush();
     try {
       await apiClient.logout();
     } catch {
