@@ -140,7 +140,8 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
             setChoices(next);
           }
         }
-      } catch {
+      } catch (err) {
+        if (__DEV__) console.warn('Session restore failed; signing out.', err);
         await tokenStorage.clear();
       } finally {
         if (!closed) setReady(true);

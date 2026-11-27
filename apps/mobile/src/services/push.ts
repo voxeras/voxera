@@ -45,7 +45,13 @@ async function sendToken(token: string) {
  */
 export async function registerForPush(): Promise<() => void> {
   const fcm = loadMessaging();
-  if (!fcm) return () => undefined;
+  if (!fcm) {
+    // Development builds without Firebase still ask on iOS, so notification taps and the
+    // Approve / Reject buttons can be tested with `xcrun simctl push` (no token to register).
+    const local = NativeModules.VoxeraPushActions as { requestLocalPermission?: () => Promise<boolean> } | undefined;
+    if (__DEV__ && Platform.OS === 'ios' && local?.requestLocalPermission) await local.requestLocalPermission();
+    return () => undefined;
+  }
   const { m, instance } = fcm;
   if (Platform.OS === 'android' && Number(Platform.Version) >= 33) {
     const granted = await PermissionsAndroid.request(PermissionsAndroid.PERMISSIONS.POST_NOTIFICATIONS);

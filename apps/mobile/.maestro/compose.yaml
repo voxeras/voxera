@@ -1,3 +1,5 @@
+# Writes a post and saves it as a draft. With an account selected the draft is saved; a
+# workspace without connected accounts gets the validation message (both mean Compose works).
 appId: com.voxera.mobile
 name: Compose a draft
 ---
@@ -7,9 +9,11 @@ name: Compose a draft
     visible: "Write the post"
     timeout: 10000
 - tapOn: "Write the post"
-- inputText: "Maestro draft ${new Date().toISOString()}"
+- inputText: "Maestro draft"
 - hideKeyboard
 - scrollUntilVisible:
     element: "Save draft"
 - tapOn: "Save draft"
-- assertNotVisible: "Something went wrong"
+- extendedWaitUntil:
+    visible: "Draft saved.|Write the post and pick at least one account."
+    timeout: 10000

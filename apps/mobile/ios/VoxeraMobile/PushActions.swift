@@ -91,6 +91,15 @@ class VoxeraPushActions: RCTEventEmitter {
     module.sendEvent(withName: "VoxeraPushAction", body: nil)
   }
 
+  /// Debug builds without Firebase: lets developers test notification routing with
+  /// `xcrun simctl push`. Release builds ask for permission through Firebase Messaging.
+  @objc(requestLocalPermission:rejecter:)
+  func requestLocalPermission(_ resolve: @escaping RCTPromiseResolveBlock, rejecter reject: @escaping RCTPromiseRejectBlock) {
+    UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound, .badge]) { granted, _ in
+      resolve(granted)
+    }
+  }
+
   @objc(takePendingAction:rejecter:)
   func takePendingAction(_ resolve: RCTPromiseResolveBlock, rejecter reject: RCTPromiseRejectBlock) {
     resolve(PushActionsCenter.shared.take())

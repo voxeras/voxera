@@ -43,7 +43,11 @@ What the user gets:
 - Approval notifications have **Approve** and **Reject** buttons. They open the app (after unlock), record the decision in the notification's own workspace, and show the request. On iOS this is the `VOXERA_APPROVAL` notification category; on Android the API sends approval pushes as data-only messages and `VoxeraMessagingService` draws the buttons.
 - Devices whose tokens FCM rejects are removed automatically.
 
-To test push on the iOS simulator without Firebase (deep links and the action buttons), drag a `.apns` file onto the simulator or run `xcrun simctl push booted com.voxera.mobile payload.apns` with a payload like:
+### Testing notifications without Firebase (iOS simulator)
+Debug builds without Firebase still ask for notification permission after sign-in (release builds only ask through Firebase), so notification handling can be tested locally:
+
+- **Approve / Reject and deep links:** open `voxera://approvals/<request id>?action=approve` (or `reject`), `voxera://inbox/<conversation id>` or `voxera://history/<post id>` with `xcrun simctl openurl booted "<link>"`. Android's notification buttons use exactly these links. If several builds on the simulator register the `voxera` scheme, iOS may open a different one; test on a simulator with only this build installed.
+- **The notification itself:** `xcrun simctl push booted com.voxera.mobile payload.apns` with a payload like the one below shows the banner with the Voxera approval category (swipe left on it and tap *View* to see Approve / Reject on a device). Tapping the body only routes once Firebase is configured, because Firebase Messaging reports notification taps.
 
 ```json
 {"aps":{"alert":{"title":"Approval needed","body":"QA post"},"category":"VOXERA_APPROVAL"},
@@ -58,7 +62,7 @@ To test push on the iOS simulator without Firebase (deep links and the action bu
 
 ## 6. Tests
 - `pnpm --filter @voxera/mobile test`: unit tests for notification routing.
-- Maestro UI flows (sign-in, Compose, Approve) live in `apps/mobile/.maestro`. Install Maestro (https://maestro.mobile.dev), copy `.maestro/test-account.example.env` to `.maestro/test-account.local.env` with a test account on your local API (one with at least one pending approval for the Approve flow), start the API and the app, then from `apps/mobile` run `pnpm e2e`.
+- Maestro UI flows (sign-in, Compose, Approve) live in `apps/mobile/.maestro`. Install Maestro (https://maestro.mobile.dev) and run against a debug build, copy `.maestro/test-account.example.env` to `.maestro/test-account.local.env` with a test account on your local API (one with at least one pending approval for the Approve flow), start the API and the app, then from `apps/mobile` run `pnpm e2e`. Tip: in debug builds React Native treats typed keys as dev shortcuts when no text field has focus (`r r` reloads, `i` opens the inspector), so wait for a field to focus before typing.
 
 ## 7. Store listing checklist
 - Privacy policy URL and support URL.

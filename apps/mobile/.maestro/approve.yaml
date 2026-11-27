@@ -6,13 +6,15 @@ name: Approve a request
 - tapOn: "More"
 - tapOn: "Approvals"
 - extendedWaitUntil:
-    visible: "Approvals"
+    visible: "Pending requests for this workspace."
     timeout: 10000
 - assertNotVisible: "Nothing is waiting for approval."
 - tapOn:
     id: "approval-item"
     index: 0
 - tapOn: "Approve"
+# A saved decision returns to the pending list; a failure stays on the request with an error.
 - extendedWaitUntil:
-    visible: "approved"
+    visible: "Pending requests for this workspace."
     timeout: 10000
+- assertNotVisible: "Your decision wasn't saved. Please try again."
