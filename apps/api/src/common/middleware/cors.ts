@@ -42,6 +42,8 @@ export const corsMiddleware = cors({
     'x-workspace-id',
     'X-API-Key',
     'x-api-key',
+    'X-Refresh-Token-Transport',
+    'x-refresh-token-transport',
     'Accept',
     'accept',
     'Origin',
