@@ -63,10 +63,8 @@ const configSchema = z.object({
   RAZORPAY_KEY_ID: z.string().optional(),
   RAZORPAY_KEY_SECRET: z.string().optional(),
   RAZORPAY_WEBHOOK_SECRET: z.string().optional(),
-  FCM_SERVER_KEY: z.string().optional(),
-  FCM_PROJECT_ID: z.string().optional(),
-  FCM_CLIENT_EMAIL: z.string().optional(),
-  FCM_PRIVATE_KEY: z.string().optional(),
+  // Firebase Cloud Messaging (HTTP v1): the whole service-account key file, as JSON.
+  FIREBASE_SERVICE_ACCOUNT_JSON: z.string().optional(),
   DATA_PARTNER_URL: z.string().optional(),
   DATA_PARTNER_KEY: z.string().optional(),
   CANVA_CLIENT_ID: z.string().optional(),
@@ -176,11 +174,8 @@ export const config = {
     keySecret: parsed.data.RAZORPAY_KEY_SECRET,
     webhookSecret: parsed.data.RAZORPAY_WEBHOOK_SECRET,
   },
-  fcm: {
-    serverKey: parsed.data.FCM_SERVER_KEY,
-    projectId: parsed.data.FCM_PROJECT_ID,
-    clientEmail: parsed.data.FCM_CLIENT_EMAIL,
-    privateKey: parsed.data.FCM_PRIVATE_KEY?.replace(/\\n/g, '\n'),
+  firebase: {
+    serviceAccountJson: parsed.data.FIREBASE_SERVICE_ACCOUNT_JSON,
   },
   dataPartner: {
     url: parsed.data.DATA_PARTNER_URL,

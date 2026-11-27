@@ -336,6 +336,7 @@ export class ApprovalService {
       title: 'Approval needed',
       message: contentItem.title || 'Post',
       deepLink: '/approvals',
+      metadata: { approvalRequestId: request._id.toString() },
     }).catch(() => undefined);
 
     return { request, steps };

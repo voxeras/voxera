@@ -20,7 +20,7 @@ export async function notifyWorkspaceMembers(
           title: input.title,
           message: input.message,
           deepLink: input.deepLink,
-          metadata: input.metadata,
+          metadata: { workspaceId: input.workspaceId, ...(input.metadata || {}) },
         })
         .catch(() => undefined)
     )

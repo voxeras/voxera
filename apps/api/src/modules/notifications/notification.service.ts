@@ -48,7 +48,14 @@ export class NotificationService {
       payload,
       input.organizationId
     );
-    void sendPushToUser(input.userId, input.title, input.message).catch(() => undefined);
+    void sendPushToUser(input.userId, {
+      title: input.title,
+      body: input.message,
+      category: input.category,
+      notificationId: payload.id,
+      organizationId: input.organizationId,
+      metadata: input.metadata,
+    }).catch(() => undefined);
 
     return payload;
   }
