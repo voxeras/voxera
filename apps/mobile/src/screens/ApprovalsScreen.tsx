@@ -15,11 +15,15 @@ export function ApprovalsScreen({ onBack, requestId }: { onBack?: () => void; re
     setError(null);
     try {
       if (requestId) {
-        const record = await desk.get(`/api/v1/approvals/requests/${requestId}`).catch(async () => {
-          const list = rows(await desk.get('/api/v1/approvals/requests', { status: 'pending' }));
-          return list.find((item) => idOf(item) === requestId) || null;
-        });
-        setDetail(record);
+        // The single-request endpoint returns { request, steps, actions } without the post text,
+        // so the list entry (which includes the content item) fills in the title and text.
+        const [single, list] = await Promise.all([
+          desk.get<any>(`/api/v1/approvals/requests/${requestId}`).catch(() => null),
+          desk.get('/api/v1/approvals/requests').then(rows).catch(() => [] as any[]),
+        ]);
+        const fromList = list.find((item) => idOf(item) === requestId);
+        const request = single?.request || single;
+        setDetail(request || fromList ? { ...(fromList || {}), ...(request || {}), contentItem: fromList?.contentItem } : null);
         setItems([]);
       } else {
         const data = rows(await desk.get('/api/v1/approvals/requests', { status: 'pending' }));
@@ -79,7 +83,7 @@ export function ApprovalsScreen({ onBack, requestId }: { onBack?: () => void; re
       <ListBody>
         {items.length === 0 && !loading && !error ? <Empty label="Nothing is waiting for approval." /> : null}
         {items.map((item) => (
-          <Pressable key={idOf(item)} onPress={() => setDetail(item)}>
+          <Pressable key={idOf(item)} testID="approval-item" onPress={() => setDetail(item)}>
             <Card>
               <Text style={{ fontWeight: '700', color: color.ink }}>{item.contentItem?.title || item.contentSnapshot?.title || 'Approval'}</Text>
               <Text style={{ color: color.ink, marginTop: 6 }}>{textOf(item.contentSnapshot) || textOf(item.contentItem) || textOf(item)}</Text>

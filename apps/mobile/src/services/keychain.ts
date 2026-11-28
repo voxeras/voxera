@@ -63,7 +63,7 @@ export class ReactNativeTokenStorage implements ITokenStorage {
     if (legacyAccess || legacyRefresh) {
       const migrated = { access: secure.access ?? legacyAccess, refresh: secure.refresh ?? legacyRefresh };
       await writeSecureTokens(migrated);
-      await AsyncStorage.multiRemove([ACCESS, REFRESH]);
+      await AsyncStorage.removeMany([ACCESS, REFRESH]);
       secure.access = migrated.access;
       secure.refresh = migrated.refresh;
     }
@@ -129,7 +129,7 @@ export class ReactNativeTokenStorage implements ITokenStorage {
     this.loaded = true;
     await Promise.all([
       writeSecureTokens({ access: null, refresh: null }),
-      AsyncStorage.multiRemove([ACCESS, REFRESH, TENANT, WORKSPACE]),
+      AsyncStorage.removeMany([ACCESS, REFRESH, TENANT, WORKSPACE]),
     ]);
   }
 }

@@ -125,7 +125,7 @@ export function applyLocale(locale: string): void {
   currentLocale = locale || 'en';
 }
 
-export function applyTheme(theme: string, scheme?: ColorSchemeName): void {
+export function applyTheme(theme: string, scheme?: ColorSchemeName | null): void {
   const resolved = theme === 'dark' || (theme === 'system' && (scheme || Appearance.getColorScheme()) === 'dark')
     ? dark
     : light;
@@ -321,7 +321,17 @@ export function MenuRow({
 }
 
 export function ListBody({ children }: { children: React.ReactNode }) {
-  return <ScrollView contentContainerStyle={styles.list} keyboardShouldPersistTaps="handled">{children}</ScrollView>;
+  // Keep fields and buttons reachable above the keyboard; dragging the list dismisses it.
+  return (
+    <ScrollView
+      contentContainerStyle={styles.list}
+      keyboardShouldPersistTaps="handled"
+      keyboardDismissMode="on-drag"
+      automaticallyAdjustKeyboardInsets
+    >
+      {children}
+    </ScrollView>
+  );
 }
 
 export function TabGlyph({

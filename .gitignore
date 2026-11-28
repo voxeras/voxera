@@ -58,3 +58,9 @@ apps/mobile/android/app/build/
 apps/mobile/android/local.properties
 *.keystore
 !debug.keystore
+# Firebase config files come from the Firebase project; never commit real ones.
+apps/mobile/ios/VoxeraMobile/GoogleService-Info.plist
+apps/mobile/android/app/google-services.json
+apps/mobile/android/.kotlin/
+apps/mobile/.maestro/test-account.local.env
+apps/mobile/ios/build.log

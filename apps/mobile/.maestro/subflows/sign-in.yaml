@@ -1,0 +1,28 @@
+# Signs in with VOXERA_EMAIL / VOXERA_PASSWORD from a fresh install.
+appId: com.voxera.mobile
+---
+- launchApp:
+    clearState: true
+    clearKeychain: true
+    permissions:
+      notifications: allow
+- extendedWaitUntil:
+    visible: "you@company.com"
+    timeout: 20000
+- tapOn: "you@company.com"
+- inputText: ${VOXERA_EMAIL}
+- tapOn: "••••••••"
+- inputText: ${VOXERA_PASSWORD}
+- hideKeyboard
+- tapOn:
+    text: "Sign in"
+    index: 0
+# iOS asks for notification permission after sign-in when Firebase is configured.
+- runFlow:
+    when:
+      visible: "Allow"
+    commands:
+      - tapOn: "Allow"
+- extendedWaitUntil:
+    visible: "Home"
+    timeout: 20000
