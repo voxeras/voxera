@@ -82,7 +82,7 @@ export class EnterpriseSsoService {
   /**
    * Generates authorization URL, PKCE challenge, and state for initiating enterprise login.
    */
-  public async initiateLogin(organizationSlug: string, appReturn?: boolean) {
+  public async initiateLogin(organizationSlug: string, appReturn?: boolean, handoffId?: string) {
     const org = await OrganizationModel.findOne({ slug: organizationSlug, deletedAt: null });
     if (!org) {
       throw new NotFoundError('Organization not found');
@@ -105,6 +105,8 @@ export class EnterpriseSsoService {
       organizationId: org._id.toString(),
       state,
       ...(appReturn ? { appReturn: '1' } : {}),
+      // Mobile sign-in: which app handoff this login completes.
+      ...(handoffId ? { handoffId } : {}),
     };
 
     if (ssoConfig.providerType === 'saml') {

@@ -69,3 +69,12 @@ Debug builds without Firebase still ask for notification permission after sign-i
 - App Privacy / Data safety answers: account email and name, workspace content you post, and device push token. No tracking.
 - A demo account for App Review, on a plan that includes Inbox (reviewers will open it).
 - The app deliberately has no purchase or upgrade links (App Store 3.1.1 and Play billing policy). Plans are managed on the web.
+
+## Enterprise SSO on mobile
+
+SSO never puts tokens in a `voxera://` link, because any app or web page can open those.
+1. The app calls `POST /api/v1/enterprise/sso/mobile/start` with the organization slug. It gets the IdP login URL, a handoff id and a one-time secret, and keeps the secret in memory.
+2. After SSO, the API redirects to `voxera://auth?handoff=<id>`. The link carries no tokens.
+3. The app ignores any handoff it didn't start, and trades its own for tokens with `POST /api/v1/enterprise/sso/mobile/exchange`. The exchange works once, within 10 minutes.
+
+**Release note:** app versions before this change used `?appReturn=1` and expected tokens in the link. The API now refuses that and shows "Update the Voxera app to sign in with SSO." Ship this app version before or together with the API.

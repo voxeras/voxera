@@ -3,7 +3,8 @@ import { Alert, Appearance, Linking, Pressable, StatusBar, StyleSheet, Text, Vie
 import { NavigationContainer, DefaultTheme, DarkTheme } from '@react-navigation/native';
 import { createBottomTabNavigator, type BottomTabBarProps } from '@react-navigation/bottom-tabs';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
-import { parseAuthUrl, parseConnectUrl, publishConnection } from './services/connect';
+import { parseConnectUrl, publishConnection } from './services/connect';
+import { exchangeSsoHandoff, parseHandoffUrl } from './services/ssoHandoff';
 import { SessionProvider, useSession } from './session';
 import { LoginScreen } from './screens/LoginScreen';
 import { HomeScreen } from './screens/HomeScreen';
@@ -137,6 +138,28 @@ function TabBar({ state, navigation }: BottomTabBarProps) {
   );
 }
 
+/**
+ * Finishes an SSO sign-in this app started. Returns true if the link was an auth link
+ * (handled or deliberately ignored), so callers stop processing it.
+ */
+async function handleAuthLink(url: string, complete: (access: string, refresh?: string) => Promise<void>): Promise<boolean> {
+  const link = parseHandoffUrl(url);
+  if (!link) return url.startsWith('voxera://auth');
+  if ('error' in link) {
+    Alert.alert('SSO sign-in failed', link.error);
+    return true;
+  }
+  try {
+    const tokens = await exchangeSsoHandoff(link.handoff);
+    // Not a sign-in we started: another app or a web page opened this link. Ignore it.
+    if (!tokens) return true;
+    await complete(tokens.accessToken, tokens.refreshToken);
+  } catch (err: any) {
+    Alert.alert('SSO sign-in failed', err?.message || 'Please start SSO again.');
+  }
+  return true;
+}
+
 /** Asks before acting on an Approve / Reject that arrived as a link. */
 function confirmDecision(action: 'approve' | 'reject'): Promise<boolean> {
   return new Promise((resolve) => {
@@ -214,11 +237,7 @@ function Desk() {
   useEffect(() => {
     const handle = async (url: string | null | undefined) => {
       if (!url) return;
-      const auth = parseAuthUrl(url);
-      if (auth) {
-        await completeWithTokens(auth.access, auth.refresh);
-        return;
-      }
+      if (await handleAuthLink(url, completeWithTokens)) return;
       const connection = parseConnectUrl(url);
       if (connection) {
         publishConnection(connection);
@@ -292,8 +311,7 @@ function Gate() {
   useEffect(() => {
     const handle = async (url: string | null | undefined) => {
       if (!url) return;
-      const auth = parseAuthUrl(url);
-      if (auth) await completeWithTokens(auth.access, auth.refresh);
+      await handleAuthLink(url, completeWithTokens);
     };
     Linking.getInitialURL().then(handle).catch(() => undefined);
     const subscription = Linking.addEventListener('url', (event) => handle(event.url));

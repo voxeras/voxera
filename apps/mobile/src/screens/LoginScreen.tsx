@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { KeyboardAvoidingView, Linking, Platform, Pressable, SafeAreaView, ScrollView, StatusBar, Text, View } from 'react-native';
-import { getApiBase } from '../services/api';
+import { startSsoSignIn } from '../services/ssoHandoff';
 import { useSession } from '../session';
 import { BrandMark, Button, Card, ErrorText, Field, color, t } from '../ui';
 
@@ -118,14 +118,18 @@ export function LoginScreen() {
                   <Button
                     label={t('sso')}
                     tone="ghost"
-                    onPress={() => {
+                    onPress={async () => {
                       const slug = orgSlug.trim();
                       if (!slug) {
                         setError('Enter the organization slug for SSO.');
                         return;
                       }
-                      const base = getApiBase();
-                      Linking.openURL(`${base}/api/v1/enterprise/sso/login/${encodeURIComponent(slug)}?appReturn=1`);
+                      try {
+                        setError(null);
+                        await Linking.openURL(await startSsoSignIn(slug));
+                      } catch (err: any) {
+                        setError(err?.message || 'SSO sign-in could not start.');
+                      }
                     }}
                   />
                 </Card>
