@@ -145,3 +145,8 @@ export const mediaApi = {
   canvaConnect: () => apiClient.get<{ authorizationUrl: string }>('/api/v1/canva/connect'),
   canvaImport: (exportUrl: string) => apiClient.post<MediaAssetRecord>('/api/v1/canva/import', { exportUrl }),
 };
+
+export const aiImagesApi = {
+  generate: (body: { prompt: string; aspect: 'square' | 'portrait' | 'landscape'; count: number; brandColors?: string[] }) =>
+    apiClient.post<{ assets: MediaAssetRecord[]; creditsUsed: number; provider: string }>('/api/v1/ai/images', body),
+};

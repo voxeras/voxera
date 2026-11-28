@@ -47,6 +47,9 @@ export interface InboxConversation {
   assignedToUserId?: string | null;
   providerConversationId?: string;
   commentHidden?: boolean;
+  /** Reply-time target for the oldest unanswered message, if targets are on. */
+  slaDueAt?: string | null;
+  slaBreachedAt?: string | null;
   tags: string[];
 }
 

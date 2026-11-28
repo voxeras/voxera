@@ -1,3 +1,6 @@
+import { generateImages, ImageGenerationError, type ImageAspect } from '@voxera/ai';
+import { mediaService } from '../media/media.service';
+import { storageService } from '../../common/services/storage.service';
 import { v4 as uuidv4 } from 'uuid';
 import {
   defaultRegistry,
@@ -35,6 +38,9 @@ function initRegistry() {
 
 initRegistry();
 
+/** AI credits per generated image (text requests use 3–10). */
+export const IMAGE_CREDITS = 50;
+
 async function reserveQuota(organizationId: string, credits: number): Promise<void> {
   await entitlementService.reserveAiCredits(organizationId, credits);
 }
@@ -54,6 +60,50 @@ export class AiService {
       throw new BadRequestError('AI is not configured. Add an OpenAI, Anthropic, or Google key.');
     }
     return provider;
+  }
+
+  /**
+   * Generates images and saves them to the media library. Each image uses IMAGE_CREDITS AI
+   * credits; credits are released if generation fails.
+   */
+  public async generateImages(
+    tenant: { organizationId: string; workspaceId?: string | null },
+    userId: string,
+    input: { prompt: string; aspect: ImageAspect; count: number; brandColors?: string[] }
+  ) {
+    const organizationId = tenant.organizationId;
+    const count = Math.min(Math.max(Math.floor(input.count), 1), 4);
+    const credits = IMAGE_CREDITS * count;
+    const requestId = uuidv4();
+    const prompt = input.brandColors?.length
+      ? `${input.prompt.trim()}\n\nUse this colour palette where it fits naturally: ${input.brandColors.slice(0, 6).join(', ')}.`
+      : input.prompt.trim();
+    await reserveQuota(organizationId, credits);
+    let result;
+    try {
+      result = await generateImages({ prompt, aspect: input.aspect, count }, { openai: config.ai.openaiApiKey, google: config.ai.googleAiApiKey });
+    } catch (err) {
+      await releaseQuota(organizationId, credits);
+      await AiUsageModel.create({ organizationId, userId, requestId, feature: 'image', provider: 'none', aiModel: 'unknown', promptTokens: 0, completionTokens: 0, totalTokens: 0, estimatedCostUsd: 0, status: 'failed' });
+      if (err instanceof ImageGenerationError) throw new BadRequestError(err.message);
+      throw err;
+    }
+    const assets = [];
+    for (const [i, image] of result.images.entries()) {
+      const asset = await mediaService.createAssetFromBuffer(userId, tenant as never, {
+        filename: `ai-image-${Date.now()}-${i + 1}.png`,
+        mimeType: image.mimeType,
+        body: image.bytes,
+      });
+      asset.metadata = { ...(asset.metadata || {}), aiGenerated: true, prompt: input.prompt.slice(0, 1000), aiProvider: result.provider, aiModel: result.model };
+      asset.markModified('metadata');
+      await asset.save();
+      assets.push({ ...asset.toObject(), url: storageService.getReadUrl(asset.storageKey) });
+    }
+    // Credits for images the service didn't return are given back.
+    if (result.images.length < count) await releaseQuota(organizationId, IMAGE_CREDITS * (count - result.images.length));
+    await AiUsageModel.create({ organizationId, userId, requestId, feature: 'image', provider: result.provider, aiModel: result.model, promptTokens: 0, completionTokens: 0, totalTokens: 0, estimatedCostUsd: 0, status: 'success' });
+    return { assets, creditsUsed: IMAGE_CREDITS * result.images.length, provider: result.provider };
   }
 
   public async generate(

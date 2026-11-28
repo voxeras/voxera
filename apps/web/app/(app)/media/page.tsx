@@ -9,6 +9,7 @@ import { MediaGrid } from '../../../components/media/media-grid';
 import { Button, Select, Spinner, EmptyState, Input } from '@voxera/ui';
 import { mediaApi, type MediaAssetRecord } from '../../../lib/api/media';
 import { ImageEditor } from '../../../components/media/image-editor';
+import { AiImageGenerator } from '../../../components/media/ai-image-generator';
 import { useBrandKit } from '../../../lib/query/hooks/use-organizations';
 import { useQueryClient } from '@tanstack/react-query';
 import { usePlanRoom } from '../../../lib/billing/plan-room';
@@ -141,6 +142,7 @@ export default function MediaLibraryPage() {
 function StudioAndCanva({ assets }: { assets: MediaAssetRecord[] }) {
   const [sourceId, setSourceId] = React.useState('');
   const [editing, setEditing] = React.useState<MediaAssetRecord | null>(null);
+  const [generating, setGenerating] = React.useState(false);
   const [exportUrl, setExportUrl] = React.useState('');
   const [canvaNote, setCanvaNote] = React.useState<string | null>(null);
   const brandKit = useBrandKit();
@@ -171,9 +173,22 @@ function StudioAndCanva({ assets }: { assets: MediaAssetRecord[] }) {
             </option>
           ))}
         </select>
-        <Button size="sm" type="button" disabled={!sourceId} onClick={() => setEditing(images.find((a) => a._id === sourceId) || null)}>
-          Open editor
-        </Button>
+        <div className="flex flex-wrap gap-2">
+          <Button size="sm" type="button" disabled={!sourceId} onClick={() => setEditing(images.find((a) => a._id === sourceId) || null)}>
+            Open editor
+          </Button>
+          <Button size="sm" variant="outline" type="button" onClick={() => setGenerating(true)}>
+            Generate with AI
+          </Button>
+        </div>
+        {generating ? (
+          <AiImageGenerator
+            onClose={() => {
+              setGenerating(false);
+              queryClient.invalidateQueries({ predicate: (q) => q.queryKey.includes('media') });
+            }}
+          />
+        ) : null}
         {editing ? (
           <ImageEditor
             asset={editing}

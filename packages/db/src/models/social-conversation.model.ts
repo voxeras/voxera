@@ -31,6 +31,12 @@ const socialConversationSchema = new Schema<SocialConversationDocument>(
     replyingUserName: { type: String, default: null },
     replyingAt: { type: Date, default: null },
     unreadCount: { type: Number, default: 0 },
+    // Reply-time target: when the oldest unanswered customer message must be answered by.
+    slaDueAt: { type: Date, default: null, index: true },
+    slaBreachedAt: { type: Date, default: null },
+    lastRespondedAt: { type: Date, default: null },
+    // Last automated away message, so it's sent at most once per 12 hours.
+    awayRepliedAt: { type: Date, default: null },
     metadata: { type: Schema.Types.Mixed, default: {} },
     deletedAt: { type: Date, default: null },
   },

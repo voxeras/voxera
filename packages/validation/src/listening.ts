@@ -15,7 +15,7 @@ export const createListeningAlertSchema = z
     queryId: z.string().optional(),
     streamId: z.string().optional(),
     name: z.string().min(2).max(100),
-    thresholdType: z.enum(['volume_spike', 'negative_sentiment_spike', 'influencer_mention']),
+    thresholdType: z.enum(['volume_spike', 'negative_sentiment_spike', 'influencer_mention', 'relative_spike']),
     thresholdValue: z.number().min(1),
     evaluationWindowMinutes: z.number().min(5).max(1440).optional().default(60),
     channels: z.array(z.enum(['email', 'in_app', 'webhook'])).min(1),

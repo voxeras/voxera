@@ -1,6 +1,7 @@
 'use client';
 
 import * as React from 'react';
+import { notify } from '../../../lib/feedback/notify';
 import { Button } from '@voxera/ui';
 import { adsApi, type AdAccountRecord, type AdCampaignRecord } from '../../../lib/api/ads';
 
@@ -107,8 +108,24 @@ export default function AdsPage() {
             key={account.id}
             className="flex items-center justify-between rounded-xl border border-slate-200 px-3 py-2 text-sm dark:border-slate-800"
           >
-            <span>
+            <span className="flex flex-wrap items-center gap-2">
               {account.provider} · {account.externalAccountId}
+              <label className="flex items-center gap-1 text-xs text-slate-500">
+                Approval above
+                <input
+                  type="number"
+                  min={0}
+                  defaultValue={account.approvalThreshold || 0}
+                  aria-label="Spend that needs approval"
+                  className="w-24 rounded-lg border border-slate-200 bg-transparent px-2 py-1 dark:border-slate-700"
+                  onBlur={(e) =>
+                    adsApi
+                      .setApprovalThreshold(account.id, Number(e.target.value) || 0)
+                      .then(() => notify.success('Spend limit saved. 0 means boosts never need approval.'))
+                      .catch((err: Error) => notify.error(err.message))
+                  }
+                />
+              </label>
             </span>
             <Button
               size="sm"
@@ -233,13 +250,35 @@ export default function AdsPage() {
           <li key={campaign.id} className="rounded-xl border border-slate-200 px-3 py-2 text-sm dark:border-slate-800">
             <div className="flex items-center justify-between gap-2">
               <span>
-                {campaign.name} · {campaign.provider} · {campaign.status}
+                {campaign.name} · {campaign.provider} · {campaign.needsApproval ? 'needs approval' : campaign.status}
                 {campaign.country ? ` · ${campaign.country}` : ''}
+                {campaign.totalBudget ? ` · ${campaign.totalBudget} total` : ''}
+                {campaign.endsAt ? ` · ends ${new Date(campaign.endsAt).toLocaleDateString()}` : ''}
               </span>
               <div className="flex gap-2">
-                <Button size="sm" variant="outline" type="button" onClick={() => adsApi.enableCampaign(campaign.id).then(load)}>
-                  Enable
-                </Button>
+                {campaign.needsApproval ? (
+                  <Button
+                    size="sm"
+                    type="button"
+                    onClick={() =>
+                      adsApi
+                        .approveCampaign(campaign.id)
+                        .then(() => (notify.success('Boost approved. It can be switched on now.'), load()))
+                        .catch((err: Error) => notify.error(err.message))
+                    }
+                  >
+                    Approve spend
+                  </Button>
+                ) : (
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    type="button"
+                    onClick={() => adsApi.enableCampaign(campaign.id).then(load).catch((err: Error) => notify.error(err.message))}
+                  >
+                    Enable
+                  </Button>
+                )}
                 <Button size="sm" variant="outline" type="button" onClick={() => adsApi.pauseCampaign(campaign.id).then(load)}>
                   Pause
                 </Button>

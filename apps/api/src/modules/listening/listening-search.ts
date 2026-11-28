@@ -92,6 +92,19 @@ export async function searchOfficialAndPartner(input: {
     hits.push(...partnerHits(news.rows, 'news'));
     if (news.note) notes.push(news.note);
   }
+  for (const kind of ['blogs', 'forums'] as const) {
+    if (!wants(kind)) continue;
+    const res = await queryDataPartner({ kind, query, providers: [kind] });
+    hits.push(...partnerHits(res.rows, kind));
+    if (res.note) notes.push(res.note);
+  }
+  // #hashtags: Instagram's hashtag search (needs an Instagram professional account and Meta approval).
+  const hashtags = input.keywords.filter((k) => /^#[\p{L}\p{N}_]{2,}$/u.test(k.trim()));
+  if (hashtags.length && (wants('instagram') || wants('meta'))) {
+    const ig = await searchInstagramHashtags(input.organizationId, hashtags);
+    hits.push(...ig.hits);
+    if (ig.note) notes.push(ig.note);
+  }
   if (wants('pinterest')) {
     const comments = await queryDataPartner({ kind: 'pinterest_comments', query, providers: ['pinterest'] });
     hits.push(...partnerHits(comments.rows, 'pinterest'));
@@ -303,6 +316,60 @@ async function searchX(organizationId: string, query: string) {
   } catch {
     return { hits: [] as PublicSearchHit[], note: 'X did not return search results.' };
   }
+}
+
+/**
+ * Recent public posts for each #hashtag via the Instagram Graph API. Instagram allows 30
+ * unique hashtags per account per 7 days, so we search at most 5 per run.
+ */
+export async function searchInstagramHashtags(organizationId: string, hashtags: string[], fetchImpl: typeof fetch = fetch) {
+  const connected = await firstAccount(organizationId, ['instagram']);
+  if (!connected?.credentials?.accessToken) {
+    return { hits: [] as PublicSearchHit[], note: 'Connect an Instagram professional account to search hashtags.' };
+  }
+  const igId = connected.account.providerAccountId;
+  const token = connected.credentials.accessToken;
+  const hits: PublicSearchHit[] = [];
+  const failures: string[] = [];
+  for (const tag of [...new Set(hashtags.map((h) => h.replace(/^#/, '').toLowerCase()))].slice(0, 5)) {
+    try {
+      const find = await fetchImpl(`https://graph.facebook.com/v21.0/ig_hashtag_search?user_id=${encodeURIComponent(igId)}&q=${encodeURIComponent(tag)}`, { headers: { Authorization: `Bearer ${token}` } });
+      const found = await readJson(find);
+      const hashtagId = found?.data?.[0]?.id;
+      if (!find.ok || !hashtagId) {
+        failures.push(`#${tag}`);
+        continue;
+      }
+      const media = await fetchImpl(
+        `https://graph.facebook.com/v21.0/${hashtagId}/recent_media?user_id=${encodeURIComponent(igId)}&fields=id,caption,permalink,timestamp,like_count,comments_count&limit=50`,
+        { headers: { Authorization: `Bearer ${token}` } }
+      );
+      const body = await readJson(media);
+      if (!media.ok) {
+        failures.push(`#${tag}`);
+        continue;
+      }
+      for (const item of Array.isArray(body.data) ? body.data : []) {
+        if (!item.caption) continue;
+        hits.push({
+          provider: 'instagram',
+          sourceId: `ig_hashtag:${item.id}`,
+          text: String(item.caption).slice(0, 2000),
+          // Hashtag search doesn't return the author; the permalink opens the post.
+          authorName: 'Instagram user',
+          authorHandle: `#${tag}`,
+          followersCount: 0,
+          url: item.permalink || null,
+          publishedAt: item.timestamp ? new Date(item.timestamp) : new Date(),
+          likes: Number(item.like_count || 0),
+          replies: Number(item.comments_count || 0),
+        });
+      }
+    } catch {
+      failures.push(`#${tag}`);
+    }
+  }
+  return { hits, note: failures.length ? `Instagram didn’t return results for ${failures.join(', ')}. Hashtag search needs Meta app approval (instagram_basic).` : null };
 }
 
 async function searchMetaMentions(organizationId: string, query: string) {

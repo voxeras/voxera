@@ -4,6 +4,7 @@ export interface AdAccountRecord {
   id: string;
   provider: string;
   externalAccountId: string;
+  approvalThreshold?: number;
 }
 
 export interface AdCampaignRecord {
@@ -22,6 +23,10 @@ export interface AdCampaignRecord {
   networkGroupId: string | null;
   networkAdId: string | null;
   note: string | null;
+  publicationId?: string | null;
+  endsAt?: string | null;
+  totalBudget?: number | null;
+  needsApproval?: boolean;
 }
 
 export const adsApi = {
@@ -56,6 +61,18 @@ export const adsApi = {
 
   async getInsights(campaignId: string): Promise<{ insights: Record<string, number> | null; note: string | null }> {
     return apiClient.get(`/api/v1/ads/campaigns/${campaignId}/insights`);
+  },
+
+  async boost(data: { publicationId: string; adAccountId: string; dailyBudget: number; days: number; country: string; ageMin?: number; ageMax?: number }): Promise<AdCampaignRecord> {
+    return apiClient.post<AdCampaignRecord>('/api/v1/ads/boost', data);
+  },
+
+  async approveCampaign(campaignId: string): Promise<AdCampaignRecord> {
+    return apiClient.post<AdCampaignRecord>(`/api/v1/ads/campaigns/${campaignId}/approve`);
+  },
+
+  async setApprovalThreshold(accountId: string, threshold: number): Promise<{ id: string; approvalThreshold: number }> {
+    return apiClient.put(`/api/v1/ads/accounts/${accountId}/approval-threshold`, { threshold });
   },
 
   async enableCampaign(campaignId: string): Promise<AdCampaignRecord> {

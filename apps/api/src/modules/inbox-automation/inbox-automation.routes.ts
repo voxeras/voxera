@@ -1,0 +1,92 @@
+import { Router, type Request, type Response, type NextFunction } from 'express';
+import { z } from 'zod';
+import { authenticate } from '../auth/middleware/authenticate';
+import { resolveTenantContext } from '../../common/middleware/tenant-context';
+import { requirePermission } from '../../common/middleware/rbac';
+import { requirePlanFeature } from '../billing/require-plan';
+import { BadRequestError, NotFoundError } from '../../common/errors';
+import { InboxSettingsModel } from '@voxera/db/models/inbox-settings.model';
+import { KnowledgeArticleModel } from '@voxera/db/models/knowledge-article.model';
+import { getInboxSettings } from './automated-reply';
+
+const router: Router = Router();
+router.use(authenticate);
+router.use(resolveTenantContext({ requireOrg: true }));
+router.use(requirePlanFeature('inbox'));
+
+const handle =
+  (fn: (req: Request) => Promise<unknown>) =>
+  async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      res.json({ success: true, data: await fn(req) });
+    } catch (err) {
+      next(err);
+    }
+  };
+
+function scope(req: Request) {
+  const workspaceId = req.tenantContext!.workspaceId;
+  if (!workspaceId) throw new BadRequestError('Select a workspace first');
+  return { organizationId: req.tenantContext!.organizationId, workspaceId };
+}
+
+const time = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, 'Use 24-hour time like 09:00');
+const settingsSchema = z.object({
+  timezone: z.string().refine((tz) => {
+    try {
+      new Intl.DateTimeFormat('en-US', { timeZone: tz });
+      return true;
+    } catch {
+      return false;
+    }
+  }, 'Unknown time zone'),
+  businessHours: z.array(z.object({ day: z.number().int().min(0).max(6), start: time, end: time })).max(14),
+  away: z.object({ enabled: z.boolean(), text: z.string().max(1000) }),
+  sla: z.object({
+    enabled: z.boolean(),
+    minutes: z.object({ low: z.number().int().min(5).max(10080), normal: z.number().int().min(5).max(10080), high: z.number().int().min(5).max(10080), urgent: z.number().int().min(1).max(10080) }),
+  }),
+  automatedFooter: z.string().max(80),
+});
+
+router.get('/settings', requirePermission('inbox:read'), handle(async (req) => {
+  const { organizationId, workspaceId } = scope(req);
+  return getInboxSettings(organizationId, workspaceId);
+}));
+
+router.put('/settings', requirePlanFeature('inbox', { write: true }), requirePermission('inbox:update'), handle(async (req) => {
+  const body = settingsSchema.parse(req.body);
+  if (body.away.enabled && !body.away.text.trim()) throw new BadRequestError('Write the away message, or turn it off');
+  const { organizationId, workspaceId } = scope(req);
+  return InboxSettingsModel.findOneAndUpdate({ workspaceId }, { $set: { ...body, organizationId, workspaceId } }, { upsert: true, new: true });
+}));
+
+const articleSchema = z.object({ title: z.string().trim().min(2).max(160), body: z.string().trim().min(2).max(8000), enabled: z.boolean().default(true) });
+const objectId = z.string().regex(/^[0-9a-f]{24}$/i, 'Invalid id');
+
+router.get('/knowledge', requirePermission('inbox:read'), handle(async (req) => {
+  const { workspaceId } = scope(req);
+  return KnowledgeArticleModel.find({ workspaceId }).sort({ updatedAt: -1 }).lean();
+}));
+
+router.post('/knowledge', requirePlanFeature('inbox', { write: true }), requirePermission('inbox:update'), handle(async (req) => {
+  const { organizationId, workspaceId } = scope(req);
+  if ((await KnowledgeArticleModel.countDocuments({ workspaceId })) >= 200) throw new BadRequestError('A workspace can have up to 200 articles');
+  return KnowledgeArticleModel.create({ ...articleSchema.parse(req.body), organizationId, workspaceId });
+}));
+
+router.put('/knowledge/:id', requirePlanFeature('inbox', { write: true }), requirePermission('inbox:update'), handle(async (req) => {
+  const { workspaceId } = scope(req);
+  const doc = await KnowledgeArticleModel.findOneAndUpdate({ _id: objectId.parse(req.params.id), workspaceId }, articleSchema.parse(req.body), { new: true });
+  if (!doc) throw new NotFoundError('Article not found');
+  return doc;
+}));
+
+router.delete('/knowledge/:id', requirePlanFeature('inbox', { write: true }), requirePermission('inbox:update'), handle(async (req) => {
+  const { workspaceId } = scope(req);
+  const r = await KnowledgeArticleModel.deleteOne({ _id: objectId.parse(req.params.id), workspaceId });
+  if (!r.deletedCount) throw new NotFoundError('Article not found');
+  return { deleted: true };
+}));
+
+export const inboxAutomationRoutes = router;

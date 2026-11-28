@@ -241,14 +241,15 @@ export type PlanFeature =
   | 'dashboards'
   | 'developer'
   | 'governance'
-  | 'branding';
+  | 'branding'
+  | 'influencers';
 
 /** Which features each plan includes. Single source for API enforcement and UI locking. */
 export const PLAN_FEATURES: Record<PlanSlug, PlanFeature[]> = {
   free: [],
   pro: ['listening', 'inbox', 'automations', 'integrations'],
-  business: ['listening', 'inbox', 'automations', 'integrations', 'reports', 'dashboards', 'branding'],
-  enterprise: ['listening', 'inbox', 'automations', 'integrations', 'reports', 'dashboards', 'branding', 'enterprise', 'developer', 'governance'],
+  business: ['listening', 'inbox', 'automations', 'integrations', 'reports', 'dashboards', 'branding', 'influencers'],
+  enterprise: ['listening', 'inbox', 'automations', 'integrations', 'reports', 'dashboards', 'branding', 'influencers', 'enterprise', 'developer', 'governance'],
 };
 
 /** Cheapest plan that includes a feature, for "Available on Pro" style upgrade prompts. */
@@ -267,4 +268,5 @@ export const PLAN_FEATURE_LABELS: Record<PlanFeature, string> = {
   developer: 'Developer API & webhooks',
   governance: 'Compliance & legal holds',
   branding: 'White-label branding',
+  influencers: 'Influencer management',
 };

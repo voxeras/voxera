@@ -32,7 +32,7 @@ const automationRuleSchema = new Schema<AutomationRuleDocument>(
         field: { type: String, required: true },
         operator: {
           type: String,
-          enum: ['equals', 'contains', 'greater_than', 'less_than', 'matches_sentiment'],
+          enum: ['equals', 'contains', 'greater_than', 'less_than', 'matches_sentiment', 'matches_intent'],
           required: true,
         },
         value: { type: Schema.Types.Mixed, required: true },
@@ -49,6 +49,9 @@ const automationRuleSchema = new Schema<AutomationRuleDocument>(
             'change_priority',
             'add_tag',
             'call_webhook',
+            'send_reply',
+            'assign_round_robin',
+            'ai_answer',
           ],
           required: true,
         },

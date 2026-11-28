@@ -3,13 +3,13 @@ import { z } from 'zod';
 export const automationConditionSchema = z.object({
   id: z.string(),
   field: z.string().min(1),
-  operator: z.enum(['equals', 'contains', 'greater_than', 'less_than', 'matches_sentiment']),
+  operator: z.enum(['equals', 'contains', 'greater_than', 'less_than', 'matches_sentiment', 'matches_intent']),
   value: z.union([z.string(), z.number()]),
 });
 
 export const automationActionSchema = z.object({
   id: z.string(),
-  type: z.enum(['send_notification', 'assign_conversation', 'change_priority', 'add_tag', 'call_webhook']),
+  type: z.enum(['send_notification', 'assign_conversation', 'change_priority', 'add_tag', 'call_webhook', 'send_reply', 'assign_round_robin', 'ai_answer']),
   config: z.record(z.unknown()).optional().default({}),
 });
 

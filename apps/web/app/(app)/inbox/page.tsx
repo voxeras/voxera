@@ -26,6 +26,11 @@ export default function InboxPage() {
               Contacts
             </Button>
           </Link>
+          <Link href="/inbox/automation">
+            <Button variant="outline" size="sm" className="text-xs">
+              Automation
+            </Button>
+          </Link>
           <Link href="/social">
             <Button variant="outline" size="sm" className="text-xs">
               Manage Channels

@@ -72,7 +72,7 @@ export function StreamBuilder() {
           Official search: YouTube, Reddit, Bluesky, Mastodon, X. News and Meta/TikTok public mentions need a data partner.
         </p>
         <div className="flex flex-wrap gap-2">
-          {['youtube', 'reddit', 'bluesky', 'mastodon', 'x', 'facebook', 'instagram', 'tiktok', 'news', 'pinterest'].map((provider) => (
+          {['youtube', 'reddit', 'bluesky', 'mastodon', 'x', 'facebook', 'instagram', 'tiktok', 'news', 'blogs', 'forums', 'pinterest'].map((provider) => (
             <label key={provider} className="flex items-center gap-1.5 text-xs text-slate-600 dark:text-slate-300">
               <input
                 type="checkbox"

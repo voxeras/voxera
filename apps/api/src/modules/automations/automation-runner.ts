@@ -4,6 +4,7 @@ import { SocialConversationModel } from '@voxera/db/models/social-conversation.m
 import { notifyUser, notifyWorkspaceMembers } from '../notifications/workspace-notify';
 import { enqueueJob } from '../../common/services/job-queue';
 import { QUEUE_NAMES } from '@voxera/constants';
+import { actionAiAnswer, actionAssignRoundRobin, actionSendReply, classifyIntent } from '../inbox-automation/actions';
 
 export interface AutomationEvent {
   trigger:
@@ -20,6 +21,8 @@ export interface AutomationEvent {
   provider?: string;
   title?: string;
   sentiment?: string;
+  /** Filled in only when a rule needs it (one AI call per message). */
+  intent?: string;
   conversationId?: string;
 }
 
@@ -42,14 +45,30 @@ function conditionMatches(
   }
   if (condition.operator === 'greater_than') return Number(actual) > Number(expected);
   if (condition.operator === 'less_than') return Number(actual) < Number(expected);
+  if (condition.operator === 'matches_intent') {
+    return String(actual ?? '').toLowerCase() === String(expected ?? '').toLowerCase();
+  }
   if (condition.operator === 'matches_sentiment') {
     return String(actual ?? '').toLowerCase() === String(expected ?? '').toLowerCase();
   }
   return false;
 }
 
-async function runAction(event: AutomationEvent, action: { type: string; config?: Record<string, unknown> }) {
+async function runAction(event: AutomationEvent, action: { id?: string; type: string; config?: Record<string, unknown> }, ruleId = 'rule') {
   const config = action.config || {};
+  const ruleKey = `${ruleId}_${action.id || action.type}`;
+  if (action.type === 'send_reply') {
+    await actionSendReply(event, config, ruleKey);
+    return;
+  }
+  if (action.type === 'assign_round_robin') {
+    await actionAssignRoundRobin(event, config);
+    return;
+  }
+  if (action.type === 'ai_answer') {
+    await actionAiAnswer(event, config, ruleKey);
+    return;
+  }
   if (action.type === 'send_notification') {
     const title = String(config.title || 'Automation');
     const message = String(config.message || event.text || event.title || 'An automation ran.');
@@ -136,6 +155,15 @@ export async function runAutomations(event: AutomationEvent) {
     deletedAt: null,
   });
 
+  // Work out the intent once, and only if some rule asks for it.
+  if (!event.intent && event.text && rules.some((r) => (r.conditions || []).some((c) => c.operator === 'matches_intent'))) {
+    try {
+      event.intent = await classifyIntent(event.organizationId, event.text);
+    } catch {
+      event.intent = 'other';
+    }
+  }
+
   for (const rule of rules) {
     const started = Date.now();
     const conditions = rule.conditions || [];
@@ -145,7 +173,7 @@ export async function runAutomations(event: AutomationEvent) {
     let error: string | null = null;
     for (const action of actions) {
       try {
-        await runAction(event, action);
+        await runAction(event, action, rule._id.toString());
         stepsExecuted += 1;
       } catch (err) {
         error = err instanceof Error ? err.message : 'Action failed';

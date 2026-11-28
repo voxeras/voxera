@@ -1,3 +1,6 @@
+import { z } from 'zod';
+import { AdsService } from './ads.service';
+import { BadRequestError } from '../../common/errors';
 import { Router, Request, Response, NextFunction } from 'express';
 import { authenticate } from '../auth/middleware/authenticate';
 import { resolveTenantContext } from '../../common/middleware/tenant-context';
@@ -50,5 +53,55 @@ router.get(
   requirePermission('social_accounts:read'),
   (req: Request, res: Response, next: NextFunction) => controller.getInsights(req, res, next)
 );
+
+const adsService = new AdsService();
+function adsScope(req: Request) {
+  const workspaceId = req.tenantContext?.workspaceId;
+  if (!workspaceId) throw new BadRequestError('Select a workspace first');
+  return { organizationId: req.tenantContext!.organizationId, workspaceId };
+}
+
+// Boost a published Facebook or Instagram post.
+router.post('/boost', requirePermission('social_accounts:connect'), async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const body = z
+      .object({
+        publicationId: z.string().regex(/^[0-9a-f]{24}$/i),
+        adAccountId: z.string().regex(/^[0-9a-f]{24}$/i),
+        dailyBudget: z.number().min(1).max(100_000),
+        days: z.number().int().min(1).max(90),
+        country: z.string().length(2).toUpperCase(),
+        ageMin: z.number().int().min(18).max(65).optional(),
+        ageMax: z.number().int().min(18).max(65).optional(),
+      })
+      .refine((b) => !b.ageMin || !b.ageMax || b.ageMin <= b.ageMax, 'Minimum age must be below maximum age')
+      .parse(req.body);
+    const { organizationId, workspaceId } = adsScope(req);
+    res.status(201).json({ success: true, data: await adsService.boostPublication(organizationId, workspaceId, req.user!.id, body) });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// Approve an over-limit boost (four-eyes: not the creator).
+router.post('/campaigns/:campaignId/approve', requirePermission('approvals:approve'), async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const { organizationId, workspaceId } = adsScope(req);
+    res.json({ success: true, data: await adsService.approveCampaign(organizationId, workspaceId, req.user!.id, req.params.campaignId!) });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// Spend limit above which boosts need approval.
+router.put('/accounts/:accountId/approval-threshold', requirePermission('approvals:manage'), async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const { threshold } = z.object({ threshold: z.number().min(0).max(10_000_000) }).parse(req.body);
+    const { organizationId, workspaceId } = adsScope(req);
+    res.json({ success: true, data: await adsService.setApprovalThreshold(organizationId, workspaceId, req.params.accountId!, threshold) });
+  } catch (err) {
+    next(err);
+  }
+});
 
 export default router;

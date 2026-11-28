@@ -1,5 +1,8 @@
 import { AdAccountModel } from '@voxera/db/models/ad-account.model';
 import { AdCampaignModel, type IAdCampaignDocument } from '@voxera/db/models/ad-campaign.model';
+import { PublicationModel } from '@voxera/db/models/publication.model';
+import { SocialProviderAccountModel } from '@voxera/db/models/social-provider-account.model';
+import { notifyWorkspaceMembers } from '../notifications/workspace-notify';
 import { encryptionService } from '../../common/services/encryption.service';
 import { BadRequestError } from '../../common/errors/bad-request-error';
 import { NotFoundError } from '../../common/errors/not-found-error';
@@ -8,11 +11,12 @@ import type { EncryptedField } from '@voxera/types';
 
 const ADS_PROVIDERS = ['youtube', 'facebook', 'instagram', 'tiktok', 'linkedin', 'x', 'pinterest'] as const;
 
-function presentAccount(account: { _id: { toString(): string }; provider: string; externalAccountId: string }) {
+function presentAccount(account: { _id: { toString(): string }; provider: string; externalAccountId: string; approvalThreshold?: number }) {
   return {
     id: account._id.toString(),
     provider: account.provider,
     externalAccountId: account.externalAccountId,
+    approvalThreshold: account.approvalThreshold || 0,
   };
 }
 
@@ -33,7 +37,17 @@ function presentCampaign(campaign: IAdCampaignDocument) {
     networkGroupId: campaign.networkGroupId,
     networkAdId: campaign.networkAdId,
     note: campaign.note,
+    publicationId: campaign.publicationId || null,
+    endsAt: campaign.endsAt || null,
+    totalBudget: campaign.totalBudget ?? null,
+    approval: campaign.approval || { required: false, approvedBy: null, approvedAt: null },
+    needsApproval: Boolean(campaign.approval?.required && !campaign.approval?.approvedAt),
   };
+}
+
+/** Days a boost runs for budgeting; open-ended campaigns are counted as a month. */
+export function boostTotal(dailyBudget: number, days: number | null) {
+  return Math.round(dailyBudget * (days && days > 0 ? days : 30) * 100) / 100;
 }
 
 function decryptToken(stored: string) {
@@ -123,6 +137,9 @@ export class AdsService {
       country?: string;
       audienceId?: string;
       pixelId?: string;
+      endsAt?: Date;
+      ageMin?: number;
+      ageMax?: number;
     }
   ) {
     if (!workspaceId) throw new BadRequestError('Workspace context is required');
@@ -151,6 +168,9 @@ export class AdsService {
       dailyBudget,
       sourceId,
       ...extra,
+      endsAt: input.endsAt || null,
+      ageMin: input.ageMin || null,
+      ageMax: input.ageMax || null,
     });
     const campaign = await AdCampaignModel.create({
       organizationId,
@@ -182,6 +202,9 @@ export class AdsService {
     if (campaign.status !== 'paused' || !campaign.networkCampaignId || !campaign.networkAdId) {
       return presentCampaign(campaign);
     }
+    if (campaign.approval?.required && !campaign.approval.approvedAt) {
+      throw new BadRequestError('This boost is above the spend limit and needs approval before it can run.');
+    }
     const account = await AdAccountModel.findOne({ _id: campaign.adAccountId, deletedAt: null });
     if (!account) {
       campaign.note = 'The ads account is no longer saved.';
@@ -205,6 +228,77 @@ export class AdsService {
     }
     await campaign.save();
     return presentCampaign(campaign);
+  }
+
+  /**
+   * Boost a published Facebook or Instagram post: creates a paused campaign with an end date.
+   * Above the ad account's spend limit, it waits for approval by someone else.
+   */
+  async boostPublication(
+    organizationId: string,
+    workspaceId: string,
+    userId: string,
+    input: { publicationId: string; adAccountId: string; dailyBudget: number; days: number; country: string; ageMin?: number; ageMax?: number }
+  ) {
+    const publication = await PublicationModel.findOne({ _id: input.publicationId, organizationId, workspaceId }).lean();
+    if (!publication) throw new NotFoundError('Post not found');
+    if (publication.status !== 'published' || !publication.providerPublicationId) throw new BadRequestError('Only published posts can be boosted.');
+    const account = await AdAccountModel.findOne({ _id: input.adAccountId, organizationId, workspaceId, deletedAt: null });
+    if (!account) throw new NotFoundError('Ads account not found');
+    const social = await SocialProviderAccountModel.findById(publication.socialProviderAccountId).select('provider').lean();
+    const postProvider = social?.provider || '';
+    if (!['facebook', 'instagram'].includes(postProvider) || !['facebook', 'instagram'].includes(account.provider)) {
+      throw new BadRequestError('Boost currently supports Facebook and Instagram posts with a Meta ads account.');
+    }
+    const days = Math.min(Math.max(Math.round(input.days), 1), 90);
+    const endsAt = new Date(Date.now() + days * 86_400_000);
+    const total = boostTotal(input.dailyBudget, days);
+    const text = String((publication as { content?: { text?: string } }).content?.text || 'post').replace(/\s+/g, ' ').slice(0, 40);
+    const campaign = await this.createCampaign(organizationId, workspaceId, userId, {
+      adAccountId: input.adAccountId,
+      name: `Boost: ${text}`,
+      dailyBudget: input.dailyBudget,
+      sourceId: publication.providerPublicationId,
+      country: input.country,
+      // Same objective/optimisation pair as Promote (awareness + reach), which Meta accepts together.
+      objective: 'OUTCOME_AWARENESS',
+      endsAt,
+      ageMin: input.ageMin,
+      ageMax: input.ageMax,
+    });
+    const needsApproval = (account.approvalThreshold || 0) > 0 && total > account.approvalThreshold;
+    await AdCampaignModel.updateOne({ _id: campaign.id }, { publicationId: input.publicationId, endsAt, totalBudget: total, approval: { required: needsApproval, approvedBy: null, approvedAt: null } });
+    if (needsApproval) {
+      await notifyWorkspaceMembers({
+        organizationId,
+        workspaceId,
+        category: 'approval',
+        title: 'Boost needs approval',
+        message: `${campaign.name}: ${total} total over ${days} days is above the ${account.approvalThreshold} limit.`,
+        deepLink: '/ads',
+      }).catch(() => undefined);
+    }
+    const saved = await AdCampaignModel.findById(campaign.id);
+    return presentCampaign(saved!);
+  }
+
+  /** Approve an over-limit boost. The person who created it can't approve it themselves. */
+  async approveCampaign(organizationId: string, workspaceId: string, userId: string, campaignId: string) {
+    const campaign = await AdCampaignModel.findOne({ _id: campaignId, organizationId, workspaceId, deletedAt: null });
+    if (!campaign) throw new NotFoundError('Campaign not found');
+    if (!campaign.approval?.required) throw new BadRequestError('This campaign doesn’t need approval.');
+    if (campaign.approval.approvedAt) return presentCampaign(campaign);
+    if (campaign.createdBy === userId) throw new BadRequestError('Someone other than the person who created this boost has to approve it.');
+    campaign.approval = { required: true, approvedBy: userId, approvedAt: new Date() };
+    campaign.markModified('approval');
+    await campaign.save();
+    return presentCampaign(campaign);
+  }
+
+  async setApprovalThreshold(organizationId: string, workspaceId: string, accountId: string, threshold: number) {
+    const account = await AdAccountModel.findOneAndUpdate({ _id: accountId, organizationId, workspaceId, deletedAt: null }, { approvalThreshold: Math.max(0, threshold) }, { new: true });
+    if (!account) throw new NotFoundError('Ads account not found');
+    return { id: String(account._id), approvalThreshold: account.approvalThreshold };
   }
 
   async pauseCampaign(organizationId: string, workspaceId: string, campaignId: string) {
@@ -268,6 +362,9 @@ type CampaignCreateInput = {
   name: string;
   dailyBudget: number;
   sourceId: string;
+  endsAt?: Date | null;
+  ageMin?: number | null;
+  ageMax?: number | null;
   objective?: string | null;
   country?: string | null;
   audienceId?: string | null;
@@ -648,8 +745,11 @@ async function createMetaCampaign(
       billing_event: 'IMPRESSIONS',
       optimization_goal: 'REACH',
       status: 'PAUSED',
+      ...(input.endsAt ? { end_time: input.endsAt.toISOString() } : {}),
       targeting: {
         geo_locations: { countries: [input.country || 'US'] },
+        ...(input.ageMin ? { age_min: input.ageMin } : {}),
+        ...(input.ageMax ? { age_max: input.ageMax } : {}),
         ...(input.audienceId ? { custom_audiences: [{ id: input.audienceId }] } : {}),
       },
       ...(input.pixelId ? { promoted_object: { pixel_id: input.pixelId } } : {}),

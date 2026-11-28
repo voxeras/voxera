@@ -17,6 +17,20 @@ export class SchedulerProcessor extends BaseProcessor<SchedulerJobData> {
   }
 
   protected async process(job: Job<SchedulerJobData>, logger: Logger): Promise<void> {
+    if (job.name === 'listening-weekly-digests') {
+      await callInternalApi('/api/v1/internal/listening/weekly-digests', {
+        apiUrl: process.env.API_URL || process.env.INTERNAL_API_URL || 'http://localhost:4000',
+        secret: internalWorkerSecret(),
+      });
+      return;
+    }
+    if (job.name === 'inbox-sla-check') {
+      await callInternalApi('/api/v1/internal/inbox/sla-check', {
+        apiUrl: process.env.API_URL || process.env.INTERNAL_API_URL || 'http://localhost:4000',
+        secret: internalWorkerSecret(),
+      });
+      return;
+    }
     if (job.name === 'sync-reviews') {
       logger.info('Syncing Google Business and Facebook reviews');
       await callInternalApi('/api/v1/internal/reviews/sync', {

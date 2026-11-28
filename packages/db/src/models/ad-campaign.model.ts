@@ -17,6 +17,11 @@ export interface IAdCampaignDocument extends Document {
   networkGroupId: string | null;
   networkAdId: string | null;
   note: string | null;
+  /** Boosted post, when the campaign came from Boost. */
+  publicationId: string | null;
+  endsAt: Date | null;
+  totalBudget: number | null;
+  approval: { required: boolean; approvedBy: string | null; approvedAt: Date | null };
   createdBy: string;
   deletedAt: Date | null;
 }
@@ -39,6 +44,14 @@ const AdCampaignSchema = new Schema<IAdCampaignDocument>(
     networkGroupId: { type: String, default: null },
     networkAdId: { type: String, default: null },
     note: { type: String, default: null },
+    publicationId: { type: String, default: null, index: true },
+    endsAt: { type: Date, default: null },
+    totalBudget: { type: Number, default: null },
+    approval: {
+      required: { type: Boolean, default: false },
+      approvedBy: { type: String, default: null },
+      approvedAt: { type: Date, default: null },
+    },
     createdBy: { type: String, required: true },
     deletedAt: { type: Date, default: null },
   },

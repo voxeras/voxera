@@ -1,3 +1,6 @@
+import { z } from 'zod';
+import { AiService } from './ai.service';
+import { BadRequestError } from '../../common/errors';
 import { Router, Request, Response, NextFunction } from 'express';
 import { authenticate } from '../auth/middleware/authenticate';
 import { resolveTenantContext } from '../../common/middleware/tenant-context';
@@ -47,6 +50,30 @@ router.post(
   requirePermission('ai:create'),
   validate(aiSentimentSchema, 'body'),
   (req: Request, res: Response, next: NextFunction) => controller.sentiment(req, res, next)
+);
+
+// POST /api/v1/ai/images: generate images and save them to the media library.
+router.post(
+  '/images',
+  requirePermission('ai:create'),
+  requirePermission('media:upload'),
+  async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const body = z
+        .object({
+          prompt: z.string().trim().min(3, 'Describe the image you want').max(2000),
+          aspect: z.enum(['square', 'portrait', 'landscape']).default('square'),
+          count: z.number().int().min(1).max(4).default(1),
+          brandColors: z.array(z.string().regex(/^#[0-9a-fA-F]{6}$/)).max(6).optional(),
+        })
+        .parse(req.body);
+      if (!req.tenantContext?.workspaceId) throw new BadRequestError('Select a workspace first');
+      const result = await new AiService().generateImages(req.tenantContext, req.user!.id, body);
+      res.status(201).json({ success: true, data: result });
+    } catch (err) {
+      next(err);
+    }
+  }
 );
 
 export default router;

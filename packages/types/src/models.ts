@@ -853,6 +853,11 @@ export interface SocialConversation extends WorkspaceDocument {
   replyingUserName?: string | null;
   replyingAt?: Date | null;
   unreadCount: number;
+  /** When the oldest unanswered customer message must be answered by (reply-time target). */
+  slaDueAt?: Date | null;
+  slaBreachedAt?: Date | null;
+  lastRespondedAt?: Date | null;
+  awayRepliedAt?: Date | null;
   metadata?: Record<string, unknown>;
 }
 
@@ -932,7 +937,7 @@ export interface ListeningMatch extends WorkspaceDocument {
 export interface ListeningAlertRule extends WorkspaceDocument {
   queryId: string;
   name: string;
-  thresholdType: 'volume_spike' | 'negative_sentiment_spike' | 'influencer_mention';
+  thresholdType: 'volume_spike' | 'negative_sentiment_spike' | 'influencer_mention' | 'relative_spike';
   thresholdValue: number;
   evaluationWindowMinutes: number;
   channels: ('email' | 'in_app' | 'webhook')[];
@@ -1031,13 +1036,13 @@ export type AutomationTriggerType =
 export interface AutomationCondition {
   id: string;
   field: string;
-  operator: 'equals' | 'contains' | 'greater_than' | 'less_than' | 'matches_sentiment';
+  operator: 'equals' | 'contains' | 'greater_than' | 'less_than' | 'matches_sentiment' | 'matches_intent';
   value: string | number;
 }
 
 export interface AutomationAction {
   id: string;
-  type: 'send_notification' | 'assign_conversation' | 'change_priority' | 'add_tag' | 'call_webhook';
+  type: 'send_notification' | 'assign_conversation' | 'change_priority' | 'add_tag' | 'call_webhook' | 'send_reply' | 'assign_round_robin' | 'ai_answer';
   config: Record<string, unknown>;
 }
 

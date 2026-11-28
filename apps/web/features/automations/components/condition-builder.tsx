@@ -45,8 +45,11 @@ export function ConditionBuilder({ conditions, onChange }: ConditionBuilderProps
 
           <Select
             value={cond.field}
-            onChange={(e: any) => handleUpdate(cond.id, { field: e.target.value })}
+            onChange={(e: any) =>
+              handleUpdate(cond.id, e.target.value === 'intent' ? { field: 'intent', operator: 'matches_intent', value: 'question' } : { field: e.target.value })
+            }
             options={[
+              { value: 'intent', label: 'Message intent (AI)' },
               { value: 'sentiment', label: 'Sentiment Score' },
               { value: 'text', label: 'Message Text' },
               { value: 'follower_count', label: 'Author Follower Count' },
@@ -55,6 +58,25 @@ export function ConditionBuilder({ conditions, onChange }: ConditionBuilderProps
             className="w-36"
           />
 
+          {cond.field === 'intent' ? (
+            <>
+              <span className="text-xs text-slate-500">is</span>
+              <select
+                aria-label="Intent"
+                className="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-sm dark:border-slate-700 dark:bg-slate-900"
+                value={String(cond.value)}
+                onChange={(e) => handleUpdate(cond.id, { value: e.target.value })}
+              >
+                <option value="question">a question</option>
+                <option value="complaint">a complaint</option>
+                <option value="purchase_intent">interest in buying</option>
+                <option value="praise">praise</option>
+                <option value="spam">spam</option>
+              </select>
+              <span className="w-full text-xs text-slate-500">Uses about 10 AI credits for each new message this rule checks.</span>
+            </>
+          ) : (
+          <>
           <Select
             value={cond.operator}
             onChange={(e: any) =>
@@ -75,6 +97,8 @@ export function ConditionBuilder({ conditions, onChange }: ConditionBuilderProps
             placeholder="Value..."
             className="w-36"
           />
+          </>
+          )}
 
           <Button
             variant="ghost"

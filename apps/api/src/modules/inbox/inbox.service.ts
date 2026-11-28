@@ -175,6 +175,8 @@ export class InboxService {
     assignedToUserId?: string | null;
     internalNotes?: string;
     dueAt?: Date | null;
+    slaDueAt?: Date | null;
+    slaBreachedAt?: Date | null;
     replyingUserId?: string | null;
     replyingUserName?: string | null;
     replyingAt?: Date | null;
@@ -196,6 +198,8 @@ export class InboxService {
       assignedToUserId: c.assignedToUserId,
       internalNotes: c.internalNotes || '',
       dueAt: c.dueAt ? c.dueAt.toISOString() : null,
+      slaDueAt: c.slaDueAt ? c.slaDueAt.toISOString() : null,
+      slaBreachedAt: c.slaBreachedAt ? c.slaBreachedAt.toISOString() : null,
       replyingUserId: c.replyingUserId || null,
       replyingUserName: c.replyingUserName || null,
       replyingAt: c.replyingAt ? c.replyingAt.toISOString() : null,
@@ -231,7 +235,9 @@ export class InboxService {
     workspaceId: string,
     conversationId: string,
     actor: { id: string; name: string },
-    data: { content: string; isInternalNote?: boolean }
+    data: { content: string; isInternalNote?: boolean },
+    /** automated: sent by an inbox automation, so it doesn't count as the team responding. */
+    options: { automated?: boolean } = {}
   ) {
     if (!workspaceId) {
       throw new BadRequestError('Workspace context is required');
@@ -308,7 +314,13 @@ export class InboxService {
     if (!data.isInternalNote) {
       conv.lastMessageText = data.content;
       conv.lastMessageAt = new Date();
-      conv.unreadCount = 0;
+      if (!options.automated) {
+        // A person answered: the reply-time target is met.
+        conv.unreadCount = 0;
+        conv.lastRespondedAt = new Date();
+        conv.slaDueAt = null;
+        conv.slaBreachedAt = null;
+      }
       await conv.save();
     }
 

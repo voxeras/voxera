@@ -117,6 +117,29 @@
 - G11 professional regional translations.
 - G2 SOC 2 Type I report. The Type II observation window starts the day controls are in place.
 
+**Progress (28 Nov 2026), engineering built and tested:**
+- **G4 Inbox automation:**
+  - Workspace opening hours (with time zones), away messages to DMs only (at most once per 12 hours), reply-time targets per priority with overdue alerts, and a footer on automated replies.
+  - New rule actions: automatic reply (once a day per conversation), round-robin assignment to the least-busy member, and AI answers from a knowledge base. AI answers are drafts by default; they're sent only when clearly answerable, otherwise handed to a person and tagged `needs-human`.
+  - New condition: AI message intent.
+  - The rule builder now has settings for every action. Before, assign and tag rules couldn't be configured.
+  - Fixed: webhook messages (Facebook, Instagram, WhatsApp) never triggered automations or notifications.
+- **G9 Influencers v1:** creator CRM with stages, collaborations with briefs, fees, UTM-tagged short links and promo codes, and results per creator (clicks, plus GA4 visits, conversions, revenue and ROI). New `influencers` plan feature on Business and above (decision 4 can move it).
+- **G6 AI images:** OpenAI `gpt-image-1` or Google Imagen. 50 AI credits per image, refunded on failure. Saved to the media library labelled AI-generated, optionally using brand-kit colours. Available from Media and Compose.
+- **G3 Listening:**
+  - "Unusual volume" alerts against a 7-day baseline.
+  - AI topics per stream, cached for 6 hours.
+  - Weekly digests to the workspace.
+  - Blog and forum sources through the data partner.
+  - Instagram hashtag search (needs Meta approval).
+- **G7 Boost:** Boost on published Facebook and Instagram posts, with end date, country and age range. Each ad account has a spend limit; boosts above it need approval by someone other than their creator before they can run.
+- **G11:** sidebar fully translated (es/pt/fr/hi). `pnpm --filter @voxera/web i18n:report` counts the remaining hardcoded strings: about 1,700 across 203 files.
+
+**Still open in Phase 2:**
+- Professional regional translations (vendor) and moving the remaining strings onto translation keys.
+- Live checks once access exists: Meta messaging and ads approvals, an AI key, the data partner contract, and GA4 on staging.
+- SOC 2 Type I (vendor).
+
 **If Meta approval slips:** G4 inbox automation, G7 boosting and Facebook reviews wait. Move these forward instead, since none needs Meta: G3 news, blog and forum listening; G9 influencer v1; Freshdesk and HubSpot (G5); and AI images (G6). Re-plan at the week-8 checkpoint.
 
 **Exit:** every row of the parity checklist is either done or has a dated plan.

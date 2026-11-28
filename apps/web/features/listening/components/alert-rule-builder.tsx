@@ -15,7 +15,7 @@ export function AlertRuleBuilder() {
   const [streamId, setStreamId] = React.useState(streams[0]?.id || 'str-1');
   const [name, setName] = React.useState('');
   const [thresholdType, setThresholdType] = React.useState<
-    'volume_spike' | 'negative_sentiment_spike' | 'influencer_mention'
+    'volume_spike' | 'negative_sentiment_spike' | 'influencer_mention' | 'relative_spike'
   >('negative_sentiment_spike');
   const [thresholdValue, setThresholdValue] = React.useState(25);
 
@@ -64,6 +64,7 @@ export function AlertRuleBuilder() {
         onChange={(e: any) => setThresholdType(e.target.value as any)}
         options={[
           { value: 'negative_sentiment_spike', label: 'Negative Sentiment Percentage Spike' },
+          { value: 'relative_spike', label: 'Unusual volume (× the usual for this time)' },
           { value: 'volume_spike', label: 'Sudden Mention Volume Spike' },
           { value: 'influencer_mention', label: 'High-Follower Influencer Mention' },
         ]}

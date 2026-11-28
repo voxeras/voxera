@@ -18,6 +18,7 @@ import { mediaApi, type MediaAssetRecord } from '../../../lib/api/media';
 import { normalizeProvider, providerLabel } from '../../../components/composer/provider-meta';
 import { YoutubePublishOptions, type YoutubePublishOptionsValue } from '../../../components/composer/youtube-publish-options';
 import { ImageEditor } from '../../../components/media/image-editor';
+import { AiImageGenerator } from '../../../components/media/ai-image-generator';
 import { useBrandKit } from '../../../lib/query/hooks/use-organizations';
 import { NetworkPublishOptions, type NetworkPublishOptionsValue } from '../../../components/composer/network-publish-options';
 import {
@@ -114,6 +115,7 @@ export default function ComposePage() {
   const { data: templates = EMPTY_LIST } = useContentList({ contentType: 'template', limit: 50 });
   const [attachedMedia, setAttachedMedia] = React.useState<MediaAssetRecord[]>([]);
   const [editingMedia, setEditingMedia] = React.useState<MediaAssetRecord | null>(null);
+  const [generatingImage, setGeneratingImage] = React.useState(false);
   const brandKit = useBrandKit();
   const [selectedAccountIds, setSelectedAccountIds] = React.useState<string[]>([]);
   const [variants, setVariants] = React.useState<
@@ -799,6 +801,20 @@ export default function ComposePage() {
             </label>
             {shopifyNote ? <p className="text-xs text-slate-400">{shopifyNote}</p> : null}
           </div>
+          <div className="mb-2 flex justify-end">
+            <Button variant="ghost" size="sm" onClick={() => setGeneratingImage(true)}>
+              ✨ Generate image
+            </Button>
+          </div>
+          {generatingImage ? (
+            <AiImageGenerator
+              onClose={() => setGeneratingImage(false)}
+              onPick={(asset) => {
+                setAttachedMedia((prev) => [...prev, asset]);
+                setGeneratingImage(false);
+              }}
+            />
+          ) : null}
           {editingMedia ? (
             <ImageEditor
               asset={editingMedia}

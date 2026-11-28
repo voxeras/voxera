@@ -51,6 +51,14 @@ const NAV_KEYS: Record<string, string> = {
   Webhooks: 'nav.webhooks',
   Enterprise: 'nav.enterprise',
   Dashboards: 'nav.dashboards',
+  Contacts: 'nav.contacts',
+  Reviews: 'nav.reviews',
+  Influencers: 'nav.influencers',
+  'UGC rights': 'nav.ugc',
+  Competitors: 'nav.competitors',
+  Advocacy: 'nav.advocacy',
+  Ideas: 'nav.ideas',
+  Ads: 'nav.ads',
 };
 
 const SECTION_KEYS: Record<string, string> = {
@@ -81,6 +89,7 @@ const NAV_FEATURES: Record<string, PlanFeature> = {
   '/inbox': 'inbox',
   '/inbox/contacts': 'inbox',
   '/reviews': 'inbox',
+  '/influencers': 'influencers',
   '/listening': 'listening',
   '/analytics/dashboards': 'dashboards',
   '/analytics/benchmarks': 'dashboards',
@@ -242,6 +251,16 @@ export function Sidebar({ isCollapsed = false, onToggleCollapse, className }: Si
           icon: (
             <svg className="h-4 w-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11.48 3.5a.56.56 0 011.04 0l2.13 4.84 5.27.46a.56.56 0 01.32.98l-3.99 3.47 1.19 5.15a.56.56 0 01-.84.61L12 16.3l-4.6 2.71a.56.56 0 01-.84-.61l1.19-5.15-3.99-3.47a.56.56 0 01.32-.98l5.27-.46 2.13-4.84z" />
+            </svg>
+          ),
+        },
+        {
+          name: 'Influencers',
+          href: '/influencers',
+          permission: 'content:read',
+          icon: (
+            <svg className="h-4 w-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7zM19 3l.7 1.6L21.3 5.3 19.7 6 19 7.6 18.3 6 16.7 5.3 18.3 4.6z" />
             </svg>
           ),
         },

@@ -95,6 +95,7 @@ export function HistoryTable({
                         provider={pub.provider === 'twitter' ? 'x' : pub.provider}
                         sourceId={pub.providerPublicationId || ''}
                         sourceLabel={previewText}
+                        publicationId={pub.status === 'published' ? pub._id : undefined}
                       />
                       <Button
                         variant="ghost"

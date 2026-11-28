@@ -63,6 +63,18 @@ async function bootstrap(): Promise<void> {
     { every: 30000 },
     { name: 'dispatch-due-publications' },
   );
+  // Daily: weekly listening digests (each stream gets one a week).
+  await schedulerQueue.upsertJobScheduler(
+    'listening-digest-scheduler',
+    { every: 24 * 60 * 60 * 1000 },
+    { name: 'listening-weekly-digests' },
+  );
+  // Every 2 minutes: alert on conversations past their reply-time target.
+  await schedulerQueue.upsertJobScheduler(
+    'inbox-sla-scheduler',
+    { every: 2 * 60 * 1000 },
+    { name: 'inbox-sla-check' },
+  );
   // Every 30 minutes: pull new reviews and alert on low ratings.
   await schedulerQueue.upsertJobScheduler(
     'reviews-sync-scheduler',

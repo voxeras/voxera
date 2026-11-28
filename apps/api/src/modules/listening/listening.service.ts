@@ -6,6 +6,7 @@ import { SocialConversationModel } from '@voxera/db/models/social-conversation.m
 import { SocialMessageModel } from '@voxera/db/models/social-message.model';
 import { notifyListeningSpike } from '../integrations/publish-notifier';
 import { enqueueAutomations } from '../automations/automation-runner';
+import { evaluateRelativeSpike } from './listening-insights';
 import { AiService } from '../ai/ai.service';
 import { enqueueJob } from '../../common/services/job-queue';
 import { QUEUE_NAMES } from '@voxera/constants';
@@ -542,7 +543,11 @@ export async function evaluateListeningAlerts() {
       publishedAt: { $gte: since },
     };
     let sentence = '';
-    if (rule.thresholdType === 'volume_spike') {
+    if (rule.thresholdType === 'relative_spike') {
+      const r = await evaluateRelativeSpike(rule);
+      if (!r.spike) continue;
+      sentence = `Unusual volume: ${rule.name} has ${r.current} mentions in the last ${rule.evaluationWindowMinutes || 60} minutes, against about ${r.average} usually.`;
+    } else if (rule.thresholdType === 'volume_spike') {
       const count = await ListeningMatchModel.countDocuments(base);
       if (count < rule.thresholdValue) continue;
       sentence = `Listening spike: ${rule.name} reached ${count} mentions.`;

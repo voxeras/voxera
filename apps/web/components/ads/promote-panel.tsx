@@ -13,12 +13,20 @@ export function PromotePanel({
   provider,
   sourceId,
   sourceLabel,
+  publicationId,
 }: {
   provider: string;
   sourceId: string;
   sourceLabel?: string;
+  /** When set (published Facebook/Instagram posts), uses Boost: end date, audience and spend approval. */
+  publicationId?: string;
 }) {
   const adsProvider = ADS_PROVIDER[provider] || provider;
+  const isBoost = Boolean(publicationId) && (adsProvider === 'facebook' || adsProvider === 'instagram');
+  const [days, setDays] = React.useState('7');
+  const [country, setCountry] = React.useState('IN');
+  const [ageMin, setAgeMin] = React.useState('');
+  const [ageMax, setAgeMax] = React.useState('');
   const [accounts, setAccounts] = React.useState<AdAccountRecord[]>([]);
   const [campaigns, setCampaigns] = React.useState<AdCampaignRecord[]>([]);
   const [accountId, setAccountId] = React.useState('');
@@ -31,13 +39,15 @@ export function PromotePanel({
     if (!sourceId) return;
     Promise.all([adsApi.listAccounts(), adsApi.listCampaigns(sourceId)])
       .then(([nextAccounts, nextCampaigns]) => {
-        const matching = nextAccounts.filter((account) => account.provider === adsProvider);
+        // A Meta ads account can boost both Facebook and Instagram posts.
+        const meta = ['facebook', 'instagram'];
+        const matching = nextAccounts.filter((account) => account.provider === adsProvider || (isBoost && meta.includes(account.provider)));
         setAccounts(matching);
         setAccountId((current) => current || matching[0]?.id || '');
         setCampaigns(nextCampaigns.filter((campaign) => campaign.provider === adsProvider));
       })
       .catch(() => undefined);
-  }, [adsProvider, sourceId]);
+  }, [adsProvider, sourceId, isBoost]);
 
   React.useEffect(() => {
     if (open) load();
@@ -50,7 +60,7 @@ export function PromotePanel({
   return (
     <div className="space-y-2">
       <Button size="sm" variant="outline" type="button" onClick={() => setOpen((current) => !current)}>
-        Promote
+        {isBoost ? 'Boost' : 'Promote'}
       </Button>
       {open ? (
         <div className="space-y-2 rounded-xl border border-slate-200 p-3 dark:border-slate-700">
@@ -85,6 +95,26 @@ export function PromotePanel({
                   className="mt-1 block rounded-lg border border-slate-200 bg-transparent px-2 py-1.5 text-sm dark:border-slate-700"
                 />
               </label>
+              {isBoost ? (
+                <>
+                  <label className="text-xs text-slate-500">
+                    Days
+                    <input type="number" min="1" max="90" value={days} onChange={(e) => setDays(e.target.value)} className="mt-1 block w-16 rounded-lg border border-slate-200 bg-transparent px-2 py-1.5 text-sm dark:border-slate-700" />
+                  </label>
+                  <label className="text-xs text-slate-500">
+                    Country
+                    <input maxLength={2} value={country} onChange={(e) => setCountry(e.target.value.toUpperCase())} className="mt-1 block w-14 rounded-lg border border-slate-200 bg-transparent px-2 py-1.5 text-sm dark:border-slate-700" />
+                  </label>
+                  <label className="text-xs text-slate-500">
+                    Ages
+                    <span className="mt-1 flex items-center gap-1">
+                      <input type="number" min="18" max="65" placeholder="18" value={ageMin} onChange={(e) => setAgeMin(e.target.value)} className="block w-14 rounded-lg border border-slate-200 bg-transparent px-2 py-1.5 text-sm dark:border-slate-700" />
+                      –
+                      <input type="number" min="18" max="65" placeholder="65" value={ageMax} onChange={(e) => setAgeMax(e.target.value)} className="block w-14 rounded-lg border border-slate-200 bg-transparent px-2 py-1.5 text-sm dark:border-slate-700" />
+                    </span>
+                  </label>
+                </>
+              ) : null}
               <label className="text-xs text-slate-500">
                 Daily budget
                 <input
@@ -102,20 +132,30 @@ export function PromotePanel({
                 onClick={async () => {
                   setNote(null);
                   try {
-                    const created = await adsApi.createCampaign({
-                      adAccountId: accountId,
-                      name: name.trim(),
-                      dailyBudget: Number(budget),
-                      sourceId,
-                    });
+                    const created = isBoost
+                      ? await adsApi.boost({
+                          publicationId: publicationId!,
+                          adAccountId: accountId,
+                          dailyBudget: Number(budget),
+                          days: Number(days),
+                          country,
+                          ...(ageMin ? { ageMin: Number(ageMin) } : {}),
+                          ...(ageMax ? { ageMax: Number(ageMax) } : {}),
+                        })
+                      : await adsApi.createCampaign({
+                          adAccountId: accountId,
+                          name: name.trim(),
+                          dailyBudget: Number(budget),
+                          sourceId,
+                        });
                     setCampaigns((current) => [created, ...current]);
-                    setNote(created.note);
+                    setNote(created.needsApproval ? `Total ${created.totalBudget} is above this account’s spend limit, so it needs approval on the Ads page before it can run.` : created.note);
                   } catch (err: any) {
                     setNote(err.message || 'The campaign could not be created.');
                   }
                 }}
               >
-                Create paused campaign
+                {isBoost ? `Create boost (${(Number(budget) || 0) * (Number(days) || 0)} total)` : 'Create paused campaign'}
               </Button>
             </div>
           )}
@@ -126,7 +166,9 @@ export function PromotePanel({
                   {campaign.name} · {campaign.dailyBudget}/day · {campaign.status}
                   {campaign.note ? ` · ${campaign.note}` : ''}
                 </span>
-                {campaign.status === 'paused' ? (
+                {campaign.needsApproval ? (
+                  <span className="rounded-full bg-amber-50 px-2 py-0.5 font-semibold text-amber-800">Needs approval</span>
+                ) : campaign.status === 'paused' ? (
                   <Button
                     size="sm"
                     variant="outline"

@@ -14,6 +14,8 @@ import { runAutomations } from '../automations/automation-runner';
 import { processPrivacyExport } from '../privacy/privacy-export.service';
 import { runDueDeletions } from '../privacy/deletion-runner';
 import { reviewService } from '../reviews/review.service';
+import { checkSlaBreaches } from '../inbox-automation/inbox-automation.service';
+import { runWeeklyDigests } from '../listening/listening-insights';
 import { remindDueConversations } from '../inbox/due-reminder';
 import { fillQueueSlots } from '../publishing/queue.service';
 import { ingestRssFeeds } from '../publishing/rss.service';
@@ -83,6 +85,24 @@ router.post(
     }
   }
 );
+
+// Weekly listening digests (runs daily; each stream gets one a week).
+router.post('/listening/weekly-digests', async (_req: Request, res: Response, next: NextFunction) => {
+  try {
+    res.json({ success: true, data: await runWeeklyDigests() });
+  } catch (error) {
+    next(error);
+  }
+});
+
+// Alerts on conversations past their reply-time target.
+router.post('/inbox/sla-check', async (_req: Request, res: Response, next: NextFunction) => {
+  try {
+    res.json({ success: true, data: await checkSlaBreaches() });
+  } catch (error) {
+    next(error);
+  }
+});
 
 // Pulls new Google Business and Facebook reviews, alerting workspaces about low ratings.
 router.post('/reviews/sync', async (_req: Request, res: Response, next: NextFunction) => {

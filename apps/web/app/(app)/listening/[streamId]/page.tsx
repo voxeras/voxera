@@ -4,6 +4,7 @@ import * as React from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { useListeningStream, useListeningFeed } from '../../../../features/listening/hooks/use-listening';
 import { ListeningFeed } from '../../../../features/listening/components/listening-feed';
+import { ListeningInsights } from '../../../../features/listening/components/listening-insights';
 import { listeningApi } from '../../../../lib/api/listening';
 import { Button, Badge, Spinner } from '@voxera/ui';
 import { EMPTY_LIST } from '@/lib/query/empty';
@@ -80,6 +81,8 @@ export default function StreamDetailPage() {
           {searching ? 'Searching' : 'Run search'}
         </Button>
       </div>
+
+      <ListeningInsights streamId={streamId} />
 
       <ListeningFeed mentions={mentions} isLoading={isFeedLoading} />
     </div>

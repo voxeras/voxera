@@ -92,14 +92,14 @@ export function parseRunReportResponse(body: {
   return { rows, totals };
 }
 
-async function runReport(propertyId: string, clientEmail: string, privateKey: string, days: number) {
+async function runReport(propertyId: string, clientEmail: string, privateKey: string, days: number, request: unknown = buildRunReportRequest(days)) {
   const token = await googleServiceAccountToken({ clientEmail, privateKey, scope: GA4_SCOPE });
   const response = await fetch(
     `https://analyticsdata.googleapis.com/v1beta/properties/${encodeURIComponent(propertyId)}:runReport`,
     {
       method: 'POST',
       headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
-      body: JSON.stringify(buildRunReportRequest(days)),
+      body: JSON.stringify(request),
     }
   );
   const body = (await response.json()) as { error?: { message?: string; status?: string } };
@@ -114,7 +114,35 @@ async function runReport(propertyId: string, clientEmail: string, privateKey: st
   return body;
 }
 
+/** GA4 report of sessions, key events and revenue per campaign and utm_content, for the given campaigns. */
+export function buildCampaignContentRequest(days: number, campaigns: string[]) {
+  return {
+    dateRanges: [{ startDate: `${days}daysAgo`, endDate: 'today' }],
+    dimensions: [{ name: 'sessionCampaignName' }, { name: 'sessionManualAdContent' }],
+    metrics: [{ name: 'sessions' }, { name: 'keyEvents' }, { name: 'totalRevenue' }],
+    dimensionFilter: { filter: { fieldName: 'sessionCampaignName', inListFilter: { values: campaigns.slice(0, 50), caseSensitive: false } } },
+    limit: 1000,
+  };
+}
+
+export function parseCampaignContentResponse(body: { rows?: Array<{ dimensionValues?: Array<{ value?: string }>; metricValues?: Array<{ value?: string }> }> }) {
+  return (body.rows || []).map((row) => {
+    const d = row.dimensionValues || [];
+    const m = (row.metricValues || []).map((v) => Number(v.value) || 0);
+    return { campaign: (d[0]?.value || '').toLowerCase(), content: (d[1]?.value || '').toLowerCase(), sessions: m[0] || 0, conversions: m[1] || 0, revenue: Math.round((m[2] || 0) * 100) / 100 };
+  });
+}
+
 export class Ga4Service {
+  /** Per-creator results for influencer collaborations. Null when GA4 isn't connected. */
+  async campaignContent(organizationId: string, workspaceId: string, campaigns: string[], days = 90) {
+    if (!campaigns.length) return [];
+    const connection = await Ga4ConnectionModel.findOne({ organizationId, workspaceId, deletedAt: null });
+    if (!connection) return null;
+    const body = await runReport(connection.propertyId, connection.clientEmail, encryptionService.decrypt(connection.privateKeyEncrypted as never), days, buildCampaignContentRequest(days, campaigns));
+    return parseCampaignContentResponse(body as never);
+  }
+
   async status(organizationId: string, workspaceId: string) {
     const connection = await Ga4ConnectionModel.findOne({ organizationId, workspaceId, deletedAt: null }).lean();
     if (!connection) return { connected: false as const };

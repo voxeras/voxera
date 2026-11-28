@@ -13,6 +13,8 @@ import { tiktokRoutes } from '../modules/tiktok/tiktok.routes';
 import { reviewRoutes } from '../modules/reviews/review.routes';
 import { crmRoutes } from '../modules/crm/crm.routes';
 import { statusRoutes } from '../modules/status/status.routes';
+import { inboxAutomationRoutes } from '../modules/inbox-automation/inbox-automation.routes';
+import { influencerRoutes } from '../modules/influencers/influencer.routes';
 import {
   facebookStudioRoutes,
   instagramStudioRoutes,
@@ -135,6 +137,8 @@ router.use('/api/v1/tiktok', tiktokRoutes);
 router.use('/api/v1/reviews', reviewRoutes);
 router.use('/api/v1/crm', crmRoutes);
 router.use('/api/v1/status', statusRoutes);
+router.use('/api/v1/inbox-automation', inboxAutomationRoutes);
+router.use('/api/v1/influencers', influencerRoutes);
 router.use('/api/v1/facebook', facebookStudioRoutes);
 router.use('/api/v1/instagram', instagramStudioRoutes);
 router.use('/api/v1/pinterest', pinterestStudioRoutes);

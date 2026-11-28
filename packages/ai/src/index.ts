@@ -6,3 +6,4 @@ export * from './providers/anthropic.provider';
 export * from './providers/google.provider';
 export * from './registry';
 export * from './token-tracker';
+export * from './images';

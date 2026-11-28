@@ -7,7 +7,7 @@ export type TriggerType =
   | 'listening.alert_triggered'
   | 'social.account_expired';
 
-export type ConditionOperator = 'equals' | 'contains' | 'greater_than' | 'less_than' | 'matches_sentiment';
+export type ConditionOperator = 'equals' | 'contains' | 'greater_than' | 'less_than' | 'matches_sentiment' | 'matches_intent';
 
 export interface WorkflowCondition {
   id: string;
@@ -21,7 +21,10 @@ export type ActionType =
   | 'assign_conversation'
   | 'change_priority'
   | 'add_tag'
-  | 'call_webhook';
+  | 'call_webhook'
+  | 'send_reply'
+  | 'assign_round_robin'
+  | 'ai_answer';
 
 export interface WorkflowAction {
   id: string;

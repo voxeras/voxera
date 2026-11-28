@@ -11,7 +11,7 @@ const listeningAlertRuleSchema = new Schema<ListeningAlertRuleDocument>(
     name: { type: String, required: true },
     thresholdType: {
       type: String,
-      enum: ['volume_spike', 'negative_sentiment_spike', 'influencer_mention'],
+      enum: ['volume_spike', 'negative_sentiment_spike', 'influencer_mention', 'relative_spike'],
       required: true,
     },
     thresholdValue: { type: Number, required: true },

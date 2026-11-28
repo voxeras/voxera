@@ -51,7 +51,7 @@ export interface ListeningAlertRule {
   queryId?: string;
   streamName: string;
   name: string;
-  thresholdType: 'volume_spike' | 'negative_sentiment_spike' | 'influencer_mention';
+  thresholdType: 'volume_spike' | 'negative_sentiment_spike' | 'influencer_mention' | 'relative_spike';
   thresholdValue: number; // e.g. 50 mentions/hr or 30% negative
   channels: ('email' | 'in_app' | 'webhook')[];
   enabled: boolean;

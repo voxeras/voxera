@@ -9,7 +9,7 @@ import { notifyInboxComment } from '../integrations/publish-notifier';
 import { applyCommentSentiment, recordListeningMatches } from '../listening/listening.service';
 import { upsertInboxContact } from './inbox.service';
 import { notifyWorkspaceMembers } from '../notifications/workspace-notify';
-import { enqueueAutomations } from '../automations/automation-runner';
+import { onIncomingMessage } from '../inbox-automation/inbox-automation.service';
 import type { NormalizedWebhookEvent, ProviderInboxComment } from '@voxera/social';
 
 const RECENT_COMMENT_MS = 60 * 60 * 1000;
@@ -49,7 +49,40 @@ export class InboxIngestService {
           timestamp: doc.receivedAt,
           payload: (doc.payload || {}) as Record<string, unknown>,
         });
-        if (result.ingested) ingested += 1;
+        if (result.ingested) {
+          ingested += 1;
+          // Webhook messages (Facebook, Instagram, WhatsApp…) get the same treatment as polled
+          // comments: notifications, reply-time timer, away message and automation rules.
+          if (result.organizationId && result.workspaceId && result.conversationId) {
+            const mapped = mapWebhookEventToComment({
+              provider: doc.provider as any,
+              providerEventId: doc.providerEventId,
+              providerAccountId: doc.socialProviderAccountId || undefined,
+              eventType: doc.eventType,
+              timestamp: doc.receivedAt,
+              payload: (doc.payload || {}) as Record<string, unknown>,
+            });
+            const text = mapped?.text || '';
+            // Notify for direct messages only: busy pages get hundreds of comments an hour, which
+            // would flood every member's phone. Comments still land in the inbox and run automations.
+            if ((mapped?.metadata as { kind?: string } | undefined)?.kind === 'message') await notifyWorkspaceMembers({
+              organizationId: result.organizationId,
+              workspaceId: result.workspaceId,
+              category: 'inbox',
+              title: 'New message',
+              message: `New ${doc.provider} message: ${text.replace(/\s+/g, ' ').trim().slice(0, 180)}`,
+              deepLink: `/inbox/${result.conversationId}`,
+              metadata: { conversationId: result.conversationId },
+            }).catch(() => undefined);
+            await onIncomingMessage({
+              organizationId: result.organizationId,
+              workspaceId: result.workspaceId,
+              conversationId: result.conversationId,
+              text,
+              provider: doc.provider,
+            }).catch(() => undefined);
+          }
+        }
         doc.processingStatus = 'processed';
         doc.processedAt = new Date();
         await doc.save();
@@ -119,14 +152,15 @@ export class InboxIngestService {
             message: sentence,
             deepLink: '/inbox',
           }).catch(() => undefined);
-          await enqueueAutomations({
-            trigger: 'inbox.message_received',
-            organizationId: result.organizationId,
-            workspaceId: result.workspaceId,
-            text: comment.text,
-            provider,
-            conversationId: result.conversationId,
-          }).catch(() => undefined);
+          if (result.conversationId) {
+            await onIncomingMessage({
+              organizationId: result.organizationId,
+              workspaceId: result.workspaceId,
+              conversationId: result.conversationId,
+              text: comment.text,
+              provider,
+            }).catch(() => undefined);
+          }
         }
       }
     }
@@ -273,7 +307,7 @@ function findAccountForInbox(providerAccountId: string, provider: string) {
   });
 }
 
-function mapWebhookEventToComment(event: NormalizedWebhookEvent): ProviderInboxComment | null {
+export function mapWebhookEventToComment(event: NormalizedWebhookEvent): ProviderInboxComment | null {
   const payload = event.payload || {};
   const eventType = event.eventType || '';
   const provider = String(event.provider || 'facebook');
@@ -319,6 +353,9 @@ function mapWebhookEventToComment(event: NormalizedWebhookEvent): ProviderInboxC
 
   const from = (payload.from || {}) as Record<string, any>;
   const customerId = String(from.id || from.username || 'unknown');
+  // The brand's own replies come back as comments from the Page/account itself. Treating them as
+  // customer messages would start reply timers on our own replies, and loop with auto-replies.
+  if (accountId && (String(from.id || '') === accountId || String(payload.sender_id || '') === accountId)) return null;
 
   const media = payload.media as { id?: string } | undefined;
   return {
