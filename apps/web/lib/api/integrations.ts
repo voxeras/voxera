@@ -5,7 +5,7 @@ export interface ThirdPartyIntegration {
   name: string;
   category: 'crm' | 'analytics' | 'messaging' | 'storage' | 'ai';
   description: string;
-  destinationKind: 'webhook' | 'token';
+  destinationKind: 'webhook' | 'token' | 'oauth';
   connected: boolean;
   hasDestination: boolean;
   lastDeliveryAt?: string | null;
@@ -22,12 +22,19 @@ export const integrationsApi = {
   async save(
     integrationId: string,
     destination: string,
-    signingSecret?: string
+    signingSecret?: string,
+    fields?: Record<string, string>
   ): Promise<ThirdPartyIntegration> {
     return apiClient.put<ThirdPartyIntegration>(`/api/v1/integrations/${integrationId}`, {
       destination,
       signingSecret,
+      fields,
     });
+  },
+
+  /** Where to send the browser to sign in with Salesforce. */
+  async salesforceConnectUrl(): Promise<{ url: string }> {
+    return apiClient.get<{ url: string }>('/api/v1/crm/salesforce/connect');
   },
 
   async toggle(integrationId: string, enabled: boolean): Promise<ThirdPartyIntegration> {

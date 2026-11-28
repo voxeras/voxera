@@ -5,6 +5,7 @@ import { SocialAccountConnectionModel } from '@voxera/db/models/social-account-c
 import { SocialConversationModel } from '@voxera/db/models/social-conversation.model';
 import { SocialMessageModel } from '@voxera/db/models/social-message.model';
 import { PlatformDataRequestModel } from '@voxera/db/models/platform-data-request.model';
+import { ReviewModel } from '@voxera/db/models/review.model';
 import { logger } from '../../common/utils/logger';
 
 const META_PROVIDERS = ['facebook', 'instagram', 'meta'];
@@ -52,6 +53,8 @@ export class MetaComplianceService {
       await Promise.all([
         SocialProviderCredentialModel.deleteMany({ socialProviderAccountId: { $in: ids } }),
         SocialAccountConnectionModel.deleteMany({ socialProviderAccountId: { $in: ids } }),
+        // Facebook recommendations synced into Reviews are Meta data too.
+        ReviewModel.deleteMany({ socialProviderAccountId: { $in: ids } }),
         conversationIds.length ? SocialMessageModel.deleteMany({ conversationId: { $in: conversationIds } }) : Promise.resolve(),
       ]);
       await SocialConversationModel.deleteMany({ socialProviderAccountId: { $in: ids } });

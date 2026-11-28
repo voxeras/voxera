@@ -22,8 +22,8 @@ export function useSaveIntegration() {
   const wsId = activeWorkspace?._id || '';
 
   return useMutation({
-    mutationFn: ({ id, destination, signingSecret }: { id: string; destination: string; signingSecret?: string }) =>
-      integrationsApi.save(id, destination, signingSecret),
+    mutationFn: ({ id, destination, signingSecret, fields }: { id: string; destination: string; signingSecret?: string; fields?: Record<string, string> }) =>
+      integrationsApi.save(id, destination, signingSecret, fields),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: queryKeys.integrations.list(orgId, wsId) });
     },

@@ -1,6 +1,8 @@
 import { ApiClientError, type ApiErrorPayload } from './errors';
 
 export interface RequestOptions extends RequestInit {
+  /** Return the body as a Blob (images, files) instead of parsing JSON. */
+  responseType?: 'json' | 'blob';
   params?: Record<string, string | number | boolean | undefined | null>;
   skipAuth?: boolean;
   skipTenantContext?: boolean;
@@ -191,6 +193,10 @@ class ApiClient {
     // Handle 204 No Content
     if (response.status === 204) {
       return null as unknown as T;
+    }
+
+    if (options.responseType === 'blob' && response.ok) {
+      return (await response.blob()) as unknown as T;
     }
 
     let json: any = null;

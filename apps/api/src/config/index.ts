@@ -138,8 +138,9 @@ export const config = {
     endpoint: parsed.data.S3_ENDPOINT,
     bucket: parsed.data.S3_BUCKET,
     region: parsed.data.S3_REGION || 'ap-south-1',
-    accessKeyId: parsed.data.S3_ACCESS_KEY_ID,
-    secretAccessKey: parsed.data.S3_SECRET_ACCESS_KEY,
+    // S3_ACCESS_KEY / S3_SECRET_KEY are older names some .env files still use.
+    accessKeyId: parsed.data.S3_ACCESS_KEY_ID || process.env.S3_ACCESS_KEY,
+    secretAccessKey: parsed.data.S3_SECRET_ACCESS_KEY || process.env.S3_SECRET_KEY,
     cdnUrl: parsed.data.S3_CDN_URL || parsed.data.CDN_URL,
   },
   sendgrid: {

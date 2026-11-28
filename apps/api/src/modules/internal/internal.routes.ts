@@ -13,6 +13,7 @@ import { generateScheduledReport } from '../reports/report-generate.service';
 import { runAutomations } from '../automations/automation-runner';
 import { processPrivacyExport } from '../privacy/privacy-export.service';
 import { runDueDeletions } from '../privacy/deletion-runner';
+import { reviewService } from '../reviews/review.service';
 import { remindDueConversations } from '../inbox/due-reminder';
 import { fillQueueSlots } from '../publishing/queue.service';
 import { ingestRssFeeds } from '../publishing/rss.service';
@@ -82,6 +83,15 @@ router.post(
     }
   }
 );
+
+// Pulls new Google Business and Facebook reviews, alerting workspaces about low ratings.
+router.post('/reviews/sync', async (_req: Request, res: Response, next: NextFunction) => {
+  try {
+    res.json({ success: true, data: await reviewService.syncAll() });
+  } catch (error) {
+    next(error);
+  }
+});
 
 // Carries out account deletions after their grace period and purges organizations deleted 30+ days ago.
 router.post('/privacy/run-deletions', async (_req: Request, res: Response, next: NextFunction) => {

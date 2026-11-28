@@ -163,6 +163,14 @@ export class StorageService {
     return { url: this.getReadUrl(storageKey), bytes: body.length };
   }
 
+  /** Reads an object's bytes (used to hand images to the in-browser editor without CORS). */
+  async getObjectBytes(storageKey: string): Promise<{ body: Buffer; contentType: string | undefined }> {
+    if (!this.s3Client || !this.bucket) throw new Error('File storage is not configured.');
+    const result = await this.s3Client.send(new GetObjectCommand({ Bucket: this.bucket, Key: storageKey }));
+    const bytes = await result.Body!.transformToByteArray();
+    return { body: Buffer.from(bytes), contentType: result.ContentType };
+  }
+
   /** Deletes objects in batches of 1000 (the S3 limit). Returns how many were removed. */
   async deleteObjects(storageKeys: string[]): Promise<number> {
     if (!this.s3Client || !this.bucket || storageKeys.length === 0) return 0;

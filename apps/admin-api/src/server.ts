@@ -5,6 +5,7 @@ import { loadConfig } from './config';
 import { createAdminApp } from './app';
 import { QueueService } from './modules/queues/queue.service';
 import { HealthService } from './modules/health/health.service';
+import { Monitor } from './modules/monitoring/monitor';
 import { logger } from './logger';
 
 async function main() {
@@ -14,11 +15,14 @@ async function main() {
   redis.on('error', (err) => logger.warn({ err }, 'Redis error'));
 
   const queues = QueueService.forRedis(config.redisUrl);
+  const health = new HealthService(redis, config.services);
+  const monitor = new Monitor({ redis, health, queues, alertWebhookUrl: config.alertWebhookUrl, adminUrl: config.adminUrl, logger });
+  if (config.monitorEnabled) monitor.start();
   const app = createAdminApp({
     staffAuth: config.staffAuth,
     webOrigin: config.webOrigin,
     queues,
-    health: new HealthService(redis, config.services),
+    health,
     staticDir: path.resolve(__dirname, '../../admin-web/dist'),
   });
 
@@ -26,6 +30,7 @@ async function main() {
 
   const shutdown = async () => {
     server.close();
+    monitor.stop();
     await queues.close();
     redis.disconnect();
     await disconnectMongo();

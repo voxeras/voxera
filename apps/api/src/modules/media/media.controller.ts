@@ -2,6 +2,8 @@ import { Request, Response, NextFunction } from 'express';
 import { BaseController } from '../../common/base/base-controller';
 import { mediaService } from './media.service';
 import { UnauthorizedError } from '../../common/errors/unauthorized-error';
+import { BadRequestError } from '../../common/errors';
+import { storageService } from '../../common/services/storage.service';
 
 export class MediaController extends BaseController {
   async createUploadSession(req: Request, res: Response, next: NextFunction): Promise<void> {
@@ -105,6 +107,20 @@ export class MediaController extends BaseController {
     }
   }
 
+  async content(req: Request, res: Response, next: NextFunction): Promise<void> {
+    try {
+      if (!req.tenantContext) throw new UnauthorizedError('Tenant context required');
+      const asset = await mediaService.getMediaAsset(req.tenantContext, req.params.mediaId);
+      if (asset.mediaType !== 'image') throw new BadRequestError('Only images can be opened in the editor');
+      const { body, contentType } = await storageService.getObjectBytes(asset.storageKey);
+      res.setHeader('Content-Type', contentType || asset.mimeType || 'application/octet-stream');
+      res.setHeader('Cache-Control', 'private, max-age=300');
+      res.send(body);
+    } catch (error) {
+      next(error);
+    }
+  }
+
   async studioSave(req: Request, res: Response, next: NextFunction): Promise<void> {
     try {
       if (!req.user) throw new UnauthorizedError('Authentication required');
@@ -123,7 +139,8 @@ export class MediaController extends BaseController {
         asset.metadata = { ...(asset.metadata || {}), caption: String(req.body.caption), studio: true };
         await asset.save();
       }
-      this.created(res, asset);
+      // Include the read URL so the editor's copy can be shown and attached straight away.
+      this.created(res, { ...asset.toObject(), url: storageService.getReadUrl(asset.storageKey) });
     } catch (error) {
       next(error);
     }

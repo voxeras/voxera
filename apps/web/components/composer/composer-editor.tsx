@@ -15,6 +15,8 @@ export interface ComposerEditorProps {
   attachedMedia: MediaAssetRecord[];
   onAddMedia: (assets: MediaAssetRecord[]) => void;
   onRemoveMedia: (assetId: string) => void;
+  /** Opens the image editor for an attached image. */
+  onEditMedia?: (assetId: string) => void;
   linkUrl: string;
   onChangeLinkUrl: (val: string) => void;
   selectedProviders: string[];
@@ -31,6 +33,7 @@ export function ComposerEditor({
   attachedMedia,
   onAddMedia,
   onRemoveMedia,
+  onEditMedia,
   linkUrl,
   onChangeLinkUrl,
   selectedProviders,
@@ -112,6 +115,15 @@ export function ComposerEditor({
                   ) : (
                     <div className="flex h-full items-center justify-center text-[10px] text-slate-400">File</div>
                   )}
+                  {onEditMedia && asset.mediaType === 'image' ? (
+                    <button
+                      type="button"
+                      onClick={() => onEditMedia(asset._id)}
+                      className="absolute bottom-1 left-1 rounded-md bg-black/70 px-1.5 py-0.5 text-[10px] font-semibold text-white opacity-0 focus:opacity-100 group-hover:opacity-100"
+                    >
+                      Edit
+                    </button>
+                  ) : null}
                   <button
                     type="button"
                     onClick={() => onRemoveMedia(asset._id)}

@@ -217,10 +217,45 @@ export class TikTokProviderAdapter extends BaseSocialProviderAdapter<ProviderBas
     }
   }
 
+  /**
+   * Who will post, and what they are allowed to choose. TikTok requires apps to show
+   * this on the compose screen and to offer only these privacy levels.
+   */
+  async queryCreatorInfo(credentials: RawCredentials): Promise<TikTokCreatorInfo> {
+    const res = await fetch('https://open.tiktokapis.com/v2/post/publish/creator_info/query/', {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${credentials.accessToken}`, 'Content-Type': 'application/json; charset=UTF-8' },
+    });
+    const data = await readJson(res);
+    if (!res.ok || (data.error?.code && data.error.code !== 'ok')) {
+      throw new Error(data.error?.message || `TikTok creator info failed (${res.status})`);
+    }
+    const d = data.data || {};
+    return {
+      avatarUrl: d.creator_avatar_url || null,
+      username: d.creator_username || '',
+      nickname: d.creator_nickname || d.creator_username || '',
+      privacyLevelOptions: Array.isArray(d.privacy_level_options) ? d.privacy_level_options : [],
+      commentDisabled: Boolean(d.comment_disabled),
+      duetDisabled: Boolean(d.duet_disabled),
+      stitchDisabled: Boolean(d.stitch_disabled),
+      maxVideoPostDurationSec: typeof d.max_video_post_duration_sec === 'number' ? d.max_video_post_duration_sec : null,
+    };
+  }
+
   async publish(input: PublishInput): Promise<PublishResult> {
     const video = input.media?.find((item) => item.mediaType === 'video') || input.media?.[0];
     if (!video?.url) {
       return publishFailure('TIKTOK_MEDIA_REQUIRED', 'TikTok publishing requires a video URL', 'validation');
+    }
+
+    const options = readTikTokOptions(input.providerOptions);
+    // Compose always sends the creator's explicit choice. Posts with no choice (scheduled before
+    // the TikTok controls existed, or from RSS, CSV import and advocacy) go out as private,
+    // which is how they behaved before and never makes anything public without consent.
+    const privacyLevel = options.privacyLevel || 'SELF_ONLY';
+    if (options.brandedContent && privacyLevel === 'SELF_ONLY') {
+      return publishFailure('TIKTOK_BRANDED_PRIVATE', 'Branded content can’t be posted as private. Choose another visibility.', 'validation');
     }
 
     try {
@@ -232,8 +267,13 @@ export class TikTokProviderAdapter extends BaseSocialProviderAdapter<ProviderBas
         },
         body: JSON.stringify({
           post_info: {
-            title: input.content.text.slice(0, 150),
-            privacy_level: 'SELF_ONLY',
+            title: input.content.text.slice(0, 2200),
+            privacy_level: privacyLevel,
+            disable_comment: options.disableComment,
+            disable_duet: options.disableDuet,
+            disable_stitch: options.disableStitch,
+            brand_content_toggle: options.brandedContent,
+            brand_organic_toggle: options.yourBrand,
           },
           source_info: {
             source: 'PULL_FROM_URL',
@@ -242,13 +282,13 @@ export class TikTokProviderAdapter extends BaseSocialProviderAdapter<ProviderBas
         }),
       });
       const data = await readJson(res);
-      if (!res.ok || data.error?.code) {
-        return publishFailure(
-          'TIKTOK_PUBLISH_FAILED',
-          data.error?.message || 'TikTok publish init failed',
-          categorizeHttpStatus(res.status),
-          data
-        );
+      if (!res.ok || (data.error?.code && data.error.code !== 'ok')) {
+        const code = String(data.error?.code || '');
+        const message =
+          code === 'unaudited_client_can_only_post_to_private_accounts'
+            ? 'Voxera’s TikTok app is still in review, so TikTok only allows private posts for now. Choose “Only me” or try again after approval.'
+            : data.error?.message || 'TikTok publish init failed';
+        return publishFailure('TIKTOK_PUBLISH_FAILED', message, code ? 'validation' : categorizeHttpStatus(res.status), data);
       }
       const publishId = data.data?.publish_id;
       return {
@@ -327,4 +367,28 @@ export class TikTokProviderAdapter extends BaseSocialProviderAdapter<ProviderBas
     const reply = await client.replyToComment(videoId, commentId, input.text);
     return { providerMessageId: reply.id };
   }
+}
+
+export interface TikTokCreatorInfo {
+  avatarUrl: string | null;
+  username: string;
+  nickname: string;
+  privacyLevelOptions: string[];
+  commentDisabled: boolean;
+  duetDisabled: boolean;
+  stitchDisabled: boolean;
+  maxVideoPostDurationSec: number | null;
+}
+
+/** The choices the creator made in Compose. Nothing is defaulted: TikTok forbids a preset visibility. */
+export function readTikTokOptions(raw: Record<string, unknown> | undefined) {
+  const o = raw || {};
+  return {
+    privacyLevel: typeof o.privacyLevel === 'string' && o.privacyLevel ? o.privacyLevel : null,
+    disableComment: o.disableComment === true,
+    disableDuet: o.disableDuet === true,
+    disableStitch: o.disableStitch === true,
+    yourBrand: o.yourBrand === true,
+    brandedContent: o.brandedContent === true,
+  };
 }

@@ -63,6 +63,12 @@ async function bootstrap(): Promise<void> {
     { every: 30000 },
     { name: 'dispatch-due-publications' },
   );
+  // Every 30 minutes: pull new reviews and alert on low ratings.
+  await schedulerQueue.upsertJobScheduler(
+    'reviews-sync-scheduler',
+    { every: 30 * 60 * 1000 },
+    { name: 'sync-reviews' },
+  );
   // Hourly: carry out account deletions after their grace period and purge old deleted organizations.
   await schedulerQueue.upsertJobScheduler(
     'privacy-deletions-scheduler',

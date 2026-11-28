@@ -200,6 +200,10 @@ export class OrganizationService {
         ...input.settings,
       };
     }
+    if (input.brandKit !== undefined) {
+      const current = (org.get('brandKit') || {}) as Record<string, unknown>;
+      org.set('brandKit', { ...current, ...input.brandKit });
+    }
     if (input.branding !== undefined) {
       // White-label is a Business/Enterprise feature.
       await entitlementService.assertFeature(organizationId, 'branding');

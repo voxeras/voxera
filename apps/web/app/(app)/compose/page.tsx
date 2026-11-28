@@ -17,7 +17,16 @@ import { Button, Spinner } from '@voxera/ui';
 import { mediaApi, type MediaAssetRecord } from '../../../lib/api/media';
 import { normalizeProvider, providerLabel } from '../../../components/composer/provider-meta';
 import { YoutubePublishOptions, type YoutubePublishOptionsValue } from '../../../components/composer/youtube-publish-options';
+import { ImageEditor } from '../../../components/media/image-editor';
+import { useBrandKit } from '../../../lib/query/hooks/use-organizations';
 import { NetworkPublishOptions, type NetworkPublishOptionsValue } from '../../../components/composer/network-publish-options';
+import {
+  EMPTY_TIKTOK_OPTIONS,
+  TikTokPublishOptions,
+  tiktokOptionsProblem,
+  tiktokProviderOptions,
+  type TikTokPublishOptionsValue,
+} from '../../../components/composer/tiktok-publish-options';
 import { planUpgradeMessage } from '../../../lib/billing/plan-error';
 import { AiAssistantDrawer } from '../../../features/ai/components/ai-assistant-drawer';
 import { apiClient } from '../../../lib/api/client';
@@ -104,6 +113,8 @@ export default function ComposePage() {
   const workspaceId = useTenantStore((state) => state.activeWorkspace?._id || '');
   const { data: templates = EMPTY_LIST } = useContentList({ contentType: 'template', limit: 50 });
   const [attachedMedia, setAttachedMedia] = React.useState<MediaAssetRecord[]>([]);
+  const [editingMedia, setEditingMedia] = React.useState<MediaAssetRecord | null>(null);
+  const brandKit = useBrandKit();
   const [selectedAccountIds, setSelectedAccountIds] = React.useState<string[]>([]);
   const [variants, setVariants] = React.useState<
     Record<string, { text?: string; mediaIds?: string[]; providerSpecific?: Record<string, unknown> }>
@@ -120,6 +131,7 @@ export default function ComposePage() {
     publishAt: '',
     defaultLanguage: '',
   });
+  const [tiktokOptions, setTiktokOptions] = React.useState<TikTokPublishOptionsValue>(EMPTY_TIKTOK_OPTIONS);
   const [networkOptions, setNetworkOptions] = React.useState<NetworkPublishOptionsValue>({
     subreddit: '',
     title: '',
@@ -307,11 +319,16 @@ export default function ComposePage() {
     scheduleData?: { date: string; time: string; timezone: string }
   ) => {
     if (!text.trim()) {
-      notify.success('Write a message before posting.');
+      notify.error('Write a message before posting.');
       return;
     }
     if (mode !== 'draft' && selectedAccountIds.length === 0) {
-      notify.success('Select at least one social account.');
+      notify.error('Select at least one social account.');
+      return;
+    }
+    const tiktokProblem = selectedProviders.includes('tiktok') && mode !== 'draft' ? tiktokOptionsProblem(tiktokOptions) : null;
+    if (tiktokProblem) {
+      notify.error(tiktokProblem);
       return;
     }
 
@@ -373,6 +390,7 @@ export default function ComposePage() {
                   ...(provider === 'instagram' && shopifyProductId
                     ? { productTags: [{ product_id: shopifyProductId }] }
                     : {}),
+                  ...(provider === 'tiktok' ? tiktokProviderOptions(tiktokOptions) : {}),
                   ...(provider === 'reddit'
                     ? { subreddit: networkOptions.subreddit, title: networkOptions.title || title }
                     : {}),
@@ -741,6 +759,7 @@ export default function ComposePage() {
             attachedMedia={attachedMedia}
             onAddMedia={(assets) => setAttachedMedia((prev) => [...prev, ...assets])}
             onRemoveMedia={(id) => setAttachedMedia((prev) => prev.filter((a) => a._id !== id))}
+            onEditMedia={(id) => setEditingMedia(attachedMedia.find((a) => a._id === id) || null)}
             linkUrl={linkUrl}
             onChangeLinkUrl={setLinkUrl}
             selectedProviders={composeTab === 'all' ? selectedProviders : [composeTab]}
@@ -780,7 +799,26 @@ export default function ComposePage() {
             </label>
             {shopifyNote ? <p className="text-xs text-slate-400">{shopifyNote}</p> : null}
           </div>
+          {editingMedia ? (
+            <ImageEditor
+              asset={editingMedia}
+              brandKit={brandKit}
+              onClose={() => setEditingMedia(null)}
+              onSaved={(saved) => {
+                // Swap the edited copy in where the original was attached.
+                setAttachedMedia((prev) => prev.map((a) => (a._id === editingMedia._id ? saved : a)));
+                setEditingMedia(null);
+              }}
+            />
+          ) : null}
           <NetworkPublishOptions providers={selectedProviders} value={networkOptions} onChange={setNetworkOptions} />
+          {selectedProviders.includes('tiktok') ? (
+            <TikTokPublishOptions
+              accountId={selectedAccounts.find((account) => account.provider === 'tiktok')?._id || ''}
+              value={tiktokOptions}
+              onChange={setTiktokOptions}
+            />
+          ) : null}
           {selectedProviders.includes('youtube') ? (
             <YoutubePublishOptions
               accountId={selectedAccounts.find((account) => account.provider === 'youtube')?._id || ''}

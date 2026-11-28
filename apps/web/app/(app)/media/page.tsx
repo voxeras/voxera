@@ -7,7 +7,10 @@ import { useMediaList, useDeleteMedia } from '../../../lib/query/hooks/use-media
 import { MediaUploader } from '../../../components/media/media-uploader';
 import { MediaGrid } from '../../../components/media/media-grid';
 import { Button, Select, Spinner, EmptyState, Input } from '@voxera/ui';
-import { mediaApi } from '../../../lib/api/media';
+import { mediaApi, type MediaAssetRecord } from '../../../lib/api/media';
+import { ImageEditor } from '../../../components/media/image-editor';
+import { useBrandKit } from '../../../lib/query/hooks/use-organizations';
+import { useQueryClient } from '@tanstack/react-query';
 import { usePlanRoom } from '../../../lib/billing/plan-room';
 import { EMPTY_LIST } from '@/lib/query/empty';
 import { QueryErrorState } from '@/components/feedback/query-error-state';
@@ -135,51 +138,30 @@ export default function MediaLibraryPage() {
   );
 }
 
-function StudioAndCanva({ assets }: { assets: Array<{ _id: string; url?: string; originalFilename: string; mediaType: string }> }) {
+function StudioAndCanva({ assets }: { assets: MediaAssetRecord[] }) {
   const [sourceId, setSourceId] = React.useState('');
-  const [caption, setCaption] = React.useState('');
-  const [color, setColor] = React.useState('#6366f1');
-  const [note, setNote] = React.useState<string | null>(null);
+  const [editing, setEditing] = React.useState<MediaAssetRecord | null>(null);
   const [exportUrl, setExportUrl] = React.useState('');
   const [canvaNote, setCanvaNote] = React.useState<string | null>(null);
-  const canvasRef = React.useRef<HTMLCanvasElement>(null);
-  const images = assets.filter((asset) => asset.mediaType === 'image' && asset.url);
+  const brandKit = useBrandKit();
+  const queryClient = useQueryClient();
+  const images = assets.filter((asset) => asset.mediaType === 'image');
 
   React.useEffect(() => {
     mediaApi.canvaStatus().then((status) => setCanvaNote(status.note)).catch(() => undefined);
   }, []);
 
-  const draw = (image: HTMLImageElement) => {
-    const canvas = canvasRef.current;
-    if (!canvas) return;
-    const size = 640;
-    canvas.width = size;
-    canvas.height = size;
-    const ctx = canvas.getContext('2d');
-    if (!ctx) return;
-    const scale = Math.max(size / image.width, size / image.height);
-    const w = image.width * scale;
-    const h = image.height * scale;
-    ctx.fillStyle = color;
-    ctx.fillRect(0, 0, size, size);
-    ctx.drawImage(image, (size - w) / 2, (size - h) / 2, w, h);
-    if (caption.trim()) {
-      ctx.fillStyle = color;
-      ctx.fillRect(0, size - 72, size, 72);
-      ctx.fillStyle = '#ffffff';
-      ctx.font = '24px sans-serif';
-      ctx.fillText(caption.trim().slice(0, 48), 16, size - 28);
-    }
-  };
-
   return (
     <div className="grid gap-6 lg:grid-cols-2">
       <div className="space-y-3 rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900">
-        <h2 className="text-sm font-bold">Studio</h2>
-        <p className="text-xs text-slate-500">Crop, caption, and brand color on an existing library image. Saves a new asset.</p>
+        <h2 className="text-sm font-bold">Image editor</h2>
+        <p className="text-xs text-slate-500">
+          Crop for each network, adjust, and add your brand text and logo. Saves a new image and keeps the original.
+        </p>
         <select
           value={sourceId}
           onChange={(event) => setSourceId(event.target.value)}
+          aria-label="Image to edit"
           className="w-full rounded-lg border border-slate-300 p-2 text-sm dark:border-slate-700 dark:bg-slate-950"
         >
           <option value="">Choose an image</option>
@@ -189,51 +171,20 @@ function StudioAndCanva({ assets }: { assets: Array<{ _id: string; url?: string;
             </option>
           ))}
         </select>
-        <Input label="Caption" value={caption} onChange={(event) => setCaption(event.target.value)} />
-        <label className="text-xs text-slate-500">
-          Brand color
-          <input type="color" value={color} onChange={(event) => setColor(event.target.value)} className="ml-2 align-middle" />
-        </label>
-        <canvas ref={canvasRef} className="max-w-full rounded-lg border border-slate-200" />
-        <div className="flex gap-2">
-          <Button
-            size="sm"
-            variant="outline"
-            type="button"
-            onClick={() => {
-              const asset = images.find((item) => item._id === sourceId);
-              if (!asset?.url) return;
-              const image = new Image();
-              image.crossOrigin = 'anonymous';
-              image.onload = () => draw(image);
-              image.src = asset.url;
+        <Button size="sm" type="button" disabled={!sourceId} onClick={() => setEditing(images.find((a) => a._id === sourceId) || null)}>
+          Open editor
+        </Button>
+        {editing ? (
+          <ImageEditor
+            asset={editing}
+            brandKit={brandKit}
+            onClose={() => setEditing(null)}
+            onSaved={() => {
+              setEditing(null);
+              queryClient.invalidateQueries({ predicate: (q) => q.queryKey.includes('media') });
             }}
-          >
-            Preview
-          </Button>
-          <Button
-            size="sm"
-            type="button"
-            onClick={async () => {
-              const canvas = canvasRef.current;
-              if (!canvas) return;
-              setNote(null);
-              try {
-                await mediaApi.studioSave({
-                  dataUrl: canvas.toDataURL('image/png'),
-                  filename: 'studio.png',
-                  caption,
-                });
-                setNote('Saved as a new library asset.');
-              } catch (err: any) {
-                setNote(err.message || 'Studio did not save.');
-              }
-            }}
-          >
-            Save new asset
-          </Button>
-        </div>
-        {note ? <p className="text-xs text-slate-500">{note}</p> : null}
+          />
+        ) : null}
       </div>
       <div className="space-y-3 rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900">
         <h2 className="text-sm font-bold">Canva import</h2>

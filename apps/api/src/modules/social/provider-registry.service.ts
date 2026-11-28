@@ -60,6 +60,8 @@ export function createProviderRegistry(): ProviderRegistry {
       redirectUri:
         process.env.LINKEDIN_REDIRECT_URI ||
         `${apiBaseUrl}/api/v1/social/linkedin/callback`,
+      // Turn on after LinkedIn approves Community Management API access: adds company Page scopes.
+      additionalSettings: { organizationAccess: process.env.LINKEDIN_ORGANIZATION_ACCESS === 'true' },
     },
     x: {
       clientId: process.env.X_CLIENT_ID || '',
