@@ -17,6 +17,14 @@ export class SchedulerProcessor extends BaseProcessor<SchedulerJobData> {
   }
 
   protected async process(job: Job<SchedulerJobData>, logger: Logger): Promise<void> {
+    if (job.name === 'sync-reviews') {
+      logger.info('Syncing Google Business and Facebook reviews');
+      await callInternalApi('/api/v1/internal/reviews/sync', {
+        apiUrl: process.env.API_URL || process.env.INTERNAL_API_URL || 'http://localhost:4000',
+        secret: internalWorkerSecret(),
+      });
+      return;
+    }
     if (job.name === 'run-privacy-deletions') {
       logger.info('Running due account deletions and organization purges');
       await callInternalApi('/api/v1/internal/privacy/run-deletions', {

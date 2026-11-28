@@ -131,6 +131,16 @@ export interface Organization extends SoftDeletableDocument {
   } | null;
   /** White-label settings (Business and Enterprise plans). */
   branding?: OrganizationBranding;
+  /** Colors, fonts and logo used by the image editor (all plans). */
+  brandKit?: OrganizationBrandKit;
+}
+
+export interface OrganizationBrandKit {
+  colors: string[];
+  /** Small logo stored inline as a data: URL (PNG, JPEG or WebP, max 300 KB). */
+  logoDataUrl: string | null;
+  headingFont: string;
+  bodyFont: string;
 }
 
 export interface OrganizationBranding {

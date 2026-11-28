@@ -5,6 +5,7 @@ import { T } from '../../../components/i18n/t';
 import * as React from 'react';
 import { useIntegrations, useSaveIntegration, useToggleIntegration } from '../../../lib/query/hooks/use-integrations';
 import { integrationsApi } from '../../../lib/api/integrations';
+import { notify } from '../../../lib/feedback/notify';
 import { planUpgradeMessage } from '../../../lib/billing/plan-error';
 import { Badge, Button, Input, Switch, Spinner, EmptyState } from '@voxera/ui';
 import { EMPTY_LIST } from '@/lib/query/empty';
@@ -17,6 +18,9 @@ const EVENT_OPTIONS = [
   'approval.requested',
 ] as const;
 
+/** These act on inbox conversations instead of receiving events. */
+const CONVERSATION_INTEGRATIONS = new Set(['int-zendesk', 'int-salesforce']);
+
 export default function IntegrationsPage() {
   const { data: integrations = EMPTY_LIST, isLoading, isError, error } = useIntegrations();
   const toggleMutation = useToggleIntegration();
@@ -25,6 +29,16 @@ export default function IntegrationsPage() {
   const [secrets, setSecrets] = React.useState<Record<string, string>>({});
   const [eventDrafts, setEventDrafts] = React.useState<Record<string, string[]>>({});
   const [formError, setFormError] = React.useState<string | null>(null);
+  const [zendeskFields, setZendeskFields] = React.useState({ subdomain: '', email: '' });
+  const [connecting, setConnecting] = React.useState(false);
+
+  // Coming back from the Salesforce sign-in page.
+  React.useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('connected') === 'salesforce') notify.success('Salesforce is connected. Create leads from any inbox conversation.');
+    if (params.get('error')) setFormError(params.get('error'));
+    if (params.has('connected') || params.has('error')) window.history.replaceState(null, '', window.location.pathname);
+  }, []);
 
   React.useEffect(() => {
     const next: Record<string, string[]> = {};
@@ -92,13 +106,39 @@ export default function IntegrationsPage() {
                   <p className="mt-1 line-clamp-4 text-xs text-slate-500 dark:text-slate-400">{item.description}</p>
                 </div>
 
+                {item.destinationKind === 'oauth' ? (
+                  <Button
+                    size="sm"
+                    isLoading={connecting}
+                    onClick={async () => {
+                      setFormError(null);
+                      setConnecting(true);
+                      try {
+                        window.location.href = (await integrationsApi.salesforceConnectUrl()).url;
+                      } catch (err) {
+                        setConnecting(false);
+                        setFormError(planUpgradeMessage(err, 'Salesforce sign-in could not start.'));
+                      }
+                    }}
+                  >
+                    {item.hasDestination ? 'Reconnect Salesforce' : 'Sign in with Salesforce'}
+                  </Button>
+                ) : null}
+                {item.id === 'int-zendesk' ? (
+                  <>
+                    <Input label="Zendesk subdomain" placeholder="acme (for acme.zendesk.com)" value={zendeskFields.subdomain} onChange={(e) => setZendeskFields((f) => ({ ...f, subdomain: e.target.value }))} />
+                    <Input label="Agent email" type="email" placeholder="agent@company.com" value={zendeskFields.email} onChange={(e) => setZendeskFields((f) => ({ ...f, email: e.target.value }))} />
+                  </>
+                ) : null}
+                {item.destinationKind !== 'oauth' ? (
                 <Input
-                  label={item.destinationKind === 'token' ? 'Private app token' : 'Webhook URL'}
+                  label={item.id === 'int-zendesk' ? 'API token' : item.destinationKind === 'token' ? 'Private app token' : 'Webhook URL'}
                   type={item.destinationKind === 'token' ? 'password' : 'url'}
-                  placeholder={item.hasDestination ? 'Saved. Paste a new value to replace it.' : 'https://'}
+                  placeholder={item.hasDestination ? 'Saved. Paste a new value to replace it.' : item.destinationKind === 'token' ? 'Paste the token' : 'https://'}
                   value={drafts[item.id] || ''}
                   onChange={(event) => setDrafts((current) => ({ ...current, [item.id]: event.target.value }))}
                 />
+                ) : null}
                 {item.id === 'int-slack' ? (
                   <Input
                     label="Signing secret"
@@ -108,7 +148,7 @@ export default function IntegrationsPage() {
                     onChange={(event) => setSecrets((current) => ({ ...current, [item.id]: event.target.value }))}
                   />
                 ) : null}
-                {item.hasDestination ? (
+                {item.hasDestination && !CONVERSATION_INTEGRATIONS.has(item.id) ? (
                   <div className="space-y-2 rounded-xl border border-slate-100 p-3 dark:border-slate-800">
                     <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-400">
                       Event allow-list
@@ -167,12 +207,14 @@ export default function IntegrationsPage() {
                       integrationsApi
                         .test(item.id)
                         .then(() => undefined)
+                        .then(() => CONVERSATION_INTEGRATIONS.has(item.id) && notify.success(`${item.name} connection works.`))
                         .catch((err) => setFormError(planUpgradeMessage(err, 'Test send failed.')));
                     }}
                   >
-                    Test send
+                    {CONVERSATION_INTEGRATIONS.has(item.id) ? 'Check connection' : 'Test send'}
                   </Button>
                 ) : null}
+                {item.destinationKind !== 'oauth' ? (
                 <Button
                   size="sm"
                   variant="outline"
@@ -180,7 +222,12 @@ export default function IntegrationsPage() {
                   onClick={() => {
                     setFormError(null);
                     saveMutation.mutate(
-                      { id: item.id, destination: drafts[item.id] || '', signingSecret: secrets[item.id] },
+                      {
+                        id: item.id,
+                        destination: drafts[item.id] || '',
+                        signingSecret: secrets[item.id],
+                        fields: item.id === 'int-zendesk' ? zendeskFields : undefined,
+                      },
                       {
                         onSuccess: () => {
                           setDrafts((current) => ({ ...current, [item.id]: '' }));
@@ -191,8 +238,9 @@ export default function IntegrationsPage() {
                     );
                   }}
                 >
-                  Save destination
+                  {item.id === 'int-zendesk' ? 'Connect Zendesk' : 'Save destination'}
                 </Button>
+                ) : null}
                 {!item.hasDestination ? (
                   <p className="text-[11px] text-slate-500">Paste a destination before this can be turned on.</p>
                 ) : null}

@@ -19,7 +19,24 @@ import type {
 } from '../../core/publishing.types';
 import { LinkedInStudioClient } from './linkedin-client';
 
+/** Personal-profile posting: available to every LinkedIn app. */
+export const LINKEDIN_MEMBER_SCOPES = ['openid', 'profile', 'email', 'w_member_social'];
+/**
+ * Company Page posting and analytics: only granted once LinkedIn approves the app for the
+ * Community Management API. Requesting them earlier makes LinkedIn reject the whole sign-in.
+ */
+export const LINKEDIN_ORGANIZATION_SCOPES = ['w_organization_social', 'r_organization_social', 'rw_organization_admin'];
+
 export class LinkedInProviderAdapter extends BaseSocialProviderAdapter<ProviderBaseConfig> {
+  /** True once LinkedIn has approved Community Management API access (LINKEDIN_ORGANIZATION_ACCESS=true). */
+  private organizationAccess(): boolean {
+    return this.config?.additionalSettings?.organizationAccess === true;
+  }
+
+  defaultScopes(): string[] {
+    return this.organizationAccess() ? [...LINKEDIN_MEMBER_SCOPES, ...LINKEDIN_ORGANIZATION_SCOPES] : LINKEDIN_MEMBER_SCOPES;
+  }
+
   constructor(config?: ProviderBaseConfig) {
     super('linkedin', 'LinkedIn', config);
   }
@@ -45,8 +62,7 @@ export class LinkedInProviderAdapter extends BaseSocialProviderAdapter<ProviderB
   async getAuthorizationUrl(params: OAuthAuthorizationParams): Promise<string> {
     const clientId = this.config?.clientId || '';
     const redirectUri = params.redirectUri || this.config?.redirectUri || '';
-    const defaultScopes = ['openid', 'profile', 'email', 'w_member_social', 'w_organization_social', 'r_organization_social'];
-    const scopes = params.scopes?.length ? params.scopes : defaultScopes;
+    const scopes = params.scopes?.length ? params.scopes : this.defaultScopes();
 
     const query = new URLSearchParams({
       response_type: 'code',
@@ -100,6 +116,23 @@ export class LinkedInProviderAdapter extends BaseSocialProviderAdapter<ProviderB
     }
   }
 
+  /** Name, vanity URL and logo of a company Page the member administers. Best effort. */
+  private async fetchOrganization(accessToken: string, orgId: string): Promise<{ name?: string; vanityName?: string; logoUrl?: string } | null> {
+    try {
+      const res = await fetch(
+        `https://api.linkedin.com/v2/organizations/${encodeURIComponent(orgId)}?projection=(localizedName,vanityName,logoV2(original~:playableStreams))`,
+        { headers: { Authorization: `Bearer ${accessToken}`, 'X-Restli-Protocol-Version': '2.0.0' } }
+      );
+      if (!res.ok) return null;
+      const data: any = await res.json();
+      const elements = data?.logoV2?.['original~']?.elements;
+      const logoUrl = Array.isArray(elements) ? elements[elements.length - 1]?.identifiers?.[0]?.identifier : undefined;
+      return { name: data.localizedName, vanityName: data.vanityName, logoUrl };
+    } catch {
+      return null;
+    }
+  }
+
   async discoverAccounts(params: DiscoverAccountsParams): Promise<DiscoveryResult> {
     const accessToken = params.credentials.accessToken;
 
@@ -134,6 +167,9 @@ export class LinkedInProviderAdapter extends BaseSocialProviderAdapter<ProviderB
         },
       ];
 
+      // Company Pages need Community Management API scopes; skip discovery without them.
+      if (!this.organizationAccess()) return { accounts, primaryCredentials: params.credentials };
+
       try {
         const orgRes = await fetch(
           'https://api.linkedin.com/v2/organizationalEntityAcls?q=roleAssignee&state=APPROVED',
@@ -147,14 +183,15 @@ export class LinkedInProviderAdapter extends BaseSocialProviderAdapter<ProviderB
             const orgUrn = item.organizationalTarget;
             if (orgUrn) {
               const orgId = orgUrn.split(':').pop();
+              const org = await this.fetchOrganization(accessToken, orgId);
               accounts.push({
                 provider: 'linkedin',
                 providerAccountId: orgId,
                 providerAccountType: 'linkedin_organization',
-                username: orgId,
-                displayName: `LinkedIn Organization (${orgId})`,
-                profilePictureUrl: null,
-                profileUrl: `https://www.linkedin.com/company/${orgId}`,
+                username: org?.vanityName || orgId,
+                displayName: org?.name || `LinkedIn Page ${orgId}`,
+                profilePictureUrl: org?.logoUrl || null,
+                profileUrl: `https://www.linkedin.com/company/${org?.vanityName || orgId}`,
                 metadata: { urn: orgUrn, role: item.role },
                 capabilities: resolveAccountCapabilities(
                   'linkedin',

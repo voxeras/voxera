@@ -80,6 +80,7 @@ const STUDIO_HREFS = ['/facebook', '/instagram', '/pinterest', '/linkedin', '/x'
 const NAV_FEATURES: Record<string, PlanFeature> = {
   '/inbox': 'inbox',
   '/inbox/contacts': 'inbox',
+  '/reviews': 'inbox',
   '/listening': 'listening',
   '/analytics/dashboards': 'dashboards',
   '/analytics/benchmarks': 'dashboards',
@@ -231,6 +232,16 @@ export function Sidebar({ isCollapsed = false, onToggleCollapse, className }: Si
           icon: (
             <svg className="h-4 w-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 20h5v-2a4 4 0 00-4-4h-1M9 20H4v-2a4 4 0 014-4h1m8-4a4 4 0 11-8 0 4 4 0 018 0z" />
+            </svg>
+          ),
+        },
+        {
+          name: 'Reviews',
+          href: '/reviews',
+          permission: 'inbox:read',
+          icon: (
+            <svg className="h-4 w-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11.48 3.5a.56.56 0 011.04 0l2.13 4.84 5.27.46a.56.56 0 01.32.98l-3.99 3.47 1.19 5.15a.56.56 0 01-.84.61L12 16.3l-4.6 2.71a.56.56 0 01-.84-.61l1.19-5.15-3.99-3.47a.56.56 0 01.32-.98l5.27-.46 2.13-4.84z" />
             </svg>
           ),
         },

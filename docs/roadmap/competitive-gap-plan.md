@@ -56,8 +56,8 @@
 - [Network review kit](../compliance/network-review-kit.md).
 
 **Found while preparing reviews (new work):**
-- TikTok: the compose screen controls TikTok requires (creator info, privacy picker, toggles, disclosure), and stop hardcoding `SELF_ONLY`. Blocks the TikTok audit.
-- LinkedIn: company Page scopes and discovery. Blocks company Page posting.
+- ✅ TikTok: compose controls TikTok requires, no hardcoded visibility (Phase 1).
+- ✅ LinkedIn: company Page access behind `LINKEDIN_ORGANIZATION_ACCESS`, with real Page names (Phase 1). Turn it on after approval.
 
 **Waiting on you:**
 - Open the PR so GitHub CI runs.
@@ -78,6 +78,35 @@
 - G13 add-on billing, if leadership chose add-ons.
 
 **Exit:** apps in TestFlight and Play internal testing with push, two CRM integrations live, editor shipped, 99.9% uptime target tracked.
+
+**Progress (27 Nov 2026), engineering done:**
+- **TikTok:** Compose has the controls TikTok's Content Sharing Guidelines require (creator info, visibility picker with no default, interaction toggles, disclosure, consent line), with no hardcoded `SELF_ONLY`.
+- **LinkedIn:** company Page scopes sit behind `LINKEDIN_ORGANIZATION_ACCESS`, so sign-in works before approval, and Pages show their real names and logos.
+- **G10 Reviews:**
+  - Google Business and Facebook reviews sync every 30 minutes into a `/reviews` page with stars, filters and a summary (average, distribution, recommend rate, reply rate, reply time).
+  - Replies post to the network, with AI drafts.
+  - Workspaces get an alert when a 1–2 star or "doesn't recommend" review arrives.
+- **G6 Image editor and brand kit:**
+  - In Compose and the Media library: crop to each network's shape, zoom and pan, rotate and flip, adjustments and presets, text with brand fonts and colors, and a logo watermark.
+  - Saves a copy; the original is kept.
+  - Brand kit (logo, colors, fonts) on every plan. Images load through the API, so no S3 CORS change is needed.
+- **G5 Zendesk and Salesforce:**
+  - Zendesk connects with an agent API token, checked before it's saved, and turns conversations into tickets showing their live status.
+  - Salesforce connects by OAuth with token refresh, creates leads from conversations and logs them as activities.
+- **G12 Reliability:**
+  - The admin monitor grades six components every minute and sends Slack alerts when one changes state.
+  - A public `/status` page shows 90-day uptime against the 99.9% target, with incidents posted from the admin console.
+  - k6 load tests are in `infrastructure/load-tests`.
+- **Fixes found along the way:**
+  - 11 worker queues were invisible to the admin console.
+  - `.env.example` used the wrong S3 variable names, and Render had no S3 settings.
+  - Compose showed validation errors as success toasts.
+  - Integration token fields showed an `https://` placeholder.
+
+**Still open in Phase 1:**
+- G8 mobile: React Native upgrade, push notifications (needs your Firebase project) and the Android build. These belong on their own branch.
+- Run the k6 load tests on staging.
+- Have Salesforce and Zendesk sandbox accounts verify the live calls, which are only tested with mocks so far.
 
 ### Phase 2: Competitive (weeks 9–16)
 - G4 inbox automation (once messaging permissions are approved).

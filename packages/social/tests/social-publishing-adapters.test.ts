@@ -180,7 +180,7 @@ describe('Social Publishing Adapters (Phase 6 Suite)', () => {
       content: { text: 'TikTok video' },
       media: [{ id: 'vid2', url: 'http://cdn/v2.mp4', mediaType: 'video', mimeType: 'video/mp4' }],
       thread: [],
-      providerOptions: {},
+      providerOptions: { privacyLevel: 'PUBLIC_TO_EVERYONE' },
       idempotencyKey: 'idem-tt',
     });
     expect(tiktok.success).toBe(true);

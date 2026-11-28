@@ -12,6 +12,12 @@ const schema = z.object({
   API_URL: z.string().default('http://localhost:4000'),
   OPS_API_URL: z.string().default('http://localhost:4200'),
   WEB_URL: z.string().default('http://localhost:3000'),
+  /** Slack incoming webhook for component up/down alerts. Optional. */
+  ALERT_SLACK_WEBHOOK_URL: z.string().url().optional(),
+  /** Public URL of this console, linked from alerts. */
+  ADMIN_PUBLIC_URL: z.string().optional(),
+  /** Set to false to run the API without the minute-by-minute monitor (e.g. in tests). */
+  MONITOR_ENABLED: z.enum(['true', 'false']).default('true'),
 });
 
 export function loadConfig(env: NodeJS.ProcessEnv = process.env) {
@@ -28,6 +34,9 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env) {
       { name: 'Customer web', url: e.WEB_URL },
     ],
     staffAuth: loadStaffAuthConfig('admin', env),
+    alertWebhookUrl: e.ALERT_SLACK_WEBHOOK_URL,
+    adminUrl: e.ADMIN_PUBLIC_URL || e.ADMIN_WEB_ORIGIN,
+    monitorEnabled: e.MONITOR_ENABLED === 'true',
   };
 }
 

@@ -137,9 +137,29 @@ function TabBar({ state, navigation }: BottomTabBarProps) {
   );
 }
 
-/** Opens the screen a notification points at; Approve / Reject taps act first, then show it. */
-async function openTarget(target: PushTarget) {
-  if (target.action && target.id) {
+/** Asks before acting on an Approve / Reject that arrived as a link. */
+function confirmDecision(action: 'approve' | 'reject'): Promise<boolean> {
+  return new Promise((resolve) => {
+    Alert.alert(
+      action === 'approve' ? 'Approve this post?' : 'Reject this post?',
+      'This records your decision in Voxera.',
+      [
+        { text: 'Cancel', style: 'cancel', onPress: () => resolve(false) },
+        { text: action === 'approve' ? 'Approve' : 'Reject', style: action === 'reject' ? 'destructive' : 'default', onPress: () => resolve(true) },
+      ],
+      { cancelable: true, onDismiss: () => resolve(false) }
+    );
+  });
+}
+
+/**
+ * Opens the screen a notification points at; Approve / Reject act first, then show it.
+ * `trusted` is true only for taps on the notification's own action buttons, which the OS
+ * delivers to us. Anything that arrives as a voxera:// link could have been opened by
+ * any web page or app, so it must be confirmed by the person first.
+ */
+async function openTarget(target: PushTarget, trusted: boolean) {
+  if (target.action && target.id && (trusted || (await confirmDecision(target.action)))) {
     try {
       await decideFromNotification(target);
       Alert.alert(target.action === 'approve' ? 'Approved' : 'Rejected', 'Your decision was saved.');
@@ -158,15 +178,19 @@ function Desk() {
 
   // Targets that arrive before the navigator is ready (cold start from a notification) wait here.
   const navReady = useRef(false);
-  const queued = useRef<PushTarget[]>([]);
-  const handleTarget = useCallback((target: PushTarget) => {
-    if (navReady.current) openTarget(target);
-    else queued.current.push(target);
+  const queued = useRef<Array<{ target: PushTarget; trusted: boolean }>>([]);
+  const route = useCallback((target: PushTarget, trusted: boolean) => {
+    if (navReady.current) openTarget(target, trusted);
+    else queued.current.push({ target, trusted });
   }, []);
+  // From the notification itself (tap or action button): delivered by the OS.
+  const handleTarget = useCallback((target: PushTarget) => route(target, true), [route]);
+  // From a voxera:// link: could come from any app or web page.
+  const handleLinkTarget = useCallback((target: PushTarget) => route(target, false), [route]);
   const onNavReady = useCallback(() => {
     navReady.current = true;
     const pending = queued.current.splice(0);
-    pending.reduce((chain, target) => chain.then(() => openTarget(target)), Promise.resolve());
+    pending.reduce((chain, item) => chain.then(() => openTarget(item.target, item.trusted)), Promise.resolve());
   }, []);
 
   // Shown only once signed in: asks for notification permission and registers the device.
@@ -202,12 +226,12 @@ function Desk() {
         return;
       }
       const target = targetFromUrl(url);
-      if (target) handleTarget(target);
+      if (target) handleLinkTarget(target);
     };
     Linking.getInitialURL().then(handle).catch(() => undefined);
     const subscription = Linking.addEventListener('url', (event) => handle(event.url));
     return () => subscription.remove();
-  }, [completeWithTokens, handleTarget]);
+  }, [completeWithTokens, handleLinkTarget]);
 
   const dark = color.canvas === '#1c1917';
   const navTheme = {

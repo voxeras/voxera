@@ -11,6 +11,7 @@ import type {
   InboxContact,
 } from '../types/inbox.types';
 import { notify } from '@/lib/feedback/notify';
+import { CrmPanel } from './crm-panel';
 
 export interface CustomerContextPanelProps {
   conversation: InboxConversation;
@@ -206,6 +207,8 @@ export function CustomerContextPanel({
           ))}
         </div>
       </div>
+
+      <CrmPanel conversationId={conversation.id} />
 
       {cases && cases.length > 0 ? (
         <div className="space-y-2">

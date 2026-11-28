@@ -5,6 +5,7 @@ import { useParams, useRouter } from 'next/navigation';
 import { useOrganization, useUpdateOrganization, useDeleteOrganization } from '../../../../../lib/query/hooks/use-organizations';
 import { DangerZone } from '../../../../../components/settings/danger-zone';
 import { BrandingSettings } from '../../../../../components/settings/branding-settings';
+import { BrandKitSettings } from '../../../../../components/settings/brand-kit-settings';
 import { Input, Select, Button, Spinner } from '@voxera/ui';
 import { notify } from '@/lib/feedback/notify';
 
@@ -165,6 +166,7 @@ export default function OrganizationSettingsPage() {
         </div>
       </form>
 
+      <BrandKitSettings organization={org} />
       <BrandingSettings organization={org} />
 
       <DangerZone

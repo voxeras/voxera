@@ -118,7 +118,8 @@ export class IntegrationsController extends BaseController {
         workspaceId || '',
         req.params.integrationId,
         String(req.body.destination || ''),
-        typeof req.body.signingSecret === 'string' ? req.body.signingSecret : undefined
+        typeof req.body.signingSecret === 'string' ? req.body.signingSecret : undefined,
+        req.body.fields && typeof req.body.fields === 'object' ? (req.body.fields as Record<string, string>) : undefined
       );
       this.ok(res, data);
     } catch (err) {

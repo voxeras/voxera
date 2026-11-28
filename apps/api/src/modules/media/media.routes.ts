@@ -92,6 +92,16 @@ router.get(
   (req: Request, res: Response, next: NextFunction) => mediaController.getById(req, res, next)
 );
 
+// GET /api/v1/media/:mediaId/content: the image bytes, so the editor can load it into a canvas.
+router.get(
+  '/:mediaId/content',
+  authenticate,
+  resolveTenantContext,
+  requirePermission('media:read'),
+  validate(mediaIdParamSchema, 'params'),
+  (req: Request, res: Response, next: NextFunction) => mediaController.content(req, res, next)
+);
+
 router.post(
   '/studio',
   authenticate,

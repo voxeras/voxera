@@ -8,6 +8,7 @@ import { QueuesPage } from './pages/queues';
 import { FailedJobsPage } from './pages/failed-jobs';
 import { StaffPage } from './pages/staff';
 import { AuditPage } from './pages/audit';
+import { IncidentsPage } from './pages/incidents';
 import './index.css';
 
 const queryClient = new QueryClient({
@@ -23,6 +24,7 @@ const nav: NavItem[] = [
   { to: '/', label: 'Platform health' },
   { to: '/queues', label: 'Queues' },
   { to: '/failed-jobs', label: 'Failed jobs' },
+  { to: '/incidents', label: 'Incidents' },
   { to: '/staff', label: 'Staff', roles: ['superadmin'] },
   { to: '/audit', label: 'Staff audit log', roles: ['superadmin'] },
 ];
@@ -45,6 +47,7 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
               <Route index element={<OverviewPage />} />
               <Route path="queues" element={<QueuesPage />} />
               <Route path="failed-jobs" element={<FailedJobsPage />} />
+              <Route path="incidents" element={<IncidentsPage />} />
               <Route path="staff" element={<StaffPage />} />
               <Route path="audit" element={<AuditPage />} />
             </Route>

@@ -5,8 +5,9 @@ import type { EncryptedField } from '@voxera/types';
 import { config, shopifyReady } from '../../config/index';
 import { mediaService } from '../media/media.service';
 import type { TenantContext } from '@voxera/types';
+import { ZendeskClient, parseZendeskCredentials } from '../crm/zendesk.client';
 
-export type DestinationKind = 'webhook' | 'token';
+export type DestinationKind = 'webhook' | 'token' | 'oauth';
 
 export const INTEGRATION_EVENTS = [
   'publication.live',
@@ -64,6 +65,20 @@ export const INTEGRATION_CATALOG: Array<{
     category: 'crm',
     kind: 'token',
     description: 'Private app token. Voxera creates a CRM note when a post goes live or fails.',
+  },
+  {
+    integrationId: 'int-zendesk',
+    name: 'Zendesk',
+    category: 'crm',
+    kind: 'token',
+    description: 'Agent email and API token. Turn inbox conversations into Zendesk tickets and see their status in Voxera.',
+  },
+  {
+    integrationId: 'int-salesforce',
+    name: 'Salesforce',
+    category: 'crm',
+    kind: 'oauth',
+    description: 'Sign in with Salesforce. Create leads from inbox conversations and log them as activities.',
   },
   {
     integrationId: 'int-canva',
@@ -145,11 +160,25 @@ export class IntegrationsService {
     workspaceId: string,
     integrationId: string,
     destination: string,
-    signingSecret?: string
+    signingSecret?: string,
+    fields?: Record<string, string>
   ) {
     const spec = catalogItem(integrationId);
     if (!spec) throw new BadRequestError('Unknown integration');
-    const secret = destination.trim();
+    if (spec.kind === 'oauth') throw new BadRequestError(`Connect ${spec.name} with its sign-in button.`);
+    let secret = destination.trim();
+    if (integrationId === 'int-zendesk') {
+      const subdomain = String(fields?.subdomain || '').trim().toLowerCase().replace(/\.zendesk\.com.*$/, '').replace(/^https?:\/\//, '');
+      const email = String(fields?.email || '').trim();
+      if (!/^[a-z0-9][a-z0-9-]{0,62}$/.test(subdomain)) throw new BadRequestError('Enter your Zendesk subdomain, e.g. "acme" for acme.zendesk.com');
+      if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) throw new BadRequestError('Enter the email of the Zendesk agent who owns the API token');
+      const creds = { subdomain, email, token: secret };
+      // Fail now, not on the first ticket, if the details are wrong.
+      await new ZendeskClient(creds).verify().catch((err: Error) => {
+        throw new BadRequestError(err.message);
+      });
+      secret = JSON.stringify(creds);
+    }
     if (spec.kind === 'webhook') {
       let url: URL;
       try {
@@ -158,7 +187,7 @@ export class IntegrationsService {
         throw new BadRequestError('Paste an https webhook URL');
       }
       if (url.protocol !== 'https:') throw new BadRequestError('The webhook URL must start with https://');
-    } else if (secret.length < 8) {
+    } else if (integrationId !== 'int-zendesk' && secret.length < 8) {
       throw new BadRequestError(
         integrationId === 'int-dropbox'
           ? 'Paste a Dropbox refresh token'
@@ -246,6 +275,26 @@ export class IntegrationsService {
       credentialsEncrypted: { $nin: [null, ''] },
     });
     if (!connection) throw new BadRequestError('Save a destination first.');
+    if (integrationId === 'int-zendesk' || integrationId === 'int-salesforce') {
+      // These act on conversations rather than receive events: "test" checks the credentials.
+      try {
+        if (integrationId === 'int-zendesk') {
+          await new ZendeskClient(parseZendeskCredentials(decryptIntegrationSecret(connection.credentialsEncrypted!))).verify();
+        } else {
+          const tokens = JSON.parse(decryptIntegrationSecret(connection.credentialsEncrypted!));
+          if (!tokens?.refreshToken) throw new Error('Salesforce connection is incomplete. Reconnect it.');
+        }
+        connection.config = { ...(connection.config || {}), lastDeliveryAt: new Date().toISOString(), lastDeliveryError: null };
+      } catch (err) {
+        connection.config = { ...(connection.config || {}), lastDeliveryError: err instanceof Error ? err.message : String(err) };
+        connection.markModified('config');
+        await connection.save();
+        throw new BadRequestError(err instanceof Error ? err.message : 'Connection check failed');
+      }
+      connection.markModified('config');
+      await connection.save();
+      return present(connection);
+    }
     const { deliverIntegrationEvent } = await import('./publish-notifier');
     await deliverIntegrationEvent(connection, 'Voxera test: this destination is connected.', {
       event: 'publication.live',

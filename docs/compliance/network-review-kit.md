@@ -57,20 +57,21 @@
 ## 3. TikTok (Content Posting API audit)
 
 - Scopes: `user.info.basic`, `user.info.profile`, `video.upload`, `video.publish`, `video.list`.
-- Unaudited apps may only post privately. The adapter currently **always** sends `privacy_level: 'SELF_ONLY'` (`packages/social/src/providers/tiktok/tiktok.adapter.ts`), even after an audit.
-- ⬜ **Engineering gap (needed for the audit itself):** TikTok's rules require, on the compose screen:
-  - the creator's nickname and avatar;
-  - a privacy-level picker filled from `creator_info` with no default selected;
-  - comment, duet and stitch toggles;
-  - a "content disclosure" toggle for branded content;
-  - a notice that posting can take a few minutes.
-
-  Then pass the chosen values to the API instead of the hardcoded `SELF_ONLY`. These rules are strict and the most common reason for rejection, so build them before recording the screencast.
+- ✅ Compose shows what TikTok's Content Sharing Guidelines require:
+  - the creator's nickname and avatar (from `creator_info`);
+  - a visibility picker with no default, offering only the creator's allowed levels;
+  - comment, duet and stitch toggles, unticked by default and disabled where the creator has turned them off;
+  - a content-disclosure switch with "Your brand" and "Branded content" (branded content can't be private);
+  - the Music Usage and Branded Content Policy consent line;
+  - a "may take a few minutes" notice.
+- ✅ The adapter sends exactly those choices; nothing is hardcoded. Until the audit passes, TikTok only allows "Only me", and Voxera explains that if someone picks another option.
+- Posts with no visibility choice (scheduled before this change, or from RSS, CSV import and advocacy) go out as "Only me", as before. Nothing is made public without the creator choosing it in Compose.
+- Screencast: connect TikTok, then Compose with a video, then show each control, then post, then show the video on the profile.
 
 ## 4. LinkedIn (Community Management API)
 
-- Today the adapter requests `w_member_social` and `r_organization_social`. That allows posting as the person, but **not to company Pages**.
-- ⬜ **Engineering gap:** to post as a company Page, request `w_organization_social` and `rw_organization_admin` (and `r_organization_admin` for analytics) after LinkedIn grants Community Management API access, then update the adapter's default scopes and company Page discovery.
+- Before approval, Voxera requests only member scopes (`openid profile email w_member_social`), so personal-profile posting works.
+- ⬜ After LinkedIn approves Community Management API access, set `LINKEDIN_ORGANIZATION_ACCESS=true` on the API. Voxera then also requests `w_organization_social`, `r_organization_social` and `rw_organization_admin`, and finds the Pages the person administers, with their real names and logos. Existing LinkedIn connections must reconnect to grant the new scopes.
 - Application needs: a LinkedIn Page for Voxera, the legal entity, the privacy policy URL, and a use-case description ("social media management for businesses: scheduling, publishing and analytics for company Pages").
 
 ## 5. X (Twitter)

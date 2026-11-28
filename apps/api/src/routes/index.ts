@@ -9,6 +9,10 @@ import invitationRoutes from '../modules/organizations/invitation.routes';
 import workspaceRoutes from '../modules/workspaces/workspace.routes';
 import { socialRoutes } from '../modules/social/social.routes';
 import { youtubeRoutes } from '../modules/youtube/youtube.routes';
+import { tiktokRoutes } from '../modules/tiktok/tiktok.routes';
+import { reviewRoutes } from '../modules/reviews/review.routes';
+import { crmRoutes } from '../modules/crm/crm.routes';
+import { statusRoutes } from '../modules/status/status.routes';
 import {
   facebookStudioRoutes,
   instagramStudioRoutes,
@@ -127,6 +131,10 @@ router.use('/api/v1/workspaces', workspaceRoutes);
 // Social Media Integration routes
 router.use('/api/v1/social', socialRoutes);
 router.use('/api/v1/youtube', youtubeRoutes);
+router.use('/api/v1/tiktok', tiktokRoutes);
+router.use('/api/v1/reviews', reviewRoutes);
+router.use('/api/v1/crm', crmRoutes);
+router.use('/api/v1/status', statusRoutes);
 router.use('/api/v1/facebook', facebookStudioRoutes);
 router.use('/api/v1/instagram', instagramStudioRoutes);
 router.use('/api/v1/pinterest', pinterestStudioRoutes);

@@ -132,6 +132,11 @@ export const mediaApi = {
     return apiClient.delete<{ message: string }>(`/api/v1/media/${mediaAssetId}`);
   },
 
+  /** The image itself, fetched through the API so the editor's canvas isn't blocked by CORS. */
+  async content(mediaAssetId: string): Promise<Blob> {
+    return apiClient.get<Blob>(`/api/v1/media/${mediaAssetId}/content`, { responseType: 'blob' });
+  },
+
   async studioSave(data: { dataUrl: string; filename?: string; caption?: string }): Promise<MediaAssetRecord> {
     return apiClient.post<MediaAssetRecord>('/api/v1/media/studio', data);
   },

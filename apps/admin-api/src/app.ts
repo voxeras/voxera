@@ -9,6 +9,7 @@ import type { QueueService } from './modules/queues/queue.service';
 import { queueRoutes } from './modules/queues/queue.routes';
 import type { HealthService } from './modules/health/health.service';
 import { staffRoutes } from './modules/staff/staff.routes';
+import { incidentRoutes } from './modules/incidents/incident.routes';
 import { logger } from './logger';
 
 export interface AdminAppDeps {
@@ -45,6 +46,7 @@ export function createAdminApp(deps: AdminAppDeps): Express {
   api.get('/health', route(async (_req, res) => ok(res, await deps.health.overview())));
   api.use('/queues', queueRoutes(deps.queues));
   api.use('/staff', staffRoutes());
+  api.use('/incidents', incidentRoutes());
   app.use('/api', api);
 
   if (deps.staticDir && fs.existsSync(path.join(deps.staticDir, 'index.html'))) {

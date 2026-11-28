@@ -34,6 +34,13 @@ const OrganizationSchema = new Schema<IOrganizationDocument>(
     },
     limitOverrides: { type: Schema.Types.Mixed, default: null },
     // White-label: what clients see on approval links, the client portal, bio pages and reports.
+    // Image editor brand kit: available on every plan.
+    brandKit: {
+      colors: { type: [String], default: [] },
+      logoDataUrl: { type: String, default: null },
+      headingFont: { type: String, default: 'Poppins' },
+      bodyFont: { type: String, default: 'Inter' },
+    },
     branding: {
       displayName: { type: String, default: null, trim: true },
       primaryColor: { type: String, default: null },

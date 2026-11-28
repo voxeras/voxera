@@ -7,6 +7,7 @@ import { SocialAccountConnectionModel } from '@voxera/db/models/social-account-c
 import { SocialConversationModel } from '@voxera/db/models/social-conversation.model';
 import { SocialMessageModel } from '@voxera/db/models/social-message.model';
 import { PlatformDataRequestModel } from '@voxera/db/models/platform-data-request.model';
+import { ReviewModel } from '@voxera/db/models/review.model';
 import { mockQuery } from './setup/mock-query';
 
 const SECRET = 'meta-app-secret-for-tests';
@@ -55,6 +56,7 @@ describe('Meta callbacks', () => {
     const msgs = jest.spyOn(SocialMessageModel, 'deleteMany').mockResolvedValue({} as never);
     const convs = jest.spyOn(SocialConversationModel, 'deleteMany').mockResolvedValue({} as never);
     const links = jest.spyOn(SocialAccountConnectionModel, 'deleteMany').mockResolvedValue({} as never);
+    const reviews = jest.spyOn(ReviewModel, 'deleteMany').mockResolvedValue({} as never);
 
     const res = await request(app)
       .post('/api/v1/meta/data-deletion')
@@ -68,6 +70,7 @@ describe('Meta callbacks', () => {
     expect(filter.$or).toContainEqual({ 'metadata.connectedByUserId': 'fb-user-42' });
     expect(creds).toHaveBeenCalledWith({ socialProviderAccountId: { $in: ['acc1', 'acc2'] } });
     expect(links).toHaveBeenCalled();
+    expect(reviews).toHaveBeenCalledWith({ socialProviderAccountId: { $in: ['acc1', 'acc2'] } });
     expect(msgs).toHaveBeenCalledWith({ conversationId: { $in: ['conv1'] } });
     expect(convs).toHaveBeenCalled();
     expect(update.mock.calls[0]![1]).toMatchObject({ displayName: 'Deleted at owner request', profilePictureUrl: null, status: 'disconnected' });
