@@ -1,5 +1,18 @@
 import { ITokenStorage, MemoryTokenStorage } from './storage';
 
+const LOGIN_PATH = '/api/v1/auth/login';
+const LOGOUT_PATH = '/api/v1/auth/logout';
+const REFRESH_PATH = '/api/v1/auth/refresh';
+const NO_RETRY_PATHS = [LOGIN_PATH, LOGOUT_PATH, REFRESH_PATH];
+
+/** Asks the API to return the rotated refresh token in the body (no cookie jar here). */
+const REFRESH_TOKEN_TRANSPORT_HEADER = 'X-Refresh-Token-Transport';
+
+function isAuthEndpoint(endpoint: string): boolean {
+  const path = (endpoint.startsWith('/') ? endpoint : `/${endpoint}`).split('?')[0];
+  return NO_RETRY_PATHS.includes(path);
+}
+
 export interface VoxeraClientConfig {
   baseUrl: string;
   storage?: ITokenStorage;
@@ -25,6 +38,7 @@ export class VoxeraClient {
   private readonly storage: ITokenStorage;
   private readonly apiKey?: string;
   private readonly onUnauthorized?: () => void;
+  private refreshInFlight: Promise<boolean> | null = null;
 
   constructor(config: VoxeraClientConfig) {
     this.baseUrl = config.baseUrl.replace(/\/+$/, '');
@@ -61,45 +75,97 @@ export class VoxeraClient {
     return headers;
   }
 
-  public async request<T>(
-    endpoint: string,
-    options: RequestInit = {}
-  ): Promise<T> {
-    const url = `${this.baseUrl}${endpoint.startsWith('/') ? '' : '/'}${endpoint}`;
-    const baseHeaders = await this.getHeaders();
+  private buildUrl(endpoint: string): string {
+    return `${this.baseUrl}${endpoint.startsWith('/') ? '' : '/'}${endpoint}`;
+  }
 
-    const response = await fetch(url, {
+  private async send(endpoint: string, options: RequestInit): Promise<Response> {
+    const baseHeaders = await this.getHeaders();
+    return fetch(this.buildUrl(endpoint), {
       ...options,
       headers: {
         ...baseHeaders,
         ...(options.headers || {}),
       },
     });
+  }
 
-    if (response.status === 401) {
-      this.onUnauthorized?.();
-    }
-
+  private static async parse<T>(response: Response): Promise<T> {
     // Empty bodies (204, or proxies returning HTML) must not crash the caller.
-    const raw = await response.text();
-    let json: any = {};
-    try {
-      json = raw ? JSON.parse(raw) : {};
-    } catch {
-      json = {};
-    }
+    const json = (await response.json().catch(() => ({}))) as any;
     if (!response.ok) {
       const msg = json.error?.message || json.message || `Request failed (${response.status})`;
       throw new ApiRequestError(msg, response.status, json.error?.code, json.error?.details);
     }
-
     return json.data !== undefined ? json.data : json;
   }
 
+  /**
+   * Exchanges the stored refresh token for a new access token (and rotated
+   * refresh token). Concurrent callers share a single in-flight request.
+   * Resolves to true when new tokens were stored.
+   */
+  private refreshTokens(): Promise<boolean> {
+    if (!this.refreshInFlight) {
+      this.refreshInFlight = this.doRefresh().finally(() => {
+        this.refreshInFlight = null;
+      });
+    }
+    return this.refreshInFlight;
+  }
+
+  private async doRefresh(): Promise<boolean> {
+    // API-key clients authenticate per request and have no session to refresh.
+    if (this.apiKey || !this.storage.getRefreshToken) return false;
+    const refreshToken = await this.storage.getRefreshToken();
+    if (!refreshToken) return false;
+
+    try {
+      const response = await fetch(this.buildUrl(REFRESH_PATH), {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Accept: 'application/json',
+          [REFRESH_TOKEN_TRANSPORT_HEADER]: 'body',
+        },
+        body: JSON.stringify({ refreshToken }),
+      });
+      if (!response.ok) return false;
+      const data = await VoxeraClient.parse<{ accessToken?: string; refreshToken?: string }>(response);
+      if (!data.accessToken) return false;
+      await this.storage.setAccessToken(data.accessToken);
+      if (data.refreshToken && this.storage.setRefreshToken) {
+        await this.storage.setRefreshToken(data.refreshToken);
+      }
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  public async request<T>(
+    endpoint: string,
+    options: RequestInit = {}
+  ): Promise<T> {
+    let response = await this.send(endpoint, options);
+
+    if (response.status === 401 && !isAuthEndpoint(endpoint)) {
+      if (await this.refreshTokens()) {
+        response = await this.send(endpoint, options);
+      }
+      if (response.status === 401) {
+        this.onUnauthorized?.();
+      }
+    }
+
+    return VoxeraClient.parse<T>(response);
+  }
+
   // --- Auth APIs ---
-  public async login(email: string, password: string): Promise<{ accessToken: string; refreshToken: string; user: any }> {
-    const data = await this.request<{ accessToken: string; refreshToken: string; user: any }>('/api/v1/auth/login', {
+  public async login(email: string, password: string): Promise<{ accessToken: string; refreshToken?: string; user: any }> {
+    const data = await this.request<{ accessToken: string; refreshToken?: string; user: any }>(LOGIN_PATH, {
       method: 'POST',
+      headers: { [REFRESH_TOKEN_TRANSPORT_HEADER]: 'body' },
       body: JSON.stringify({ email, password }),
     });
     await this.storage.setAccessToken(data.accessToken);
@@ -111,7 +177,7 @@ export class VoxeraClient {
 
   public async logout(): Promise<void> {
     try {
-      await this.request('/api/v1/auth/logout', { method: 'POST' });
+      await this.request(LOGOUT_PATH, { method: 'POST' });
     } catch {
       // Ignore
     } finally {

@@ -2,7 +2,12 @@ import { Request, Response, NextFunction } from 'express';
 import { BaseController } from '../../common/base/base-controller';
 import { authService, AuthService } from './auth.service';
 import { sessionService, ISessionService } from './session.service';
-import { setRefreshTokenCookie, clearRefreshTokenCookie, REFRESH_TOKEN_COOKIE_NAME } from './cookie.utils';
+import {
+  setRefreshTokenCookie,
+  clearRefreshTokenCookie,
+  wantsRefreshTokenInBody,
+  REFRESH_TOKEN_COOKIE_NAME,
+} from './cookie.utils';
 import { UnauthorizedError } from '../../common/errors/unauthorized-error';
 import { config } from '../../config/index';
 
@@ -30,6 +35,7 @@ export class AuthController extends BaseController {
         user: result.user,
         accessToken: result.accessToken,
         expiresIn: result.expiresIn,
+        ...(wantsRefreshTokenInBody(req) ? { refreshToken: result.refreshToken } : {}),
       });
     } catch (error) {
       next(error);
@@ -45,6 +51,7 @@ export class AuthController extends BaseController {
         user: result.user,
         accessToken: result.accessToken,
         expiresIn: result.expiresIn,
+        ...(wantsRefreshTokenInBody(req) ? { refreshToken: result.refreshToken } : {}),
       });
     } catch (error) {
       next(error);
@@ -109,6 +116,7 @@ export class AuthController extends BaseController {
         user: result.user,
         accessToken: result.accessToken,
         expiresIn: result.expiresIn,
+        ...(wantsRefreshTokenInBody(req) ? { refreshToken: result.refreshToken } : {}),
       });
     } catch (error) {
       clearRefreshTokenCookie(res);
