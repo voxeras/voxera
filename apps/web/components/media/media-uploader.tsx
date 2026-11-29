@@ -105,7 +105,7 @@ export function MediaUploader({
           <T k="ui.mediaMediaUploader.clickToUploadOrDrag" />
         </h4>
         <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-          Images (PNG, JPG, GIF, WebP) or Videos (MP4, MOV) up to {Math.round(maxSizeBytes / (1024 * 1024))}MB
+          Images (PNG, JPG, GIF, WebP) or Videos (MP4, MOV) up to {Math.round(maxSizeBytes / (1024 * 1024))}<T k="ui.mediaAssetId.mb" />
         </p>
 
         {uploadProgress !== null && (

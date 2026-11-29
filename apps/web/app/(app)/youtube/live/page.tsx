@@ -88,14 +88,14 @@ export default function YoutubeLivePage() {
       </Button>
       {ingest ? (
         <div className="rounded-2xl border border-slate-200 p-4 text-sm dark:border-slate-800">
-          <p>RTMP URL: {ingest.ingestionAddress || 'Unavailable until YouTube returns an ingest address'}</p>
-          <p>Stream key: {ingest.streamName || 'Unavailable'}</p>
+          <p><T k="ui.youtubeLive.rtmpUrl" />{' '}{ingest.ingestionAddress || 'Unavailable until YouTube returns an ingest address'}</p>
+          <p><T k="ui.youtubeLive.streamKey" />{' '}{ingest.streamName || 'Unavailable'}</p>
         </div>
       ) : null}
       <ul className="space-y-2">
         {broadcasts.map((broadcast) => (
           <li key={broadcast.id} className="rounded-xl border border-slate-200 p-3 text-sm dark:border-slate-800">
-            <p className="font-medium">{broadcast.snippet?.title}</p>
+            <p className="font-medium"><T k={broadcast.snippet?.title} /></p>
             <p className="text-xs text-slate-500">
               {broadcast.status?.lifeCycleStatus} · {broadcast.id}
             </p>
@@ -132,7 +132,7 @@ export default function YoutubeLivePage() {
       </ul>
       {chatId ? (
         <div className="space-y-3">
-          <h2 className="font-semibold">Live chat {chatId}</h2>
+          <h2 className="font-semibold"><T k="ui.youtubeLive.liveChat" />{' '}{chatId}</h2>
           <div className="max-h-64 space-y-2 overflow-y-auto rounded-xl border border-slate-200 p-3 dark:border-slate-800">
             {messages.map((message) => (
               <p key={message.id} className="text-sm">
@@ -169,11 +169,11 @@ export default function YoutubeLivePage() {
               <T k="ui.youtubeLive.moderate" />
             </Button>
           </div>
-          <p className="text-xs text-slate-500">Bans: {bans.length} · Moderators: {moderators.length}</p>
+          <p className="text-xs text-slate-500"><T k="ui.youtubeLive.bans" />{' '}{bans.length} · Moderators: {moderators.length}</p>
           <div className="flex flex-wrap gap-2">
             {bans.map((ban) => (
               <Button key={ban.id} size="sm" variant="outline" onClick={() => youtubeApi.deleteBan(accountId, ban.id).then(() => refreshChat())}>
-                Unban {ban.snippet?.bannedUserDetails?.channelId}
+                <T k="ui.youtubeLive.unban" />{' '}{ban.snippet?.bannedUserDetails?.channelId}
               </Button>
             ))}
             {moderators.map((moderator) => (
@@ -183,7 +183,7 @@ export default function YoutubeLivePage() {
                 variant="outline"
                 onClick={() => youtubeApi.deleteModerator(accountId, moderator.id).then(() => refreshChat())}
               >
-                Remove mod {moderator.snippet?.moderatorDetails?.displayName || moderator.id}
+                <T k="ui.youtubeLive.removeMod" />{' '}{moderator.snippet?.moderatorDetails?.displayName || moderator.id}
               </Button>
             ))}
           </div>

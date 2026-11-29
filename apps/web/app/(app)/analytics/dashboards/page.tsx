@@ -154,7 +154,7 @@ export default function DashboardsListPage() {
               <div>
                 <div className="flex justify-between items-start mb-3">
                   <Badge variant="primary">{d.visibility.toUpperCase()}</Badge>
-                  <span className="text-xs text-slate-400">{d.widgets?.length || 0} Widgets</span>
+                  <span className="text-xs text-slate-400">{d.widgets?.length || 0}{' '}<T k="ui.analyticsDashboards.widgets" /></span>
                 </div>
                 <h3 className="font-semibold text-slate-900 dark:text-white text-lg">{d.name}</h3>
                 <p className="text-sm text-slate-500 dark:text-slate-400 mt-1 line-clamp-2">

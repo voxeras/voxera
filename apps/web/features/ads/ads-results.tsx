@@ -85,7 +85,7 @@ export function AdsResults({ refreshKey }: { refreshKey?: number }) {
                 <tr key={c.id} className="border-t border-slate-100 dark:border-slate-800">
                   <td className="px-3 py-2">
                     {c.name}
-                    {c.results?.error ? <span className="block text-[11px] text-amber-700">Last refresh failed: {c.results.error}</span> : null}
+                    {c.results?.error ? <span className="block text-[11px] text-amber-700"><T k="ui.adsAdsResults.lastRefreshFailed" />{' '}{c.results.error}</span> : null}
                   </td>
                   <td className="px-3 py-2">{c.provider}</td>
                   <td className="px-3 py-2 text-right tabular-nums">{money.format(c.results!.spend)}</td>

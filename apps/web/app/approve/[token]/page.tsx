@@ -63,7 +63,7 @@ export default function ClientApprovalPage() {
           <p className="whitespace-pre-wrap rounded-2xl border border-slate-200 bg-white p-4 text-sm text-slate-700 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-200">
             {item.text || 'This post has no caption yet.'}
           </p>
-          <p className="text-xs text-slate-500">Version {item.contentVersion} · {item.status}</p>
+          <p className="text-xs text-slate-500"><T k="ui.approveToken.version" />{' '}{item.contentVersion} · {item.status}</p>
           {item.status === 'pending' && !done ? (
             <>
               <textarea
@@ -81,7 +81,7 @@ export default function ClientApprovalPage() {
               </div>
             </>
           ) : (
-            <p className="text-sm text-slate-600 dark:text-slate-300">Recorded as {done || item.status}.</p>
+            <p className="text-sm text-slate-600 dark:text-slate-300"><T k="ui.approveToken.recordedAs" />{' '}{done || item.status}.</p>
           )}
           <a
             className="inline-flex text-sm font-semibold text-indigo-600"

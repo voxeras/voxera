@@ -30,7 +30,7 @@ function Reviews() {
         <article key={review.id} className="rounded-2xl border border-slate-200 p-4 text-sm dark:border-slate-800">
           <p className="font-medium">{review.author}</p>
           <p className="mt-1">{review.text || 'No comment text was returned.'}</p>
-          {review.reply ? <p className="mt-2 text-slate-500">Reply: {review.reply}</p> : null}
+          {review.reply ? <p className="mt-2 text-slate-500"><T k="ui.googleBusiness.reply" />{' '}{review.reply}</p> : null}
           <Button size="sm" variant="outline" className="mt-2" onClick={() => setSelected(review.id)}><T k="common.reply" /></Button>
         </article>
       ))}

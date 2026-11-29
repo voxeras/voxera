@@ -1,5 +1,6 @@
 'use client';
 
+import { T } from '@/components/i18n/t';
 import * as React from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Button, Badge } from '@voxera/ui';
@@ -87,7 +88,7 @@ export function AddonsSection({ canManage }: { canManage: boolean }) {
                   </Badge>
                 ) : null}
               </div>
-              <p className="text-sm text-slate-600 dark:text-slate-300">{a.description}</p>
+              <p className="text-sm text-slate-600 dark:text-slate-300"><T k={a.description} /></p>
               {a.unlocks.length ? <p className="text-xs text-slate-500">{t('addons.unlocks', { features: a.unlocks.join(', ') })}</p> : null}
               <p className="text-sm font-semibold text-slate-900 dark:text-white">
                 {t('addons.perMonth', { price: fmt.currency(a.price.monthly, a.price.currency) })}

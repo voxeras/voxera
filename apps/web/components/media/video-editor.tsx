@@ -242,7 +242,7 @@ export function VideoEditor({
               <div className="flex items-center gap-3 rounded-xl border border-line p-3 text-xs">
                 {coverPreview ? <img src={coverPreview} alt="Chosen cover frame" className="h-16 rounded-lg" /> : null}
                 <div className="flex-1">
-                  <p className="font-semibold">Cover at {formatClock(range.cover)}</p>
+                  <p className="font-semibold"><T k="ui.mediaVideoEditor.coverAt" />{' '}{formatClock(range.cover)}</p>
                   <p className="text-slate-500">
                     Used for Instagram Reels and TikTok{coverPreview ? ', and as the YouTube thumbnail (verified channels only)' : ''}.
                     {!frameReadable ? ' This video is too large to make a thumbnail image from in the browser.' : ''}

@@ -90,7 +90,7 @@ export function ListeningInsights({ streamId }: { streamId: string }) {
             {topics.data!.topics.map((t) => (
               <li key={t.label} className="space-y-1">
                 <div className="flex items-center justify-between gap-2 text-sm">
-                  <span className="font-medium">{t.label}</span>
+                  <span className="font-medium"><T k={t.label} /></span>
                   <span className="flex items-center gap-2">
                     <span className={`rounded-full px-2 py-0.5 text-xs font-semibold capitalize ${TONE[t.sentiment]}`}>{t.sentiment}</span>
                     <span className="w-10 text-right text-xs text-slate-500">{t.share}%</span>
@@ -102,7 +102,7 @@ export function ListeningInsights({ streamId }: { streamId: string }) {
                 <p className="text-xs text-slate-500">{t.summary}</p>
               </li>
             ))}
-            <li className="text-xs text-slate-400">Based on {topics.data!.mentionCount} mentions.</li>
+            <li className="text-xs text-slate-400"><T k="ui.componentsListeningInsights.basedOn" />{' '}{topics.data!.mentionCount} mentions.</li>
           </ul>
         )}
       </section>
@@ -121,7 +121,7 @@ export function ListeningInsights({ streamId }: { streamId: string }) {
                   {fmt.date(d.periodStart)} – {fmt.date(d.periodEnd)}
                 </p>
                 <p className="mt-1">{d.data.summary}</p>
-                {d.data.topics?.[0] && <p className="mt-1 text-xs text-slate-500">Top topic: {d.data.topics[0].label}</p>}
+                {d.data.topics?.[0] && <p className="mt-1 text-xs text-slate-500">Top topic: <T k={d.data.topics[0].label} /></p>}
               </li>
             ))}
           </ul>

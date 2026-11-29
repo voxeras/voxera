@@ -126,7 +126,7 @@ export function CsvImport() {
         <ul className="mt-2 space-y-1 text-xs text-slate-500">
           {errors.map((error) => (
             <li key={`${error.row}-${error.message}`}>
-              Row {error.row}: {error.message}
+              <T k="ui.calendarCsvImport.row" />{' '}{error.row}: {error.message}
             </li>
           ))}
         </ul>

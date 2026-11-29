@@ -1,3 +1,4 @@
+import { T } from '@/components/i18n/t';
 import * as React from 'react';
 
 /** Client-facing branding returned by the public API (white-label on Business/Enterprise). */
@@ -39,7 +40,7 @@ export function PoweredBy({ branding }: { branding?: PublicBranding | null }) {
   if (branding && !branding.showPoweredBy) return null;
   return (
     <p className="mt-10 text-center text-[11px] text-slate-400">
-      Powered by{' '}
+      <T k="ui.publicBranding.poweredBy" />{' '}
       <a href="/" className="underline">
         {'Voxera'}
       </a>

@@ -70,7 +70,7 @@ export default function ListeningAlertsPage() {
                     {alert.enabled ? 'Active' : 'Paused'}
                   </Badge>
                   <span className="text-[10px] text-slate-400 font-mono">
-                    Stream: {alert.streamName}
+                    <T k="ui.listeningAlerts.stream" />{' '}{alert.streamName}
                   </span>
                 </div>
 
@@ -79,9 +79,9 @@ export default function ListeningAlertsPage() {
                 </h3>
 
                 <div className="rounded-xl bg-slate-50 p-3 text-xs text-slate-600 dark:bg-slate-950/40 dark:text-slate-300 space-y-1 font-mono">
-                  <div>Type: {alert.thresholdType}</div>
+                  <div><T k="ui.listeningAlerts.type" />{' '}{alert.thresholdType}</div>
                   <div>Threshold: &gt; {alert.thresholdValue}</div>
-                  <div>Channels: {alert.channels.join(', ')}</div>
+                  <div><T k="ui.listeningAlerts.channels" />{' '}{alert.channels.join(', ')}</div>
                 </div>
               </div>
             </div>

@@ -51,7 +51,7 @@ export function WorkspaceCard({
         </p>
 
         <div className="flex items-center justify-between text-[11px] text-slate-400 border-t border-slate-100 pt-2.5 dark:border-slate-800">
-          <span>TZ: {workspace.settings?.timezone || 'UTC'}</span>
+          <span><T k="ui.workspacesWorkspaceCard.tz" />{' '}{workspace.settings?.timezone || 'UTC'}</span>
           <span>slug: {workspace.slug}</span>
         </div>
       </div>

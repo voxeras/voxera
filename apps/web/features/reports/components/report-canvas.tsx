@@ -44,10 +44,10 @@ export function ReportCanvas({
           <div className="flex items-center justify-between border-b border-slate-200 pb-2 dark:border-slate-800">
             <div>
               <h2 className="text-lg font-semibold tracking-tight text-slate-900 dark:text-white">
-                {section.title}
+                <T k={section.title} />
               </h2>
               {section.description && (
-                <p className="text-xs text-slate-400">{section.description}</p>
+                <p className="text-xs text-slate-400"><T k={section.description} /></p>
               )}
             </div>
 

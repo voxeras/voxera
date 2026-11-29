@@ -55,7 +55,7 @@ export default function BillingUsagePage() {
               <div key={item.label} className="space-y-1.5">
                 <div className="flex items-center justify-between text-xs font-semibold">
                   <span className="text-slate-700 dark:text-slate-300">
-                    {item.label}
+                    <T k={item.label} />
                     {over ? ' · Over plan' : ''}
                   </span>
                   <span className="font-mono text-slate-900 dark:text-white">

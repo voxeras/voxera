@@ -262,7 +262,7 @@ export default function Page() {
                   {feat.badge}
                 </span>
                 <h3 className="text-base font-bold text-white mt-2 mb-1.5">
-                  {feat.title}
+                  <T k={feat.title} />
                 </h3>
                 <p className="text-xs text-slate-400 leading-relaxed">
                   {feat.desc}
@@ -316,7 +316,7 @@ export default function Page() {
               }`}
             >
               <span><T k="ui.settingsBilling.annual" /></span>
-              <span className="rounded-full bg-emerald-500/20 text-emerald-400 px-1.5 py-0.2 text-[9px]">Save {LANDING_YEARLY_SAVINGS}%</span>
+              <span className="rounded-full bg-emerald-500/20 text-emerald-400 px-1.5 py-0.2 text-[9px]"><T k="common.save" />{' '}{LANDING_YEARLY_SAVINGS}%</span>
             </button>
           </div>
 
@@ -349,7 +349,7 @@ export default function Page() {
                       <span className="text-xs text-slate-400"> / month</span>
                       {billingCycle === 'yearly' && plan.priceYearly > 0 && (
                         <p className="text-[11px] text-slate-500 mt-1">
-                          Billed {plan.formattedYearly} yearly
+                          <T k="ui.page.billed" />{' '}{plan.formattedYearly} yearly
                         </p>
                       )}
                     </div>

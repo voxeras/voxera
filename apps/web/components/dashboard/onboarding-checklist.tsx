@@ -182,7 +182,7 @@ export function OnboardingChecklist({
                         : 'text-slate-900 dark:text-white'
                     }`}
                   >
-                    {item.title}
+                    <T k={item.title} />
                   </h4>
                   <p className="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400 leading-relaxed">
                     {item.desc}

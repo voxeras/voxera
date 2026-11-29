@@ -80,7 +80,7 @@ export default function ReportsIndexPage() {
 
                 <div>
                   <h3 className="text-sm font-bold text-slate-900 dark:text-white">
-                    {report.title}
+                    <T k={report.title} />
                   </h3>
                   <p className="text-xs text-slate-500 dark:text-slate-400 line-clamp-2 mt-1">
                     {report.description || 'Custom multi-block intelligence dossier.'}
@@ -88,8 +88,8 @@ export default function ReportsIndexPage() {
                 </div>
 
                 <div className="flex items-center justify-between text-[11px] text-slate-400 border-t border-slate-100 pt-2 dark:border-slate-800">
-                  <span>Range: {report.dateRange}</span>
-                  <span>Updated: {fmt.date(report.updatedAt)}</span>
+                  <span><T k="ui.reports.range" />{' '}{report.dateRange}</span>
+                  <span><T k="ui.reports.updated" />{' '}{fmt.date(report.updatedAt)}</span>
                 </div>
               </div>
 

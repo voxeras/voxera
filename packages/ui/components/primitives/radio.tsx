@@ -1,5 +1,6 @@
 import * as React from 'react';
 import { cn } from '../../utils/cn';
+import { UiText } from '../ui-text';
 
 export interface RadioOption {
   value: string;
@@ -81,7 +82,7 @@ export function RadioGroup({
                   isDisabled ? 'cursor-not-allowed opacity-60 text-slate-400' : 'text-slate-900 dark:text-slate-100'
                 )}
               >
-                {opt.label}
+                <UiText v={opt.label} />
               </label>
               {opt.description && (
                 <span className="text-xs text-slate-500 dark:text-slate-400">{opt.description}</span>

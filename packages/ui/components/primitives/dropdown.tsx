@@ -1,5 +1,6 @@
 import * as React from 'react';
 import { cn } from '../../utils/cn';
+import { UiText } from '../ui-text';
 
 export interface DropdownItem {
   id: string;
@@ -91,7 +92,7 @@ export function Dropdown({ trigger, items, align = 'left', className }: Dropdown
                 role="menuitem"
               >
                 {item.icon && <span className="h-4 w-4 shrink-0">{item.icon}</span>}
-                <span className="truncate">{item.label}</span>
+                <span className="truncate"><UiText v={item.label} /></span>
               </button>
             );
           })}

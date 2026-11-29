@@ -1,5 +1,6 @@
 import * as React from 'react';
 import { cn } from '../../utils/cn';
+import { UiText } from '../ui-text';
 
 export interface SwitchProps {
   checked?: boolean;
@@ -76,11 +77,11 @@ export function Switch({
                 disabled ? 'text-slate-400' : 'text-slate-900 dark:text-slate-100'
               )}
             >
-              {label}
+              <UiText v={label} />
             </span>
           )}
           {description && (
-            <span className="text-xs text-slate-500 dark:text-slate-400">{description}</span>
+            <span className="text-xs text-slate-500 dark:text-slate-400"><UiText v={description} /></span>
           )}
         </div>
       )}

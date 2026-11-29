@@ -1,5 +1,6 @@
 'use client';
 
+import { T } from '@/components/i18n/t';
 import * as React from 'react';
 
 export interface XPreviewProps {
@@ -97,7 +98,7 @@ export function XPreview({
                     {linkPreview.description.replace(/^https?:\/\//, '').split('/')[0] || 'voxera.com'}
                   </span>
                   <h5 className="text-xs font-bold text-slate-900 line-clamp-1 dark:text-white">
-                    {linkPreview.title}
+                    <T k={linkPreview.title} />
                   </h5>
                 </div>
               </div>

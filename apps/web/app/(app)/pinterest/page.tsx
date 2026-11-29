@@ -62,7 +62,7 @@ function PinterestBody() {
           {pins.map((pin) => (
             <article key={pin.id} className="rounded-2xl border border-slate-200 p-4 dark:border-slate-800">
               <p className="font-medium">{pin.title || 'Untitled pin'}</p>
-              <p className="text-sm text-slate-500">{pin.description}</p>
+              <p className="text-sm text-slate-500"><T k={pin.description} /></p>
               <div className="mt-2 flex gap-2">
                 <Button size="sm" variant="outline" onClick={() => setSelected(pin)}>
                   <T k="common.edit" />

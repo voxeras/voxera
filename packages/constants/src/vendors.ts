@@ -210,19 +210,21 @@ export const VENDOR_ALLOWANCES: Record<string, { units: Record<string, string>; 
   x: {
     units: { post: 'posts', post_with_link: 'posts', read: 'reads' },
     plans: {
-      free: { posts: 0, reads: 0 },
-      pro: { posts: 300, reads: 0 },
-      business: { posts: 1500, reads: 20000 },
-      enterprise: { posts: null, reads: 100000 },
+      // Fair-use caps (competitors sell "unlimited" posting): X bills per use, so the caps keep
+      // each plan's X cost well under its price. See docs/roadmap/pricing-benchmark.md.
+      free: { posts: 30, reads: 0 },
+      pro: { posts: 500, reads: 2000 },
+      business: { posts: 2000, reads: 10000 },
+      enterprise: { posts: 10000, reads: 50000 },
     },
   },
   data_partner: {
     units: { result: 'results', call: 'calls' },
     plans: {
       free: { results: 0, calls: 0 },
-      pro: { results: 5000, calls: 2000 },
-      business: { results: 25000, calls: 10000 },
-      enterprise: { results: 100000, calls: null },
+      pro: { results: 10000, calls: 3000 },
+      business: { results: 50000, calls: 15000 },
+      enterprise: { results: 250000, calls: null },
     },
   },
   modash: {

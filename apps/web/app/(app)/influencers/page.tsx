@@ -176,7 +176,7 @@ function CollaborationRow({ c, canEdit }: { c: Collaboration; canEdit: boolean }
     <li className="space-y-2 rounded-xl border border-line p-3 text-sm">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <p className="font-medium">{c.title}</p>
+          <p className="font-medium"><T k={c.title} /></p>
           <p className="text-xs text-slate-500">
             {c.campaignSlug} · {c.brief.deliverables}
             {c.brief.dueDate ? ` · due ${fmt.date(c.brief.dueDate)}` : ''}

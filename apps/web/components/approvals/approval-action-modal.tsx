@@ -47,7 +47,7 @@ export function ApprovalActionModal({
         {request && (
           <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 dark:border-slate-800 dark:bg-slate-950/40">
             <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
-              Content Snapshot (v{request.contentVersion})
+              <T k="ui.approvalActionModal.contentSnapshotV" />{request.contentVersion})
             </span>
             <p className="mt-1.5 whitespace-pre-wrap text-xs text-slate-800 dark:text-slate-200">
               {request.contentSnapshot?.text || request.contentItemId?.content?.text}

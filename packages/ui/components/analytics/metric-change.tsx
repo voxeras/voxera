@@ -1,5 +1,6 @@
 import * as React from 'react';
 import { cn } from '../../utils/cn';
+import { UiText } from '../ui-text';
 
 export interface MetricChangeProps {
   value: number; // e.g. +12.5 or -3.2
@@ -31,7 +32,7 @@ export function MetricChange({ value, period = 'vs prev. period', className }: M
       </span>
       {period && (
         <span className="text-[10px] font-normal text-slate-400 dark:text-slate-500">
-          {period}
+          <UiText v={period} />
         </span>
       )}
     </div>

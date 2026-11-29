@@ -95,7 +95,7 @@ export default function CompliancePage() {
             <div className="font-bold">
               {integrityResult.valid ? '✓ Cryptographic Chain Valid (No Tampering Detected)' : '⚠ Chain Integrity Failure'}
             </div>
-            <div>Records Verified: {integrityResult.totalRecordsChecked}</div>
+            <div><T k="ui.settingsCompliance.recordsVerified" />{' '}{integrityResult.totalRecordsChecked}</div>
             <div><T k="ui.settingsCompliance.lastBlockHash" />{' '}<span className="font-mono">{integrityResult.lastValidHash?.slice(0, 24)}...</span></div>
           </div>
         )}

@@ -65,7 +65,7 @@ export default function YoutubeMorePage() {
         <ul className="space-y-2">
           {subscriptions.map((subscription) => (
             <li key={subscription.id} className="flex items-center justify-between text-sm">
-              <span>{subscription.title}</span>
+              <span><T k={subscription.title} /></span>
               <Button size="sm" variant="outline" onClick={() => youtubeApi.unsubscribe(accountId, subscription.id).then(load)}>
                 <T k="ui.youtubeMore.unsubscribe" />
               </Button>
@@ -78,7 +78,7 @@ export default function YoutubeMorePage() {
         <ul className="space-y-1 text-sm text-slate-600 dark:text-slate-300">
           {activities.map((activity) => (
             <li key={activity.id}>
-              {activity.type}: {activity.title}
+              {activity.type}: <T k={activity.title} />
             </li>
           ))}
         </ul>

@@ -1,6 +1,6 @@
 # Remaining Work Plan: from "built" to "launched and enterprise-ready"
 
-**Date:** 2026-11-29 · **Follows:** [competitive-gap-plan.md](competitive-gap-plan.md), [completion-plan.md](completion-plan.md), [vendor-implementation-plan.md](vendor-implementation-plan.md) · **Branch:** `feat/platform-expansion` (nothing since `05c2cc1` committed yet)
+**Date:** 2026-11-29 · **Follows:** [competitive-gap-plan.md](competitive-gap-plan.md), [completion-plan.md](completion-plan.md), [vendor-implementation-plan.md](vendor-implementation-plan.md) · **Branch:** `main` (PR #2 merged 2026-11-29)
 
 Every engineering item in the competitive gap plan is built and tested. What's left is mostly outside the code: network approvals, vendor keys, staging, compliance, and decisions. This file lists all of it, then puts it into phases.
 
@@ -49,6 +49,8 @@ Weeks count from the day the pull request is opened. Phases overlap where nothin
 
 **Goal:** the code is on `main`, CI is green, staging runs.
 
+**Progress (2026-11-29):** A1 done (PR #2 merged). A3–A4 (staging) are postponed and A5 uses dummy legal details for now (both decided 2026-11-29). Step-by-step setup for A2–A6, the staging blueprint (now with payments, network apps, push, AI and alert settings) and a staging smoke check (`scripts/staging/check-staging.mjs`) are in [phase-a-checklist.md](phase-a-checklist.md).
+
 | # | Task | Owner |
 |---|---|---|
 | A1 | Commit, open the PR from `feat/platform-expansion`, fix anything CI finds on GitHub (including the first Maestro run), merge | E |
@@ -63,6 +65,8 @@ Weeks count from the day the pull request is opened. Phases overlap where nothin
 ### Phase B: Start the long waits (weeks 1–2, in parallel with A)
 
 **Goal:** everything with a multi-week lead time is submitted.
+
+**Progress (2026-11-29):** nothing submitted yet. B1–B2 (network reviews) are blocked until A5's real legal details are on production; B3–B8 are ready to do. The network review kit is updated for everything built since Phase 0, and each task's packet is in [phase-b-checklist.md](phase-b-checklist.md).
 
 | # | Task | Owner |
 |---|---|---|
@@ -80,6 +84,18 @@ Weeks count from the day the pull request is opened. Phases overlap where nothin
 ### Phase C: Prove it on staging (weeks 2–4)
 
 **Goal:** the product is tested against real services, not mocks.
+
+**Progress (2026-11-29):**
+
+| # | Status |
+|---|---|
+| C1 Load tests | ⛔ Blocked: needs staging (postponed) and k6 installed |
+| C2 Restore drill | 🟡 Script built (`scripts/dr/restore-drill.mjs`) and passing on development data (110 collections, 12 s); the real drill on an Atlas snapshot waits for staging |
+| C3 CRM sandbox checks | ⛔ Blocked: needs the B8 sandbox accounts |
+| C4 Live vendor checks | ⛔ Blocked: needs vendor keys (B6) and X billing (B3) |
+| C5 Add-on purchase in test mode | ⛔ Blocked: needs Stripe and Razorpay test keys (A4) |
+| C6 Push on real phones, store builds | ⛔ Blocked: needs Firebase, Apple and Play accounts and the upload key (B7) |
+| C7 Second web translation pass | ✅ Done: labels in data, dropdowns, tabs, badges, empty states and short labels next to values translated (es, pt, fr, hi); legal pages wait for review |
 
 | # | Task | Owner | Needs |
 |---|---|---|---|

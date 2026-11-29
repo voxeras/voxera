@@ -51,7 +51,7 @@ export function HelpPanel({ open, onClose }: { open: boolean; onClose: () => voi
         <div className="flex-1 overflow-y-auto p-4">
           {article ? (
             <article className="space-y-3">
-              <h3 className="text-base font-semibold text-ink">{article.title}</h3>
+              <h3 className="text-base font-semibold text-ink"><T k={article.title} /></h3>
               <HelpArticleBody article={article} compact />
               <Link href={`/help/${article.slug}`} target="_blank" className="inline-block pt-2 text-xs font-semibold text-indigo-600">
                 <T k="ui.helpHelpPanel.openInANewTab" />
@@ -72,7 +72,7 @@ export function HelpPanel({ open, onClose }: { open: boolean; onClose: () => voi
                 {results.map((a) => (
                   <li key={a.slug}>
                     <button type="button" onClick={() => setArticle(a)} className="w-full rounded-xl border border-line p-3 text-left hover:border-indigo-300">
-                      <span className="block text-sm font-semibold text-ink">{a.title}</span>
+                      <span className="block text-sm font-semibold text-ink"><T k={a.title} /></span>
                       <span className="block text-xs text-slate-500">{a.summary}</span>
                     </button>
                   </li>

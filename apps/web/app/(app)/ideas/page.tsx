@@ -79,7 +79,7 @@ export default function IdeasPage() {
           {drafts.map((draft) => (
             <li key={draft.id} className="rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
               <Link href={`/content/${draft.id}`} className="text-sm font-bold text-slate-900 dark:text-white">
-                {draft.title}
+                <T k={draft.title} />
               </Link>
               <p className="mt-1 line-clamp-3 text-xs text-slate-500">{draft.text}</p>
             </li>

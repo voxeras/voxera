@@ -21,11 +21,11 @@ export function ReportPreview({
         <div>
           <div className="flex items-center gap-2">
             <h1 className="text-2xl font-semibold tracking-tight text-slate-900 dark:text-white">
-              {report.title}
+              <T k={report.title} />
             </h1>
             {report.schedule?.enabled && (
               <span className="rounded-md bg-emerald-50 px-2 py-0.5 text-[10px] font-bold text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300">
-                Scheduled: {report.schedule.frequency}
+                <T k="ui.componentsReportPreview.scheduled" />{' '}{report.schedule.frequency}
               </span>
             )}
           </div>

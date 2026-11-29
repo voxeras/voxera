@@ -147,7 +147,7 @@ export default function EnterpriseSsoWizardPage() {
                 : 'text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800'
             }`}
           >
-            <div className="text-xs uppercase tracking-wider">Step {s.num}</div>
+            <div className="text-xs uppercase tracking-wider"><T k="ui.automationsAutomationId.step" />{' '}{s.num}</div>
             <div className="text-sm font-semibold">{labelForStep(s.num)}</div>
           </button>
         ))}

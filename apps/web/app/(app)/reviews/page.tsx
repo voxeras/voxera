@@ -70,7 +70,7 @@ function Summary() {
           );
         })}
         {s?.medianResponseHours !== null && s?.medianResponseHours !== undefined && (
-          <p className="mt-2 text-slate-500">Typical reply time: {s.medianResponseHours < 24 ? `${s.medianResponseHours} h` : `${Math.round(s.medianResponseHours / 24)} days`}</p>
+          <p className="mt-2 text-slate-500"><T k="ui.reviews.typicalReplyTime" />{' '}{s.medianResponseHours < 24 ? `${s.medianResponseHours} h` : `${Math.round(s.medianResponseHours / 24)} days`}</p>
         )}
       </div>
     </div>
@@ -316,7 +316,7 @@ export default function ReviewsPage() {
                 <T k="common.previous" />
               </Button>
               <span className="text-slate-500">
-                Page {filters.page} of {pages}
+                <T k="ui.reviews.page" />{' '}{filters.page} of {pages}
               </span>
               <Button size="sm" variant="outline" disabled={filters.page >= pages} onClick={() => setFilters({ ...filters, page: filters.page + 1 })}>
                 <T k="common.next" />

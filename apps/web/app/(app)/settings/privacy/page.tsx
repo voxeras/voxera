@@ -178,7 +178,7 @@ export default function PrivacySettingsPage() {
   return (
     <div className="max-w-3xl space-y-6">
       <p className="text-sm text-slate-500">
-        Signed in as {user?.email}. Read how we handle data in our{' '}
+        <T k="ui.settingsPrivacy.signedInAs" />{' '}{user?.email}. Read how we handle data in our{' '}
         <Link href="/privacy" className="font-medium text-indigo-600 underline">
           <T k="legal.privacy" />
         </Link>

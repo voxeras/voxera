@@ -1,5 +1,6 @@
 import * as React from 'react';
 import { cn } from '../../utils/cn';
+import { UiText } from '../ui-text';
 
 export interface PublicationStatusBadgeProps {
   status:
@@ -120,7 +121,7 @@ export function PublicationStatusBadge({
           config.pulse && 'animate-ping'
         )}
       />
-      <span>{config.label}</span>
+      <span><UiText v={config.label} /></span>
     </span>
   );
 }

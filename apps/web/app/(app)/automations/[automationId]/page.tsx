@@ -59,7 +59,7 @@ export default function AutomationDetailPage() {
             onClick={() => router.push(`/automations/${automationId}/runs`)}
             className="text-xs"
           >
-            View Run History ({rule.stats?.runsCount || 0})
+            <T k="ui.automationsAutomationId.viewRunHistory" />{rule.stats?.runsCount || 0})
           </Button>
           <Button
             variant="default"
@@ -107,7 +107,7 @@ export default function AutomationDetailPage() {
           <div className="space-y-1 text-xs text-slate-600 dark:text-slate-300">
             {rule.actions.map((a, i) => (
               <div key={a.id} className="rounded-lg bg-slate-50 p-2 font-mono dark:bg-slate-950/40">
-                Step {i + 1}: {a.type}
+                <T k="ui.automationsAutomationId.step" />{' '}{i + 1}: {a.type}
               </div>
             ))}
           </div>

@@ -114,7 +114,7 @@ export function MemberDetailDrawer({
                 {member.status}
               </Badge>
               <span className="text-[11px] text-slate-400">
-                Joined: {member.joinedAt ? fmt.date(member.joinedAt) : 'Pending'}
+                <T k="ui.memberDetailDrawer.joined" />{' '}{member.joinedAt ? fmt.date(member.joinedAt) : 'Pending'}
               </span>
             </div>
           </div>

@@ -58,7 +58,7 @@ export default function ApprovalDetailPage() {
             ← Back
           </Button>
           <h1 className="text-2xl font-semibold tracking-tight text-slate-900 dark:text-white">
-            Approval Review (v{request.contentVersion})
+            <T k="ui.approvalsApprovalId.approvalReviewV" />{request.contentVersion})
           </h1>
         </div>
 

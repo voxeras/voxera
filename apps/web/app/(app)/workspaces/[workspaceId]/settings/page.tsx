@@ -125,7 +125,7 @@ export default function WorkspaceSettingsPage() {
             ← Back
           </Button>
           <h1 className="text-2xl font-semibold tracking-tight text-slate-900 dark:text-white">
-            Workspace Settings: {workspace.name}
+            <T k="ui.workspacesWorkspaceIdSettings.workspaceSettings" />{' '}{workspace.name}
           </h1>
         </div>
       </div>
@@ -223,7 +223,7 @@ export default function WorkspaceSettingsPage() {
           {bioSocials.map((social, index) => (
             <li key={`${social.url}-${index}`} className="flex items-center justify-between text-sm">
               <span>
-                {social.label} · {social.url}
+                <T k={social.label} /> · {social.url}
               </span>
               <Button
                 type="button"
@@ -254,13 +254,13 @@ export default function WorkspaceSettingsPage() {
         </div>
         {orgSlug && workspace.slug ? (
           <p className="text-xs text-slate-500">
-            Public address: {typeof window !== 'undefined' ? window.location.origin : ''}/bio/{orgSlug}/{workspace.slug}
+            <T k="ui.workspacesWorkspaceIdSettings.publicAddress" />{' '}{typeof window !== 'undefined' ? window.location.origin : ''}/bio/{orgSlug}/{workspace.slug}
           </p>
         ) : null}
         <ul className="space-y-2">
           {bioLinks.map((link, index) => (
             <li key={link.code} className="flex items-center justify-between gap-3 text-sm">
-              <span className="text-slate-800 dark:text-slate-100">{link.title}</span>
+              <span className="text-slate-800 dark:text-slate-100"><T k={link.title} /></span>
               <div className="flex gap-1">
                 <Button
                   type="button"

@@ -9,3 +9,19 @@ The `backup_verifications` collection records automated backup verification runs
 - **MongoDB Point-in-Time Recovery (PITR)**: Continuous oplog tailing with hourly snapshots.
 - **Redis State Recovery**: Daily snapshot persistence with write-ahead log replay.
 - **S3 Media Storage**: Multi-region versioned object buckets with cross-region replication.
+
+## Restore drills (C2)
+
+`scripts/dr/restore-drill.mjs` dumps a database, restores it into a scratch database, checks every collection came back with a consistent document count (collections still being written to during the dump are allowed to land between the before and after counts), times each step against the RTO, and drops the scratch copy.
+
+```bash
+node scripts/dr/restore-drill.mjs --source "$MONGODB_URI" --target mongodb://localhost:27017/voxera_restore_drill --report docs/restore-drills.md
+```
+
+For a real drill, restore an **Atlas snapshot** into a scratch cluster (Atlas → Backup → Restore → to a new cluster), then point `--source` at that restored cluster and `--target` at a second scratch database with `--allow-remote-target`, so the drill checks the backup itself, not just a fresh dump.
+
+| Date | Source | Collections | Documents | Backup | Dump | Restore | Total | Result |
+|---|---|---|---|---|---|---|---|---|
+| 2026-11-29 | localhost / voxera_qc (development data) | 110 | 5,636 | 0.1 MB | 0.1s | 11.9s | 12.0s | Pass (development only) |
+
+**Still to do:** run it against a restored Atlas snapshot of production-sized data on staging (postponed with A3), and record the time to bring the API and worker back up on the restored cluster, which is what the 1-hour RTO measures.

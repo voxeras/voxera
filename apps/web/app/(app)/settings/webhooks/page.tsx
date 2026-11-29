@@ -82,7 +82,7 @@ export default function WebhookSettingsPage() {
                   </span>
                 </div>
                 {wh.description && (
-                  <p className="mt-1 max-w-2xl text-sm text-slate-500 dark:text-slate-400">{wh.description}</p>
+                  <p className="mt-1 max-w-2xl text-sm text-slate-500 dark:text-slate-400"><T k={wh.description} /></p>
                 )}
                 <div className="flex flex-wrap gap-1 pt-1">
                   {wh.events.map((e) => (

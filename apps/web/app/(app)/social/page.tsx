@@ -264,7 +264,7 @@ function SocialAccountsContent() {
       <div className="space-y-4">
         <div className="flex items-center justify-between gap-3">
           <h2 className="text-xs font-semibold uppercase tracking-wider text-slate-500">
-            Connected Channels ({accounts.length})
+            <T k="ui.social.connectedChannels" />{accounts.length})
           </h2>
           {hasMetaAccounts ? (
             <Button

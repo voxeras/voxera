@@ -3,11 +3,13 @@
 **Purpose:** everything needed to submit Voxera for Meta, TikTok, LinkedIn, X and Google reviews. Reviews take 4–12 weeks, so submit as soon as production is live.
 **Owner:** founder (submission) + 1 engineer (screencasts, test accounts).
 
+**Updated 2026-11-29** for everything built since Phase 0: Instagram Login, WhatsApp, Messenger/Instagram chatbot buttons, Instagram hashtag search, Facebook reviews, Meta and LinkedIn boosting, YouTube studio scopes, and X pay-per-use. Phase B step-by-step: [phase-b-checklist.md](../roadmap/phase-b-checklist.md).
+
 ## 1. Before submitting: must be true on production
 
 | Item | Where | Status |
 |---|---|---|
-| Public Privacy Policy | `https://<web>/privacy` | ✅ built. Set `NEXT_PUBLIC_LEGAL_*` first; unset values show as `[placeholders]` |
+| Public Privacy Policy | `https://<web>/privacy` | ✅ built. ⚠️ Development uses **dummy** company details (A5); reviewers reject dummy or placeholder details, so set the real `NEXT_PUBLIC_LEGAL_*` values before submitting. `scripts/staging/check-staging.mjs --strict-legal` must pass. |
 | Public Terms of Service | `https://<web>/terms` | ✅ built |
 | Data deletion instructions page | `https://<web>/data-deletion` | ✅ built, with confirmation-code lookup |
 | Meta data deletion callback | `https://<api>/api/v1/meta/data-deletion` | ✅ built: verifies `signed_request`, deletes tokens, inbox and profile data, returns `{url, confirmation_code}` |
@@ -41,8 +43,13 @@
 | `instagram_manage_comments` | IG comments in Inbox, reply | Reply to an IG comment from Inbox |
 | `instagram_manage_insights` | IG analytics | Analytics → IG account metrics |
 | `instagram_manage_messages` | IG DMs in Inbox | DM arrives → reply from Inbox |
+| `instagram_business_basic`, `instagram_business_content_publish`, `instagram_business_manage_comments`, `instagram_business_manage_insights`, `instagram_business_manage_messages` | **Instagram Login** (connect an Instagram professional account without a Facebook Page) when `INSTAGRAM_CLIENT_ID` is set; same features as the rows above | Connect Instagram with Instagram Login → publish, comment reply, DM reply, insights |
+| `pages_messaging`, `instagram_manage_messages` (also covers the **chatbot**) | Multi-step chatbot flows answer DMs with tappable quick-reply buttons and hand over to a person | DM the Page → bot asks a question with buttons → tap one → hand-off note in Inbox |
+| `pages_read_user_content` (also covers **Facebook reviews**) | Facebook recommendations in Reviews, with replies | Reviews page shows a Facebook recommendation → reply |
+| **Instagram Public Content Access** (a feature, requested with `instagram_basic`) | Instagram hashtag search in Listening streams | Listening → stream with `#hashtag` → recent public posts appear |
 | `threads_basic`, `threads_content_publish`, `threads_manage_replies`, `threads_read_replies`, `threads_manage_insights` | Threads publishing, replies and insights | Same pattern for Threads |
-| `ads_management`, `ads_read` *(later, for G7 boosting)* | Boost posts | Submit separately when G7 ships |
+| `whatsapp_business_management`, `whatsapp_business_messaging`, `business_management` | WhatsApp Business inbox and approved templates | Connect WhatsApp → message arrives in Inbox → reply, and send an approved template outside 24 hours |
+| `ads_management`, `ads_read` + **Marketing API** Standard access | **Built:** Boost a published Facebook or Instagram post (budget, country, age, end date, spend approval) and results on the Ads page. Uses the ad account token saved on the Ads page. | Ads → add the ad account → History → Boost a post → campaign appears in Ads Manager (paused until switched on) |
 
 **Test user for reviewers:** create a Voxera account `meta-review@<your-domain>` on production with a Business plan. Pre-connect a test Page and IG account, and put the login in the review notes. Don't use real customer data.
 
@@ -73,15 +80,18 @@
 - Before approval, Voxera requests only member scopes (`openid profile email w_member_social`), so personal-profile posting works.
 - ⬜ After LinkedIn approves Community Management API access, set `LINKEDIN_ORGANIZATION_ACCESS=true` on the API. Voxera then also requests `w_organization_social`, `r_organization_social` and `rw_organization_admin`, and finds the Pages the person administers, with their real names and logos. Existing LinkedIn connections must reconnect to grant the new scopes.
 - Application needs: a LinkedIn Page for Voxera, the legal entity, the privacy policy URL, and a use-case description ("social media management for businesses: scheduling, publishing and analytics for company Pages").
+- **Advertising API (separate application):** boosting Company Page posts is built (campaign group, campaign, creative, location and seniority targeting, spend approval, results). It needs the Advertising API product and an ad account token with `rw_ads`. Use case: "let businesses boost their organic Company Page posts as Sponsored Content and see the results".
 
 ## 5. X (Twitter)
 
 - Scopes: `tweet.read`, `tweet.write`, `users.read`, `offline.access`.
-- No review, but the **Free tier only allows ~500 posts per month** across all customers. ⬜ Leadership decision 3: buy the Basic or Pro tier before launch.
+- No review. X moved to **pay-per-use** (about $0.015 per post, $0.20 per post with a link, $0.005 per post read). Voxera meters every X post and read against each plan's fair-use allowance (see [pricing-benchmark.md](../roadmap/pricing-benchmark.md)).
+- ⬜ Buy credits / set up billing on the X developer account, then set a monthly budget with hard cap in admin → Vendors → X, and save the app bearer token there for usage reports.
 
 ## 6. Google (YouTube + Business Profile): OAuth verification
 
-- Scopes: `youtube.upload`, `youtube.readonly` (sensitive) and `business.manage` (sensitive).
+- Scopes: `youtube.readonly`, `youtube.upload`, `youtube.force-ssl` (comments, captions, playlists, channel sections, live chat moderation in YouTube Studio) and `yt-analytics.readonly` (sensitive), plus `business.manage` (sensitive) for Business Profile.
+- **YouTube quota:** the default 10,000 units a day covers only a few uploads (an upload costs about 1,600 units). Apply for a quota extension through the YouTube API Services audit form at the same time.
 - Needs: domain verified in Search Console, the privacy policy on the same domain with the Limited Use statement (done), the app homepage linking to the privacy policy (done: footer), and a demo video showing each scope in use with the OAuth consent screen and client ID visible.
 - Business Profile API access also needs the separate GBP API access request form.
 
@@ -95,10 +105,16 @@
 
 | Network | Submitted | Status | Notes |
 |---|---|---|---|
-| Meta | ⬜ | | |
+| Meta App Review (pages, Instagram, Messenger, Threads) | ⬜ | | Needs Business verification first |
+| Meta: Instagram Public Content Access | ⬜ | | For hashtag search |
+| Meta: Marketing API (`ads_management`, `ads_read`) | ⬜ | | For boosting |
+| Meta: WhatsApp Business | ⬜ | | |
 | TikTok | ⬜ | | |
-| LinkedIn CMA | ⬜ | | Needs the scope change above |
-| Google OAuth | ⬜ | | |
+| LinkedIn CMA | ⬜ | | Then set `LINKEDIN_ORGANIZATION_ACCESS=true` |
+| LinkedIn Advertising API | ⬜ | | For boosting |
+| Google OAuth verification | ⬜ | | |
+| YouTube quota extension | ⬜ | | |
 | GBP API access | ⬜ | | |
 | Pinterest Standard | ⬜ | | |
-| X paid tier | ⬜ | | Leadership decision |
+| X pay-per-use billing | ⬜ | | Budget in admin → Vendors → X |
+| Trustpilot partner program | ⬜ | | Not a network review; see Phase B |

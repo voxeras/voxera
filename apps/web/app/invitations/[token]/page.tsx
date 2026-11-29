@@ -123,7 +123,7 @@ export default function AcceptInvitationPage() {
               </Badge>
             </div>
             {invitation?.inviterName && (
-              <p className="mt-2 text-[11px] text-slate-400">Invited by {invitation.inviterName}</p>
+              <p className="mt-2 text-[11px] text-slate-400"><T k="ui.invitationsToken.invitedBy" />{' '}{invitation.inviterName}</p>
             )}
           </div>
 
@@ -136,7 +136,7 @@ export default function AcceptInvitationPage() {
                 onClick={handleAccept}
                 isLoading={isAccepting}
               >
-                Accept & join {invitation?.organizationName || 'team'}
+                <T k="ui.invitationsToken.acceptJoin" />{' '}{invitation?.organizationName || 'team'}
               </Button>
               <p className="text-center text-xs text-slate-400">
                 <T k="ui.invitationsToken.loggedInAs" />{' '}<span className="font-semibold text-slate-700 dark:text-slate-300">{user?.email}</span>

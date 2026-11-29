@@ -124,7 +124,7 @@ export function PlatformVariants({
             <div className="mt-3 space-y-2 rounded-xl bg-slate-50 p-3 dark:bg-slate-950/40">
               <div className="flex items-center justify-between">
                 <span className="text-xs font-semibold capitalize text-slate-700 dark:text-slate-300">
-                  {activeTabProvider} Custom Copy
+                  {activeTabProvider}{' '}<T k="ui.composerPlatformVariants.customCopy" />
                 </span>
                 {variants[activeTabProvider]?.text !== undefined ? (
                   <Button
@@ -151,10 +151,10 @@ export function PlatformVariants({
               {PROVIDER_CAPABILITIES[activeTabProvider as keyof typeof PROVIDER_CAPABILITIES] && (
                 <div className="flex items-center justify-between text-[11px] text-slate-400">
                   <span>
-                    Limit: {PROVIDER_CAPABILITIES[activeTabProvider as keyof typeof PROVIDER_CAPABILITIES].maxTextLength} characters
+                    <T k="ui.composerPlatformVariants.limit" />{' '}{PROVIDER_CAPABILITIES[activeTabProvider as keyof typeof PROVIDER_CAPABILITIES].maxTextLength} characters
                   </span>
                   <span>
-                    Current: {(variants[activeTabProvider]?.text ?? baseText).length} characters
+                    <T k="ui.composerPlatformVariants.current" />{' '}{(variants[activeTabProvider]?.text ?? baseText).length} characters
                   </span>
                 </div>
               )}

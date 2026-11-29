@@ -33,10 +33,10 @@ describe('X read metering', () => {
 
   it('stops reads past the plan allowance, before calling X', async () => {
     jest.spyOn(VendorConfigModel, 'find').mockReturnValue(lean([]) as never);
-    jest.spyOn(VendorUsageModel, 'find').mockReturnValue(lean([{ units: { read: 20000 } }]) as never);
+    jest.spyOn(VendorUsageModel, 'find').mockReturnValue(lean([{ units: { read: 10000 } }]) as never);
     jest.spyOn(orgLimit, 'planFor').mockResolvedValue('business');
     const call = jest.fn();
-    await expect(meteredXRead('org1', call, () => 0)).rejects.toThrow(/20,000 X API reads/);
+    await expect(meteredXRead('org1', call, () => 0)).rejects.toThrow(/10,000 X API reads/);
     expect(call).not.toHaveBeenCalled();
   });
 });

@@ -153,7 +153,7 @@ export default function LegalHoldsPage() {
                 <tr key={h._id}>
                   <td className="p-4">
                     <div className="font-semibold text-slate-900 dark:text-white">{h.name}</div>
-                    {h.description && <div className="text-xs text-slate-500 mt-0.5">{h.description}</div>}
+                    {h.description && <div className="text-xs text-slate-500 mt-0.5"><T k={h.description} /></div>}
                   </td>
                   <td className="p-4">
                     <Badge variant={h.status === 'active' ? 'warning' : 'outline'}>
@@ -170,7 +170,7 @@ export default function LegalHoldsPage() {
                         <T k="ui.settingsLegalHolds.releaseHold" />
                       </Button>
                     ) : (
-                      <span className="text-xs text-slate-400">Released {h.releasedAt ? fmt.date(h.releasedAt) : ''}</span>
+                      <span className="text-xs text-slate-400"><T k="ui.settingsLegalHolds.released" />{' '}{h.releasedAt ? fmt.date(h.releasedAt) : ''}</span>
                     )}
                   </td>
                 </tr>

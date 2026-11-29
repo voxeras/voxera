@@ -174,7 +174,7 @@ export default function AnalyticsOverviewPage() {
                       <div className="mt-2 grid grid-cols-3 gap-2 text-slate-600 dark:text-slate-300">
                         <span>Impr. {fmt.number(item.insights?.impressions || 0)}</span>
                         <span>Eng. {fmt.number(item.insights?.engagements || 0)}</span>
-                        <span>Views {fmt.number(item.insights?.videoViews || 0)}</span>
+                        <span><T k="ui.analyticsBenchmarks.views" />{' '}{fmt.number(item.insights?.videoViews || 0)}</span>
                       </div>
                     )}
                   </div>

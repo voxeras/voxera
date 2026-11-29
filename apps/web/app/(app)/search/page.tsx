@@ -87,12 +87,12 @@ export default function SearchPage() {
                       {item.category ? item.category.replace('_', ' ') : 'ITEM'}
                     </Badge>
                     <h3 className="text-xs font-bold text-slate-900 group-hover:text-primary-600 dark:text-white dark:group-hover:text-primary-400">
-                      {item.title}
+                      <T k={item.title} />
                     </h3>
                   </div>
                   {item.subtitle && (
                     <span className="text-[11px] text-slate-400 font-mono">
-                      {item.subtitle}
+                      <T k={item.subtitle} />
                     </span>
                   )}
                 </div>

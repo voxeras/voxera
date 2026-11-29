@@ -1,5 +1,6 @@
 import * as React from 'react';
 import { cn } from '../../utils/cn';
+import { UiText } from '../ui-text';
 
 export interface TextareaProps
   extends React.TextareaHTMLAttributes<HTMLTextAreaElement> {
@@ -21,7 +22,7 @@ export const Textarea = React.forwardRef<HTMLTextAreaElement, TextareaProps>(
             htmlFor={inputId}
             className="text-xs font-semibold uppercase tracking-wider text-slate-700 dark:text-slate-300"
           >
-            {label}
+            <UiText v={label} />
           </label>
         )}
         <textarea

@@ -109,11 +109,11 @@ export default function OrganizationDetailPage() {
               {organization.name}
             </h1>
             <div className="flex flex-wrap items-center gap-3 text-xs text-slate-400">
-              <span>Slug: {organization.slug}</span>
+              <span><T k="ui.organizationsOrganizationId.slug" />{' '}{organization.slug}</span>
               <span>•</span>
-              <span>Industry: {organization.industry || 'General'}</span>
+              <span><T k="ui.organizationsOrganizationId.industry" />{' '}{organization.industry || 'General'}</span>
               <span>•</span>
-              <span>Created: {fmt.date(organization.createdAt)}</span>
+              <span><T k="ui.organizationsOrganizationId.created" />{' '}{fmt.date(organization.createdAt)}</span>
             </div>
           </div>
         </div>

@@ -45,11 +45,11 @@ export function SessionCard({
           </div>
 
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-slate-400">
-            <span>IP: {session.ipAddress || '127.0.0.1'}</span>
+            <span><T k="ui.securitySessionCard.ip" />{' '}{session.ipAddress || '127.0.0.1'}</span>
             <span>•</span>
-            <span>Created: {fmt.date(session.createdAt)}</span>
+            <span><T k="ui.organizationsOrganizationId.created" />{' '}{fmt.date(session.createdAt)}</span>
             <span>•</span>
-            <span>Last Active: {fmt.time(session.lastUsedAt || session.createdAt)}</span>
+            <span><T k="ui.securitySessionCard.lastActive" />{' '}{fmt.time(session.lastUsedAt || session.createdAt)}</span>
           </div>
         </div>
       </div>

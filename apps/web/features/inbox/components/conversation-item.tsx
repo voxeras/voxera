@@ -128,12 +128,12 @@ function SlaBadge({ dueAt }: { dueAt: string }) {
   const minutes = Math.round((new Date(dueAt).getTime() - Date.now()) / 60_000);
   const fmt = (m: number) => (m >= 120 ? `${Math.round(m / 60)}h` : `${m}m`);
   if (minutes < 0) {
-    return <span className="rounded-md bg-red-100 px-1.5 py-0.5 text-[10px] font-semibold text-red-700 dark:bg-red-950/50 dark:text-red-300">Overdue {fmt(-minutes)}</span>;
+    return <span className="rounded-md bg-red-100 px-1.5 py-0.5 text-[10px] font-semibold text-red-700 dark:bg-red-950/50 dark:text-red-300"><T k="ui.componentsConversationItem.overdue" />{' '}{fmt(-minutes)}</span>;
   }
   const soon = minutes <= 15;
   return (
     <span className={`rounded-md px-1.5 py-0.5 text-[10px] font-semibold ${soon ? 'bg-amber-100 text-amber-800 dark:bg-amber-950/50 dark:text-amber-300' : 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300'}`}>
-      Reply in {fmt(minutes)}
+      <T k="ui.componentsConversationItem.replyIn" />{' '}{fmt(minutes)}
     </span>
   );
 }

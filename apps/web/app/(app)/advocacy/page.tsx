@@ -110,7 +110,7 @@ export default function AdvocacyPage() {
             <option value=""><T k="ui.advocacy.chooseAPack" /></option>
             {packs.map((pack) => (
               <option key={pack.id} value={pack.id}>
-                {pack.title}
+                <T k={pack.title} />
               </option>
             ))}
           </select>
