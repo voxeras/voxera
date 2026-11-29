@@ -157,15 +157,15 @@ File: `packages/constants/src/vendors.ts` (`VENDOR_ALLOWANCES`).
 
 | Vendor | Unit | Free | Pro | Business | Enterprise |
 |---|---|---|---|---|---|
-| X | Posts | 0 | 300 | 1,500 | unlimited |
-| X | Reads | 0 | 0 | 20,000 | 100,000 |
-| News/blog/forum listening | Results | 0 | 5,000 | 25,000 | 100,000 |
-| News/blog/forum listening | Calls | 0 | 2,000 | 10,000 | unlimited |
+| X | Posts (fair use) | 30 | 500 | 2,000 | 10,000 |
+| X | Reads | 0 | 2,000 | 10,000 | 50,000 |
+| News/blog/forum listening | Results | 0 | 10,000 | 50,000 | 250,000 |
+| News/blog/forum listening | Calls | 0 | 3,000 | 15,000 | unlimited |
 | Modash (creator discovery) | Searches | 0 | 0 | 50 | 300 |
 | Modash | Audience reports | 0 | 0 | 20 | 100 |
 | Yelp | Calls | Only with the Yelp reviews add-on (1,500) | | | |
 
-Question to settle: should **Pro have X reads** (today 0, so X listening and the X studio list are Business and up)?
+Matched to competitors on 2026-11-29 (fair-use model, sized to our per-use costs); reasoning and sources in [pricing-benchmark.md](pricing-benchmark.md). Pro now includes 2,000 X reads.
 
 ### Decision 3: X spend
 
@@ -180,11 +180,11 @@ File: `packages/constants/src/addons.ts` (`ADDON_CATALOG`). Prices are per month
 
 | Add-on | USD | INR | Available from | Gives |
 |---|---|---|---|---|
-| Listening Plus | $49 | ₹1,999 | Pro | +20,000 results and +5,000 calls a month |
-| Creator discovery | $99 | ₹3,999 | Pro | Turns on Discover; +100 searches and +40 audience reports |
+| Listening Plus | $199 | ₹7,999 | Pro | +150,000 results, +20,000 calls and +10,000 X reads a month |
+| Creator discovery | $149 | ₹5,999 | Pro | Turns on Discover; +300 searches and +100 audience reports |
 | Yelp reviews | $29 | ₹999 | Business | Yelp review sources; 1,500 calls a month |
 
-Questions to settle: offer Yelp at all in year 1 (the gap plan's decision 4)? Are these prices right?
+Prices matched against Sprout, Agorapulse, Modash and Birdeye on 2026-11-29 (see [pricing-benchmark.md](pricing-benchmark.md)). Still to settle: offer Yelp at all in year 1 (the gap plan's decision 4)?
 
 ### Record the outcome
 

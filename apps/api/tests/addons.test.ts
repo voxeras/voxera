@@ -13,19 +13,20 @@ const actor = { id: 'u1', name: 'Asha', email: 'asha@example.com' };
 describe('add-on catalog', () => {
   it('adds add-on allowance on top of the plan, and leaves uncapped allowances uncapped', () => {
     expect(allowanceFor('modash', 'search', 'pro')).toEqual({ key: 'searches', limit: 0 });
-    expect(allowanceFor('modash', 'search', 'pro', ['creator_discovery'])).toEqual({ key: 'searches', limit: 100 });
-    expect(allowanceFor('modash', 'report', 'business', ['creator_discovery'])).toEqual({ key: 'reports', limit: 60 });
+    expect(allowanceFor('modash', 'search', 'pro', ['creator_discovery'])).toEqual({ key: 'searches', limit: 300 });
+    expect(allowanceFor('modash', 'report', 'business', ['creator_discovery'])).toEqual({ key: 'reports', limit: 120 });
     expect(allowanceFor('yelp', 'call', 'business')).toEqual({ key: 'calls', limit: 0 });
     expect(allowanceFor('yelp', 'call', 'business', ['yelp_reviews'])).toEqual({ key: 'calls', limit: 1500 });
-    expect(allowanceFor('x', 'post', 'enterprise', ['listening_plus'])).toEqual({ key: 'posts', limit: null });
+    expect(allowanceFor('x', 'read', 'pro', ['listening_plus'])).toEqual({ key: 'reads', limit: 12000 });
+    expect(allowanceFor('data_partner', 'call', 'enterprise', ['listening_plus'])).toEqual({ key: 'calls', limit: null });
   });
 
   it('switches features on and prices by country like the plans', () => {
     expect(featuresWithAddons(['listening', 'inbox'], ['creator_discovery'])).toEqual(['listening', 'inbox', 'influencers']);
     const discovery = addonDefinition('creator_discovery')!;
-    expect(addonPrice(discovery, 'US')).toMatchObject({ currency: 'USD', monthly: 99, yearly: 990 });
-    expect(addonPrice(discovery, 'IN')).toMatchObject({ currency: 'INR', monthly: 3999, yearly: 39990 });
-    expect(addonPrice(discovery, 'BR')).toMatchObject({ currency: 'BRL', monthly: 294.03 });
+    expect(addonPrice(discovery, 'US')).toMatchObject({ currency: 'USD', monthly: 149, yearly: 1490 });
+    expect(addonPrice(discovery, 'IN')).toMatchObject({ currency: 'INR', monthly: 5999, yearly: 59990 });
+    expect(addonPrice(discovery, 'BR')).toMatchObject({ currency: 'BRL', monthly: 442.53 });
   });
 
   it('counts only add-ons that are on, paid for and allowed on the current plan', () => {
@@ -91,10 +92,10 @@ describe('buying and removing add-ons', () => {
     const out = await new AddonService().buy('org1', 'creator_discovery', actor);
     expect(out).toEqual({ status: 'active', gateway: 'stripe' });
     expect(stripe.addSubscriptionItem).toHaveBeenCalledWith(
-      expect.objectContaining({ subscriptionId: 'sub_1', amount: 990, currency: 'usd', interval: 'year', metadata: { organizationId: 'org1', addon: 'creator_discovery' } })
+      expect.objectContaining({ subscriptionId: 'sub_1', amount: 1490, currency: 'usd', interval: 'year', metadata: { organizationId: 'org1', addon: 'creator_discovery' } })
     );
     const push = (SubscriptionModel.updateOne as jest.Mock).mock.calls.find((c) => c[1].$push)[1].$push.addons;
-    expect(push).toMatchObject({ slug: 'creator_discovery', status: 'active', provider: 'stripe', stripeItemId: 'si_addon', priceMonthly: 99 });
+    expect(push).toMatchObject({ slug: 'creator_discovery', status: 'active', provider: 'stripe', stripeItemId: 'si_addon', priceMonthly: 149 });
   });
 
   it('Stripe: a declined card adds nothing', async () => {
@@ -123,7 +124,7 @@ describe('buying and removing add-ons', () => {
     razorpay.createOrder.mockResolvedValue({ id: 'order_1', amount: 200000, currency: 'INR' });
     const out = await new AddonService().buy('org1', 'creator_discovery', actor);
     expect(out).toMatchObject({ status: 'pending_payment', razorpayOrderId: 'order_1', keyId: 'rzp_test_key' });
-    expect(razorpay.createOrder.mock.calls[0][0]).toMatchObject({ amount: 2000, currency: 'INR', notes: { organizationId: 'org1', kind: 'addon', addon: 'creator_discovery' } });
+    expect(razorpay.createOrder.mock.calls[0][0]).toMatchObject({ amount: 3000, currency: 'INR', notes: { organizationId: 'org1', kind: 'addon', addon: 'creator_discovery' } });
 
     const payment = { razorpay_order_id: 'order_1', razorpay_payment_id: 'pay_1', razorpay_signature: 'sig' };
     razorpay.verifyPaymentSignature.mockReturnValue(true);

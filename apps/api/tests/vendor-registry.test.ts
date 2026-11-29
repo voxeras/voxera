@@ -106,16 +106,16 @@ describe('keys, usage and allowances', () => {
 
   it('blocks X posts past the plan allowance, counting link posts as posts', async () => {
     jest.spyOn(VendorConfigModel, 'find').mockReturnValue(lean([]) as never);
-    (VendorUsageModel.find as jest.Mock).mockReturnValue(lean([{ units: { post: 1000, post_with_link: 499 } }]));
+    (VendorUsageModel.find as jest.Mock).mockReturnValue(lean([{ units: { post: 1500, post_with_link: 499 } }]));
     await expect(assertVendorAvailable('x', 'org1', { post_with_link: 1 })).resolves.toBeUndefined();
     await expect(assertVendorAvailable('x', 'org1', { post: 2 })).rejects.toMatchObject({ code: 'plan_limit' });
     (orgLimit.planFor as jest.Mock).mockResolvedValue('free');
-    await expect(assertVendorAvailable('x', 'org1', { post: 1 })).rejects.toThrow(/doesn’t include X API posts/);
+    await expect(assertVendorAvailable('x', 'org1', { post: 1 })).rejects.toThrow(/used its 30 X API posts/);
   });
 
   it('bills each X thread post, more when it has a link', () => {
     expect(xPostUnits({ text: 'Launch! https://voxera.io' }, [{ text: 'More' }, { text: 'Docs https://x.co/a' }])).toEqual({ post_with_link: 2, post: 1 });
-    expect(allowanceFor('x', 'post_with_link', 'pro')).toEqual({ key: 'posts', limit: 300 });
+    expect(allowanceFor('x', 'post_with_link', 'pro')).toEqual({ key: 'posts', limit: 500 });
   });
 });
 
