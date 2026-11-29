@@ -81,6 +81,9 @@ if (web) {
     if (r.status === 200) {
       const placeholders = [...new Set((r.text.match(/\[(registered company name|registered address|privacy contact email|support email|governing law and courts)\]/g) || []))];
       record('Legal', `/${page} has company details filled in`, placeholders.length === 0, placeholders.length ? `still shows ${placeholders.join(', ')}` : '', !strictLegal);
+      // Development uses clearly marked dummy details; they must not reach production.
+      const dummy = /\(dummy\)|@example\.com/i.test(r.text);
+      record('Legal', `/${page} uses real company details (not dummy)`, !dummy, dummy ? 'dummy details ("(dummy)" or example.com) are still shown' : '', !strictLegal);
     }
   }
 }

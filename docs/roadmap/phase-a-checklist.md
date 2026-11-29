@@ -6,9 +6,9 @@
 |---|---|---|
 | A1 | PR #2 merged into `main`, CI green | ✅ Done (merged 2026-11-29) |
 | A2 | Branch protection on `main` | ⏳ Needs GitHub Pro or Team (API returns 403 on the free plan) |
-| A3 | Staging on Render (+ web on Vercel) | ⏳ Blueprint ready; steps below |
-| A4 | Alerts, test keys and tokens on staging | ⏳ List below |
-| A5 | Company details + lawyer review of legal pages | ⏳ Values below |
+| A3 | Staging on Render (+ web on Vercel) | ⏸ Postponed (decided 2026-11-29): a separate staging environment will be set up later. Blueprint and steps below are ready for then. |
+| A4 | Alerts, test keys and tokens on staging | ⏸ Postponed with A3 |
+| A5 | Company details + lawyer review of legal pages | 🟡 Dummy details in use for development (decided 2026-11-29); real details and lawyer review later. Must be done before production launch and before submitting network reviews (B1–B2). |
 | A6 | Leadership decisions 1–4 | ⏳ Decision sheet below (defaults are what the code uses today) |
 
 When A3–A5 are done, this must pass:
@@ -118,6 +118,8 @@ Run the staging check (top of this page). Everything under API, Web, Admin and O
 ---
 
 ## A5. Company details and legal review
+
+**For now (2026-11-29):** development uses clearly marked dummy values (`Voxera Demo Company (dummy)`, `example.com` emails), set in `.env` and `.env.example`. Don't set them in production. The staging check warns while dummy details are still shown, and `--strict-legal` fails on them.
 
 These show on `/privacy`, `/terms` and `/data-deletion`. Until set, the pages show `[placeholders]` (the staging check warns).
 

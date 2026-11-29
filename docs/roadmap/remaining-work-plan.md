@@ -49,7 +49,7 @@ Weeks count from the day the pull request is opened. Phases overlap where nothin
 
 **Goal:** the code is on `main`, CI is green, staging runs.
 
-**Progress (2026-11-29):** A1 done (PR #2 merged). Step-by-step setup for A2–A6, the staging blueprint (now with payments, network apps, push, AI and alert settings) and a staging smoke check (`scripts/staging/check-staging.mjs`) are in [phase-a-checklist.md](phase-a-checklist.md).
+**Progress (2026-11-29):** A1 done (PR #2 merged). A3–A4 (staging) are postponed and A5 uses dummy legal details for now (both decided 2026-11-29). Step-by-step setup for A2–A6, the staging blueprint (now with payments, network apps, push, AI and alert settings) and a staging smoke check (`scripts/staging/check-staging.mjs`) are in [phase-a-checklist.md](phase-a-checklist.md).
 
 | # | Task | Owner |
 |---|---|---|
