@@ -85,6 +85,18 @@ Weeks count from the day the pull request is opened. Phases overlap where nothin
 
 **Goal:** the product is tested against real services, not mocks.
 
+**Progress (2026-11-29):**
+
+| # | Status |
+|---|---|
+| C1 Load tests | ⛔ Blocked: needs staging (postponed) and k6 installed |
+| C2 Restore drill | 🟡 Script built (`scripts/dr/restore-drill.mjs`) and passing on development data (110 collections, 12 s); the real drill on an Atlas snapshot waits for staging |
+| C3 CRM sandbox checks | ⛔ Blocked: needs the B8 sandbox accounts |
+| C4 Live vendor checks | ⛔ Blocked: needs vendor keys (B6) and X billing (B3) |
+| C5 Add-on purchase in test mode | ⛔ Blocked: needs Stripe and Razorpay test keys (A4) |
+| C6 Push on real phones, store builds | ⛔ Blocked: needs Firebase, Apple and Play accounts and the upload key (B7) |
+| C7 Second web translation pass | ✅ Done: labels in data, dropdowns, tabs, badges, empty states and short labels next to values translated (es, pt, fr, hi); legal pages wait for review |
+
 | # | Task | Owner | Needs |
 |---|---|---|---|
 | C1 | Run the k6 load tests (2,000 posts an hour, 50 inbox webhooks a second); fix what breaks; record results | E | Staging |
