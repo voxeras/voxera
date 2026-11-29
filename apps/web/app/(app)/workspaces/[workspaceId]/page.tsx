@@ -74,7 +74,7 @@ export default function WorkspaceDetailPage() {
             <div className="flex items-center gap-2 text-xs text-slate-400">
               <span>slug: {workspace.slug}</span>
               <span>•</span>
-              <span>Timezone: {workspace.settings?.timezone || 'UTC'}</span>
+              <span><T k="ui.workspacesWorkspaceId.timezone" />{' '}{workspace.settings?.timezone || 'UTC'}</span>
             </div>
           </div>
         </div>
@@ -92,7 +92,7 @@ export default function WorkspaceDetailPage() {
       <div className="space-y-4">
         <div className="flex items-center justify-between">
           <h2 className="text-xs font-semibold uppercase tracking-wider text-slate-400">
-            Connected Social Accounts ({connections.length})
+            <T k="ui.workspacesWorkspaceId.connectedSocialAccounts" />{connections.length})
           </h2>
           <Button
             variant="outline"
@@ -121,7 +121,7 @@ export default function WorkspaceDetailPage() {
       {/* Workspace Members */}
       <div className="space-y-4">
         <h2 className="text-xs font-semibold uppercase tracking-wider text-slate-400">
-          Workspace Members ({members.length})
+          <T k="ui.workspacesWorkspaceId.workspaceMembers" />{members.length})
         </h2>
 
         {loadingMembers ? (
@@ -135,7 +135,7 @@ export default function WorkspaceDetailPage() {
             {members.map((m: any) => (
               <div key={m._id} className="flex items-center justify-between p-4 text-xs">
                 <span className="font-semibold text-slate-900 dark:text-white">
-                  User ID: {m.userId}
+                  <T k="ui.workspacesWorkspaceId.userId" />{' '}{m.userId}
                 </span>
                 <Badge variant="outline" size="sm" className="capitalize">
                   {m.workspaceRole}

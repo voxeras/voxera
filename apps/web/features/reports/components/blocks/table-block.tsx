@@ -11,7 +11,7 @@ export function TableBlock({ block }: { block: ReportBlock }) {
   return (
     <div className="space-y-2">
       <h4 className="text-xs font-bold text-slate-900 dark:text-white uppercase tracking-wider">
-        {block.title}
+        <T k={block.title} />
       </h4>
       {rows.length === 0 ? (
         <p className="py-6 text-sm text-slate-500"><T k="ui.blocksTableBlock.thisTableHasNoRows" /></p>

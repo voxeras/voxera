@@ -621,7 +621,7 @@ export default function OnboardingPage() {
                           <div>
                             <div className="flex items-center gap-2">
                               <h4 className="text-sm font-bold text-slate-900 dark:text-white">
-                                {role.title}
+                                <T k={role.title} />
                               </h4>
                               {role.badge && (
                                 <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400">
@@ -758,7 +758,7 @@ export default function OnboardingPage() {
                   >
                     {COMMON_TIMEZONES.map((tz) => (
                       <option key={tz.value} value={tz.value}>
-                        {tz.label}
+                        <T k={tz.label} />
                       </option>
                     ))}
                   </select>

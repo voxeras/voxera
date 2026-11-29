@@ -113,7 +113,7 @@ export default function InboxContactsPage() {
                 </div>
                 <p className="mt-1 text-xs text-slate-500">@{contact.handle}</p>
                 <p className="mt-2 text-xs text-slate-400">
-                  Last message {fmt.dateTime(contact.lastMessageAt)}
+                  <T k="ui.inboxContacts.lastMessage" />{' '}{fmt.dateTime(contact.lastMessageAt)}
                 </p>
                 {contact.tags.length > 0 ? (
                   <p className="mt-2 text-xs text-slate-500">{contact.tags.join(' · ')}</p>

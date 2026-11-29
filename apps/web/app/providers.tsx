@@ -10,7 +10,14 @@ import { PermissionProvider } from '../lib/permissions/permission-provider';
 import { useAuthStore } from '../lib/auth/auth-store';
 import { useTenantStore } from '../lib/tenant/tenant-store';
 import { authApi } from '../lib/api/auth';
-import { I18nProvider } from '../lib/i18n/provider';
+import { I18nProvider, useI18n } from '../lib/i18n/provider';
+import { UiTextProvider } from '@voxera/ui';
+
+/** Lets shared UI components (dropdowns, tabs, badges, empty states) show translated labels. */
+function UiTextBridge({ children }: { children: React.ReactNode }) {
+  const { t } = useI18n();
+  return <UiTextProvider translate={(text) => t(text)}>{children}</UiTextProvider>;
+}
 
 type Theme = 'light' | 'dark' | 'system';
 type Density = 'comfortable' | 'compact';
@@ -156,6 +163,7 @@ export function Providers({ children }: { children: React.ReactNode }) {
   return (
     <ThemeProvider>
       <I18nProvider>
+      <UiTextBridge>
       <QueryClientProvider client={queryClient}>
         <PermissionProvider
           orgRole={effectiveOrgRole}
@@ -166,6 +174,7 @@ export function Providers({ children }: { children: React.ReactNode }) {
           <AppFeedback />
         </PermissionProvider>
       </QueryClientProvider>
+      </UiTextBridge>
       </I18nProvider>
     </ThemeProvider>
   );

@@ -2,6 +2,7 @@ import * as React from 'react';
 import { cn } from '../../utils/cn';
 import { MetricChange } from './metric-change';
 import { Skeleton } from '../primitives/skeleton';
+import { UiText } from '../ui-text';
 
 export interface MetricCardProps {
   label: string;
@@ -46,7 +47,7 @@ export function MetricCard({
     >
       <div className="flex items-center justify-between">
         <span className="text-xs font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">
-          {label}
+          <UiText v={label} />
         </span>
         {icon && (
           <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-slate-50 text-slate-500 dark:bg-slate-800 dark:text-slate-400">

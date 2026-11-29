@@ -135,7 +135,7 @@ export function ActionSelector({ actions, onChange }: ActionSelectorProps) {
     <div className="space-y-3">
       {actions.map((act, idx) => (
         <div key={act.id} className="flex flex-wrap items-center gap-2 rounded-xl bg-slate-50 p-3 dark:bg-slate-950/40">
-          <span className="text-[10px] font-bold uppercase text-slate-400">THEN ({idx + 1})</span>
+          <span className="text-[10px] font-bold uppercase text-slate-400"><T k="ui.componentsActionSelector.then" />{idx + 1})</span>
           <Select
             value={act.type}
             onChange={(e: any) => handleUpdate(act.id, { type: e.target.value as ActionType, config: {} })}

@@ -1,5 +1,6 @@
 import * as React from 'react';
 import { cn } from '../../utils/cn';
+import { UiText } from '../ui-text';
 
 export interface TabItem {
   id: string;
@@ -51,7 +52,7 @@ export function Tabs({
               )}
             >
               {tab.icon && <span className="h-3.5 w-3.5">{tab.icon}</span>}
-              <span>{tab.label}</span>
+              <span><UiText v={tab.label} /></span>
               {tab.badge && <span>{tab.badge}</span>}
             </button>
           );
@@ -81,7 +82,7 @@ export function Tabs({
               )}
             >
               {tab.icon && <span className="h-3.5 w-3.5">{tab.icon}</span>}
-              <span>{tab.label}</span>
+              <span><UiText v={tab.label} /></span>
               {tab.badge && <span>{tab.badge}</span>}
             </button>
           );
@@ -114,7 +115,7 @@ export function Tabs({
             )}
           >
             {tab.icon && <span className="h-4 w-4">{tab.icon}</span>}
-            <span>{tab.label}</span>
+            <span><UiText v={tab.label} /></span>
             {tab.badge && <span>{tab.badge}</span>}
           </button>
         );

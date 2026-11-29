@@ -1,3 +1,4 @@
+import { T } from '@/components/i18n/t';
 import * as React from 'react';
 import type { HelpArticle } from '../../lib/help/articles';
 
@@ -8,7 +9,7 @@ export function HelpArticleBody({ article, compact = false }: { article: HelpArt
     <div className={`space-y-5 ${text} text-slate-700 dark:text-slate-300`}>
       {article.body.map((section, i) => (
         <section key={i} className="space-y-3">
-          {section.heading ? <h3 className={`${compact ? 'text-sm' : 'text-lg'} font-semibold text-slate-900 dark:text-white`}>{section.heading}</h3> : null}
+          {section.heading ? <h3 className={`${compact ? 'text-sm' : 'text-lg'} font-semibold text-slate-900 dark:text-white`}><T k={section.heading} /></h3> : null}
           {section.blocks.map((b, j) =>
             'p' in b ? (
               <p key={j}>{b.p}</p>

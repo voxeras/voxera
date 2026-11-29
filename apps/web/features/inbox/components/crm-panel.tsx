@@ -101,7 +101,7 @@ export function CrmPanel({ conversationId }: { conversationId: string }) {
           {s.zendesk.ticket ? (
             <p>
               <a href={s.zendesk.ticket.url} target="_blank" rel="noreferrer" className="font-semibold text-indigo-600 underline">
-                Ticket #{s.zendesk.ticket.ticketId}
+                <T k="ui.componentsCrmPanel.ticket" />{s.zendesk.ticket.ticketId}
               </a>{' '}
               · {ZENDESK_STATUS[s.zendesk.ticket.status] || s.zendesk.ticket.status}
               {s.zendesk.twoWaySync ? <span className="text-slate-500"> · {t('crm.synced')}</span> : null}
@@ -120,7 +120,7 @@ export function CrmPanel({ conversationId }: { conversationId: string }) {
           {s.freshdesk.ticket ? (
             <p>
               <a href={s.freshdesk.ticket.url} target="_blank" rel="noreferrer" className="font-semibold text-indigo-600 underline">
-                Ticket #{s.freshdesk.ticket.ticketId}
+                <T k="ui.componentsCrmPanel.ticket" />{s.freshdesk.ticket.ticketId}
               </a>{' '}
               · {FRESHDESK_STATUS[s.freshdesk.ticket.status] || s.freshdesk.ticket.status}
             </p>

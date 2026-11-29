@@ -76,14 +76,14 @@ export default function DashboardDetailPage() {
             }`}
           >
             <div className="flex justify-between items-center mb-4">
-              <h3 className="font-semibold text-slate-900 dark:text-white text-base">{w.title}</h3>
+              <h3 className="font-semibold text-slate-900 dark:text-white text-base"><T k={w.title} /></h3>
               <Badge variant="outline">{w.type.replace('_', ' ').toUpperCase()}</Badge>
             </div>
 
             <div className="flex-1 flex flex-col justify-center py-2 gap-2">
               {series.map((row) => (
                 <div key={row.label} className="flex items-center justify-between text-sm">
-                  <span className="text-slate-500">{row.label}</span>
+                  <span className="text-slate-500"><T k={row.label} /></span>
                   <span className="font-semibold text-slate-900 dark:text-white">{fmt.number(row.value)}</span>
                 </div>
               ))}

@@ -1,6 +1,7 @@
 import * as React from 'react';
 import { cva, type VariantProps } from 'class-variance-authority';
 import { cn } from '../../utils/cn';
+import { UiText } from '../ui-text';
 
 const inputVariants = cva(
   'flex w-full rounded-xl border border-line bg-card text-sm text-ink placeholder:text-slate-400 shadow-xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/40 focus-visible:border-indigo-400 disabled:cursor-not-allowed disabled:opacity-50',
@@ -51,7 +52,7 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(
       <div className={cn('flex flex-col gap-1.5', fullWidth && 'w-full', className)}>
             {label && (
           <label htmlFor={inputId} className="text-xs font-semibold text-slate-600 dark:text-slate-300">
-            {label}
+            <UiText v={label} />
           </label>
         )}
         <div className="relative">

@@ -71,7 +71,7 @@ export default function AutomationsIndexPage() {
                   </h3>
                   {rule.description && (
                     <p className="text-xs text-slate-500 dark:text-slate-400 line-clamp-2 mt-1">
-                      {rule.description}
+                      <T k={rule.description} />
                     </p>
                   )}
                 </div>

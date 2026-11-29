@@ -2,6 +2,7 @@ import * as React from 'react';
 import { cn } from '../../utils/cn';
 
 import { Button } from '../primitives/button';
+import { UiText } from '../ui-text';
 
 export interface EmptyStateProps {
   icon?: React.ReactNode;
@@ -51,11 +52,11 @@ export function EmptyState({
         </div>
       )}
       <h3 className="text-base font-semibold text-slate-900 dark:text-white">
-        {title}
+        <UiText v={title} />
       </h3>
       {description && (
         <p className="mt-1.5 max-w-sm text-xs text-slate-500 dark:text-slate-400">
-          {description}
+          <UiText v={description} />
         </p>
       )}
       {action && <div className="mt-5">{renderAction()}</div>}

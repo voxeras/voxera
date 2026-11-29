@@ -61,7 +61,7 @@ export function NotificationPanel({ onClose }: NotificationPanelProps) {
                 : 'text-slate-500 hover:text-slate-900 dark:text-slate-400'
             }`}
           >
-            {t.label}
+            <T k={t.label} />
           </button>
         ))}
       </div>

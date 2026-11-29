@@ -81,7 +81,7 @@ export default function ListeningStreamsPage() {
                   </h3>
                   {stream.description && (
                     <p className="text-xs text-slate-500 dark:text-slate-400 line-clamp-2 mt-1">
-                      {stream.description}
+                      <T k={stream.description} />
                     </p>
                   )}
                   {stream.note ? (

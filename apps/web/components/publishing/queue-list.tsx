@@ -42,7 +42,7 @@ export function QueueList({
               <div className="flex flex-col min-w-0">
                 <div className="flex items-center gap-2">
                   <span className="text-sm font-semibold capitalize text-slate-900 dark:text-white">
-                    {pub.provider} Dispatch
+                    {pub.provider}{' '}<T k="ui.publishingQueueList.dispatch" />
                   </span>
                   <PublicationStatusBadge status={pub.status} />
                 </div>
@@ -50,7 +50,7 @@ export function QueueList({
                   {previewText}
                 </p>
                 <span className="mt-1 text-[11px] text-slate-400">
-                  Target Dispatch: {scheduledTime}
+                  <T k="ui.publishingQueueList.targetDispatch" />{' '}{scheduledTime}
                 </span>
               </div>
             </div>

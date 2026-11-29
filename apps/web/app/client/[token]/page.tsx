@@ -95,8 +95,8 @@ export default function ClientViewPage() {
             {view.approvals.length === 0 ? <p className="text-sm text-slate-500"><T k="ui.clientToken.nothingIsWaiting" /></p> : null}
             {view.approvals.map((item) => (
               <article key={item.id} className="rounded-2xl border border-slate-200 p-4 text-sm dark:border-slate-800">
-                <p className="font-medium">{item.title}</p>
-                <p className="mt-1 text-xs text-slate-500">Version {item.contentVersion}</p>
+                <p className="font-medium"><T k={item.title} /></p>
+                <p className="mt-1 text-xs text-slate-500"><T k="ui.approveToken.version" />{' '}{item.contentVersion}</p>
                 <div className="mt-3 flex gap-2">
                   <Button size="sm" style={accent ? { backgroundColor: accent } : undefined} onClick={() => decide(item.id, 'approved')}>
                     <T k="ui.reddit.approve" />

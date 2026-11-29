@@ -1,5 +1,6 @@
 import * as React from 'react';
 import { cn } from '../../utils/cn';
+import { UiText } from '../ui-text';
 
 export interface ContentStatusBadgeProps {
   status: 'draft' | 'in_review' | 'approved' | 'ready' | 'archived' | string;
@@ -63,7 +64,7 @@ export function ContentStatusBadge({
       )}
     >
       <span className={cn('h-1.5 w-1.5 rounded-full shrink-0', config.dot)} />
-      <span>{config.label}</span>
+      <span><UiText v={config.label} /></span>
     </span>
   );
 }

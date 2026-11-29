@@ -1,5 +1,6 @@
 import * as React from 'react';
 import { cn } from '../../utils/cn';
+import { UiText } from '../ui-text';
 
 export interface CheckboxProps
   extends Omit<React.InputHTMLAttributes<HTMLInputElement>, 'type'> {
@@ -44,11 +45,11 @@ export const Checkbox = React.forwardRef<HTMLInputElement, CheckboxProps>(
                   disabled ? 'cursor-not-allowed opacity-60 text-slate-400' : 'text-slate-900 dark:text-slate-100'
                 )}
               >
-                {label}
+                <UiText v={label} />
               </label>
             )}
             {description && (
-              <span className="text-xs text-slate-500 dark:text-slate-400">{description}</span>
+              <span className="text-xs text-slate-500 dark:text-slate-400"><UiText v={description} /></span>
             )}
             {typeof error === 'string' && (
               <span className="text-xs text-error-600 dark:text-error-400 mt-0.5">{error}</span>

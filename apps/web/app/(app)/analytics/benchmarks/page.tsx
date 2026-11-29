@@ -104,7 +104,7 @@ export default function CompetitorBenchmarksPage() {
               {benchmarks.averageSubscribers == null ? '—' : fmt.number(Number(benchmarks.averageSubscribers))}
             </div>
             <div className="text-xs text-slate-400 mt-1">
-              From {benchmarks.countedCompetitors || 0} of {benchmarks.trackedCompetitors} tracked accounts that returned counts
+              <T k="ui.analyticsBenchmarks.from" />{' '}{benchmarks.countedCompetitors || 0} of {benchmarks.trackedCompetitors} tracked accounts that returned counts
             </div>
           </div>
         </div>

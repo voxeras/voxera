@@ -1,5 +1,6 @@
 import * as React from 'react';
 import { cn } from '../../utils/cn';
+import { UiText } from '../ui-text';
 
 export interface SelectOption {
   value: string;
@@ -28,7 +29,7 @@ export const Select = React.forwardRef<HTMLSelectElement, SelectProps>(
             htmlFor={selectId}
             className="text-xs font-semibold uppercase tracking-wider text-slate-700 dark:text-slate-300"
           >
-            {label}
+            <UiText v={label} />
           </label>
         )}
         <div className="relative">
@@ -52,7 +53,7 @@ export const Select = React.forwardRef<HTMLSelectElement, SelectProps>(
             {options.length > 0
               ? options.map((opt) => (
                   <option key={opt.value} value={opt.value} disabled={opt.disabled}>
-                    {opt.label}
+                    <UiText v={opt.label} />
                   </option>
                 ))
               : children}

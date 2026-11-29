@@ -49,7 +49,7 @@ export default function SocialAnalyticsPage() {
                 {fmt.number(p.followers)}
               </div>
               <div className="grid grid-cols-2 gap-2 text-[11px] text-slate-400 border-t border-slate-100 pt-2 dark:border-slate-800">
-                <span>Reach: {fmt.number(p.reach)}</span>
+                <span><T k="ui.analyticsSocial.reach" />{' '}{fmt.number(p.reach)}</span>
                 <span className="text-right text-emerald-600 font-semibold font-mono">
                   {p.engagementRate}% ER
                 </span>

@@ -63,7 +63,7 @@ export default function YoutubePlaylistsPage() {
                 selectedId === playlist.id ? 'border-red-400 bg-red-50 dark:bg-red-950/30' : 'border-slate-200 dark:border-slate-800'
               }`}
             >
-              <span className="font-medium">{playlist.title}</span>
+              <span className="font-medium"><T k={playlist.title} /></span>
               <span className="ml-2 text-xs text-slate-500">
                 {playlist.privacyStatus} · {playlist.itemCount} videos
               </span>

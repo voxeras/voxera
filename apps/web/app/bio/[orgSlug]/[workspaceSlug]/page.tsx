@@ -53,7 +53,7 @@ export default function PublicBioPage() {
             <p className="flex flex-wrap gap-3 text-sm">
               {page.socials.map((social) => (
                 <a key={social.url} href={social.url} className="underline">
-                  {social.label}
+                  <T k={social.label} />
                 </a>
               ))}
             </p>
@@ -67,7 +67,7 @@ export default function PublicBioPage() {
                   className="block rounded-xl border border-slate-200 px-4 py-3 text-sm font-medium text-slate-900 dark:border-slate-800 dark:text-white"
                   style={accent ? { borderColor: accent } : undefined}
                 >
-                  {link.title}
+                  <T k={link.title} />
                   {typeof link.clicks === 'number' ? (
                     <span className="ml-2 text-xs font-normal text-slate-400">{link.clicks} clicks</span>
                   ) : null}

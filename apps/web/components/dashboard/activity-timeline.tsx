@@ -49,11 +49,11 @@ export function ActivityTimeline({
               <span className="absolute left-0 top-1.5 h-4 w-4 rounded-full border-2 border-white bg-primary-600 dark:border-slate-900" />
               <div className="flex flex-col">
                 <span className="text-xs font-semibold text-slate-900 dark:text-white">
-                  {act.title}
+                  <T k={act.title} />
                 </span>
                 {act.description && (
                   <span className="text-[11px] text-slate-500 dark:text-slate-400">
-                    {act.description}
+                    <T k={act.description} />
                   </span>
                 )}
                 <span className="mt-0.5 text-[10px] text-slate-400">

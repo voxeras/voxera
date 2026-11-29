@@ -86,7 +86,7 @@ export function AiImageGenerator({ onClose, onPick }: { onClose: () => void; onP
             ) : null}
           </div>
           <p className="text-xs text-slate-500">
-            Uses {CREDITS_PER_IMAGE * count} AI credits. Images are saved to your media library and labelled as AI-generated. Check that they’re right for your brand before posting.
+            <T k="ui.aiImageGenerator.uses" />{' '}{CREDITS_PER_IMAGE * count} AI credits. Images are saved to your media library and labelled as AI-generated. Check that they’re right for your brand before posting.
           </p>
           {error && (
             <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700 dark:bg-red-950/40 dark:text-red-300">

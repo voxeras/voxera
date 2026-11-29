@@ -139,11 +139,11 @@ export function CommandPalette() {
                       >
                         <div>
                           <span className="font-semibold text-slate-900 dark:text-white block">
-                            {item.title}
+                            <T k={item.title} />
                           </span>
                           {item.subtitle && (
                             <span className="text-[11px] text-slate-400">
-                              {item.subtitle}
+                              <T k={item.subtitle} />
                             </span>
                           )}
                         </div>

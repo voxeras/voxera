@@ -82,7 +82,7 @@ export default function ContentDetailPage() {
             <h1 className="text-2xl font-semibold tracking-tight text-slate-900 dark:text-white">
               <T k="ui.contentContentId.contentDetails" />
             </h1>
-            <p className="text-xs text-slate-400">ID: {item._id}</p>
+            <p className="text-xs text-slate-400"><T k="ui.contentContentId.id" />{' '}{item._id}</p>
           </div>
         </div>
 
@@ -124,7 +124,7 @@ export default function ContentDetailPage() {
           {/* Linked Publications */}
           <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs dark:border-slate-800 dark:bg-slate-900">
             <h3 className="mb-3 text-sm font-bold text-slate-900 dark:text-white">
-              Linked Platform Publications ({linkedPubs.length})
+              <T k="ui.contentContentId.linkedPlatformPublications" />{linkedPubs.length})
             </h3>
 
             {linkedPubs.length === 0 ? (

@@ -648,7 +648,7 @@ export default function ComposePage() {
                 <option value=""><T k="compose.loadTemplate" /></option>
                 {templates.map((template) => (
                   <option key={template._id} value={template._id}>
-                    {template.title}
+                    <T k={template.title} />
                   </option>
                 ))}
               </select>
@@ -808,7 +808,7 @@ export default function ComposePage() {
                 <option value=""><T k="common.none" /></option>
                 {shopifyProducts.map((product) => (
                   <option key={product.id} value={product.id}>
-                    {product.title}
+                    <T k={product.title} />
                   </option>
                 ))}
               </select>

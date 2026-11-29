@@ -95,7 +95,7 @@ export default function AnomaliesCenterPage() {
                     {a.provider} • {a.metric}
                   </span>
                   <span className="text-xs text-slate-400">
-                    Detected {fmt.time(a.detectedAt)}
+                    <T k="ui.analyticsAnomalies.detected" />{' '}{fmt.time(a.detectedAt)}
                   </span>
                 </div>
                 <div className="text-xs text-slate-600 dark:text-slate-400 flex items-center gap-4 pt-1">

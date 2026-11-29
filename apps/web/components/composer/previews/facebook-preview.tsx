@@ -129,10 +129,10 @@ export function FacebookPreview({
               {linkPreview.description.replace(/^https?:\/\//, '').split('/')[0] || 'VOXERA.IO'}
             </span>
             <h4 className="mt-0.5 text-xs font-bold text-slate-900 line-clamp-1 dark:text-white">
-              {linkPreview.title}
+              <T k={linkPreview.title} />
             </h4>
             <p className="mt-0.5 text-[11px] text-slate-500 line-clamp-2 dark:text-slate-400">
-              {linkPreview.description}
+              <T k={linkPreview.description} />
             </p>
           </div>
         </div>

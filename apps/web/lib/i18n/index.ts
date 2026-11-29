@@ -25,9 +25,22 @@ const catalogs = Object.fromEntries([
   ...Object.entries(PACKS).map(([id, pack]) => [id, { ...en, ...pack }]),
 ]) as Record<LocaleId, Record<MessageKey, string>>;
 
+/**
+ * English text → its key, so labels kept as plain English in data (tab lists, dropdown
+ * options) can be translated where they're shown: t(tab.label). The first key wins when two
+ * share the same English.
+ */
+const KEY_BY_ENGLISH = new Map<string, MessageKey>();
+for (const [k, v] of Object.entries(en) as Array<[MessageKey, string]>) if (!KEY_BY_ENGLISH.has(v)) KEY_BY_ENGLISH.set(v, k);
+
 export function translate(locale: string, key: string, vars?: Record<string, string>): string {
   const id: LocaleId = isLocaleId(locale) ? locale : 'en';
   const table = catalogs[id];
+  if (typeof key !== 'string') return key;
+  if (!(key in en)) {
+    const byText = KEY_BY_ENGLISH.get(key);
+    if (byText) key = byText;
+  }
   const raw = (key in table ? table[key as MessageKey] : undefined) || (key in en ? en[key as MessageKey] : key);
   if (!vars) return raw;
   return raw.replace(/\{(\w+)\}/g, (_, name) => vars[name] ?? '');

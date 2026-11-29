@@ -200,15 +200,15 @@ export function ImageEditor({
                   <button
                     key={p.id}
                     type="button"
-                    title={p.hint}
+                    title={t(p.hint as string)}
                     onClick={() => {
                       setAspectId(p.id);
                       set({ panX: 0, panY: 0 });
                     }}
                     className={`rounded-lg border px-2 py-1.5 text-left text-xs ${aspectId === p.id ? 'border-indigo-500 bg-indigo-50 font-semibold text-indigo-700 dark:bg-indigo-950/40 dark:text-indigo-300' : 'border-line hover:bg-slate-50 dark:hover:bg-slate-900'}`}
                   >
-                    {p.label}
-                    <span className="block truncate text-[10px] font-normal text-slate-500">{p.hint}</span>
+                    <T k={p.label} />
+                    <span className="block truncate text-[10px] font-normal text-slate-500"><T k={p.hint} /></span>
                   </button>
                 ))}
               </div>
@@ -236,7 +236,7 @@ export function ImageEditor({
                     onClick={() => setAdj({ preset: p.id })}
                     className={`rounded-full border px-2.5 py-1 text-xs ${state.adjustments.preset === p.id ? 'border-indigo-500 bg-indigo-50 text-indigo-700 dark:bg-indigo-950/40 dark:text-indigo-300' : 'border-line'}`}
                   >
-                    {p.label}
+                    <T k={p.label} />
                   </button>
                 ))}
               </div>

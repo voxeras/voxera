@@ -215,7 +215,7 @@ export function PlatformPreviews({
                 }`}
               >
                 <ProviderBadge provider={p.id === 'twitter' ? 'x' : (p.id as any)} />
-                <span>{p.label}</span>
+                <span><T k={p.label} /></span>
                 <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" title={t('ui.composerPlatformPreviews.connectedAccount')} />
               </button>
             );

@@ -98,7 +98,7 @@ export default function OrganizationSettingsPage() {
             ← Back
           </Button>
           <h1 className="text-2xl font-semibold tracking-tight text-slate-900 dark:text-white">
-            Organization Settings: {org.name}
+            <T k="ui.organizationsOrganizationIdSettings.organizationSettings" />{' '}{org.name}
           </h1>
         </div>
       </div>

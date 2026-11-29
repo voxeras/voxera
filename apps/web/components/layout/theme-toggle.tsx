@@ -1,5 +1,6 @@
 'use client';
 
+import { T } from '@/components/i18n/t';
 import * as React from 'react';
 import { useTheme } from '../../app/providers';
 import { useI18n } from '../../lib/i18n/provider';
@@ -82,7 +83,7 @@ export function LanguageMenu() {
     <Menu label={t('common.language')} value={current?.label || 'English'}>
       {LOCALES.map((item) => (
         <Item key={item.id} active={locale === item.id} onClick={() => setLocale(item.id as LocaleId)}>
-          {item.label}
+          <T k={item.label} />
         </Item>
       ))}
     </Menu>

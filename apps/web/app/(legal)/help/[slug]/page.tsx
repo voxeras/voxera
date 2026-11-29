@@ -28,7 +28,7 @@ export default async function HelpArticlePage({ params }: { params: Promise<{ sl
         <span className="text-slate-400"> · {article.categoryLabel}</span>
       </nav>
       <header>
-        <h1 className="text-3xl font-bold text-slate-900 dark:text-white">{article.title}</h1>
+        <h1 className="text-3xl font-bold text-slate-900 dark:text-white"><T k={article.title} /></h1>
         <p className="mt-2 text-slate-500">{article.summary}</p>
       </header>
       <HelpArticleBody article={article} />
@@ -39,7 +39,7 @@ export default async function HelpArticlePage({ params }: { params: Promise<{ sl
             {related.map((a) => (
               <li key={a.slug}>
                 <Link href={`/help/${a.slug}`} className="text-indigo-600">
-                  {a.title}
+                  <T k={a.title} />
                 </Link>
               </li>
             ))}

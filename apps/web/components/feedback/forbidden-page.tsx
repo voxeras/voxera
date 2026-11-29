@@ -28,7 +28,7 @@ export function ForbiddenPage({
         You do not have sufficient permissions to view this resource.
         {requiredPermission && (
           <span className="block mt-1 font-mono text-[11px] text-amber-600 dark:text-amber-400">
-            Required permission: {requiredPermission}
+            <T k="ui.feedbackForbiddenPage.requiredPermission" />{' '}{requiredPermission}
           </span>
         )}
       </p>

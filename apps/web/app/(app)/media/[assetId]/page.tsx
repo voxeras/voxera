@@ -65,7 +65,7 @@ export default function MediaDetailPage() {
           {asset.mediaType === 'image' && (asset.url || asset.thumbnailUrl) ? (
             <img src={asset.url || asset.thumbnailUrl} alt={asset.originalFilename} className="h-full w-full object-contain" />
           ) : (
-            <span className="text-sm font-semibold text-slate-400 capitalize">{asset.mediaType} Asset</span>
+            <span className="text-sm font-semibold text-slate-400 capitalize">{asset.mediaType}{' '}<T k="ui.mediaAssetId.asset" /></span>
           )}
         </div>
 
@@ -82,7 +82,7 @@ export default function MediaDetailPage() {
             </div>
             <div className="flex justify-between">
               <span className="text-slate-500"><T k="ui.mediaAssetId.fileSize" /></span>
-              <span className="text-slate-800 dark:text-slate-200">{(asset.sizeBytes / (1024 * 1024)).toFixed(2)} MB</span>
+              <span className="text-slate-800 dark:text-slate-200">{(asset.sizeBytes / (1024 * 1024)).toFixed(2)}{' '}<T k="ui.mediaAssetId.mb" /></span>
             </div>
             <div className="flex justify-between">
               <span className="text-slate-500"><T k="int.status" /></span>

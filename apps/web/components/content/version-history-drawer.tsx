@@ -66,7 +66,7 @@ export function VersionHistoryDrawer({
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-2">
                       <span className="text-xs font-bold text-slate-900 dark:text-white">
-                        Version v{ver.version}
+                        <T k="ui.versionHistoryDrawer.versionV" />{ver.version}
                       </span>
                       {isLatest && <Badge variant="primary" size="sm"><T k="ui.versionHistoryDrawer.current" /></Badge>}
                     </div>
@@ -94,7 +94,7 @@ export function VersionHistoryDrawer({
                         onClick={() => handleRestore(ver.version)}
                         className="text-[11px]"
                       >
-                        Restore v{ver.version}
+                        <T k="ui.versionHistoryDrawer.restoreV" />{ver.version}
                       </Button>
                     </div>
                   )}

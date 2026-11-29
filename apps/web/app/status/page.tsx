@@ -56,7 +56,7 @@ export default function StatusPage() {
             <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-indigo-600 text-xs font-black text-white">V</span>
             <T k="ui.status.voxeraStatus" />
           </Link>
-          {data && <span className="text-xs text-slate-500">Updated {fmt.time(data.updatedAt)}</span>}
+          {data && <span className="text-xs text-slate-500"><T k="ui.status.updated" />{' '}{fmt.time(data.updatedAt)}</span>}
         </div>
       </header>
       <main className="mx-auto max-w-3xl space-y-8 px-6 py-10">
@@ -72,7 +72,7 @@ export default function StatusPage() {
 
             {active.map((i) => (
               <section key={i.id} className="rounded-2xl border border-amber-300 bg-amber-50 p-5 dark:border-amber-800 dark:bg-amber-950/30">
-                <h2 className="font-semibold">{i.title}</h2>
+                <h2 className="font-semibold"><T k={i.title} /></h2>
                 <ol className="mt-3 space-y-2 text-sm">
                   {[...i.updates].reverse().map((u, n) => (
                     <li key={n}>
@@ -120,7 +120,7 @@ export default function StatusPage() {
                 <ul className="space-y-3">
                   {past.map((i) => (
                     <li key={i.id} className="rounded-2xl border border-slate-200 bg-white p-4 text-sm dark:border-slate-800 dark:bg-slate-900">
-                      <p className="font-semibold">{i.title}</p>
+                      <p className="font-semibold"><T k={i.title} /></p>
                       <p className="text-slate-500">
                         {fmt.dateTime(i.startedAt)} – {i.resolvedAt ? fmt.dateTime(i.resolvedAt) : 'ongoing'}
                       </p>

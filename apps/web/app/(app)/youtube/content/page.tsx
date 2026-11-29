@@ -67,7 +67,7 @@ export default function YoutubeContentPage() {
               <div className="h-16 w-28 rounded-lg bg-slate-200" />
             )}
             <div className="min-w-0 flex-1">
-              <p className="truncate font-medium text-slate-900 dark:text-white">{video.title}</p>
+              <p className="truncate font-medium text-slate-900 dark:text-white"><T k={video.title} /></p>
               <p className="text-xs text-slate-500">
                 {video.scheduled ? 'scheduled' : video.privacyStatus}
                 {video.isShort ? ' · Short' : ''} · {video.statistics.viewCount} views

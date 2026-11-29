@@ -125,7 +125,7 @@ export default function IntegrationsPage() {
 
                 <div>
                   <h3 className="text-sm font-bold text-slate-900 dark:text-white">{item.name}</h3>
-                  <p className="mt-1 line-clamp-4 text-xs text-slate-500 dark:text-slate-400">{item.description}</p>
+                  <p className="mt-1 line-clamp-4 text-xs text-slate-500 dark:text-slate-400"><T k={item.description} /></p>
                 </div>
 
                 {item.destinationKind === 'oauth' ? (
@@ -279,9 +279,9 @@ export default function IntegrationsPage() {
                   <p className="text-[11px] text-slate-500"><T k="int.needsDestination" /></p>
                 ) : null}
                 {item.lastDeliveryError ? (
-                  <p className="text-[11px] text-rose-600">Last delivery: {item.lastDeliveryError}</p>
+                  <p className="text-[11px] text-rose-600"><T k="ui.integrations.lastDelivery" />{' '}{item.lastDeliveryError}</p>
                 ) : item.lastDeliveryAt ? (
-                  <p className="text-[11px] text-slate-500">Last delivery {fmt.dateTime(item.lastDeliveryAt)}</p>
+                  <p className="text-[11px] text-slate-500"><T k="ui.integrations.lastDelivery2" />{' '}{fmt.dateTime(item.lastDeliveryAt)}</p>
                 ) : null}
               </div>
 

@@ -119,7 +119,7 @@ export function MediaPickerModal({
               <T k="feedback.cancel" />
             </Button>
             <Button variant="default" size="sm" onClick={handleConfirm} disabled={selected.length === 0}>
-              Attach Selected ({selected.length})
+              <T k="ui.mediaPickerModal.attachSelected" />{selected.length})
             </Button>
           </div>
         </div>

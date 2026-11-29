@@ -31,8 +31,8 @@ export function ApprovalCard({ request, onReview }: ApprovalCardProps) {
         </p>
 
         <div className="flex items-center justify-between border-t border-slate-100 pt-3 text-[11px] text-slate-400 dark:border-slate-800">
-          <span>Submitted {fmt.date(request.createdAt)}</span>
-          <span>Version #{request.contentVersion}</span>
+          <span><T k="ui.approvalsApprovalCard.submitted" />{' '}{fmt.date(request.createdAt)}</span>
+          <span><T k="ui.approvalsApprovalCard.version" />{request.contentVersion}</span>
         </div>
       </div>
 

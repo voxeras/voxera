@@ -58,7 +58,7 @@ export default function SavedRepliesPage() {
               <div className="space-y-2">
                 <div className="flex items-center justify-between">
                   <h3 className="text-sm font-bold text-slate-900 dark:text-white">
-                    {reply.title}
+                    <T k={reply.title} />
                   </h3>
                   <span className="rounded-md bg-slate-100 px-2 py-0.5 font-mono text-[10px] font-bold text-primary-600 dark:bg-slate-800 dark:text-primary-400">
                     {reply.shortcut}

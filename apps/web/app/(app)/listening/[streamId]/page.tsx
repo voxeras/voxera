@@ -1,5 +1,6 @@
 'use client';
 
+import { T } from '@/components/i18n/t';
 import * as React from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { useListeningStream, useListeningFeed } from '../../../../features/listening/hooks/use-listening';
@@ -50,7 +51,7 @@ export default function StreamDetailPage() {
             </Badge>
           </div>
           {stream?.description && (
-            <p className="text-xs text-slate-500 mt-1 pl-12">{stream.description}</p>
+            <p className="text-xs text-slate-500 mt-1 pl-12"><T k={stream.description} /></p>
           )}
           {stream?.note ? (
             <p className="mt-2 max-w-2xl text-xs text-amber-700 dark:text-amber-300">{stream.note}</p>

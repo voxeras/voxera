@@ -45,7 +45,7 @@ export function AttemptHistoryModal({
               <div key={att._id} className="space-y-2 p-4 text-xs">
                 <div className="flex items-center justify-between">
                   <span className="font-bold text-slate-900 dark:text-white">
-                    Attempt #{att.attemptNumber}
+                    <T k="ui.attemptHistoryModal.attempt" />{att.attemptNumber}
                   </span>
                   <Badge variant={att.status === 'success' ? 'success' : 'error'} size="sm">
                     {att.status}
@@ -54,14 +54,14 @@ export function AttemptHistoryModal({
 
                 <div className="grid grid-cols-2 gap-2 text-[11px] text-slate-500">
                   <div><T k="ui.attemptHistoryModal.idempotencyKey" />{' '}<code className="font-mono text-slate-700 dark:text-slate-300">{att.idempotencyKey}</code></div>
-                  <div>Started: {fmt.time(att.startedAt)}</div>
-                  {att.durationMs !== undefined && <div>Duration: {att.durationMs}ms</div>}
-                  {att.providerPostId && <div>Post ID: {att.providerPostId}</div>}
+                  <div><T k="ui.attemptHistoryModal.started" />{' '}{fmt.time(att.startedAt)}</div>
+                  {att.durationMs !== undefined && <div><T k="ui.attemptHistoryModal.duration" />{' '}{att.durationMs}ms</div>}
+                  {att.providerPostId && <div><T k="ui.attemptHistoryModal.postId" />{' '}{att.providerPostId}</div>}
                 </div>
 
                 {att.error && (
                   <div className="rounded-lg bg-error-50 p-2.5 text-[11px] text-error-700 dark:bg-error-950/40 dark:text-error-400">
-                    <span className="font-semibold">Error ({att.error.code}): </span>
+                    <span className="font-semibold"><T k="ui.attemptHistoryModal.error" />{att.error.code}): </span>
                     {att.error.message}
                   </div>
                 )}

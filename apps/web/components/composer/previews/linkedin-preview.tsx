@@ -91,7 +91,7 @@ export function LinkedInPreview({
           )}
           <div className="p-3">
             <h4 className="text-xs font-bold text-slate-900 line-clamp-1 dark:text-white">
-              {linkPreview.title}
+              <T k={linkPreview.title} />
             </h4>
             <span className="mt-0.5 block text-[10px] text-slate-400">
               {linkPreview.description.replace(/^https?:\/\//, '').split('/')[0] || 'voxera.com'}

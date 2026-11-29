@@ -193,13 +193,13 @@ export default function BillingOverviewPage() {
                 </Badge>
                 {subscription.provider && (
                   <Badge variant="outline" size="sm" className="uppercase font-mono text-[10px]">
-                    Via {subscription.provider}
+                    <T k="ui.settingsBilling.via" />{' '}{subscription.provider}
                   </Badge>
                 )}
               </div>
               <p className="text-xs text-slate-400 mt-1">
-                Renews on {fmt.date(subscription.currentPeriodEnd)} &bull;{' '}
-                Currency: <span className="font-semibold">{subscription.currency || 'USD'}</span>
+                <T k="ui.settingsBilling.renewsOn" />{' '}{fmt.date(subscription.currentPeriodEnd)} &bull;{' '}
+                <T k="ui.settingsBilling.currency" />{' '}<span className="font-semibold">{subscription.currency || 'USD'}</span>
               </p>
             </div>
 
@@ -215,19 +215,19 @@ export default function BillingOverviewPage() {
             <div className="rounded-xl bg-slate-50 p-4 dark:bg-slate-950/40">
               <span className="text-slate-400 block mb-1"><T k="ui.settingsBilling.teamSeats" /></span>
               <span className="font-bold text-slate-900 dark:text-white text-sm">
-                {subscription.seatsCount} Seats Included
+                {subscription.seatsCount}{' '}<T k="ui.settingsBilling.seatsIncluded" />
               </span>
             </div>
             <div className="rounded-xl bg-slate-50 p-4 dark:bg-slate-950/40">
               <span className="text-slate-400 block mb-1"><T k="cmd.workspaces" /></span>
               <span className="font-bold text-slate-900 dark:text-white text-sm">
-                Up to {subscription.workspacesLimit} Workspaces
+                <T k="ui.settingsBilling.upTo" />{' '}{subscription.workspacesLimit}{' '}<T k="cmd.workspaces" />
               </span>
             </div>
             <div className="rounded-xl bg-slate-50 p-4 dark:bg-slate-950/40">
               <span className="text-slate-400 block mb-1"><T k="ui.settingsBilling.connectedSocialAccounts" /></span>
               <span className="font-bold text-slate-900 dark:text-white text-sm">
-                Up to {subscription.accountsLimit} Accounts
+                <T k="ui.settingsBilling.upTo" />{' '}{subscription.accountsLimit}{' '}<T k="ui.settingsBilling.accounts" />
               </span>
             </div>
           </div>
@@ -325,7 +325,7 @@ export default function BillingOverviewPage() {
                   </div>
                   {billingInterval === 'yearly' && (
                     <p className="text-[11px] text-emerald-600 dark:text-emerald-400 mt-1 font-medium">
-                      Billed annually ({plan.formattedMonthly}/mo equivalent)
+                      <T k="ui.settingsBilling.billedAnnually" />{plan.formattedMonthly}/mo equivalent)
                     </p>
                   )}
                 </div>
@@ -345,7 +345,7 @@ export default function BillingOverviewPage() {
                 fullWidth
                 onClick={() => handleOpenUpgrade(plan)}
               >
-                Choose {plan.name}
+                <T k="ui.settingsBilling.choose" />{' '}{plan.name}
               </Button>
             </div>
           ))}
@@ -358,7 +358,7 @@ export default function BillingOverviewPage() {
             <div className="flex justify-between items-center border-b border-slate-100 dark:border-slate-800 pb-4">
               <div>
                 <h3 className="font-bold text-slate-900 dark:text-white text-lg">
-                  Upgrade to {targetPlan.name}
+                  <T k="ui.settingsBilling.upgradeTo" />{' '}{targetPlan.name}
                 </h3>
                 <p className="mt-1 max-w-2xl text-sm text-slate-500 dark:text-slate-400">
                   {billingInterval === 'yearly' ? targetPlan.formattedYearly : targetPlan.formattedMonthly} &bull; {catalog?.currency}
@@ -450,7 +450,7 @@ export default function BillingOverviewPage() {
                 onClick={handleProceedCheckout}
                 isLoading={checkoutLoading}
               >
-                Pay {billingInterval === 'yearly' ? targetPlan.formattedYearly : targetPlan.formattedMonthly}
+                <T k="ui.settingsBilling.pay" />{' '}{billingInterval === 'yearly' ? targetPlan.formattedYearly : targetPlan.formattedMonthly}
               </Button>
             </div>
           </div>

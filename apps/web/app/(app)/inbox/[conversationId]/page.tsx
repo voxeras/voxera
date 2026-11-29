@@ -16,7 +16,7 @@ export default function ConversationDetailPage() {
           <T k="ui.inboxConversationId.unifiedEngagementInbox" />
         </h1>
         <p className="mt-1 max-w-2xl text-sm text-slate-500 dark:text-slate-400">
-          Viewing conversation ticket: {conversationId}
+          <T k="ui.inboxConversationId.viewingConversationTicket" />{' '}{conversationId}
         </p>
       </div>
 

@@ -87,12 +87,12 @@ export default function HomePage() {
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
             {summary.needsYou.map((group) => (
               <div key={group.title} className="space-y-2">
-                <h3 className="text-xs font-semibold uppercase tracking-wider text-ink/40">{group.title}</h3>
+                <h3 className="text-xs font-semibold uppercase tracking-wider text-ink/40"><T k={group.title} /></h3>
                 <ul className="space-y-1">
                   {group.items.map((item) => (
                     <li key={item.id}>
                       <Link href={item.href} className="block truncate text-sm text-ink hover:underline">
-                        {item.label}
+                        <T k={item.label} />
                       </Link>
                     </li>
                   ))}

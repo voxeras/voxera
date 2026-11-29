@@ -100,7 +100,7 @@ export default function EnterpriseDomainsPage() {
         <div className="bg-indigo-50 dark:bg-indigo-950/40 border border-indigo-200 dark:border-indigo-800 p-6 rounded-xl space-y-3">
           <div className="flex justify-between items-center">
             <h3 className="font-semibold text-indigo-900 dark:text-indigo-200 text-sm">
-              DNS Verification Required for {createdChallenge.domain?.domain}
+              <T k="ui.settingsEnterpriseDomains.dnsVerificationRequiredFor" />{' '}{createdChallenge.domain?.domain}
             </h3>
             <button
               onClick={() => setCreatedChallenge(null)}

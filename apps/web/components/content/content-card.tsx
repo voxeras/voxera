@@ -24,7 +24,7 @@ export function ContentCard({ item, onDelete }: ContentCardProps) {
         </div>
 
         <h4 className="truncate text-sm font-semibold text-slate-900 dark:text-white">
-          {item.title}
+          <T k={item.title} />
         </h4>
 
         <p className="line-clamp-2 text-xs leading-relaxed text-slate-600 dark:text-slate-300">

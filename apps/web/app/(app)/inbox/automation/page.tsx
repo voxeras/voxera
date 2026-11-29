@@ -171,7 +171,7 @@ function KnowledgeBase({ canEdit }: { canEdit: boolean }) {
             <li key={a._id} className="flex items-start justify-between gap-3 p-3 text-sm">
               <div className="min-w-0">
                 <p className="font-medium">
-                  {a.title} {!a.enabled && <span className="text-xs text-slate-400">(off)</span>}
+                  <T k={a.title} /> {!a.enabled && <span className="text-xs text-slate-400">(off)</span>}
                 </p>
                 <p className="line-clamp-2 text-slate-500">{a.body}</p>
               </div>

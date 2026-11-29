@@ -1,11 +1,13 @@
 'use client';
 
+import { useI18n } from '@/lib/i18n/provider';
 import { T } from '@/components/i18n/t';
 import * as React from 'react';
 import { ChartContainer, LineChart, BarChart, AreaChart, DonutChart } from '@voxera/ui';
 import type { ReportBlock } from '../../types/report.types';
 
 export function ChartBlock({ block }: { block: ReportBlock }) {
+  const { t } = useI18n();
   const chartType = block.config.chartType || 'line';
   const chartData = block.config.chartData;
   const empty = (
@@ -13,7 +15,7 @@ export function ChartBlock({ block }: { block: ReportBlock }) {
   );
 
   return (
-    <ChartContainer title={block.title} height={260}>
+    <ChartContainer title={t(block.title as string)} height={260}>
       {chartType === 'line' && (chartData?.categories && chartData?.series ? (
         <LineChart categories={chartData.categories} series={chartData.series} />
       ) : empty)}

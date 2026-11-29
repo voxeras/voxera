@@ -108,7 +108,7 @@ export default function WebTrafficPage() {
               onClick={() => setRange(item)}
               className={`rounded-lg px-2.5 py-1 text-xs font-semibold ${range === item ? 'bg-indigo-600 text-white' : 'text-ink/60 hover:bg-canvas'}`}
             >
-              Last {item.replace('d', ' days')}
+              <T k="ui.analyticsWebTraffic.last" />{' '}{item.replace('d', ' days')}
             </button>
           ))}
           <Button

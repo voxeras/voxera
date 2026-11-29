@@ -25,7 +25,7 @@ export default function HelpIndex() {
               {items.map((a) => (
                 <li key={a.slug}>
                   <Link href={`/help/${a.slug}`} className="block h-full rounded-2xl border border-slate-200 p-4 hover:border-indigo-300 dark:border-slate-800">
-                    <span className="block font-semibold text-slate-900 dark:text-white">{a.title}</span>
+                    <span className="block font-semibold text-slate-900 dark:text-white"><T k={a.title} /></span>
                     <span className="mt-1 block text-sm text-slate-500">{a.summary}</span>
                   </Link>
                 </li>
