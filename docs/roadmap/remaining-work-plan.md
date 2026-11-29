@@ -122,6 +122,8 @@ Weeks count from the day the pull request is opened. Phases overlap where nothin
 | D5 | Enterprise SLA document (99.9% uptime, response targets matching the ops support tiers, service credits), published with the status page | F | — |
 | D6 | SOC 2 Type I report; Type II observation starts | V | D1–D4 |
 
+**Progress (2026-11-29):** D2, D3 and D5 drafted, waiting for approval. Seven policy drafts (information security, access control, change management, incident response, business continuity, vendor management, data retention) are in [docs/compliance/policies/](../compliance/policies/README.md), written against what the system does today with gaps marked ⬜. D3: [incident runbook](../runbooks/incident-response.md) (severity, on-call, status page owner, message templates, breach steps, review template, first tabletop scenario) and [SLOs](../compliance/slos.md); the tabletop run itself is still to do. D5: [Enterprise SLA draft](../compliance/enterprise-sla.md) (99.9%, credits 10/25/50%, support targets from `support-sla.ts`) needs legal review before publishing. D1 (needs B5), D4 (needs A3 staging) and D6 (needs D1–D4) are blocked.
+
 **Exit:** Type I report in hand, pen test retest clean, SLA document published. Type II report follows around weeks 30–34.
 
 ### Phase E: Switch on as approvals land (weeks 3–12, as each one arrives)
