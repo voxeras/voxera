@@ -28,21 +28,19 @@ export default function ListeningMainPage() {
             <T k="pages.listening" />
           </h1>
           <p className="mt-1 max-w-2xl text-sm text-slate-500 dark:text-slate-400">
-            Official search on YouTube, Reddit, Bluesky, Mastodon, and X when the token is scoped.
-            News, Meta, and TikTok public mentions use a data partner when DATA_PARTNER_* is set; otherwise the stream stays empty and shows that note.
-            Pinterest comments stay partner-only — this desk never invents a Pinterest comments client.
+            <T k="ui.listening.officialSearchOnYoutubeReddit" />
           </p>
         </div>
 
         <div className="flex items-center gap-2">
           <Link href="/listening/alerts">
             <Button variant="outline" size="sm" className="text-xs">
-              Spike Alerts
+              <T k="ui.listening.spikeAlerts" />
             </Button>
           </Link>
           <Link href="/listening/streams">
             <Button variant="default" size="sm" className="font-semibold text-xs shadow-xs">
-              Manage Streams
+              <T k="ui.listening.manageStreams" />
             </Button>
           </Link>
         </div>

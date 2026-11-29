@@ -28,7 +28,7 @@ const schema = z.object({
 export function loadStaffAuthConfig(consoleName: ConsoleName, env: NodeJS.ProcessEnv = process.env): StaffAuthConfig {
   const parsed = schema.safeParse(env);
   if (!parsed.success) {
-    const problems = parsed.error.errors.map((e) => `${e.path.join('.')}: ${e.message}`).join('; ');
+    const problems = parsed.error.issues.map((e) => `${e.path.join('.')}: ${e.message}`).join('; ');
     throw new Error(`Staff auth is not configured: ${problems}`);
   }
   const e = parsed.data;

@@ -1,5 +1,7 @@
 'use client';
 
+import { T } from '@/components/i18n/t';
+import { useI18n } from '@/lib/i18n/provider';
 import * as React from 'react';
 import { Select, Button } from '@voxera/ui';
 import type { WorkflowAction, ActionType } from '../types/automation.types';
@@ -29,20 +31,21 @@ const nameOf = (m: Member) => [m.firstName, m.lastName].filter(Boolean).join(' '
 
 /** The settings each action needs. Without these, rules saved fine but failed when they ran. */
 function ActionConfig({ action, members, onChange }: { action: WorkflowAction; members: Member[]; onChange: (config: Record<string, unknown>) => void }) {
+  const { t } = useI18n();
   const c = action.config || {};
   const set = (patch: Record<string, unknown>) => onChange({ ...c, ...patch });
   switch (action.type) {
     case 'send_notification':
       return (
         <div className="flex w-full flex-wrap gap-2">
-          <input className={`${inputCls} w-48`} placeholder="Title" value={String(c.title || '')} onChange={(e) => set({ title: e.target.value })} />
-          <input className={`${inputCls} flex-1`} placeholder="Message (leave empty to use the message text)" value={String(c.message || '')} onChange={(e) => set({ message: e.target.value })} />
+          <input className={`${inputCls} w-48`} placeholder={t('ui.advocacy.title')} value={String(c.title || '')} onChange={(e) => set({ title: e.target.value })} />
+          <input className={`${inputCls} flex-1`} placeholder={t('ui.componentsActionSelector.messageLeaveEmptyToUse')} value={String(c.message || '')} onChange={(e) => set({ message: e.target.value })} />
         </div>
       );
     case 'assign_conversation':
       return (
-        <select aria-label="Assign to" className={inputCls} value={String(c.userId || '')} onChange={(e) => set({ userId: e.target.value })}>
-          <option value="">Choose a person</option>
+        <select aria-label={t('ui.componentsActionSelector.assignTo')} className={inputCls} value={String(c.userId || '')} onChange={(e) => set({ userId: e.target.value })}>
+          <option value=""><T k="ui.componentsActionSelector.chooseAPerson" /></option>
           {members.map((m) => (
             <option key={m.userId} value={m.userId}>
               {nameOf(m)}
@@ -54,7 +57,7 @@ function ActionConfig({ action, members, onChange }: { action: WorkflowAction; m
       const chosen = Array.isArray(c.userIds) ? (c.userIds as string[]) : [];
       return (
         <div className="w-full space-y-1 text-sm">
-          <p className="text-xs text-slate-500">Each new conversation goes to whoever has the fewest open ones.</p>
+          <p className="text-xs text-slate-500"><T k="ui.componentsActionSelector.eachNewConversationGoesTo" /></p>
           <div className="flex flex-wrap gap-3">
             {members.map((m) => (
               <label key={m.userId} className="flex items-center gap-1.5">
@@ -72,8 +75,8 @@ function ActionConfig({ action, members, onChange }: { action: WorkflowAction; m
     }
     case 'change_priority':
       return (
-        <select aria-label="Priority" className={inputCls} value={String(c.priority || '')} onChange={(e) => set({ priority: e.target.value })}>
-          <option value="">Choose priority</option>
+        <select aria-label={t('ui.componentsActionSelector.priority')} className={inputCls} value={String(c.priority || '')} onChange={(e) => set({ priority: e.target.value })}>
+          <option value=""><T k="ui.componentsActionSelector.choosePriority" /></option>
           {['low', 'normal', 'high', 'urgent'].map((p) => (
             <option key={p} value={p}>
               {p}
@@ -82,18 +85,18 @@ function ActionConfig({ action, members, onChange }: { action: WorkflowAction; m
         </select>
       );
     case 'add_tag':
-      return <input className={inputCls} placeholder="Tag" value={String(c.tag || '')} onChange={(e) => set({ tag: e.target.value })} />;
+      return <input className={inputCls} placeholder={t('ui.componentsActionSelector.tag')} value={String(c.tag || '')} onChange={(e) => set({ tag: e.target.value })} />;
     case 'call_webhook':
       return <input className={`${inputCls} w-full`} type="url" placeholder="https://…" value={String(c.url || '')} onChange={(e) => set({ url: e.target.value })} />;
     case 'send_reply':
       return (
         <div className="w-full space-y-1.5">
-          <textarea className={`${inputCls} w-full`} rows={2} maxLength={1000} placeholder="Reply text" value={String(c.text || '')} onChange={(e) => set({ text: e.target.value })} />
+          <textarea className={`${inputCls} w-full`} rows={2} maxLength={1000} placeholder={t('ui.componentsActionSelector.replyText')} value={String(c.text || '')} onChange={(e) => set({ text: e.target.value })} />
           <label className="flex items-center gap-1.5 text-xs text-slate-600">
             <input type="checkbox" checked={c.allowComments === true} onChange={(e) => set({ allowComments: e.target.checked })} />
-            Also reply to public comments (off: direct messages only)
+            <T k="ui.componentsActionSelector.alsoReplyToPublicComments" />
           </label>
-          <p className="text-xs text-slate-500">Sent at most once a day per conversation, with your automated-reply footer.</p>
+          <p className="text-xs text-slate-500"><T k="ui.componentsActionSelector.sentAtMostOnceA" /></p>
         </div>
       );
     case 'ai_answer':
@@ -101,13 +104,13 @@ function ActionConfig({ action, members, onChange }: { action: WorkflowAction; m
         <div className="w-full space-y-1.5 text-sm">
           <label className="flex items-center gap-1.5">
             <input type="radio" checked={c.mode !== 'send'} onChange={() => set({ mode: 'draft' })} />
-            Draft a reply as an internal note for a person to send (recommended)
+            <T k="ui.componentsActionSelector.draftAReplyAsAn" />
           </label>
           <label className="flex items-center gap-1.5">
             <input type="radio" checked={c.mode === 'send'} onChange={() => set({ mode: 'send' })} />
-            Send automatically when the knowledge base clearly answers
+            <T k="ui.componentsActionSelector.sendAutomaticallyWhenTheKnowledge" />
           </label>
-          <p className="text-xs text-slate-500">If the knowledge base doesn’t cover it, the conversation is tagged “needs-human” and the team is notified.</p>
+          <p className="text-xs text-slate-500"><T k="ui.componentsActionSelector.ifTheKnowledgeBaseDoesn" /></p>
         </div>
       );
     default:
@@ -116,6 +119,7 @@ function ActionConfig({ action, members, onChange }: { action: WorkflowAction; m
 }
 
 export function ActionSelector({ actions, onChange }: ActionSelectorProps) {
+  const { t } = useI18n();
   const workspaceId = useTenantStore((s) => s.activeWorkspace?._id || '');
   const { data: members = [] } = useWorkspaceMembers(workspaceId);
 
@@ -138,7 +142,7 @@ export function ActionSelector({ actions, onChange }: ActionSelectorProps) {
             options={ACTION_OPTIONS}
             className="w-64"
           />
-          <Button variant="ghost" size="sm" onClick={() => handleRemove(act.id)} className="text-xs text-rose-500 hover:text-rose-700" aria-label="Remove action">
+          <Button variant="ghost" size="sm" onClick={() => handleRemove(act.id)} className="text-xs text-rose-500 hover:text-rose-700" aria-label={t('ui.componentsActionSelector.removeAction')}>
             ✕
           </Button>
           <ActionConfig action={act} members={members as unknown as Member[]} onChange={(config) => handleUpdate(act.id, { config })} />

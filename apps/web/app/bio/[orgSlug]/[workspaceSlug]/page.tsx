@@ -1,5 +1,6 @@
 'use client';
 
+import { T } from '@/components/i18n/t';
 import * as React from 'react';
 import { useParams } from 'next/navigation';
 import { PoweredBy, brandAccent, type PublicBranding } from '@/components/public/branding';
@@ -57,7 +58,7 @@ export default function PublicBioPage() {
               ))}
             </p>
           ) : null}
-          {page.links.length === 0 ? <p className="text-sm text-slate-500">No links yet.</p> : null}
+          {page.links.length === 0 ? <p className="text-sm text-slate-500"><T k="ui.bioOrgSlugWorkspaceSlug.noLinksYet" /></p> : null}
           <ul className="space-y-3">
             {page.links.map((link) => (
               <li key={link.url}>

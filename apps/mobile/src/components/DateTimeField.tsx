@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Platform, Pressable, Text, View } from 'react-native';
 import DateTimePicker, { DateTimePickerAndroid, type DateTimePickerEvent } from '@react-native-community/datetimepicker';
-import { color } from '../ui';
+import { color, t } from '../ui';
 
 const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
 
@@ -72,9 +72,9 @@ export function DateTimeField({
         style={{ borderWidth: 1, borderColor: color.line, backgroundColor: color.card, borderRadius: 14, paddingHorizontal: 14, paddingVertical: 12 }}
       >
         <Text style={{ color: value ? color.ink : color.muted, fontSize: 15 }}>
-          {value ? formatLocal(value) : 'Pick a date and time'}
+          {value ? formatLocal(value) : t('date.pick')}
         </Text>
-        <Text style={{ color: color.muted, fontSize: 12, marginTop: 2 }}>Your time zone: {timeZone}</Text>
+        <Text style={{ color: color.muted, fontSize: 12, marginTop: 2 }}>{t('date.timeZone', { zone: timeZone })}</Text>
       </Pressable>
       {Platform.OS === 'ios' && iosOpen ? (
         <DateTimePicker
@@ -87,7 +87,7 @@ export function DateTimeField({
       ) : null}
       {value ? (
         <Pressable accessibilityRole="button" onPress={() => onChange(null)} hitSlop={8}>
-          <Text style={{ color: color.primary, fontWeight: '600', marginTop: 6 }}>Clear time</Text>
+          <Text style={{ color: color.primary, fontWeight: '600', marginTop: 6 }}>{t('date.clear')}</Text>
         </Pressable>
       ) : null}
     </View>

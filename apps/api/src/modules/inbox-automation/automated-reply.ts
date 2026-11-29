@@ -14,8 +14,8 @@ export function withFooter(text: string, footer: string) {
 }
 
 /** Sends an automated reply. Never marks the conversation as answered by the team. */
-export async function sendAutomatedReply(organizationId: string, workspaceId: string, conversationId: string, text: string) {
+export async function sendAutomatedReply(organizationId: string, workspaceId: string, conversationId: string, text: string, quickReplies?: string[]) {
   const settings = await getInboxSettings(organizationId, workspaceId);
-  return new InboxService().sendMessage(organizationId, workspaceId, conversationId, AUTOMATION_ACTOR, { content: withFooter(text, settings.automatedFooter) }, { automated: true });
+  return new InboxService().sendMessage(organizationId, workspaceId, conversationId, AUTOMATION_ACTOR, { content: withFooter(text, settings.automatedFooter) }, { automated: true, quickReplies });
 }
 

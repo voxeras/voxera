@@ -1,5 +1,6 @@
 'use client';
 
+import { T } from '@/components/i18n/t';
 import * as React from 'react';
 import { PerformanceTable } from '@voxera/ui';
 import type { ReportBlock } from '../../types/report.types';
@@ -13,7 +14,7 @@ export function TableBlock({ block }: { block: ReportBlock }) {
         {block.title}
       </h4>
       {rows.length === 0 ? (
-        <p className="py-6 text-sm text-slate-500">This table has no rows from the API. Empty stays empty.</p>
+        <p className="py-6 text-sm text-slate-500"><T k="ui.blocksTableBlock.thisTableHasNoRows" /></p>
       ) : (
         <PerformanceTable rows={rows} />
       )}

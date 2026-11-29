@@ -101,7 +101,7 @@ export const dashboardWidgetSchema = z.object({
   metrics: z.array(z.string()).min(1),
   provider: z.string().optional(),
   timeframe: z.string().optional(),
-  config: z.record(z.unknown()).optional(),
+  config: z.record(z.string(), z.unknown()).optional(),
 });
 
 export const dashboardLayoutSchema = z.object({
@@ -155,7 +155,7 @@ export const createComplianceReportSchema = z.object({
     'user_activity',
     'integration_access',
   ]),
-  parameters: z.record(z.unknown()).optional(),
+  parameters: z.record(z.string(), z.unknown()).optional(),
 });
 
 // --- Data Residency ---

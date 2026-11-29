@@ -1,11 +1,14 @@
 'use client';
 
+import { T } from '@/components/i18n/t';
+import { useI18n } from '@/lib/i18n/provider';
 import * as React from 'react';
 import { useYoutubeStudio } from '../../../../components/youtube/studio-context';
 import { fileToBase64, youtubeApi } from '../../../../lib/api/youtube';
 import { Button, Input, Spinner } from '@voxera/ui';
 
 export default function YoutubeCaptionsPage() {
+  const { t } = useI18n();
   const { accountId } = useYoutubeStudio();
   const [videoId, setVideoId] = React.useState('');
   const [language, setLanguage] = React.useState('en');
@@ -30,15 +33,15 @@ export default function YoutubeCaptionsPage() {
   return (
     <div className="space-y-4">
       <div className="grid gap-3 sm:grid-cols-4">
-        <Input label="Video id" value={videoId} onChange={(event) => setVideoId(event.target.value)} />
-        <Input label="Language" value={language} onChange={(event) => setLanguage(event.target.value)} />
-        <Input label="Track name" value={name} onChange={(event) => setName(event.target.value)} />
+        <Input label={t('ui.youtubeAnalytics.videoId')} value={videoId} onChange={(event) => setVideoId(event.target.value)} />
+        <Input label={t('common.language')} value={language} onChange={(event) => setLanguage(event.target.value)} />
+        <Input label={t('ui.youtubeCaptions.trackName')} value={name} onChange={(event) => setName(event.target.value)} />
         <Button className="mt-6" variant="outline" onClick={() => load()}>
-          Load tracks
+          <T k="ui.youtubeCaptions.loadTracks" />
         </Button>
       </div>
       <label className="block text-xs font-semibold uppercase tracking-wider text-slate-500">
-        Upload caption file
+        <T k="ui.youtubeCaptions.uploadCaptionFile" />
         <input
           className="mt-1 block text-sm"
           type="file"
@@ -79,10 +82,10 @@ export default function YoutubeCaptionsPage() {
                   URL.revokeObjectURL(url);
                 }}
               >
-                Download
+                <T k="ui.settingsCompliance.download" />
               </Button>
               <label className="inline-flex cursor-pointer items-center rounded-xl border border-slate-200 px-3 text-xs font-semibold dark:border-slate-700">
-                Replace
+                <T k="ui.youtubeCaptions.replace" />
                 <input
                   className="hidden"
                   type="file"
@@ -96,7 +99,7 @@ export default function YoutubeCaptionsPage() {
                 />
               </label>
               <Button size="sm" variant="danger" onClick={() => youtubeApi.deleteCaption(accountId, track.id).then(() => load())}>
-                Delete
+                <T k="common.delete" />
               </Button>
             </span>
           </li>

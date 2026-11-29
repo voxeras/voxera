@@ -1,5 +1,6 @@
 'use client';
 
+import { T } from '@/components/i18n/t';
 import * as React from 'react';
 import { StudioShell, useStudio } from '../../../components/studio/studio-shell';
 import { useI18n } from '../../../lib/i18n/provider';
@@ -7,6 +8,7 @@ import { studioApi } from '../../../lib/api/studios';
 import { Button, Input, Select, Spinner } from '@voxera/ui';
 
 function PinterestBody() {
+  const { t } = useI18n();
   const { accountId } = useStudio();
   const [tab, setTab] = React.useState<'pins' | 'boards' | 'analytics'>('pins');
   const [pins, setPins] = React.useState<any[]>([]);
@@ -63,25 +65,25 @@ function PinterestBody() {
               <p className="text-sm text-slate-500">{pin.description}</p>
               <div className="mt-2 flex gap-2">
                 <Button size="sm" variant="outline" onClick={() => setSelected(pin)}>
-                  Edit
+                  <T k="common.edit" />
                 </Button>
                 <Button
                   size="sm"
                   variant="danger"
                   onClick={() => studioApi.remove('pinterest', accountId, `pins/${pin.id}`).then(load).catch((err: Error) => setError(err.message))}
                 >
-                  Delete
+                  <T k="common.delete" />
                 </Button>
               </div>
             </article>
           ))}
           {selected ? (
             <div className="grid gap-3 rounded-2xl border border-slate-200 p-4 dark:border-slate-800">
-              <Input label="Title" value={selected.title} onChange={(event) => setSelected({ ...selected, title: event.target.value })} />
-              <Input label="Description" value={selected.description} onChange={(event) => setSelected({ ...selected, description: event.target.value })} />
-              <Input label="Link" value={selected.link} onChange={(event) => setSelected({ ...selected, link: event.target.value })} />
+              <Input label={t('ui.advocacy.title')} value={selected.title} onChange={(event) => setSelected({ ...selected, title: event.target.value })} />
+              <Input label={t('ui.pinterest.description')} value={selected.description} onChange={(event) => setSelected({ ...selected, description: event.target.value })} />
+              <Input label={t('ui.pinterest.link')} value={selected.link} onChange={(event) => setSelected({ ...selected, link: event.target.value })} />
               <Select
-                label="Board"
+                label={t('ui.pinterest.board')}
                 value={selected.boardId}
                 options={boards.map((board) => ({ value: board.id, label: board.name }))}
                 onChange={(event) => setSelected({ ...selected, boardId: event.target.value })}
@@ -99,7 +101,7 @@ function PinterestBody() {
                     .catch((err: Error) => setError(err.message))
                 }
               >
-                Save pin
+                <T k="ui.pinterest.savePin" />
               </Button>
             </div>
           ) : null}
@@ -114,20 +116,20 @@ function PinterestBody() {
               </span>
               <span className="flex gap-2">
                 <Button size="sm" variant="outline" onClick={() => setEditingBoard(board)}>
-                  Edit
+                  <T k="common.edit" />
                 </Button>
                 <Button size="sm" variant="danger" onClick={() => studioApi.remove('pinterest', accountId, `boards/${board.id}`).then(load)}>
-                  Delete
+                  <T k="common.delete" />
                 </Button>
               </span>
             </div>
           ))}
           {editingBoard ? (
             <div className="grid gap-3 rounded-2xl border border-slate-200 p-4 dark:border-slate-800">
-              <Input label="Rename board" value={editingBoard.name} onChange={(event) => setEditingBoard({ ...editingBoard, name: event.target.value })} />
-              <Input label="Description" value={editingBoard.description || ''} onChange={(event) => setEditingBoard({ ...editingBoard, description: event.target.value })} />
+              <Input label={t('ui.pinterest.renameBoard')} value={editingBoard.name} onChange={(event) => setEditingBoard({ ...editingBoard, name: event.target.value })} />
+              <Input label={t('ui.pinterest.description')} value={editingBoard.description || ''} onChange={(event) => setEditingBoard({ ...editingBoard, description: event.target.value })} />
               <Select
-                label="Privacy"
+                label={t('ui.pinterest.privacy')}
                 value={editingBoard.privacy}
                 options={[
                   { value: 'PUBLIC', label: 'Public' },
@@ -151,14 +153,14 @@ function PinterestBody() {
                     .catch((err: Error) => setError(err.message))
                 }
               >
-                Save board
+                <T k="ui.pinterest.saveBoard" />
               </Button>
             </div>
           ) : null}
-          <Input label="New board" value={boardForm.name} onChange={(event) => setBoardForm({ ...boardForm, name: event.target.value })} />
-          <Input label="Description" value={boardForm.description} onChange={(event) => setBoardForm({ ...boardForm, description: event.target.value })} />
+          <Input label={t('ui.pinterest.newBoard')} value={boardForm.name} onChange={(event) => setBoardForm({ ...boardForm, name: event.target.value })} />
+          <Input label={t('ui.pinterest.description')} value={boardForm.description} onChange={(event) => setBoardForm({ ...boardForm, description: event.target.value })} />
           <Select
-            label="Privacy"
+            label={t('ui.pinterest.privacy')}
             value={boardForm.privacy}
             options={[
               { value: 'PUBLIC', label: 'Public' },
@@ -171,17 +173,17 @@ function PinterestBody() {
             disabled={!boardForm.name.trim()}
             onClick={() => studioApi.post('pinterest', accountId, 'boards', boardForm).then(load).catch((err: Error) => setError(err.message))}
           >
-            Create board
+            <T k="ui.pinterest.createBoard" />
           </Button>
         </div>
       ) : null}
       {tab === 'analytics' ? (
         <div className="space-y-3">
           <div className="grid gap-3 sm:grid-cols-3">
-            <Input label="Start" type="date" value={range.startDate} onChange={(event) => setRange({ ...range, startDate: event.target.value })} />
-            <Input label="End" type="date" value={range.endDate} onChange={(event) => setRange({ ...range, endDate: event.target.value })} />
+            <Input label={t('video.start')} type="date" value={range.startDate} onChange={(event) => setRange({ ...range, startDate: event.target.value })} />
+            <Input label={t('bot.type.end')} type="date" value={range.endDate} onChange={(event) => setRange({ ...range, endDate: event.target.value })} />
             <Select
-              label="Pin"
+              label={t('ui.pinterest.pin')}
               value={range.pinId}
               options={[{ value: '', label: 'All pins' }, ...pins.map((pin) => ({ value: pin.id, label: pin.title || pin.id }))]}
               onChange={(event) => setRange({ ...range, pinId: event.target.value })}
@@ -200,7 +202,7 @@ function PinterestBody() {
                 .catch((err: Error) => setError(err.message))
             }
           >
-            Load analytics
+            <T k="ui.pinterest.loadAnalytics" />
           </Button>
           <pre className="overflow-x-auto rounded-xl bg-slate-50 p-4 text-xs dark:bg-slate-900">
             {analytics ? JSON.stringify(analytics, null, 2) : 'Analytics load for the last 28 days.'}

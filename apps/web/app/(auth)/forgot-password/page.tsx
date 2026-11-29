@@ -1,5 +1,6 @@
 'use client';
 
+import { T } from '@/components/i18n/t';
 import * as React from 'react';
 import Link from 'next/link';
 import { authApi } from '../../../lib/api/auth';
@@ -48,7 +49,7 @@ export default function ForgotPasswordPage() {
           </div>
           <Link href="/login">
             <Button variant="outline" size="md" className="w-full">
-              Back to sign in
+              <T k="auth.backToSignIn" />
             </Button>
           </Link>
         </div>
@@ -62,7 +63,7 @@ export default function ForgotPasswordPage() {
           <Input
             label={t('auth.email')}
             type="email"
-            placeholder="you@company.com"
+            placeholder={t('ui.forgotPassword.youCompanyCom')}
             required
             value={email}
             onChange={(e) => setEmail(e.target.value)}

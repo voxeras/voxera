@@ -10,6 +10,7 @@ import { GenerateReportProcessor } from './processors/reports/generate-report.pr
 import { ExecuteAutomationProcessor } from './processors/automations/execute-automation.processor';
 import { PrivacyExportProcessor } from './processors/privacy/privacy-export.processor';
 import { EvaluateListeningAlertsProcessor } from './processors/listening/evaluate-listening-alerts.processor';
+import { MediaProcessingProcessor } from './processors/media/media-processing.processor';
 import type { BaseProcessor } from './shared/base-processor';
 
 const processors: BaseProcessor[] = [];
@@ -38,7 +39,10 @@ async function bootstrap(): Promise<void> {
   const automationProcessor = new ExecuteAutomationProcessor(logger, processorConfig);
   const privacyExportProcessor = new PrivacyExportProcessor(logger, processorConfig);
   const listeningProcessor = new EvaluateListeningAlertsProcessor(logger, processorConfig);
+  // Video trims (ffmpeg). Kept on its own queue so heavy jobs don't hold up publishing.
+  const mediaProcessor = new MediaProcessingProcessor(logger, processorConfig);
   processors.push(
+    mediaProcessor,
     outboxProcessor,
     publishingProcessor,
     schedulerProcessor,
@@ -81,11 +85,30 @@ async function bootstrap(): Promise<void> {
     { every: 30 * 60 * 1000 },
     { name: 'sync-reviews' },
   );
+  // Every minute: vendor schedules (switch on/off at a set time), budget alerts and scores.
+  await schedulerQueue.upsertJobScheduler(
+    'vendor-tick-scheduler',
+    { every: 60 * 1000 },
+    { name: 'vendor-tick' },
+  );
+  // Every 6 hours: refresh ad spend and results.
+  await schedulerQueue.upsertJobScheduler(
+    'ads-insights-scheduler',
+    { every: 6 * 60 * 60 * 1000 },
+    { name: 'sync-ad-insights' },
+  );
   // Hourly: carry out account deletions after their grace period and purge old deleted organizations.
   await schedulerQueue.upsertJobScheduler(
     'privacy-deletions-scheduler',
     { every: 60 * 60 * 1000 },
     { name: 'run-privacy-deletions' },
+  );
+
+  const mediaQueue = queueRegistry.getQueue(QUEUE_NAMES.MEDIA_PROCESSING);
+  await mediaQueue.upsertJobScheduler(
+    'video-edits-poller',
+    { every: 20000 },
+    { name: 'process-video-edits' },
   );
 
   const webhookQueue = queueRegistry.getQueue(QUEUE_NAMES.SOCIAL_WEBHOOKS);

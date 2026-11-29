@@ -14,73 +14,74 @@ import { InboxScreen } from './screens/InboxScreen';
 import { attachPushHandlers, decideFromNotification, registerForPush } from './services/push';
 import { targetFromUrl, type PushTarget } from './services/pushRouting';
 import { navigationRef, openByName, pushRoute, sharedScreens, Stack, type PushableRoute, type TabName } from './navigation';
+import type { MessageKey } from './i18n';
 import { applyTheme, BrandMark, ListBody, Loading, MenuRow, Screen, SectionLabel, TabGlyph, color, t } from './ui';
 
-const TABS: Array<{ id: TabName; glyph: 'home' | 'calendar' | 'compose' | 'inbox' | 'more'; key: string }> = [
-  { id: 'HomeTab', glyph: 'home', key: 'home' },
-  { id: 'CalendarTab', glyph: 'calendar', key: 'calendar' },
-  { id: 'ComposeTab', glyph: 'compose', key: 'compose' },
-  { id: 'InboxTab', glyph: 'inbox', key: 'inbox' },
-  { id: 'MoreTab', glyph: 'more', key: 'more' },
+const TABS: Array<{ id: TabName; glyph: 'home' | 'calendar' | 'compose' | 'inbox' | 'more'; key: MessageKey }> = [
+  { id: 'HomeTab', glyph: 'home', key: 'tabs.home' as const },
+  { id: 'CalendarTab', glyph: 'calendar', key: 'tabs.calendar' as const },
+  { id: 'ComposeTab', glyph: 'compose', key: 'tabs.compose' as const },
+  { id: 'InboxTab', glyph: 'inbox', key: 'tabs.inbox' as const },
+  { id: 'MoreTab', glyph: 'more', key: 'tabs.more' as const },
 ];
 
-const MORE: Array<{ title: string; items: Array<{ label: string; route: PushableRoute }> }> = [
+const MORE: Array<{ title: MessageKey; items: Array<{ label: MessageKey; route: PushableRoute }> }> = [
   {
-    title: 'Publish',
+    title: 'more.publish',
     items: [
-      { label: 'Publishing Queue', route: 'queue' },
-      { label: 'History', route: 'history' },
-      { label: 'Planner', route: 'planner' },
-      { label: 'Content Library', route: 'content' },
-      { label: 'Media Library', route: 'media' },
+      { label: 'more.queue', route: 'queue' },
+      { label: 'more.history', route: 'history' },
+      { label: 'more.planner', route: 'planner' },
+      { label: 'more.content', route: 'content' },
+      { label: 'more.media', route: 'media' },
     ],
   },
   {
-    title: 'Engage',
+    title: 'more.engage',
     items: [
-      { label: 'Approvals', route: 'approvals' },
-      { label: 'Streams & Listening', route: 'listening' },
-      { label: 'Contacts', route: 'contacts' },
-      { label: 'Advocacy', route: 'advocacy' },
-      { label: 'Ideas', route: 'ideas' },
+      { label: 'more.approvals', route: 'approvals' },
+      { label: 'more.listening', route: 'listening' },
+      { label: 'more.contacts', route: 'contacts' },
+      { label: 'more.advocacy', route: 'advocacy' },
+      { label: 'more.ideas', route: 'ideas' },
     ],
   },
   {
-    title: 'Insights',
+    title: 'more.insights',
     items: [
-      { label: 'Analytics', route: 'analytics' },
-      { label: 'Competitors', route: 'competitors' },
-      { label: 'Reports', route: 'reports' },
-      { label: 'Automations', route: 'automations' },
+      { label: 'more.analytics', route: 'analytics' },
+      { label: 'more.competitors', route: 'competitors' },
+      { label: 'more.reports', route: 'reports' },
+      { label: 'more.automations', route: 'automations' },
     ],
   },
   {
-    title: 'Workspace',
+    title: 'more.workspace',
     items: [
-      { label: 'Studios', route: 'studios' },
-      { label: 'Social Channels', route: 'social' },
-      { label: 'Bio links', route: 'bio' },
-      { label: 'Workspaces', route: 'workspaces' },
-      { label: 'Organizations', route: 'organizations' },
-      { label: 'Team & Roles', route: 'team' },
-      { label: 'Ads', route: 'ads' },
-      { label: 'Search', route: 'search' },
-      { label: 'Notifications', route: 'notifications' },
-      { label: 'Integrations', route: 'integrations' },
-      { label: 'Settings', route: 'settings' },
+      { label: 'more.studios', route: 'studios' },
+      { label: 'more.social', route: 'social' },
+      { label: 'more.bio', route: 'bio' },
+      { label: 'more.workspaces', route: 'workspaces' },
+      { label: 'more.organizations', route: 'organizations' },
+      { label: 'more.team', route: 'team' },
+      { label: 'more.ads', route: 'ads' },
+      { label: 'more.search', route: 'search' },
+      { label: 'more.notifications', route: 'notifications' },
+      { label: 'more.integrations', route: 'integrations' },
+      { label: 'more.settings', route: 'settings' },
     ],
   },
 ];
 
 function MoreScreen() {
   return (
-    <Screen title={t('more')}>
+    <Screen title={t('tabs.more')}>
       <ListBody>
         {MORE.map((section) => (
           <View key={section.title} style={{ marginBottom: 8 }}>
-            <SectionLabel label={section.title} />
+            <SectionLabel label={t(section.title)} />
             {section.items.map((item) => (
-              <MenuRow key={item.label} label={item.label} onPress={() => pushRoute(item.route)} />
+              <MenuRow key={item.label} label={t(item.label)} onPress={() => pushRoute(item.route)} />
             ))}
           </View>
         ))}
@@ -146,7 +147,7 @@ async function handleAuthLink(url: string, complete: (access: string, refresh?: 
   const link = parseHandoffUrl(url);
   if (!link) return url.startsWith('voxera://auth');
   if ('error' in link) {
-    Alert.alert('SSO sign-in failed', link.error);
+    Alert.alert(t('auth.ssoFailed'), link.error);
     return true;
   }
   try {
@@ -155,7 +156,7 @@ async function handleAuthLink(url: string, complete: (access: string, refresh?: 
     if (!tokens) return true;
     await complete(tokens.accessToken, tokens.refreshToken);
   } catch (err: any) {
-    Alert.alert('SSO sign-in failed', err?.message || 'Please start SSO again.');
+    Alert.alert(t('auth.ssoFailed'), err?.message || t('auth.ssoAgain'));
   }
   return true;
 }
@@ -164,11 +165,11 @@ async function handleAuthLink(url: string, complete: (access: string, refresh?: 
 function confirmDecision(action: 'approve' | 'reject'): Promise<boolean> {
   return new Promise((resolve) => {
     Alert.alert(
-      action === 'approve' ? 'Approve this post?' : 'Reject this post?',
-      'This records your decision in Voxera.',
+      action === 'approve' ? t('approvals.approveQ') : t('approvals.rejectQ'),
+      t('approvals.records'),
       [
-        { text: 'Cancel', style: 'cancel', onPress: () => resolve(false) },
-        { text: action === 'approve' ? 'Approve' : 'Reject', style: action === 'reject' ? 'destructive' : 'default', onPress: () => resolve(true) },
+        { text: t('common.cancel'), style: 'cancel', onPress: () => resolve(false) },
+        { text: action === 'approve' ? t('approvals.approve') : t('approvals.reject'), style: action === 'reject' ? 'destructive' : 'default', onPress: () => resolve(true) },
       ],
       { cancelable: true, onDismiss: () => resolve(false) }
     );
@@ -185,9 +186,9 @@ async function openTarget(target: PushTarget, trusted: boolean) {
   if (target.action && target.id && (trusted || (await confirmDecision(target.action)))) {
     try {
       await decideFromNotification(target);
-      Alert.alert(target.action === 'approve' ? 'Approved' : 'Rejected', 'Your decision was saved.');
+      Alert.alert(target.action === 'approve' ? t('approvals.approved') : t('approvals.rejected'), t('approvals.saved'));
     } catch (err: any) {
-      Alert.alert('Not saved', err?.message || "Your decision wasn't saved. Please try again.");
+      Alert.alert(t('common.notSaved'), err?.message || t('approvals.notSaved'));
     }
   }
   if (target.screen === 'notifications') return pushRoute('notifications');
@@ -268,10 +269,10 @@ function Desk() {
         </View>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
           <Pressable onPress={() => pushRoute('search')} accessibilityRole="button" hitSlop={8}>
-            <Text style={{ color: color.primary, fontWeight: '600', fontSize: 13 }}>Search</Text>
+            <Text style={{ color: color.primary, fontWeight: '600', fontSize: 13 }}>{t('top.search')}</Text>
           </Pressable>
           <Pressable onPress={() => pushRoute('notifications')} accessibilityRole="button" hitSlop={8}>
-            <Text style={{ color: color.primary, fontWeight: '600', fontSize: 13 }}>Alerts</Text>
+            <Text style={{ color: color.primary, fontWeight: '600', fontSize: 13 }}>{t('top.alerts')}</Text>
           </Pressable>
           <Text style={[styles.workspace, { color: color.muted }]} numberOfLines={1}>
             {workspace?.workspaceName}
@@ -294,7 +295,7 @@ function Desk() {
 }
 
 function Gate() {
-  const { ready, user, workspace, theme, completeWithTokens } = useSession();
+  const { ready, user, workspace, theme, locale, completeWithTokens } = useSession();
 
   // applyTheme mutates the shared palette; bump state so the whole tree re-renders with it.
   const [, setThemeVersion] = React.useState(0);
@@ -326,8 +327,9 @@ function Gate() {
       </SafeAreaView>
     );
   }
-  if (!user || !workspace) return <LoginScreen />;
-  return <Desk />;
+  if (!user || !workspace) return <LoginScreen key={locale} />;
+  // Screens read text when they render; a new language redraws the desk from the start.
+  return <Desk key={locale} />;
 }
 
 export default function App() {

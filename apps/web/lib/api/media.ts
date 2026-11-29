@@ -27,6 +27,16 @@ export interface MediaAssetRecord {
   metadata?: { altText?: string };
 }
 
+export interface VideoEditJob {
+  id: string;
+  status: 'queued' | 'processing' | 'done' | 'failed';
+  sourceAssetId: string;
+  resultAssetId: string | null;
+  startMs: number;
+  endMs: number;
+  error: string | null;
+}
+
 /**
  * PUT a file to a presigned S3/MinIO URL using only the headers the API signed.
  * Extra headers (or SDK checksum headers the browser cannot send) cause 403.
@@ -135,6 +145,14 @@ export const mediaApi = {
   /** The image itself, fetched through the API so the editor's canvas isn't blocked by CORS. */
   async content(mediaAssetId: string): Promise<Blob> {
     return apiClient.get<Blob>(`/api/v1/media/${mediaAssetId}/content`, { responseType: 'blob' });
+  },
+
+  async trim(mediaAssetId: string, range: { startMs: number; endMs: number }): Promise<VideoEditJob> {
+    return apiClient.post<VideoEditJob>(`/api/v1/media/${mediaAssetId}/trim`, range);
+  },
+
+  async videoEdit(jobId: string): Promise<VideoEditJob & { asset: MediaAssetRecord | null }> {
+    return apiClient.get<VideoEditJob & { asset: MediaAssetRecord | null }>(`/api/v1/media/video-edits/${jobId}`);
   },
 
   async studioSave(data: { dataUrl: string; filename?: string; caption?: string }): Promise<MediaAssetRecord> {

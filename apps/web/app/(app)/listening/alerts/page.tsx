@@ -1,5 +1,7 @@
 'use client';
 
+import { T } from '@/components/i18n/t';
+import { useI18n } from '@/lib/i18n/provider';
 import * as React from 'react';
 import Link from 'next/link';
 import { useListeningAlerts } from '../../../../features/listening/hooks/use-listening';
@@ -9,6 +11,7 @@ import { EMPTY_LIST } from '@/lib/query/empty';
 import { QueryErrorState } from '@/components/feedback/query-error-state';
 
 export default function ListeningAlertsPage() {
+  const { t } = useI18n();
   const { data: alerts = EMPTY_LIST, isLoading, isError: loadFailed, error: loadError, refetch: retryLoad } = useListeningAlerts();
   const [showCreate, setShowCreate] = React.useState(false);
 
@@ -23,10 +26,10 @@ export default function ListeningAlertsPage() {
           </Link>
           <div>
             <h1 className="text-2xl font-semibold tracking-tight text-slate-900 dark:text-white">
-              Listening Spike Alerts
+              <T k="ui.listeningAlerts.listeningSpikeAlerts" />
             </h1>
             <p className="mt-1 max-w-2xl text-sm text-slate-500 dark:text-slate-400">
-              Configure automated notifications on volume surges and critical sentiment spikes.
+              <T k="ui.listeningAlerts.configureAutomatedNotificationsOnVolume" />
             </p>
           </div>
         </div>
@@ -51,7 +54,7 @@ export default function ListeningAlertsPage() {
         </div>
       ) : alerts.length === 0 ? (
         <EmptyState
-          title="No Spike Alerts Configured"
+          title={t('ui.listeningAlerts.noSpikeAlertsConfigured')}
           description="Create threshold rules to get notified immediately when brand crises or viral opportunities emerge."
         />
       ) : (

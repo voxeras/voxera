@@ -4,6 +4,7 @@ import { SubscriptionModel } from '@voxera/db/models/subscription.model';
 import { BillingCustomerModel } from '@voxera/db/models/billing-customer.model';
 import { createStripeBillingProvider } from './stripe.provider';
 import { billingService } from './billing.service';
+import { addonService } from './addon.service';
 import { syncOrganizationBillingFields } from './entitlement.service';
 import { config } from '../../config/index';
 
@@ -110,6 +111,9 @@ router.post('/', async (req: Request, res: Response, _next: NextFunction): Promi
                 },
               }
             );
+            // Add-ons removed in Stripe (dashboard, portal) or ended with the subscription.
+            const items = ((obj.items as { data?: Array<{ id: string; metadata?: Record<string, string> }> } | undefined)?.data) || [];
+            await addonService.syncFromStripe(customer.organizationId, items, nextStatus === 'canceled', new Date(((event as { created?: number }).created || Date.now() / 1000) * 1000));
             if (nextStatus === 'canceled' || nextStatus === 'past_due' || nextStatus === 'active' || nextStatus === 'trialing') {
               const current = await SubscriptionModel.findOne({ organizationId: customer.organizationId });
               const planSlug = current?.planId?.replace(/^plan_/, '') || 'free';

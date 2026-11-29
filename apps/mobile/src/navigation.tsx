@@ -33,7 +33,7 @@ import {
   SearchScreen,
   TeamScreen,
 } from './screens/DeskScreens';
-import { Screen, color } from './ui';
+import { Screen, color, t } from './ui';
 
 /** Every screen that can be pushed on top of a tab. Each tab has its own stack of these. */
 export type StackParams = {
@@ -121,7 +121,7 @@ function StudioRoute({ navigation, route }: P<'studio'>) {
   const studio = STUDIOS.find((item) => item.id === route.params.provider);
   if (!studio) {
     return (
-      <Screen title="Studio" onBack={back(navigation)}>
+      <Screen title={t('nav.studio')} onBack={back(navigation)}>
         <Text style={{ color: color.muted, paddingHorizontal: 20 }}>This network isn&apos;t available in the app yet.</Text>
       </Screen>
     );
@@ -161,7 +161,7 @@ export function sharedScreens() {
       <Stack.Screen name="team">{({ navigation }: P<'team'>) => <TeamScreen onBack={back(navigation)} />}</Stack.Screen>
       <Stack.Screen name="integrations">
         {({ navigation }: P<'integrations'>) => (
-          <ResourceScreen title="Integrations" path="/api/v1/integrations" empty="No integrations are connected." onBack={back(navigation)} />
+          <ResourceScreen title={t('more.integrations')} path="/api/v1/integrations" empty={t('nav.noIntegrations')} onBack={back(navigation)} />
         )}
       </Stack.Screen>
       <Stack.Screen name="settings">{({ navigation }: P<'settings'>) => <SettingsScreen onBack={back(navigation)} />}</Stack.Screen>

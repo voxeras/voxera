@@ -76,6 +76,16 @@ router.post(
   requirePermission('listening:create'),
   (req: Request, res: Response, next: NextFunction) => controller.sendToInbox(req, res, next)
 );
+router.post(
+  '/mentions/:matchId/not-relevant',
+  requirePermission('listening:create'),
+  (req: Request, res: Response, next: NextFunction) => controller.markIrrelevant(req, res, next)
+);
+router.delete(
+  '/mentions/:matchId/not-relevant',
+  requirePermission('listening:create'),
+  (req: Request, res: Response, next: NextFunction) => controller.markIrrelevant(req, res, next)
+);
 router.get(
   '/feed',
   requirePermission('listening:read'),

@@ -1,5 +1,7 @@
 'use client';
 
+import { T } from '@/components/i18n/t';
+import { useI18n } from '@/lib/i18n/provider';
 import * as React from 'react';
 import Link from 'next/link';
 import { useListeningStreams } from '../../../../features/listening/hooks/use-listening';
@@ -7,8 +9,10 @@ import { StreamBuilder } from '../../../../features/listening/components/stream-
 import { Button, Badge, Spinner, EmptyState } from '@voxera/ui';
 import { EMPTY_LIST } from '@/lib/query/empty';
 import { QueryErrorState } from '@/components/feedback/query-error-state';
+import { fmt } from '../../../../lib/i18n/format';
 
 export default function ListeningStreamsPage() {
+  const { t } = useI18n();
   const { data: streams = EMPTY_LIST, isLoading, isError: loadFailed, error: loadError, refetch: retryLoad } = useListeningStreams();
   const [showCreate, setShowCreate] = React.useState(false);
 
@@ -23,10 +27,10 @@ export default function ListeningStreamsPage() {
           </Link>
           <div>
             <h1 className="text-2xl font-semibold tracking-tight text-slate-900 dark:text-white">
-              Listening Streams
+              <T k="ui.listeningStreams.listeningStreams" />
             </h1>
             <p className="mt-1 max-w-2xl text-sm text-slate-500 dark:text-slate-400">
-              Configure search queries, brand tracking filters, and platform sources.
+              <T k="ui.listeningStreams.configureSearchQueriesBrandTracking" />
             </p>
           </div>
         </div>
@@ -51,7 +55,7 @@ export default function ListeningStreamsPage() {
         </div>
       ) : streams.length === 0 ? (
         <EmptyState
-          title="No Listening Streams"
+          title={t('ui.listeningStreams.noListeningStreams')}
           description="Create your first query stream to start tracking brand conversations."
         />
       ) : (
@@ -67,7 +71,7 @@ export default function ListeningStreamsPage() {
                     {stream.isActive ? 'Active Stream' : 'Paused'}
                   </Badge>
                   <span className="text-[10px] text-slate-400 font-mono">
-                    {stream.mentionsCount.toLocaleString()} mentions
+                    {fmt.number(stream.mentionsCount)} mentions
                   </span>
                 </div>
 
@@ -99,7 +103,7 @@ export default function ListeningStreamsPage() {
                 {/* Sentiment Distribution Bar */}
                 <div className="space-y-1">
                   <div className="flex justify-between text-[10px] font-semibold text-slate-400">
-                    <span>Sentiment Breakdown</span>
+                    <span><T k="ui.listeningStreams.sentimentBreakdown" /></span>
                     <span>{stream.positivePct}% Pos / {stream.negativePct}% Neg</span>
                   </div>
                   <div className="h-2 w-full rounded-full bg-slate-100 dark:bg-slate-800 flex overflow-hidden">
@@ -113,7 +117,7 @@ export default function ListeningStreamsPage() {
               <div className="mt-4 flex items-center gap-2 border-t border-slate-100 pt-3 dark:border-slate-800">
                 <Link href={`/listening/${stream.id}`} className="flex-1">
                   <Button variant="default" size="sm" className="w-full text-xs">
-                    View Stream Feed
+                    <T k="ui.listeningStreams.viewStreamFeed" />
                   </Button>
                 </Link>
               </div>

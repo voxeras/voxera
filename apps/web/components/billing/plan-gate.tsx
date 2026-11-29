@@ -13,7 +13,7 @@ export function UpgradePrompt({ feature, className }: { feature: PlanFeature; cl
   return (
     <div
       role="region"
-      aria-label="Upgrade required"
+      aria-label={t('ui.billingPlanGate.upgradeRequired')}
       className={`mx-auto flex max-w-lg flex-col items-center rounded-2xl border border-line bg-card px-8 py-14 text-center ${className || ''}`}
     >
       <div aria-hidden className="mb-4 flex h-12 w-12 items-center justify-center rounded-2xl bg-indigo-500/10 text-indigo-600">

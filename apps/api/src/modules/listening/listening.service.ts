@@ -11,6 +11,7 @@ import { AiService } from '../ai/ai.service';
 import { enqueueJob } from '../../common/services/job-queue';
 import { QUEUE_NAMES } from '@voxera/constants';
 import { NotFoundError } from '../../common/errors';
+import { recordVendorOutcome } from '../../common/vendors';
 import { searchOfficialAndPartner } from './listening-search';
 
 function presentStream(s: {
@@ -201,7 +202,7 @@ export class ListeningService {
       const defaultWs = await WorkspaceModel.findOne({ organizationId, deletedAt: null });
       if (defaultWs) workspaceId = defaultWs._id.toString();
     }
-    const query: any = { organizationId, deletedAt: null };
+    const query: any = { organizationId, deletedAt: null, irrelevantAt: null };
     if (workspaceId) query.workspaceId = workspaceId;
     const streamId = filters?.streamId || filters?.queryId;
     if (streamId && streamId !== 'all') query.queryId = streamId;
@@ -209,6 +210,21 @@ export class ListeningService {
 
     const matches = await ListeningMatchModel.find(query).sort({ publishedAt: -1 }).limit(50);
     return matches.map(presentMatch);
+  }
+
+  /**
+   * "Not relevant": hides the mention and, for mentions a paid vendor found, counts it against
+   * that vendor's quality score in the admin console. `undo` puts it back.
+   */
+  public async markIrrelevant(organizationId: string, workspaceId: string, matchId: string, userId: string, undo = false) {
+    const match = await ListeningMatchModel.findOne({ _id: matchId, organizationId, workspaceId, deletedAt: null }).lean();
+    if (!match) throw new NotFoundError('Mention not found');
+    const already = Boolean((match as { irrelevantAt?: Date | null }).irrelevantAt);
+    if (already === !undo) return { irrelevant: already };
+    await ListeningMatchModel.updateOne({ _id: match._id }, { $set: undo ? { irrelevantAt: null, irrelevantBy: null } : { irrelevantAt: new Date(), irrelevantBy: userId } });
+    const vendor = (match as { sourceVendor?: string | null }).sourceVendor;
+    if (vendor) await recordVendorOutcome(vendor, organizationId, 'mention_irrelevant', undo ? -1 : 1);
+    return { irrelevant: !undo };
   }
 
   public async sendToInbox(
@@ -222,6 +238,9 @@ export class ListeningService {
       deletedAt: null,
     });
     if (!match) throw new NotFoundError('Mention not found');
+    // Acting on a vendor's mention is what makes the vendor worth paying for.
+    const vendor = (match as { sourceVendor?: string | null }).sourceVendor;
+    if (vendor) await recordVendorOutcome(vendor, organizationId, 'mention_used').catch(() => undefined);
     const conversation = await SocialConversationModel.findOneAndUpdate(
       {
         organizationId,
@@ -314,11 +333,15 @@ export async function ingestStreamSearch(stream: {
   excludedKeywords?: string[];
   providers: string[];
   note?: string | null;
+  lastIngestedAt?: Date | null;
+  languages?: string[];
 }) {
   const { hits, notes } = await searchOfficialAndPartner({
     organizationId: stream.organizationId,
     keywords: stream.keywords || [],
     providers: stream.providers || [],
+    since: stream.lastIngestedAt || null,
+    languages: stream.languages,
   });
   let written = 0;
   for (const hit of hits) {
@@ -376,6 +399,7 @@ async function persistListeningHit(input: {
     likes?: number;
     shares?: number;
     replies?: number;
+    vendorId?: string | null;
   };
 }) {
   const text = input.hit.text.trim();
@@ -410,6 +434,7 @@ async function persistListeningHit(input: {
         replies: Number(input.hit.replies || 0),
       },
       publishedAt: input.hit.publishedAt,
+      sourceVendor: input.hit.vendorId || null,
     });
     return true;
   } catch (error: any) {

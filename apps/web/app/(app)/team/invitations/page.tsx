@@ -1,5 +1,6 @@
 'use client';
 
+import { T } from '@/components/i18n/t';
 import * as React from 'react';
 import { useRouter } from 'next/navigation';
 import { useTenantStore } from '../../../../lib/tenant/tenant-store';
@@ -28,10 +29,10 @@ export default function TeamInvitationsPage() {
           </Button>
           <div>
             <h1 className="text-2xl font-semibold tracking-tight text-slate-900 dark:text-white">
-              Pending Invitations
+              <T k="ui.teamInvitations.pendingInvitations" />
             </h1>
             <p className="mt-1 max-w-2xl text-sm text-slate-500 dark:text-slate-400">
-              Manage sent invitations, resend expired links, or revoke pending invites.
+              <T k="ui.teamInvitations.manageSentInvitationsResendExpired" />
             </p>
           </div>
         </div>

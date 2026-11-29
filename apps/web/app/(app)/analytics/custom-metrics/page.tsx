@@ -1,5 +1,7 @@
 'use client';
 
+import { T } from '@/components/i18n/t';
+import { useI18n } from '@/lib/i18n/provider';
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { QueryErrorState } from '@/components/feedback/query-error-state';
@@ -9,6 +11,7 @@ import { CustomMetricDefinition } from '@voxera/types';
 import { confirmAction, notify } from '@/lib/feedback/notify';
 
 export default function CustomMetricsPage() {
+  const { t } = useI18n();
   const [loadState, setLoadState] = useState<'loading' | 'ready' | 'error'>('loading');
   const [loadError, setLoadError] = useState<unknown>(null);
   const [metrics, setMetrics] = useState<CustomMetricDefinition[]>([]);
@@ -80,9 +83,9 @@ export default function CustomMetricsPage() {
               &larr; Analytics Hub
             </Link>
           </div>
-          <h1 className="text-2xl font-semibold tracking-tight text-slate-900 dark:text-white mt-2">Custom Computed Metrics</h1>
+          <h1 className="text-2xl font-semibold tracking-tight text-slate-900 dark:text-white mt-2"><T k="ui.analyticsCustomMetrics.customComputedMetrics" /></h1>
           <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">
-            Create customized mathematical metrics evaluated securely via sandboxed AST expression parser.
+            <T k="ui.analyticsCustomMetrics.createCustomizedMathematicalMetricsEvalu" />
           </p>
         </div>
         <Button variant="primary" onClick={() => setShowModal(true)}>
@@ -93,21 +96,21 @@ export default function CustomMetricsPage() {
       {/* Create Modal/Box */}
       {showModal && (
         <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-6 space-y-4">
-          <h2 className="text-base font-semibold text-slate-900 dark:text-white">Define Custom Formula</h2>
+          <h2 className="text-base font-semibold text-slate-900 dark:text-white"><T k="ui.analyticsCustomMetrics.defineCustomFormula" /></h2>
           <form onSubmit={handleCreate} className="space-y-4">
             <div className="grid grid-cols-2 gap-4">
               <Input
-                label="Metric Name"
+                label={t('ui.analyticsCustomMetrics.metricName')}
                 value={name}
                 onChange={(e) => {
                   setName(e.target.value);
                   if (!key) setKey(e.target.value.toLowerCase().replace(/[^a-z0-9]/g, '-'));
                 }}
-                placeholder="e.g. True Engagement Rate"
+                placeholder={t('ui.analyticsCustomMetrics.eGTrueEngagementRate')}
                 fullWidth
               />
               <Input
-                label="Metric Key (Identifier)"
+                label={t('ui.analyticsCustomMetrics.metricKeyIdentifier')}
                 value={key}
                 onChange={(e) => setKey(e.target.value)}
                 placeholder="true-engagement-rate"
@@ -117,44 +120,44 @@ export default function CustomMetricsPage() {
 
             <div>
               <Input
-                label="Mathematical Formula"
+                label={t('ui.analyticsCustomMetrics.mathematicalFormula')}
                 value={formula}
                 onChange={(e) => setFormula(e.target.value)}
-                placeholder="(engagement / reach) * 100"
+                placeholder={t('ui.analyticsCustomMetrics.engagementReach100')}
                 fullWidth
               />
               <p className="text-xs text-slate-400 mt-1 font-mono">
-                Available variables: impressions, reach, engagement, likes, comments, shares, saves, clicks, videoViews, followers
+                <T k="ui.analyticsCustomMetrics.availableVariablesImpressionsReachEngage" />
               </p>
             </div>
 
             <div className="grid grid-cols-2 gap-4">
               <div>
                 <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">
-                  Display Format
+                  <T k="ui.analyticsCustomMetrics.displayFormat" />
                 </label>
                 <select
                   value={format}
                   onChange={(e) => setFormat(e.target.value as any)}
                   className="w-full text-sm rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 p-2.5 text-slate-900 dark:text-white"
                 >
-                  <option value="percentage">Percentage (%)</option>
-                  <option value="number">Numeric Decimal (1.23)</option>
-                  <option value="currency">Currency ($)</option>
+                  <option value="percentage"><T k="ui.analyticsCustomMetrics.percentage" /></option>
+                  <option value="number"><T k="ui.analyticsCustomMetrics.numericDecimal123" /></option>
+                  <option value="currency"><T k="ui.analyticsCustomMetrics.currency" /></option>
                 </select>
               </div>
               <Input
-                label="Description (Optional)"
+                label={t('ui.analyticsCustomMetrics.descriptionOptional')}
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
-                placeholder="Calculated engagement per reached unique user"
+                placeholder={t('ui.analyticsCustomMetrics.calculatedEngagementPerReachedUnique')}
                 fullWidth
               />
             </div>
 
             <div className="flex justify-end gap-2 pt-2">
-              <Button variant="outline" type="button" onClick={() => setShowModal(false)}>Cancel</Button>
-              <Button variant="primary" type="submit" isLoading={loading}>Save Metric</Button>
+              <Button variant="outline" type="button" onClick={() => setShowModal(false)}><T k="feedback.cancel" /></Button>
+              <Button variant="primary" type="submit" isLoading={loading}><T k="ui.analyticsCustomMetrics.saveMetric" /></Button>
             </div>
           </form>
         </div>
@@ -165,11 +168,11 @@ export default function CustomMetricsPage() {
         <table className="w-full text-left text-sm">
           <thead className="bg-slate-50 dark:bg-slate-800/50 border-b border-slate-200 dark:border-slate-800 text-slate-500">
             <tr>
-              <th className="p-4 font-medium">Metric Name</th>
-              <th className="p-4 font-medium">Key</th>
-              <th className="p-4 font-medium">Formula</th>
-              <th className="p-4 font-medium">Format</th>
-              <th className="p-4 font-medium text-right">Actions</th>
+              <th className="p-4 font-medium"><T k="ui.analyticsCustomMetrics.metricName" /></th>
+              <th className="p-4 font-medium"><T k="ui.analyticsCustomMetrics.key" /></th>
+              <th className="p-4 font-medium"><T k="ui.analyticsCustomMetrics.formula" /></th>
+              <th className="p-4 font-medium"><T k="ui.analyticsCustomMetrics.format" /></th>
+              <th className="p-4 font-medium text-right"><T k="cmd.actions" /></th>
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-200 dark:divide-slate-800">
@@ -182,13 +185,13 @@ export default function CustomMetricsPage() {
             ) : loadState === 'loading' ? (
               <tr>
                 <td colSpan={5}>
-                  <span className="py-10 text-center text-sm text-slate-500">Loading…</span>
+                  <span className="py-10 text-center text-sm text-slate-500"><T k="auto.loading" /></span>
                 </td>
               </tr>
             ) : metrics.length === 0 ? (
               <tr>
                 <td colSpan={5} className="p-8 text-center text-slate-500">
-                  No custom formulas created yet. Add your first custom metric above.
+                  <T k="ui.analyticsCustomMetrics.noCustomFormulasCreatedYet" />
                 </td>
               </tr>
             ) : (
@@ -204,7 +207,7 @@ export default function CustomMetricsPage() {
                   </td>
                   <td className="p-4 text-right">
                     <Button size="sm" variant="ghost" onClick={() => handleDelete(m._id)}>
-                      Delete
+                      <T k="common.delete" />
                     </Button>
                   </td>
                 </tr>

@@ -1,3 +1,4 @@
+import { meteredXRead } from '../../common/vendors';
 import { PublicationModel } from '@voxera/db/models/publication.model';
 import { SocialProviderAccountModel } from '@voxera/db/models/social-provider-account.model';
 import { NotFoundError } from '../../common/errors/not-found-error';
@@ -142,7 +143,7 @@ export class InsightsService {
       throw new BadRequestError('No credentials available to fetch insights');
     }
 
-    const insights = await adapter.fetchPostInsights({
+    const fetchInsights = () => adapter.fetchPostInsights!({
       credentials,
       providerPublicationId: publication.providerPublicationId,
       account: {
@@ -153,6 +154,10 @@ export class InsightsService {
         displayName: account.displayName,
       },
     });
+    // An X post's results are one paid read, counted against the plan's X read allowance.
+    const insights = publication.provider === 'x' || publication.provider === 'twitter'
+      ? await meteredXRead(publication.organizationId, fetchInsights, () => 1)
+      : await fetchInsights();
 
     const metadata = {
       ...((publication.publicationMetadata as Record<string, unknown>) || {}),

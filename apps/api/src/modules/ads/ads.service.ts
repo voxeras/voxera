@@ -1,4 +1,4 @@
-import { AdAccountModel } from '@voxera/db/models/ad-account.model';
+import { AdAccountModel, type IAdAccountDocument } from '@voxera/db/models/ad-account.model';
 import { AdCampaignModel, type IAdCampaignDocument } from '@voxera/db/models/ad-campaign.model';
 import { PublicationModel } from '@voxera/db/models/publication.model';
 import { SocialProviderAccountModel } from '@voxera/db/models/social-provider-account.model';
@@ -42,6 +42,21 @@ function presentCampaign(campaign: IAdCampaignDocument) {
     totalBudget: campaign.totalBudget ?? null,
     approval: campaign.approval || { required: false, approvedBy: null, approvedAt: null },
     needsApproval: Boolean(campaign.approval?.required && !campaign.approval?.approvedAt),
+    results: campaign.results ? withRates(campaign.results) : null,
+  };
+}
+
+/** Click-through rate (%) and cost per click from raw numbers. */
+export function withRates(r: { impressions: number; clicks: number; spend: number; reach?: number | null; syncedAt?: Date | null; error?: string | null }) {
+  return {
+    impressions: r.impressions || 0,
+    clicks: r.clicks || 0,
+    spend: Math.round((r.spend || 0) * 100) / 100,
+    reach: r.reach ?? null,
+    ctr: r.impressions ? Math.round((r.clicks / r.impressions) * 10_000) / 100 : 0,
+    cpc: r.clicks ? Math.round((r.spend / r.clicks) * 100) / 100 : null,
+    syncedAt: r.syncedAt || null,
+    error: r.error || null,
   };
 }
 
@@ -140,6 +155,7 @@ export class AdsService {
       endsAt?: Date;
       ageMin?: number;
       ageMax?: number;
+      seniorities?: number[];
     }
   ) {
     if (!workspaceId) throw new BadRequestError('Workspace context is required');
@@ -171,6 +187,7 @@ export class AdsService {
       endsAt: input.endsAt || null,
       ageMin: input.ageMin || null,
       ageMax: input.ageMax || null,
+      seniorities: input.seniorities || null,
     });
     const campaign = await AdCampaignModel.create({
       organizationId,
@@ -238,17 +255,22 @@ export class AdsService {
     organizationId: string,
     workspaceId: string,
     userId: string,
-    input: { publicationId: string; adAccountId: string; dailyBudget: number; days: number; country: string; ageMin?: number; ageMax?: number }
+    input: { publicationId: string; adAccountId: string; dailyBudget: number; days: number; country: string; ageMin?: number; ageMax?: number; seniorities?: number[] }
   ) {
     const publication = await PublicationModel.findOne({ _id: input.publicationId, organizationId, workspaceId }).lean();
     if (!publication) throw new NotFoundError('Post not found');
     if (publication.status !== 'published' || !publication.providerPublicationId) throw new BadRequestError('Only published posts can be boosted.');
     const account = await AdAccountModel.findOne({ _id: input.adAccountId, organizationId, workspaceId, deletedAt: null });
     if (!account) throw new NotFoundError('Ads account not found');
-    const social = await SocialProviderAccountModel.findById(publication.socialProviderAccountId).select('provider').lean();
+    const social = await SocialProviderAccountModel.findById(publication.socialProviderAccountId).select('provider providerAccountType').lean();
     const postProvider = social?.provider || '';
-    if (!['facebook', 'instagram'].includes(postProvider) || !['facebook', 'instagram'].includes(account.provider)) {
-      throw new BadRequestError('Boost currently supports Facebook and Instagram posts with a Meta ads account.');
+    const isMeta = ['facebook', 'instagram'].includes(postProvider) && ['facebook', 'instagram'].includes(account.provider);
+    const isLinkedIn = postProvider === 'linkedin' && account.provider === 'linkedin';
+    if (!isMeta && !isLinkedIn) {
+      throw new BadRequestError('Boost supports Facebook and Instagram posts with a Meta ads account, and LinkedIn Page posts with a LinkedIn ads account.');
+    }
+    if (isLinkedIn && !String(social?.providerAccountType || '').includes('organization')) {
+      throw new BadRequestError('LinkedIn only sponsors Company Page posts. Boost a post from a connected Page.');
     }
     const days = Math.min(Math.max(Math.round(input.days), 1), 90);
     const endsAt = new Date(Date.now() + days * 86_400_000);
@@ -261,10 +283,11 @@ export class AdsService {
       sourceId: publication.providerPublicationId,
       country: input.country,
       // Same objective/optimisation pair as Promote (awareness + reach), which Meta accepts together.
-      objective: 'OUTCOME_AWARENESS',
+      objective: isLinkedIn ? 'BRAND_AWARENESS' : 'OUTCOME_AWARENESS',
       endsAt,
-      ageMin: input.ageMin,
-      ageMax: input.ageMax,
+      ageMin: isLinkedIn ? undefined : input.ageMin,
+      ageMax: isLinkedIn ? undefined : input.ageMax,
+      seniorities: isLinkedIn ? input.seniorities : undefined,
     });
     const needsApproval = (account.approvalThreshold || 0) > 0 && total > account.approvalThreshold;
     await AdCampaignModel.updateOne({ _id: campaign.id }, { publicationId: input.publicationId, endsAt, totalBudget: total, approval: { required: needsApproval, approvedBy: null, approvedAt: null } });
@@ -354,8 +377,108 @@ export class AdsService {
     }
     const token = decryptToken(account.credentialsEncrypted);
     const insights = await fetchCampaignInsights(account.provider, account.externalAccountId, token, campaign.networkCampaignId);
+    await storeResults(campaign, insights);
     return insights;
   }
+
+  /**
+   * Refresh numbers for campaigns that are running or ended recently. Called by the worker
+   * every 6 hours; one failing account doesn't stop the rest.
+   */
+  async syncAllInsights(limit = 500) {
+    const since = new Date(Date.now() - 30 * 86_400_000);
+    const campaigns = await AdCampaignModel.find({
+      deletedAt: null,
+      networkCampaignId: { $ne: null },
+      $or: [{ status: 'on' }, { updatedAt: { $gte: since } }, { endsAt: { $gte: since } }],
+    })
+      .sort({ 'results.syncedAt': 1 })
+      .limit(limit);
+    const accounts = new Map<string, IAdAccountDocument | null>();
+    let synced = 0;
+    let failed = 0;
+    for (const campaign of campaigns) {
+      if (!accounts.has(campaign.adAccountId)) accounts.set(campaign.adAccountId, await AdAccountModel.findOne({ _id: campaign.adAccountId, deletedAt: null }));
+      const account = accounts.get(campaign.adAccountId);
+      if (!account) continue;
+      try {
+        const insights = await fetchCampaignInsights(account.provider, account.externalAccountId, decryptToken(account.credentialsEncrypted), campaign.networkCampaignId!);
+        await storeResults(campaign, insights);
+        if (insights.insights) synced++;
+        else failed++;
+      } catch {
+        failed++;
+      }
+    }
+    return { checked: campaigns.length, synced, failed };
+  }
+
+  /** Spend and results across the workspace, per network and per campaign, from the stored numbers. */
+  async summary(organizationId: string, workspaceId: string) {
+    const [campaigns, accounts] = await Promise.all([
+      AdCampaignModel.find({ organizationId, workspaceId, deletedAt: null }).sort({ createdAt: -1 }).limit(500),
+      AdAccountModel.find({ organizationId, workspaceId, deletedAt: null }).lean(),
+    ]);
+    const empty = () => ({ impressions: 0, clicks: 0, spend: 0 });
+    const totals = empty();
+    const byProvider = new Map<string, ReturnType<typeof empty> & { campaigns: number }>();
+    const byAccount = new Map<string, number>();
+    for (const c of campaigns) {
+      const r = c.results;
+      const p = byProvider.get(c.provider) || { ...empty(), campaigns: 0 };
+      p.campaigns++;
+      if (r) {
+        for (const k of ['impressions', 'clicks', 'spend'] as const) {
+          totals[k] += r[k] || 0;
+          p[k] += r[k] || 0;
+        }
+        byAccount.set(c.adAccountId, (byAccount.get(c.adAccountId) || 0) + (r.spend || 0));
+      }
+      byProvider.set(c.provider, p);
+    }
+    const lastSyncedAt = campaigns.reduce<Date | null>((max, c) => (c.results?.syncedAt && (!max || c.results.syncedAt > max) ? c.results.syncedAt : max), null);
+    return {
+      totals: withRates(totals),
+      lastSyncedAt,
+      byProvider: [...byProvider.entries()].map(([provider, v]) => ({ provider, campaigns: v.campaigns, ...withRates(v) })),
+      accounts: accounts.map((a) => ({
+        id: String(a._id),
+        provider: a.provider,
+        externalAccountId: a.externalAccountId,
+        spend: Math.round((byAccount.get(String(a._id)) || 0) * 100) / 100,
+        approvalThreshold: a.approvalThreshold || 0,
+      })),
+      pendingApprovals: campaigns.filter((c) => c.approval?.required && !c.approval?.approvedAt).length,
+      campaigns: campaigns
+        .map(presentCampaign)
+        .sort((a, b) => (b.results?.spend || 0) - (a.results?.spend || 0))
+        .slice(0, 100),
+    };
+  }
+}
+
+async function storeResults(campaign: IAdCampaignDocument, insights: { insights: Record<string, number> | null; note: string | null }) {
+  const previous = campaign.results;
+  const next = insights.insights
+    ? {
+        impressions: insights.insights.impressions || 0,
+        clicks: insights.insights.clicks || 0,
+        spend: insights.insights.spend || 0,
+        reach: insights.insights.reach ?? null,
+        syncedAt: new Date(),
+        error: null,
+      }
+    : {
+        // Keep the last good numbers and record why this refresh failed.
+        impressions: previous?.impressions || 0,
+        clicks: previous?.clicks || 0,
+        spend: previous?.spend || 0,
+        reach: previous?.reach ?? null,
+        syncedAt: previous?.syncedAt || null,
+        error: insights.note || 'The network did not return insights.',
+      };
+  await AdCampaignModel.updateOne({ _id: campaign._id }, { $set: { results: next } });
+  campaign.results = next;
 }
 
 type CampaignCreateInput = {
@@ -369,6 +492,8 @@ type CampaignCreateInput = {
   country?: string | null;
   audienceId?: string | null;
   pixelId?: string | null;
+  /** LinkedIn seniority ids (1–10). */
+  seniorities?: number[] | null;
 };
 
 async function createPausedCampaign(
@@ -412,7 +537,7 @@ async function enableNetworkCampaign(
       return await enableMeta(token, networkCampaignId, networkGroupId, networkAdId);
     }
     if (provider === 'tiktok') return await enableTikTok(accountId, token, networkCampaignId, networkGroupId, networkAdId);
-    if (provider === 'linkedin') return await enableLinkedIn(accountId, token, networkCampaignId, networkAdId);
+    if (provider === 'linkedin') return await enableLinkedIn(accountId, token, networkCampaignId, networkAdId, networkGroupId);
     if (provider === 'x') return await enableX(accountId, token, networkCampaignId, networkGroupId, networkAdId);
     if (provider === 'pinterest') {
       return await enablePinterest(accountId, token, networkCampaignId, networkGroupId, networkAdId);
@@ -460,7 +585,7 @@ async function pauseNetworkCampaign(
         : { ok: false, note: campaign.note };
     }
     if (provider === 'linkedin') {
-      const campaign = await linkedInStatus(token, `adCampaigns/${networkCampaignId}`, 'PAUSED');
+      const campaign = await linkedInStatus(token, `adAccounts/${accountId}/adCampaigns/${networkCampaignId}`, 'PAUSED');
       await linkedInStatus(
         token,
         `adAccounts/${accountId}/creatives/${encodeURIComponent(networkAdId)}`,
@@ -981,20 +1106,88 @@ async function linkedInStatus(token: string, path: string, status: 'ACTIVE' | 'P
   return { ok: true, note: 'The campaign is on.' };
 }
 
-async function createLinkedInCampaign(
+/** LinkedIn geo URNs for countries (Marketing API location targeting). */
+export const LINKEDIN_COUNTRY_GEO: Record<string, string> = {
+  US: '103644278',
+  IN: '102713980',
+  GB: '101165590',
+  CA: '101174742',
+  AU: '101452733',
+  DE: '101282230',
+  FR: '105015875',
+  SG: '102454443',
+  BR: '106057199',
+  AE: '104305776',
+  NL: '102890719',
+  ES: '105646813',
+};
+
+/** Body for a Sponsored Content campaign that boosts an existing Page post. */
+export function linkedInCampaignBody(
   accountId: string,
-  token: string,
-  input: { name: string; dailyBudget: number; sourceId: string }
+  groupId: string,
+  currency: string,
+  input: { name: string; dailyBudget: number; country?: string | null; endsAt?: Date | null; seniorities?: number[] | null },
+  now = new Date()
 ) {
-  const response = await fetch(`https://api.linkedin.com/rest/adAccounts/${accountId}/adCampaigns`, {
+  const country = (input.country || 'US').toUpperCase();
+  const geo = LINKEDIN_COUNTRY_GEO[country];
+  if (!geo) throw new Error(`LinkedIn boosting supports these countries for now: ${Object.keys(LINKEDIN_COUNTRY_GEO).join(', ')}.`);
+  const and: Array<Record<string, unknown>> = [{ or: { 'urn:li:adTargetingFacet:locations': [`urn:li:geo:${geo}`] } }];
+  const seniorities = (input.seniorities || []).filter((n) => Number.isInteger(n) && n >= 1 && n <= 10);
+  if (seniorities.length) and.push({ or: { 'urn:li:adTargetingFacet:seniorities': seniorities.map((n) => `urn:li:seniority:${n}`) } });
+  return {
+    account: `urn:li:sponsoredAccount:${accountId}`,
+    campaignGroup: `urn:li:sponsoredCampaignGroup:${groupId}`,
+    name: input.name.slice(0, 100),
+    status: 'PAUSED',
+    type: 'SPONSORED_UPDATES',
+    objectiveType: 'BRAND_AWARENESS',
+    costType: 'CPM',
+    format: 'STANDARD_UPDATE',
+    dailyBudget: { amount: input.dailyBudget.toFixed(2), currencyCode: currency },
+    locale: { country: 'US', language: 'en' },
+    offsiteDeliveryEnabled: false,
+    politicalIntent: 'NOT_POLITICAL',
+    runSchedule: { start: now.getTime(), ...(input.endsAt ? { end: input.endsAt.getTime() } : {}) },
+    targetingCriteria: { include: { and } },
+  };
+}
+
+async function linkedInCurrency(accountId: string, token: string) {
+  const res = await fetch(`https://api.linkedin.com/rest/adAccounts/${accountId}`, { headers: linkedInHeaders(token) });
+  const body = await readJson(res);
+  if (!res.ok) throw new Error(body.message || 'LinkedIn did not return the ads account. Check the account id and that the token has rw_ads.');
+  return String(body.currency || 'USD');
+}
+
+async function createLinkedInCampaign(accountId: string, token: string, input: CampaignCreateInput) {
+  const currency = await linkedInCurrency(accountId, token);
+  // Every LinkedIn campaign sits in a campaign group; one per boost keeps budgets separate.
+  const groupRes = await fetch(`https://api.linkedin.com/rest/adAccounts/${accountId}/adCampaignGroups`, {
     method: 'POST',
     headers: linkedInHeaders(token),
     body: JSON.stringify({
-      name: input.name,
+      account: `urn:li:sponsoredAccount:${accountId}`,
+      name: `Voxera: ${input.name}`.slice(0, 100),
       status: 'PAUSED',
-      type: 'SPONSORED_UPDATES',
-      dailyBudget: { amount: String(input.dailyBudget), currencyCode: 'USD' },
+      runSchedule: { start: Date.now(), ...(input.endsAt ? { end: input.endsAt.getTime() } : {}) },
     }),
+  });
+  const groupBody = await readJson(groupRes);
+  const groupId = groupRes.headers.get('x-restli-id') || groupBody.id;
+  if (!groupRes.ok || !groupId) return refused(groupBody.message || 'LinkedIn did not accept the campaign group. Boosting needs the Advertising API.');
+
+  let campaignBody;
+  try {
+    campaignBody = linkedInCampaignBody(accountId, String(groupId), currency, input);
+  } catch (err) {
+    return refused(err instanceof Error ? err.message : 'LinkedIn targeting is not valid.');
+  }
+  const response = await fetch(`https://api.linkedin.com/rest/adAccounts/${accountId}/adCampaigns`, {
+    method: 'POST',
+    headers: linkedInHeaders(token),
+    body: JSON.stringify(campaignBody),
   });
   const body = await readJson(response);
   const id = response.headers.get('x-restli-id') || body.id;
@@ -1014,16 +1207,26 @@ async function createLinkedInCampaign(
   const creativeBody = await readJson(creativeResponse);
   const creativeId = creativeResponse.headers.get('x-restli-id') || creativeBody.id;
   if (!creativeResponse.ok || !creativeId) {
-    return refused(creativeBody.message || 'LinkedIn did not accept the post on this campaign.');
+    return refused(creativeBody.message || 'LinkedIn did not accept the post on this campaign. Only Company Page posts can be sponsored.');
   }
-  return paused(String(id), String(creativeId), 'The campaign is paused and is not spending.', null);
+  return paused(String(id), String(creativeId), 'The campaign is paused and is not spending.', String(groupId));
 }
 
-async function enableLinkedIn(accountId: string, token: string, campaignId: string, adId: string) {
+async function enableLinkedIn(accountId: string, token: string, campaignId: string, adId: string, groupId: string | null = null) {
   const creativePath = `adAccounts/${accountId}/creatives/${encodeURIComponent(adId)}`;
-  const campaignPath = `adCampaigns/${campaignId}`;
+  const campaignPath = `adAccounts/${accountId}/adCampaigns/${campaignId}`;
+  const groupPath = groupId ? `adAccounts/${accountId}/adCampaignGroups/${groupId}` : null;
   return enableInOrder(
     [
+      // Boosts get their own campaign group, created paused; it has to be on for the campaign to deliver.
+      ...(groupPath
+        ? [
+            {
+              enable: () => linkedInStatus(token, groupPath, 'ACTIVE'),
+              pause: () => linkedInStatus(token, groupPath, 'PAUSED'),
+            },
+          ]
+        : []),
       {
         enable: () => linkedInStatus(token, creativePath, 'ACTIVE'),
         pause: () => linkedInStatus(token, creativePath, 'PAUSED'),
@@ -1328,6 +1531,26 @@ async function fetchCampaignInsights(
           impressions: Number(row.impressions || 0),
           clicks: Number(row.clicks || 0),
           spend: Number(row.costMicros || row.cost_micros || 0) / 1_000_000,
+        },
+        note: null,
+      };
+    }
+    if (provider === 'linkedin') {
+      const start = new Date(Date.now() - 365 * 86_400_000);
+      const range = `(start:(year:${start.getUTCFullYear()},month:${start.getUTCMonth() + 1},day:${start.getUTCDate()}))`;
+      const campaign = encodeURIComponent(`urn:li:sponsoredCampaign:${networkCampaignId}`);
+      const response = await fetch(
+        `https://api.linkedin.com/rest/adAnalytics?q=analytics&pivot=CAMPAIGN&timeGranularity=ALL&dateRange=${range}&campaigns=List(${campaign})&fields=impressions,clicks,costInLocalCurrency`,
+        { headers: linkedInHeaders(token) }
+      );
+      const body = await readJson(response);
+      const row = body.elements?.[0];
+      if (!response.ok) return { insights: null, note: body.message || 'LinkedIn did not return insights for this campaign.' };
+      return {
+        insights: {
+          impressions: Number(row?.impressions || 0),
+          clicks: Number(row?.clicks || 0),
+          spend: Number(row?.costInLocalCurrency || 0),
         },
         note: null,
       };

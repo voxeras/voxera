@@ -1,5 +1,6 @@
 'use client';
 
+import { T } from '@/components/i18n/t';
 import * as React from 'react';
 import Link from 'next/link';
 import { useYoutubeStudio } from '../../../../components/youtube/studio-context';
@@ -78,12 +79,12 @@ export default function YoutubeContentPage() {
           </Link>
         ))}
         {!loading && (page?.videos || []).length === 0 ? (
-          <p className="p-6 text-sm text-slate-500">No videos in this view.</p>
+          <p className="p-6 text-sm text-slate-500"><T k="ui.youtubeContent.noVideosInThisView" /></p>
         ) : null}
       </div>
       {page?.nextPageToken ? (
         <Button size="sm" variant="outline" onClick={() => setPageToken(page.nextPageToken)}>
-          Next page
+          <T k="common.nextPage" />
         </Button>
       ) : null}
     </div>

@@ -56,7 +56,7 @@ export default function PublishingQueuePage() {
             <T k="pages.publishing" />
           </h1>
           <p className="mt-1 max-w-2xl text-sm text-slate-500 dark:text-slate-400">
-            Real-time status of queued, scheduled, and processing channel dispatches.
+            <T k="ui.publishing.realTimeStatusOfQueued" />
           </p>
         </div>
 

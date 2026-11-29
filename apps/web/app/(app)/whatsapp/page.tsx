@@ -1,5 +1,6 @@
 'use client';
 
+import { T } from '@/components/i18n/t';
 import * as React from 'react';
 import { StudioShell, useStudio } from '../../../components/studio/studio-shell';
 import { studioApi } from '../../../lib/api/studios';
@@ -7,6 +8,7 @@ import { Button, Input, Select } from '@voxera/ui';
 import { useI18n } from '../../../lib/i18n/provider';
 
 function WhatsAppDesk() {
+  const { t } = useI18n();
   const { accountId } = useStudio();
   const [items, setItems] = React.useState<any[]>([]);
   const [templates, setTemplates] = React.useState<any[]>([]);
@@ -32,8 +34,8 @@ function WhatsAppDesk() {
     <div className="space-y-6">
       {error ? <p className="text-sm text-red-600">{error}</p> : null}
       <section className="space-y-2">
-        <h2 className="text-sm font-semibold">Conversations</h2>
-        {items.length === 0 ? <p className="text-sm text-slate-500">Messages appear here after WhatsApp delivers them.</p> : null}
+        <h2 className="text-sm font-semibold"><T k="ui.whatsapp.conversations" /></h2>
+        {items.length === 0 ? <p className="text-sm text-slate-500"><T k="ui.whatsapp.messagesAppearHereAfterWhatsapp" /></p> : null}
         {items.map((item) => (
           <article key={item.id} className="rounded-2xl border border-slate-200 p-4 text-sm dark:border-slate-800">
             <p className="font-medium">{item.type}</p>
@@ -42,16 +44,16 @@ function WhatsAppDesk() {
         ))}
       </section>
       <section className="space-y-3 rounded-2xl border border-slate-200 p-4 dark:border-slate-800">
-        <h2 className="text-sm font-semibold">Approved template</h2>
-        <p className="text-xs text-slate-500">Outside the 24-hour window, WhatsApp only accepts a template Meta has already approved.</p>
-        <Input label="Phone number" value={to} onChange={(event) => setTo(event.target.value)} />
+        <h2 className="text-sm font-semibold"><T k="ui.whatsapp.approvedTemplate" /></h2>
+        <p className="text-xs text-slate-500"><T k="ui.whatsapp.outsideThe24HourWindow" /></p>
+        <Input label={t('ui.whatsapp.phoneNumber')} value={to} onChange={(event) => setTo(event.target.value)} />
         <Select
-          label="Template"
+          label={t('compose.template')}
           value={template}
           options={templates.map((row) => ({ value: `${row.name}|${row.language}`, label: `${row.name} (${row.status})` }))}
           onChange={(event) => setTemplate(event.target.value)}
         />
-        <Button onClick={send} disabled={!to || !template}>Send template</Button>
+        <Button onClick={send} disabled={!to || !template}><T k="ui.whatsapp.sendTemplate" /></Button>
       </section>
     </div>
   );

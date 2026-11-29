@@ -1,9 +1,11 @@
 'use client';
 
+import { T } from '@/components/i18n/t';
 import * as React from 'react';
 import { useParams } from 'next/navigation';
 import { Button } from '@voxera/ui';
 import { BrandedHeader, PoweredBy, brandAccent, type PublicBranding } from '@/components/public/branding';
+import { fmt } from '../../../lib/i18n/format';
 
 interface ClientView {
   organizationName: string;
@@ -76,28 +78,28 @@ export default function ClientViewPage() {
       {view ? (
         <div className="mt-8 space-y-8">
           <section className="space-y-3">
-            <h2 className="text-sm font-semibold text-slate-900 dark:text-white">Scheduled</h2>
-            {view.scheduled.length === 0 ? <p className="text-sm text-slate-500">Nothing is scheduled.</p> : null}
+            <h2 className="text-sm font-semibold text-slate-900 dark:text-white"><T k="ui.clientToken.scheduled" /></h2>
+            {view.scheduled.length === 0 ? <p className="text-sm text-slate-500"><T k="ui.clientToken.nothingIsScheduled" /></p> : null}
             {view.scheduled.map((item) => (
               <article key={item.id} className="rounded-2xl border border-slate-200 p-4 text-sm dark:border-slate-800">
                 <p className="font-medium capitalize">{item.provider}</p>
                 <p className="mt-1 text-slate-600 dark:text-slate-300">{item.text || 'Post'}</p>
                 <p className="mt-2 text-xs text-slate-500">
-                  {item.scheduledAt ? new Date(item.scheduledAt).toLocaleString() : 'Scheduled'}
+                  {item.scheduledAt ? fmt.dateTime(item.scheduledAt) : 'Scheduled'}
                 </p>
               </article>
             ))}
           </section>
           <section className="space-y-3">
-            <h2 className="text-sm font-semibold text-slate-900 dark:text-white">Pending approvals</h2>
-            {view.approvals.length === 0 ? <p className="text-sm text-slate-500">Nothing is waiting.</p> : null}
+            <h2 className="text-sm font-semibold text-slate-900 dark:text-white"><T k="ui.clientToken.pendingApprovals" /></h2>
+            {view.approvals.length === 0 ? <p className="text-sm text-slate-500"><T k="ui.clientToken.nothingIsWaiting" /></p> : null}
             {view.approvals.map((item) => (
               <article key={item.id} className="rounded-2xl border border-slate-200 p-4 text-sm dark:border-slate-800">
                 <p className="font-medium">{item.title}</p>
                 <p className="mt-1 text-xs text-slate-500">Version {item.contentVersion}</p>
                 <div className="mt-3 flex gap-2">
                   <Button size="sm" style={accent ? { backgroundColor: accent } : undefined} onClick={() => decide(item.id, 'approved')}>
-                    Approve
+                    <T k="ui.reddit.approve" />
                   </Button>
                   <Button
                     size="sm"
@@ -105,7 +107,7 @@ export default function ClientViewPage() {
                     style={accent ? { borderColor: accent, color: accent } : undefined}
                     onClick={() => decide(item.id, 'changes_requested')}
                   >
-                    Request changes
+                    <T k="ui.approveToken.requestChanges" />
                   </Button>
                 </div>
               </article>
@@ -116,11 +118,11 @@ export default function ClientViewPage() {
             style={accent ? { color: accent } : undefined}
             href={`${base}/api/v1/public/client/${encodeURIComponent(token)}/report`}
           >
-            Download branded report
+            <T k="ui.approveToken.downloadBrandedReport" />
           </a>
         </div>
       ) : !error ? (
-        <p className="mt-6 text-sm text-slate-500">Loading the workspace...</p>
+        <p className="mt-6 text-sm text-slate-500"><T k="ui.clientToken.loadingTheWorkspace" /></p>
       ) : null}
       <PoweredBy branding={view?.branding} />
     </main>

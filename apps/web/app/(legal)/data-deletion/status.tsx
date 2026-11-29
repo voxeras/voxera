@@ -1,6 +1,9 @@
 'use client';
 
+import { T } from '@/components/i18n/t';
+import { useI18n } from '@/lib/i18n/provider';
 import * as React from 'react';
+import { fmt } from '../../../lib/i18n/format';
 
 const API_ORIGIN = (process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000').replace(/\/+$/, '');
 
@@ -18,6 +21,7 @@ const STATUS_TEXT: Record<string, string> = {
 
 /** Looks up a Meta deletion confirmation code. */
 export function DeletionStatus({ initialCode }: { initialCode: string }) {
+  const { t } = useI18n();
   const [code, setCode] = React.useState(initialCode);
   const [result, setResult] = React.useState<Result>({ state: 'idle' });
 
@@ -52,26 +56,26 @@ export function DeletionStatus({ initialCode }: { initialCode: string }) {
           void lookup(code);
         }}
       >
-        <label htmlFor="deletion-code" className="sr-only">Confirmation code</label>
+        <label htmlFor="deletion-code" className="sr-only"><T k="ui.dataDeletionStatus.confirmationCode" /></label>
         <input
           id="deletion-code"
           value={code}
           onChange={(e) => setCode(e.target.value)}
-          placeholder="Confirmation code"
+          placeholder={t('ui.dataDeletionStatus.confirmationCode')}
           className="min-w-0 flex-1 rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-900"
         />
         <button type="submit" className="rounded-xl bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-500">
-          Check status
+          <T k="ui.dataDeletionStatus.checkStatus" />
         </button>
       </form>
       <div aria-live="polite" className="mt-3 text-sm">
-        {result.state === 'loading' && <p className="text-slate-500">Checking…</p>}
+        {result.state === 'loading' && <p className="text-slate-500"><T k="ui.dataDeletionStatus.checking" /></p>}
         {result.state === 'error' && <p className="text-red-600">{result.message}</p>}
         {result.state === 'found' && (
           <p className="text-slate-700 dark:text-slate-300">
             <strong>{result.kind === 'deauthorize' ? 'App removal' : 'Deletion request'}:</strong>{' '}
             {STATUS_TEXT[result.status] || result.status}
-            {result.completedAt && <span className="text-slate-500"> ({new Date(result.completedAt).toLocaleDateString()})</span>}
+            {result.completedAt && <span className="text-slate-500"> ({fmt.date(result.completedAt)})</span>}
           </p>
         )}
       </div>

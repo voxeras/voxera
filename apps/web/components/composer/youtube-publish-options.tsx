@@ -1,5 +1,7 @@
 'use client';
 
+import { T } from '@/components/i18n/t';
+import { useI18n } from '@/lib/i18n/provider';
 import * as React from 'react';
 import { Input, Select } from '@voxera/ui';
 import { youtubeApi } from '../../lib/api/youtube';
@@ -22,6 +24,7 @@ export function YoutubePublishOptions({
   value: YoutubePublishOptionsValue;
   onChange: (next: YoutubePublishOptionsValue) => void;
 }) {
+  const { t } = useI18n();
   const [categories, setCategories] = React.useState<Array<{ id: string; title: string }>>([]);
   const [playlists, setPlaylists] = React.useState<Array<{ id: string; title: string }>>([]);
 
@@ -43,11 +46,11 @@ export function YoutubePublishOptions({
 
   return (
     <div className="mt-4 space-y-3 rounded-2xl border border-red-200 bg-red-50/40 p-4 dark:border-red-900/40 dark:bg-red-950/20">
-      <p className="text-sm font-semibold text-slate-900 dark:text-white">YouTube publish options</p>
-      <p className="text-xs text-slate-500">The post title is used as the video title. These settings are sent with the upload.</p>
+      <p className="text-sm font-semibold text-slate-900 dark:text-white"><T k="ui.youtubePublishOptions.youtubePublishOptions" /></p>
+      <p className="text-xs text-slate-500"><T k="ui.youtubePublishOptions.thePostTitleIsUsed" /></p>
       <div className="grid gap-3 sm:grid-cols-2">
         <Select
-          label="Privacy"
+          label={t('ui.pinterest.privacy')}
           value={value.privacyStatus}
           options={[
             { value: 'private', label: 'Private' },
@@ -57,7 +60,7 @@ export function YoutubePublishOptions({
           onChange={(event) => onChange({ ...value, privacyStatus: event.target.value })}
         />
         <Select
-          label="Category"
+          label={t('ui.youtubeContentVideoId.category')}
           value={value.categoryId}
           options={[
             { value: '', label: 'YouTube default' },
@@ -66,19 +69,19 @@ export function YoutubePublishOptions({
           onChange={(event) => onChange({ ...value, categoryId: event.target.value })}
         />
         <Select
-          label="Playlist"
+          label={t('ui.youtubePublishOptions.playlist')}
           value={value.playlistId}
           options={[{ value: '', label: 'None' }, ...playlists.map((playlist) => ({ value: playlist.id, label: playlist.title }))]}
           onChange={(event) => onChange({ ...value, playlistId: event.target.value })}
         />
         <Input
-          label="Language"
+          label={t('common.language')}
           value={value.defaultLanguage}
-          placeholder="en"
+          placeholder={t('ui.youtubePublishOptions.en')}
           onChange={(event) => onChange({ ...value, defaultLanguage: event.target.value })}
         />
         <Input
-          label="Make public on YouTube at"
+          label={t('ui.youtubePublishOptions.makePublicOnYoutubeAt')}
           type="datetime-local"
           value={value.publishAt}
           onChange={(event) => onChange({ ...value, publishAt: event.target.value, privacyStatus: event.target.value ? 'private' : value.privacyStatus })}
@@ -90,7 +93,7 @@ export function YoutubePublishOptions({
           checked={value.madeForKids}
           onChange={(event) => onChange({ ...value, madeForKids: event.target.checked })}
         />
-        Made for kids
+        <T k="ui.youtubeContentVideoId.madeForKids" />
       </label>
     </div>
   );

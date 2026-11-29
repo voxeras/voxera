@@ -1,5 +1,6 @@
 'use client';
 
+import { useI18n } from '@/lib/i18n/provider';
 import { T } from '../../../components/i18n/t';
 
 import * as React from 'react';
@@ -13,6 +14,7 @@ import { QueryErrorState } from '@/components/feedback/query-error-state';
 import { confirmAction } from '@/lib/feedback/notify';
 
 export default function ContentLibraryPage() {
+  const { t: i18nT } = useI18n();
   const [search, setSearch] = React.useState('');
   const [statusFilter, setStatusFilter] = React.useState('all');
   const [campaignId, setCampaignId] = React.useState('all');
@@ -57,7 +59,7 @@ export default function ContentLibraryPage() {
             <T k="pages.content" />
           </h1>
           <p className="mt-1 max-w-2xl text-sm text-slate-500 dark:text-slate-400">
-            Repository of all drafted, approved, and published post assets.
+            <T k="ui.content.repositoryOfAllDraftedApproved" />
           </p>
         </div>
 
@@ -70,7 +72,7 @@ export default function ContentLibraryPage() {
 
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-xs dark:border-slate-800 dark:bg-slate-900">
         <SearchInput
-          placeholder="Filter content items..."
+          placeholder={i18nT('ui.content.filterContentItems')}
           value={search}
           onChange={(val) => setSearch(val)}
           onClear={() => setSearch('')}
@@ -119,7 +121,7 @@ export default function ContentLibraryPage() {
         }}
       >
         <label className="text-xs text-slate-500">
-          Campaign
+          <T k="ads.campaign" />
           <input
             value={campaignName}
             onChange={(event) => setCampaignName(event.target.value)}
@@ -128,7 +130,7 @@ export default function ContentLibraryPage() {
           />
         </label>
         <label className="text-xs text-slate-500">
-          Start
+          <T k="video.start" />
           <input
             type="date"
             value={campaignStart}
@@ -138,7 +140,7 @@ export default function ContentLibraryPage() {
           />
         </label>
         <label className="text-xs text-slate-500">
-          End
+          <T k="bot.type.end" />
           <input
             type="date"
             value={campaignEnd}
@@ -148,7 +150,7 @@ export default function ContentLibraryPage() {
           />
         </label>
         <Button size="sm" type="submit">
-          Save campaign
+          <T k="ui.content.saveCampaign" />
         </Button>
         {campaignNote ? <p className="text-xs text-slate-500">{campaignNote}</p> : null}
       </form>
@@ -161,7 +163,7 @@ export default function ContentLibraryPage() {
         </div>
       ) : filteredContent.length === 0 ? (
         <EmptyState
-          title="No content items"
+          title={i18nT('ui.content.noContentItems')}
           description="Create your first social media post in the Universal Composer."
           action={{
             label: 'Open Composer',

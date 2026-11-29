@@ -1,5 +1,7 @@
 'use client';
 
+import { T } from '@/components/i18n/t';
+import { useI18n } from '@/lib/i18n/provider';
 import * as React from 'react';
 import { useSocialAnalytics } from '../../../../lib/query/hooks/use-analytics';
 import {
@@ -8,8 +10,10 @@ import {
   Badge,
   AnalyticsFilterBar,
 } from '@voxera/ui';
+import { fmt } from '../../../../lib/i18n/format';
 
 export default function SocialAnalyticsPage() {
+  const { t } = useI18n();
   const [dateRange, setDateRange] = React.useState('30d');
   const [provider, setProvider] = React.useState('all');
 
@@ -42,10 +46,10 @@ export default function SocialAnalyticsPage() {
 
             <div className="mt-4 space-y-2">
               <div className="text-2xl font-semibold tracking-tight text-slate-900 dark:text-white">
-                {p.followers.toLocaleString()}
+                {fmt.number(p.followers)}
               </div>
               <div className="grid grid-cols-2 gap-2 text-[11px] text-slate-400 border-t border-slate-100 pt-2 dark:border-slate-800">
-                <span>Reach: {p.reach.toLocaleString()}</span>
+                <span>Reach: {fmt.number(p.reach)}</span>
                 <span className="text-right text-emerald-600 font-semibold font-mono">
                   {p.engagementRate}% ER
                 </span>
@@ -59,7 +63,7 @@ export default function SocialAnalyticsPage() {
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
         <div className="lg:col-span-2">
           <ChartContainer
-            title="Channel Engagement Velocity"
+            title={t('ui.analyticsSocial.channelEngagementVelocity')}
             description="Comparative weekly engagement volumes across connected profiles"
             isLoading={isLoading}
           >
@@ -77,10 +81,10 @@ export default function SocialAnalyticsPage() {
           <div>
             <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs dark:border-slate-800 dark:bg-slate-900 space-y-4">
               <h3 className="text-sm font-bold text-slate-900 dark:text-white">
-                Optimal Posting Schedule
+                <T k="ui.analyticsSocial.optimalPostingSchedule" />
               </h3>
               <p className="text-xs text-slate-400">
-                Highest engagement windows from returned audience activity.
+                <T k="ui.analyticsSocial.highestEngagementWindowsFromReturned" />
               </p>
 
               <div className="space-y-2.5">
@@ -105,8 +109,8 @@ export default function SocialAnalyticsPage() {
           </div>
         ) : (
           <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs dark:border-slate-800 dark:bg-slate-900">
-            <h3 className="text-sm font-bold text-slate-900 dark:text-white">Posting times</h3>
-            <p className="mt-2 text-xs text-slate-400">Not enough data yet.</p>
+            <h3 className="text-sm font-bold text-slate-900 dark:text-white"><T k="ui.analyticsSocial.postingTimes" /></h3>
+            <p className="mt-2 text-xs text-slate-400"><T k="ui.analyticsSocial.notEnoughDataYet" /></p>
           </div>
         )}
       </div>

@@ -1,5 +1,6 @@
 'use client';
 
+import { T } from '@/components/i18n/t';
 import * as React from 'react';
 import { useAuthStore } from '../../../../lib/auth/auth-store';
 import { authApi } from '../../../../lib/api/auth';
@@ -60,10 +61,10 @@ export default function ProfileSettingsPage() {
           <div className="mt-5 flex items-center justify-between rounded-xl bg-amber-50 p-4 dark:bg-amber-950/30">
             <div className="space-y-0.5">
               <span className="text-xs font-bold text-amber-900 dark:text-amber-300">
-                Email verification required
+                <T k="ui.settingsProfile.emailVerificationRequired" />
               </span>
               <p className="text-xs text-amber-700/80 dark:text-amber-400">
-                Please verify your email address to unlock invitations and organization creation.
+                <T k="ui.settingsProfile.pleaseVerifyYourEmailAddress" />
               </p>
             </div>
 
@@ -74,7 +75,7 @@ export default function ProfileSettingsPage() {
               onClick={handleResendVerification}
               className="border-amber-300 text-amber-700 hover:bg-amber-100 dark:border-amber-800 dark:text-amber-300"
             >
-              Resend Link
+              <T k="ui.settingsProfile.resendLink" />
             </Button>
           </div>
         )}
@@ -83,19 +84,19 @@ export default function ProfileSettingsPage() {
       {/* Account Details */}
       <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs dark:border-slate-800 dark:bg-slate-900 space-y-4">
         <h3 className="text-sm font-bold text-slate-900 dark:text-white">
-          Account Metadata
+          <T k="ui.settingsProfile.accountMetadata" />
         </h3>
 
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 text-xs">
           <div className="rounded-xl bg-slate-50 p-3 dark:bg-slate-950/40">
-            <span className="text-slate-400 block mb-1">Timezone</span>
+            <span className="text-slate-400 block mb-1"><T k="ui.settingsProfile.timezone" /></span>
             <span className="font-semibold text-slate-800 dark:text-slate-200">
               {user.timezone || 'UTC'}
             </span>
           </div>
 
           <div className="rounded-xl bg-slate-50 p-3 dark:bg-slate-950/40">
-            <span className="text-slate-400 block mb-1">Locale</span>
+            <span className="text-slate-400 block mb-1"><T k="ui.settingsProfile.locale" /></span>
             <span className="font-semibold text-slate-800 dark:text-slate-200">
               {user.locale || 'en-US'}
             </span>

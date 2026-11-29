@@ -1,5 +1,6 @@
 'use client';
 
+import { T } from '@/components/i18n/t';
 import * as React from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { useReport } from '../../../../../features/reports/hooks/use-reports';
@@ -24,9 +25,9 @@ export default function EditReportPage() {
   if (!report) {
     return (
       <div className="rounded-2xl border border-slate-200 bg-white p-8 text-center dark:border-slate-800 dark:bg-slate-900">
-        <h2 className="text-lg font-semibold tracking-tight text-slate-900 dark:text-white">Report Not Found</h2>
+        <h2 className="text-lg font-semibold tracking-tight text-slate-900 dark:text-white"><T k="ui.reportsReportIdEdit.reportNotFound" /></h2>
         <Button variant="outline" size="sm" className="mt-4" onClick={() => router.push('/reports')}>
-          Return to Reports
+          <T k="ui.reportsReportIdEdit.returnToReports" />
         </Button>
       </div>
     );
@@ -43,7 +44,7 @@ export default function EditReportPage() {
             Editing Report: {report.title}
           </h1>
           <p className="mt-1 max-w-2xl text-sm text-slate-500 dark:text-slate-400">
-            Rearrange blocks, adjust metrics, or modify report sections.
+            <T k="ui.reportsReportIdEdit.rearrangeBlocksAdjustMetricsOr" />
           </p>
         </div>
       </div>

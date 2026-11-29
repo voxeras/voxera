@@ -1,6 +1,8 @@
 'use client';
 
+import { T } from '@/components/i18n/t';
 import * as React from 'react';
+import { fmt } from '../../lib/i18n/format';
 
 export interface ActivityItem {
   id: string;
@@ -21,10 +23,10 @@ export function ActivityTimeline({
     <div className="vx-card p-5">
       <div className="flex items-center justify-between mb-4">
         <h3 className="text-sm font-bold text-ink">
-          Activity Timeline
+          <T k="ui.dashboardActivityTimeline.activityTimeline" />
         </h3>
         {activities.length > 0 ? (
-          <span className="text-[10px] font-medium text-ink/40">Recent</span>
+          <span className="text-[10px] font-medium text-ink/40"><T k="ui.dashboardActivityTimeline.recent" /></span>
         ) : null}
       </div>
 
@@ -35,9 +37,9 @@ export function ActivityTimeline({
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.75} d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
             </svg>
           </div>
-          <p className="text-xs font-medium text-ink">No recent activity</p>
+          <p className="text-xs font-medium text-ink"><T k="ui.dashboardActivityTimeline.noRecentActivity" /></p>
           <p className="mt-0.5 max-w-[200px] text-[11px] text-ink/40">
-            Publishing events, approvals, and team actions will appear here in real-time.
+            <T k="ui.dashboardActivityTimeline.publishingEventsApprovalsAndTeam" />
           </p>
         </div>
       ) : (
@@ -55,7 +57,7 @@ export function ActivityTimeline({
                   </span>
                 )}
                 <span className="mt-0.5 text-[10px] text-slate-400">
-                  {new Date(act.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                  {fmt.time(act.timestamp)}
                 </span>
               </div>
             </div>

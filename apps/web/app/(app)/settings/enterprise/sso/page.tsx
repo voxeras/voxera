@@ -1,5 +1,7 @@
 'use client';
 
+import { T } from '@/components/i18n/t';
+import { useI18n } from '@/lib/i18n/provider';
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { Button, Input, Badge } from '@voxera/ui';
@@ -7,6 +9,7 @@ import { enterpriseApi } from '@/lib/api/enterprise';
 import { notify } from '@/lib/feedback/notify';
 
 export default function EnterpriseSsoWizardPage() {
+  const { t } = useI18n();
   const [step, setStep] = useState(1);
   const [providerType, setProviderType] = useState<'saml' | 'oidc'>('saml');
   const [loading, setLoading] = useState(false);
@@ -112,9 +115,9 @@ export default function EnterpriseSsoWizardPage() {
               &larr; Enterprise Hub
             </Link>
           </div>
-          <h1 className="text-2xl font-semibold tracking-tight text-slate-900 dark:text-white mt-2">Single Sign-On (SSO) Wizard</h1>
+          <h1 className="text-2xl font-semibold tracking-tight text-slate-900 dark:text-white mt-2"><T k="ui.settingsEnterpriseSso.singleSignOnSsoWizard" /></h1>
           <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">
-            Configure SAML 2.0 or OpenID Connect authentication with encrypted key exchange.
+            <T k="ui.settingsEnterpriseSso.configureSaml20Or" />
           </p>
         </div>
         <Badge variant={enabled ? 'success' : 'warning'}>{enabled ? 'SSO Active' : 'SSO Inactive'}</Badge>
@@ -122,7 +125,7 @@ export default function EnterpriseSsoWizardPage() {
 
       {savedSuccess && (
         <div className="bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 p-4 rounded-xl text-sm text-emerald-800 dark:text-emerald-300">
-          Enterprise SSO configuration saved and encrypted successfully.
+          <T k="ui.settingsEnterpriseSso.enterpriseSsoConfigurationSavedAnd" />
         </div>
       )}
 
@@ -153,7 +156,7 @@ export default function EnterpriseSsoWizardPage() {
       {/* Step 1: Protocol Selection */}
       {step === 1 && (
         <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-6 space-y-6">
-          <h2 className="text-lg font-semibold text-slate-900 dark:text-white">Choose SSO Protocol</h2>
+          <h2 className="text-lg font-semibold text-slate-900 dark:text-white"><T k="ui.settingsEnterpriseSso.chooseSsoProtocol" /></h2>
           <div className="grid grid-cols-2 gap-4">
             <button
               type="button"
@@ -164,9 +167,9 @@ export default function EnterpriseSsoWizardPage() {
                   : 'border-slate-200 dark:border-slate-800 hover:border-slate-300'
               }`}
             >
-              <div className="font-semibold text-slate-900 dark:text-white">SAML 2.0</div>
+              <div className="font-semibold text-slate-900 dark:text-white"><T k="ui.settingsEnterpriseSso.saml20" /></div>
               <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-                Standard XML-based federation for Okta, Azure Active Directory, and PingFederate.
+                <T k="ui.settingsEnterpriseSso.standardXmlBasedFederationFor" />
               </p>
             </button>
 
@@ -179,15 +182,15 @@ export default function EnterpriseSsoWizardPage() {
                   : 'border-slate-200 dark:border-slate-800 hover:border-slate-300'
               }`}
             >
-              <div className="font-semibold text-slate-900 dark:text-white">OpenID Connect (OIDC)</div>
+              <div className="font-semibold text-slate-900 dark:text-white"><T k="ui.settingsEnterpriseSso.openidConnectOidc" /></div>
               <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-                Modern OAuth 2.0 / JSON Web Token (JWT) identity layer with PKCE code challenges.
+                <T k="ui.settingsEnterpriseSso.modernOauth20Json" />
               </p>
             </button>
           </div>
 
           <div className="flex justify-end">
-            <Button variant="primary" onClick={() => setStep(2)}>Next: IdP Configuration &rarr;</Button>
+            <Button variant="primary" onClick={() => setStep(2)}><T k="ui.settingsEnterpriseSso.nextIdpConfigurationRarr" /></Button>
           </div>
         </div>
       )}
@@ -202,21 +205,21 @@ export default function EnterpriseSsoWizardPage() {
           {providerType === 'saml' ? (
             <div className="space-y-4">
               <Input
-                label="Identity Provider Entity ID / Issuer"
+                label={t('ui.settingsEnterpriseSso.identityProviderEntityIdIssuer')}
                 value={entityId}
                 onChange={(e) => setEntityId(e.target.value)}
                 placeholder="http://www.okta.com/exk12345678"
                 fullWidth
               />
               <Input
-                label="Single Sign-On (SSO) URL"
+                label={t('ui.settingsEnterpriseSso.singleSignOnSsoUrl')}
                 value={ssoUrl}
                 onChange={(e) => setSsoUrl(e.target.value)}
                 placeholder="https://company.okta.com/app/voxera/exk123/sso/saml"
                 fullWidth
               />
               <Input
-                label="Audience URI / SP Entity ID"
+                label={t('ui.settingsEnterpriseSso.audienceUriSpEntityId')}
                 value={audience}
                 onChange={(e) => setAudience(e.target.value)}
                 placeholder="https://api.voxera.io/saml/metadata"
@@ -224,12 +227,12 @@ export default function EnterpriseSsoWizardPage() {
               />
               <div>
                 <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">
-                  X.509 Certificate (PEM Format)
+                  <T k="ui.settingsEnterpriseSso.x509CertificatePemFormat" />
                 </label>
                 <textarea
                   value={certificate}
                   onChange={(e) => setCertificate(e.target.value)}
-                  placeholder="-----BEGIN CERTIFICATE-----&#10;MIIDpDCCAoygAwIBAgIGAYz...&#10;-----END CERTIFICATE-----"
+                  placeholder={t('ui.settingsEnterpriseSso.beginCertificate10Miidpdccaoygawibagigay')}
                   rows={4}
                   className="w-full text-xs font-mono rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 p-3 text-slate-900 dark:text-white"
                 />
@@ -238,21 +241,21 @@ export default function EnterpriseSsoWizardPage() {
           ) : (
             <div className="space-y-4">
               <Input
-                label="OIDC Issuer URL"
+                label={t('ui.settingsEnterpriseSso.oidcIssuerUrl')}
                 value={issuer}
                 onChange={(e) => setIssuer(e.target.value)}
                 placeholder="https://auth.company.com/realms/production"
                 fullWidth
               />
               <Input
-                label="Client ID"
+                label={t('ui.settingsEnterpriseSso.clientId')}
                 value={clientId}
                 onChange={(e) => setClientId(e.target.value)}
                 placeholder="voxera-enterprise-client"
                 fullWidth
               />
               <Input
-                label="Client Secret (Encrypted at rest)"
+                label={t('ui.settingsEnterpriseSso.clientSecretEncryptedAtRest')}
                 type="password"
                 value={clientSecret}
                 onChange={(e) => setClientSecret(e.target.value)}
@@ -264,7 +267,7 @@ export default function EnterpriseSsoWizardPage() {
 
           <div className="flex justify-between">
             <Button variant="outline" onClick={() => setStep(1)}>&larr; Back</Button>
-            <Button variant="primary" onClick={() => setStep(3)}>Next: Attribute Mapping &rarr;</Button>
+            <Button variant="primary" onClick={() => setStep(3)}><T k="ui.settingsEnterpriseSso.nextAttributeMappingRarr" /></Button>
           </div>
         </div>
       )}
@@ -272,38 +275,38 @@ export default function EnterpriseSsoWizardPage() {
       {/* Step 3: Attributes & Mapping */}
       {step === 3 && (
         <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-6 space-y-6">
-          <h2 className="text-lg font-semibold text-slate-900 dark:text-white">Attribute Mapping</h2>
+          <h2 className="text-lg font-semibold text-slate-900 dark:text-white"><T k="ui.settingsEnterpriseSso.attributeMapping" /></h2>
           <p className="text-sm text-slate-500 dark:text-slate-400">
-            Map SAML assertions or OIDC token claims to Voxera user profile fields for Just-In-Time (JIT) provisioning.
+            <T k="ui.settingsEnterpriseSso.mapSamlAssertionsOrOidc" />
           </p>
 
           <div className="grid grid-cols-3 gap-4">
             <Input
-              label="Email Claim"
+              label={t('ui.settingsEnterpriseSso.emailClaim')}
               value={emailAttr}
               onChange={(e) => setEmailAttr(e.target.value)}
-              placeholder="email"
+              placeholder={t('ui.settingsEnterpriseSso.email')}
               fullWidth
             />
             <Input
-              label="First Name Claim"
+              label={t('ui.settingsEnterpriseSso.firstNameClaim')}
               value={firstNameAttr}
               onChange={(e) => setFirstNameAttr(e.target.value)}
-              placeholder="firstName"
+              placeholder={t('ui.settingsEnterpriseSso.firstname')}
               fullWidth
             />
             <Input
-              label="Last Name Claim"
+              label={t('ui.settingsEnterpriseSso.lastNameClaim')}
               value={lastNameAttr}
               onChange={(e) => setLastNameAttr(e.target.value)}
-              placeholder="lastName"
+              placeholder={t('ui.settingsEnterpriseSso.lastname')}
               fullWidth
             />
           </div>
 
           <div className="flex justify-between">
             <Button variant="outline" onClick={() => setStep(2)}>&larr; Back</Button>
-            <Button variant="primary" onClick={() => setStep(4)}>Next: Review & Enforce &rarr;</Button>
+            <Button variant="primary" onClick={() => setStep(4)}><T k="ui.settingsEnterpriseSso.nextReviewEnforceRarr" /></Button>
           </div>
         </div>
       )}
@@ -311,20 +314,20 @@ export default function EnterpriseSsoWizardPage() {
       {/* Step 4: Review & Enforce */}
       {step === 4 && (
         <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-6 space-y-6">
-          <h2 className="text-lg font-semibold text-slate-900 dark:text-white">Review & Security Enforcement</h2>
+          <h2 className="text-lg font-semibold text-slate-900 dark:text-white"><T k="ui.settingsEnterpriseSso.reviewSecurityEnforcement" /></h2>
 
           <div className="bg-slate-50 dark:bg-slate-950 p-4 rounded-xl space-y-3 text-sm">
             <div className="flex justify-between">
-              <span className="text-slate-500">Protocol:</span>
+              <span className="text-slate-500"><T k="ui.settingsEnterpriseSso.protocol" /></span>
               <span className="font-semibold text-slate-900 dark:text-white uppercase">{providerType}</span>
             </div>
             <div className="flex justify-between">
-              <span className="text-slate-500">Endpoint / Issuer:</span>
+              <span className="text-slate-500"><T k="ui.settingsEnterpriseSso.endpointIssuer" /></span>
               <span className="font-mono text-xs text-slate-900 dark:text-white">{ssoUrl || issuer || 'Not set'}</span>
             </div>
             <div className="flex justify-between">
-              <span className="text-slate-500">Encryption Status:</span>
-              <Badge variant="success">AES-256-GCM Active</Badge>
+              <span className="text-slate-500"><T k="ui.settingsEnterpriseSso.encryptionStatus" /></span>
+              <Badge variant="success"><T k="ui.settingsEnterpriseSso.aes256GcmActive" /></Badge>
             </div>
           </div>
 
@@ -338,10 +341,10 @@ export default function EnterpriseSsoWizardPage() {
               />
               <div>
                 <div className="font-semibold text-slate-900 dark:text-white text-sm">
-                  Enforce Mandatory SSO
+                  <T k="ui.settingsEnterpriseSso.enforceMandatorySso" />
                 </div>
                 <div className="text-xs text-slate-500 dark:text-slate-400">
-                  Disables standard password login for all users with verified company email domains.
+                  <T k="ui.settingsEnterpriseSso.disablesStandardPasswordLoginFor" />
                 </div>
               </div>
             </label>
@@ -355,10 +358,10 @@ export default function EnterpriseSsoWizardPage() {
               />
               <div>
                 <div className="font-semibold text-slate-900 dark:text-white text-sm">
-                  Enable SSO Configuration
+                  <T k="ui.settingsEnterpriseSso.enableSsoConfiguration" />
                 </div>
                 <div className="text-xs text-slate-500 dark:text-slate-400">
-                  Allows users to authenticate using the enterprise Identity Provider.
+                  <T k="ui.settingsEnterpriseSso.allowsUsersToAuthenticateUsing" />
                 </div>
               </div>
             </label>
@@ -367,7 +370,7 @@ export default function EnterpriseSsoWizardPage() {
           <div className="flex justify-between pt-4">
             <Button variant="outline" onClick={() => setStep(3)}>&larr; Back</Button>
             <Button variant="primary" onClick={handleSave} isLoading={loading}>
-              Save & Activate SSO
+              <T k="ui.settingsEnterpriseSso.saveActivateSso" />
             </Button>
           </div>
         </div>

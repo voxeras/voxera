@@ -23,13 +23,14 @@
     "@voxera/social": "workspace:*",
     "@voxera/types": "workspace:*",
     "@voxera/utils": "workspace:*",
-    "mongoose": "^8.5.0",
-    "ioredis": "^5.4.0",
     "bullmq": "^5.12.0",
+    "ffmpeg-static": "^5.2.0",
+    "ioredis": "^5.4.0",
+    "mongoose": "^8.5.0",
     "pino": "^9.3.0",
     "pino-pretty": "^11.2.0",
     "tsx": "^4.19.0",
-    "zod": "^3.23.0"
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@types/jest": "^29.5.0",

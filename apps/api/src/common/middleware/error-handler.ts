@@ -48,7 +48,7 @@ export function errorHandler(
       error: {
         code: 'VALIDATION_ERROR',
         message: 'Invalid input data',
-        details: err.errors,
+        details: err.issues,
         requestId,
       },
     });

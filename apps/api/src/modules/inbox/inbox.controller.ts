@@ -51,7 +51,7 @@ export class InboxController extends BaseController {
       if (!req.tenantContext) throw new UnauthorizedError('Tenant context required');
       const { organizationId } = req.tenantContext;
       const { conversationId } = req.params;
-      const data = await this.inboxService.getMessages(organizationId, conversationId);
+      const data = await this.inboxService.getMessages(organizationId, conversationId, req.tenantContext?.workspaceId);
       this.ok(res, data);
     } catch (err) {
       next(err);

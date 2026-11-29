@@ -1,7 +1,11 @@
 import { Schema, model, type Document } from 'mongoose';
 import type { ListeningMatch } from '@voxera/types';
 
-export interface ListeningMatchDocument extends Omit<ListeningMatch, '_id'>, Document {}
+export interface ListeningMatchDocument extends Omit<ListeningMatch, '_id'>, Document {
+  sourceVendor?: string | null;
+  irrelevantAt?: Date | null;
+  irrelevantBy?: string | null;
+}
 
 const listeningMatchSchema = new Schema<ListeningMatchDocument>(
   {
@@ -33,6 +37,11 @@ const listeningMatchSchema = new Schema<ListeningMatchDocument>(
       replies: { type: Number, default: 0 },
     },
     publishedAt: { type: Date, required: true, index: true },
+    /** Paid data vendor that found it (webz, newsapiai, data_partner), for its quality score. */
+    sourceVendor: { type: String, default: null },
+    /** Someone marked it "not relevant": hidden from the feed and counted against the vendor. */
+    irrelevantAt: { type: Date, default: null },
+    irrelevantBy: { type: String, default: null },
     deletedAt: { type: Date, default: null },
   },
   {

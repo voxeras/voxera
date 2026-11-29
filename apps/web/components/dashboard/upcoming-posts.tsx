@@ -1,18 +1,22 @@
 'use client';
 
+import { T } from '@/components/i18n/t';
+import { useI18n } from '@/lib/i18n/provider';
 import * as React from 'react';
 import Link from 'next/link';
 import { ProviderBadge, PublicationStatusBadge, EmptyState } from '@voxera/ui';
+import { fmt } from '../../lib/i18n/format';
 
 export interface UpcomingPostsProps {
   publications: any[];
 }
 
 export function UpcomingPosts({ publications }: UpcomingPostsProps) {
+  const { t } = useI18n();
   if (publications.length === 0) {
     return (
       <EmptyState
-        title="No scheduled posts"
+        title={t('ui.dashboardUpcomingPosts.noScheduledPosts')}
         description="Your upcoming scheduled publishing queue will appear here. Create a post to schedule content."
         action={
           <Link href="/compose">
@@ -29,7 +33,7 @@ export function UpcomingPosts({ publications }: UpcomingPostsProps) {
     <div className="vx-card divide-y divide-line">
       {publications.map((pub) => {
         const preview = pub.platformContent?.text || pub.contentItemId?.content?.text || 'Post copy';
-        const dateStr = pub.scheduledAtUtc ? new Date(pub.scheduledAtUtc).toLocaleString() : 'Queued';
+        const dateStr = pub.scheduledAtUtc ? fmt.dateTime(pub.scheduledAtUtc) : 'Queued';
 
         return (
           <div key={pub._id} className="flex items-center justify-between p-4 transition hover:bg-canvas">
@@ -50,7 +54,7 @@ export function UpcomingPosts({ publications }: UpcomingPostsProps) {
 
       <div className="border-t border-line p-3 text-center">
         <Link href="/calendar" className="text-xs font-semibold text-primary-600 hover:text-primary-500 hover:underline">
-          View All Queue Items →
+          <T k="ui.dashboardUpcomingPosts.viewAllQueueItems" />
         </Link>
       </div>
     </div>

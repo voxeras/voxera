@@ -49,6 +49,16 @@ export class ListeningController extends BaseController {
     }
   };
 
+  public markIrrelevant = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+    try {
+      const ctx = req.tenantContext!;
+      const data = await this.listeningService.markIrrelevant(ctx.organizationId, ctx.workspaceId || '', String(req.params.matchId), ctx.userId, req.method === 'DELETE');
+      res.json({ success: true, data });
+    } catch (err) {
+      next(err);
+    }
+  };
+
   public sendToInbox = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
       if (!req.tenantContext) throw new UnauthorizedError('Tenant context required');

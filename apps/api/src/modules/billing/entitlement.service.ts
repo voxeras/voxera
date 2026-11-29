@@ -1,4 +1,4 @@
-import { getBasePlan, PLAN_FEATURES, type PlanFeature } from '@voxera/constants';
+import { addonDefinition, featuresWithAddons, getBasePlan, planAllowsAddon, PLAN_FEATURES, type PlanFeature, type PlanSlug } from '@voxera/constants';
 import { ForbiddenError } from '../../common/errors/forbidden-error';
 import { SubscriptionModel } from '@voxera/db/models/subscription.model';
 import { OrganizationModel } from '@voxera/db/models/organization.model';
@@ -19,6 +19,8 @@ export interface OrganizationEntitlement {
   planName: string;
   status: string;
   features: PlanFeature[];
+  /** Active add-on slugs (see ADDON_CATALOG). */
+  addons: string[];
   limits: {
     workspaces: number;
     socialAccounts: number;
@@ -26,6 +28,24 @@ export interface OrganizationEntitlement {
     aiCredits: number;
     storageMb: number;
   };
+}
+
+/**
+ * Add-ons that count right now: not canceled, still paid for (Razorpay periods), and allowed on
+ * the current plan (a downgrade below an add-on's minimum plan switches it off).
+ */
+export function activeAddons(
+  addons: Array<{ slug: string; status: string; paidThrough?: Date | null }>,
+  plan: PlanSlug,
+  now = new Date()
+): string[] {
+  return addons
+    .filter((a) => a.status === 'active' && (!a.paidThrough || new Date(a.paidThrough) > now))
+    .filter((a) => {
+      const def = addonDefinition(a.slug);
+      return Boolean(def && planAllowsAddon(plan, def));
+    })
+    .map((a) => a.slug);
 }
 
 function resolvePlan(planId?: string | null) {
@@ -66,12 +86,14 @@ export class EntitlementService {
         });
       }
     }
+    const addons = activeAddons(sub.addons || [], plan.slug as PlanSlug);
     return {
       organizationId,
       planSlug: plan.slug,
       planName: plan.name,
       status: sub.status,
-      features: FEATURES[plan.slug] || [],
+      features: featuresWithAddons(FEATURES[plan.slug] || [], addons),
+      addons,
       limits,
     };
   }

@@ -1,5 +1,7 @@
 'use client';
 
+import { T } from '@/components/i18n/t';
+import { useI18n } from '@/lib/i18n/provider';
 import * as React from 'react';
 import { Dialog, Input, Select, Button } from '@voxera/ui';
 import { useInviteMember } from '../../lib/query/hooks/use-organizations';
@@ -20,6 +22,7 @@ export function InviteMemberModal({
   orgId,
   onSuccess,
 }: InviteMemberModalProps) {
+  const { t } = useI18n();
   const [email, setEmail] = React.useState('');
   const [role, setRole] = React.useState<OrgRole>('member');
   const [error, setError] = React.useState<string | null>(null);
@@ -59,14 +62,14 @@ export function InviteMemberModal({
     <Dialog
       isOpen={isOpen}
       onClose={onClose}
-      title="Invite Team Member"
+      title={t('ui.inviteMemberModal.inviteTeamMember')}
       description="Send an email invitation with access to this organization."
       maxWidth="md"
     >
       <form onSubmit={handleSubmit} className="space-y-4 pt-2">
         {full.members ? (
           <p className="text-xs text-amber-700 dark:text-amber-300">
-            Your plan is at its member limit. Upgrade to invite someone.
+            <T k="ui.inviteMemberModal.yourPlanIsAtIts" />
           </p>
         ) : null}
         {error && (
@@ -76,16 +79,16 @@ export function InviteMemberModal({
         )}
 
         <Input
-          label="Email Address"
+          label={t('ui.inviteMemberModal.emailAddress')}
           type="email"
-          placeholder="colleague@company.com"
+          placeholder={t('ui.inviteMemberModal.colleagueCompanyCom')}
           value={email}
           onChange={(e) => setEmail(e.target.value)}
           required
         />
 
         <Select
-          label="Organization Role"
+          label={t('ui.inviteMemberModal.organizationRole')}
           value={role}
           onChange={(e: any) => setRole(e.target.value as OrgRole)}
           options={[
@@ -96,7 +99,7 @@ export function InviteMemberModal({
 
         <div className="flex justify-end gap-2 pt-3 border-t border-slate-100 dark:border-slate-800">
           <Button variant="outline" size="sm" type="button" onClick={onClose}>
-            Cancel
+            <T k="feedback.cancel" />
           </Button>
           <Button
             variant="default"
@@ -105,7 +108,7 @@ export function InviteMemberModal({
             disabled={full.members}
             isLoading={inviteMutation.isPending}
           >
-            Send Invitation
+            <T k="ui.inviteMemberModal.sendInvitation" />
           </Button>
         </div>
       </form>

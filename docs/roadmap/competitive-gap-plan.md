@@ -156,24 +156,26 @@
 
 ## Parity checklist (Phase 2 exit test)
 
+_Updated 2026-11-28 after Phase 2. Remaining work is planned in [completion-plan.md](completion-plan.md); E and C numbers refer to it._
+
 Each row is marked "done", "partial" or "missing", with a dated plan for anything not done. To be agreed in Phase 0.
 
 | Capability | Hootsuite Professional | Sprout Standard | Voxera today | Gap |
 |---|---|---|---|---|
 | Publish to all major networks with approvals | ✓ | ✓ | Built; awaiting network reviews | G1 |
 | Unified inbox with assignment | ✓ | ✓ | ✓ | — |
-| Inbox automation and chatbots | ✓ | Partial | Missing | G4 |
-| Social listening (social + news, blogs, forums) | ✓ | Premium tier | Social only | G3 |
+| Inbox automation and chatbots | ✓ | Partial | Rules, SLA, routing, AI answers; multi-step flows in E7 | G4 |
+| Social listening (social + news, blogs, forums) | ✓ | Premium tier | Built (spikes, topics, digests, IG hashtags); needs partner contract and Meta approval | G3 |
 | Analytics and PDF reports | ✓ | ✓ | ✓ | — |
 | Web traffic from GA4 | ✓ | ✓ | ✓ | — |
-| CRM and helpdesk integrations | ✓ | ✓ | HubSpot basic | G5 |
-| Image editor and AI images | ✓ | Partial | Missing | G6 |
-| Paid boosting | ✓ | ✓ | Missing | G7 |
-| Mobile apps with push and approvals | ✓ | ✓ | iOS without push | G8 |
-| Review management | Partial | ✓ | Google Business only | G10 |
+| CRM and helpdesk integrations | ✓ | ✓ | Zendesk, Salesforce, HubSpot basic; Freshdesk, two-way sync, HubSpot deals in E1 | G5 |
+| Image editor and AI images | ✓ | Partial | ✓; video trim and cover frame in E3 | G6 |
+| Paid boosting | ✓ | ✓ | Meta ✓; LinkedIn and results view in E2, E10 | G7 |
+| Mobile apps with push and approvals | ✓ | ✓ | iOS with push code (RN 0.88); Android, Firebase, offline in E5, E13 | G8 |
+| Review management | Partial | ✓ | Google and Facebook; Trustpilot, Yelp, PDF report in E4 | G10 |
 | Employee advocacy | Add-on | Add-on | ✓ | — |
-| Influencer management | Add-on | Add-on | Missing | G9 |
-| SSO, audit log, SOC 2 report | ✓ | ✓ | SSO and audit log; no report | G2 |
+| Influencer management | Add-on | Add-on | v1 ✓; discovery in E11 | G9 |
+| SSO, audit log, SOC 2 report | ✓ | ✓ | SSO, audit log, status page; SOC 2 in Track C | G2 |
 
 ## Decisions needed from leadership
 

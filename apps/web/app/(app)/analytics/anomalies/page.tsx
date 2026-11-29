@@ -1,5 +1,6 @@
 'use client';
 
+import { T } from '@/components/i18n/t';
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { QueryErrorState } from '@/components/feedback/query-error-state';
@@ -7,6 +8,7 @@ import { Button, Badge } from '@voxera/ui';
 import { analyticsDashboardsApi } from '@/lib/api/analytics-dashboards';
 import { AnalyticsAnomaly } from '@voxera/types';
 import { notify } from '@/lib/feedback/notify';
+import { fmt } from '../../../../lib/i18n/format';
 
 export default function AnomaliesCenterPage() {
   const [loadState, setLoadState] = useState<'loading' | 'ready' | 'error'>('loading');
@@ -49,9 +51,9 @@ export default function AnomaliesCenterPage() {
               &larr; Analytics Hub
             </Link>
           </div>
-          <h1 className="text-2xl font-semibold tracking-tight text-slate-900 dark:text-white mt-2">Anomaly Detection Center</h1>
+          <h1 className="text-2xl font-semibold tracking-tight text-slate-900 dark:text-white mt-2"><T k="ui.analyticsAnomalies.anomalyDetectionCenter" /></h1>
           <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">
-            Real-time statistical anomaly alerts calculated from rolling standard deviations and Z-score baselines.
+            <T k="ui.analyticsAnomalies.realTimeStatisticalAnomalyAlerts" />
           </p>
         </div>
         <div className="flex gap-2">
@@ -73,10 +75,10 @@ export default function AnomaliesCenterPage() {
         {loadState === 'error' ? (
           <QueryErrorState error={loadError} what="anomalies" onRetry={() => loadAnomalies()} />
         ) : loadState === 'loading' ? (
-          <p className="py-10 text-center text-sm text-slate-500">Loading…</p>
+          <p className="py-10 text-center text-sm text-slate-500"><T k="auto.loading" /></p>
         ) : anomalies.length === 0 ? (
           <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-12 text-center text-slate-500">
-            No statistical anomalies detected. All publishing and engagement metrics are within expected confidence intervals.
+            <T k="ui.analyticsAnomalies.noStatisticalAnomaliesDetectedAll" />
           </div>
         ) : (
           anomalies.map((a) => (
@@ -93,14 +95,14 @@ export default function AnomaliesCenterPage() {
                     {a.provider} • {a.metric}
                   </span>
                   <span className="text-xs text-slate-400">
-                    Detected {new Date(a.detectedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                    Detected {fmt.time(a.detectedAt)}
                   </span>
                 </div>
                 <div className="text-xs text-slate-600 dark:text-slate-400 flex items-center gap-4 pt-1">
-                  <span>Actual Value: <strong className="text-slate-900 dark:text-white">{a.actualValue.toLocaleString()}</strong></span>
-                  <span>Expected Baseline: <strong className="text-slate-900 dark:text-white">{a.expectedValue.toLocaleString()}</strong></span>
-                  <span>Deviation: <strong className={a.deviationPercentage > 0 ? 'text-emerald-500' : 'text-rose-500'}>{a.deviationPercentage > 0 ? `+${a.deviationPercentage}%` : `${a.deviationPercentage}%`}</strong></span>
-                  <span>Z-Score: <strong className="font-mono">{a.zScore}σ</strong></span>
+                  <span><T k="ui.analyticsAnomalies.actualValue" />{' '}<strong className="text-slate-900 dark:text-white">{fmt.number(a.actualValue)}</strong></span>
+                  <span><T k="ui.analyticsAnomalies.expectedBaseline" />{' '}<strong className="text-slate-900 dark:text-white">{fmt.number(a.expectedValue)}</strong></span>
+                  <span><T k="ui.analyticsAnomalies.deviation" />{' '}<strong className={a.deviationPercentage > 0 ? 'text-emerald-500' : 'text-rose-500'}>{a.deviationPercentage > 0 ? `+${a.deviationPercentage}%` : `${a.deviationPercentage}%`}</strong></span>
+                  <span><T k="ui.analyticsAnomalies.zScore" />{' '}<strong className="font-mono">{a.zScore}σ</strong></span>
                 </div>
               </div>
 
@@ -108,10 +110,10 @@ export default function AnomaliesCenterPage() {
                 {a.status === 'detected' && (
                   <>
                     <Button size="sm" variant="outline" onClick={() => handleUpdateStatus(a._id, 'acknowledged')}>
-                      Acknowledge
+                      <T k="ui.analyticsAnomalies.acknowledge" />
                     </Button>
                     <Button size="sm" variant="ghost" onClick={() => handleUpdateStatus(a._id, 'dismissed')}>
-                      Dismiss
+                      <T k="feedback.dismiss" />
                     </Button>
                   </>
                 )}

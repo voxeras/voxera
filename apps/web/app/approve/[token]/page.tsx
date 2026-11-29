@@ -1,5 +1,7 @@
 'use client';
 
+import { T } from '@/components/i18n/t';
+import { useI18n } from '@/lib/i18n/provider';
 import * as React from 'react';
 import { useParams } from 'next/navigation';
 import { Button } from '@voxera/ui';
@@ -15,6 +17,7 @@ interface ClientApproval {
 }
 
 export default function ClientApprovalPage() {
+  const { t } = useI18n();
   const params = useParams<{ token: string }>();
   const token = params.token;
   const [item, setItem] = React.useState<ClientApproval | null>(null);
@@ -67,13 +70,13 @@ export default function ClientApprovalPage() {
                 value={comment}
                 onChange={(event) => setComment(event.target.value)}
                 rows={3}
-                placeholder="Note for the team"
+                placeholder={t('ui.approveToken.noteForTheTeam')}
                 className="w-full rounded-xl border border-slate-200 bg-transparent px-3 py-2 text-sm dark:border-slate-700"
               />
               <div className="flex gap-2">
-                <Button onClick={() => decide('approved')}>Approve</Button>
+                <Button onClick={() => decide('approved')}><T k="ui.reddit.approve" /></Button>
                 <Button variant="outline" onClick={() => decide('changes_requested')}>
-                  Request changes
+                  <T k="ui.approveToken.requestChanges" />
                 </Button>
               </div>
             </>
@@ -84,11 +87,11 @@ export default function ClientApprovalPage() {
             className="inline-flex text-sm font-semibold text-indigo-600"
             href={`${base}/api/v1/public/approvals/${encodeURIComponent(token)}/report`}
           >
-            Download branded report
+            <T k="ui.approveToken.downloadBrandedReport" />
           </a>
         </div>
       ) : !error ? (
-        <p className="mt-6 text-sm text-slate-500">Loading the post...</p>
+        <p className="mt-6 text-sm text-slate-500"><T k="ui.approveToken.loadingThePost" /></p>
       ) : null}
       <PoweredBy branding={item?.branding} />
     </main>

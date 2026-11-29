@@ -22,6 +22,23 @@ router.get('/salesforce/callback', async (req: Request, res: Response) => {
   }
 });
 
+/** Zendesk pushes ticket changes here. The signature, not a login, proves who it is. */
+router.post('/zendesk/webhook/:connectionId', async (req: Request, res: Response) => {
+  try {
+    const result = await crmService.handleZendeskWebhook(
+      req.params.connectionId!,
+      { signature: req.header('x-zendesk-webhook-signature') || undefined, timestamp: req.header('x-zendesk-webhook-signature-timestamp') || undefined },
+      (req as Request & { rawBody?: Buffer }).rawBody,
+      (req.body || {}) as Record<string, unknown>
+    );
+    if (!result.accepted) return res.status(result.reason === 'unknown' ? 404 : 401).json({ success: false });
+    return res.json({ success: true });
+  } catch {
+    // Zendesk retries on 5xx; a bad payload should not be retried forever.
+    return res.status(200).json({ success: false });
+  }
+});
+
 router.use(authenticate);
 router.use(resolveTenantContext({ requireOrg: true }));
 router.use(requirePlanFeature('integrations'));
@@ -89,6 +106,56 @@ router.post(
     const { note } = z.object({ note: z.string().max(4000).optional() }).parse(req.body || {});
     const { organizationId, workspaceId } = scope(req);
     return crmService.logSalesforceActivity(organizationId, workspaceId, req.params.id!, note);
+  })
+);
+
+router.post(
+  '/conversations/:id/freshdesk-ticket',
+  requirePermission('inbox:update'),
+  handle(async (req) => {
+    const body = z.object({ subject: z.string().max(200).optional(), priority: z.enum(['low', 'normal', 'high', 'urgent']).optional() }).parse(req.body || {});
+    const { organizationId, workspaceId } = scope(req);
+    return crmService.createFreshdeskTicket(organizationId, workspaceId, req.params.id!, body);
+  })
+);
+
+router.post(
+  '/conversations/:id/hubspot-deal',
+  requirePermission('inbox:update'),
+  handle(async (req) => {
+    const body = z
+      .object({ name: z.string().max(200).optional(), amount: z.number().nonnegative().max(1e12).optional(), email: z.string().email().optional() })
+      .parse(req.body || {});
+    const { organizationId, workspaceId } = scope(req);
+    return crmService.createHubSpotDeal(organizationId, workspaceId, req.params.id!, body);
+  })
+);
+
+router.post(
+  '/conversations/:id/hubspot-note',
+  requirePermission('inbox:update'),
+  handle(async (req) => {
+    const { note } = z.object({ note: z.string().max(4000).optional() }).parse(req.body || {});
+    const { organizationId, workspaceId } = scope(req);
+    return crmService.logHubSpotNote(organizationId, workspaceId, req.params.id!, note);
+  })
+);
+
+router.post(
+  '/zendesk/sync',
+  requirePermission('integrations:manage'),
+  handle(async (req) => {
+    const { organizationId, workspaceId } = scope(req);
+    return crmService.enableZendeskSync(organizationId, workspaceId);
+  })
+);
+
+router.delete(
+  '/zendesk/sync',
+  requirePermission('integrations:manage'),
+  handle(async (req) => {
+    const { organizationId, workspaceId } = scope(req);
+    return crmService.disableZendeskSync(organizationId, workspaceId);
   })
 );
 

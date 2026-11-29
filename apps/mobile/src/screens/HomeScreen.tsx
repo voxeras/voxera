@@ -12,9 +12,9 @@ interface NeedsGroup {
 
 function greeting() {
   const hour = new Date().getHours();
-  if (hour < 12) return t('morning');
-  if (hour < 18) return t('afternoon');
-  return t('evening');
+  if (hour < 12) return t('home.morning');
+  if (hour < 18) return t('home.afternoon');
+  return t('home.evening');
 }
 
 export function HomeScreen({ onOpen }: { onOpen: (screen: string, extra?: { id?: string }) => void }) {
@@ -59,7 +59,7 @@ export function HomeScreen({ onOpen }: { onOpen: (screen: string, extra?: { id?:
               return !Number.isNaN(due.getTime()) && due.getTime() < now.getTime();
             })
             .slice(0, 5)
-            .map((item) => ({ id: idOf(item), label: item.customer?.name || textOf(item) || 'Inbox thread' }))
+            .map((item) => ({ id: idOf(item), label: item.customer?.name || textOf(item) || t('home.inboxThread') }))
         : [];
       const waiting = pending
         .filter((item) => {
@@ -69,26 +69,26 @@ export function HomeScreen({ onOpen }: { onOpen: (screen: string, extra?: { id?:
         .slice(0, 5)
         .map((item) => ({
           id: idOf(item),
-          label: item.contentItem?.title || item.contentSnapshot?.title || 'Approval',
+          label: item.contentItem?.title || item.contentSnapshot?.title || t('home.approval'),
         }));
-      const failedItems = failed.slice(0, 5).map((item) => ({ id: idOf(item), label: textOf(item) || 'Failed post' }));
+      const failedItems = failed.slice(0, 5).map((item) => ({ id: idOf(item), label: textOf(item) || t('home.failedPost') }));
       const expired = accounts
         .filter((item) => item.status === 'expired')
         .slice(0, 5)
         .map((item) => ({ id: idOf(item), label: item.displayName || item.username || item.provider }));
       const nextGroups = [
-        overdue.length ? { title: 'Overdue inbox', screen: 'inbox', items: overdue } : null,
-        waiting.length ? { title: 'Approvals waiting', screen: 'approvals', items: waiting } : null,
-        failedItems.length ? { title: 'Failed posts', screen: 'history', items: failedItems } : null,
-        expired.length ? { title: 'Expired logins', screen: 'social', items: expired } : null,
+        overdue.length ? { title: t('home.overdueInbox'), screen: 'inbox', items: overdue } : null,
+        waiting.length ? { title: t('home.approvalsWaiting'), screen: 'approvals', items: waiting } : null,
+        failedItems.length ? { title: t('home.failedPosts'), screen: 'history', items: failedItems } : null,
+        expired.length ? { title: t('home.expiredLogins'), screen: 'social', items: expired } : null,
       ].filter((group): group is NeedsGroup => Boolean(group));
       setGroups(nextGroups);
       setCounts([
-        { label: 'Drafts', value: drafts.length, screen: 'content' },
-        { label: 'In Review', value: pending.length, screen: 'approvals' },
-        { label: 'Scheduled Today', value: scheduledToday.length, screen: 'queue' },
-        { label: 'Publishing Errors', value: failed.length, screen: 'history', danger: failed.length > 0 },
-        { label: 'Channels', value: accounts.length, screen: 'social' },
+        { label: t('home.drafts'), value: drafts.length, screen: 'content' },
+        { label: t('home.inReview'), value: pending.length, screen: 'approvals' },
+        { label: t('home.scheduledToday'), value: scheduledToday.length, screen: 'queue' },
+        { label: t('home.publishingErrors'), value: failed.length, screen: 'history', danger: failed.length > 0 },
+        { label: t('home.channels'), value: accounts.length, screen: 'social' },
       ]);
       setUpcoming(
         publications
@@ -98,7 +98,7 @@ export function HomeScreen({ onOpen }: { onOpen: (screen: string, extra?: { id?:
       );
       setPaused(publications.filter((item) => item.status === 'paused').length);
     } catch (err: any) {
-      setError(err?.message || 'Home could not load.');
+      setError(err?.message || t('home.loadFailed'));
     } finally {
       setLoading(false);
     }
@@ -114,11 +114,11 @@ export function HomeScreen({ onOpen }: { onOpen: (screen: string, extra?: { id?:
       return;
     }
     Alert.alert(
-      'Pause all scheduled posts?',
-      "Nothing scheduled in this workspace will publish until you resume. Posts that are already sending may still go out.",
+      t('home.pauseQ'),
+      t('home.pauseBody'),
       [
-        { text: 'Cancel', style: 'cancel' },
-        { text: 'Pause posts', style: 'destructive', onPress: pause },
+        { text: t('common.cancel'), style: 'cancel' },
+        { text: t('home.pausePosts'), style: 'destructive', onPress: pause },
       ]
     );
   };
@@ -138,13 +138,13 @@ export function HomeScreen({ onOpen }: { onOpen: (screen: string, extra?: { id?:
         await load();
       }
     } catch (err: any) {
-      setError(err?.message || 'Publishing could not be changed.');
+      setError(err?.message || t('home.pauseFailed'));
     } finally {
       setBusy(false);
     }
   };
 
-  const name = user?.firstName || 'there';
+  const name = user?.firstName || t('home.there');
   const place = [workspace?.workspaceName, workspace?.orgName].filter(Boolean).join(' · ');
 
   return (
@@ -155,19 +155,19 @@ export function HomeScreen({ onOpen }: { onOpen: (screen: string, extra?: { id?:
       actions={
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 14 }}>
           <Pressable onPress={() => onOpen('compose')} style={{ backgroundColor: color.primary, borderRadius: 10, paddingHorizontal: 12, paddingVertical: 8 }}>
-            <Text style={{ color: color.white, fontWeight: '600', fontSize: 13 }}>+ Create post</Text>
+            <Text style={{ color: color.white, fontWeight: '600', fontSize: 13 }}>{t('home.createPost')}</Text>
           </Pressable>
           <Pressable
             onPress={() => onOpen('social')}
             style={{ backgroundColor: color.card, borderWidth: 1, borderColor: color.line, borderRadius: 10, paddingHorizontal: 12, paddingVertical: 8 }}
           >
-            <Text style={{ color: color.ink, fontWeight: '600', fontSize: 13 }}>Channels</Text>
+            <Text style={{ color: color.ink, fontWeight: '600', fontSize: 13 }}>{t('home.channels')}</Text>
           </Pressable>
           <Pressable
             onPress={() => onOpen('analytics')}
             style={{ backgroundColor: color.card, borderWidth: 1, borderColor: color.line, borderRadius: 10, paddingHorizontal: 12, paddingVertical: 8 }}
           >
-            <Text style={{ color: color.ink, fontWeight: '600', fontSize: 13 }}>Analytics</Text>
+            <Text style={{ color: color.ink, fontWeight: '600', fontSize: 13 }}>{t('more.analytics')}</Text>
           </Pressable>
         </View>
       }
@@ -177,7 +177,7 @@ export function HomeScreen({ onOpen }: { onOpen: (screen: string, extra?: { id?:
       <ListBody>
         {groups.length > 0 ? (
           <Card>
-            <Text style={{ fontSize: 14, fontWeight: '700', color: color.ink, marginBottom: 12 }}>Needs you</Text>
+            <Text style={{ fontSize: 14, fontWeight: '700', color: color.ink, marginBottom: 12 }}>{t('home.needsYou')}</Text>
             {groups.map((group) => (
               <View key={group.title} style={{ marginBottom: 12 }}>
                 <Text style={{ fontSize: 11, fontWeight: '700', color: color.faint, letterSpacing: 0.8, textTransform: 'uppercase', marginBottom: 6 }}>
@@ -202,22 +202,22 @@ export function HomeScreen({ onOpen }: { onOpen: (screen: string, extra?: { id?:
           ))}
         </View>
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 8, marginBottom: 8 }}>
-          <Text style={{ fontSize: 14, fontWeight: '700', color: color.ink }}>Upcoming Scheduled Posts</Text>
+          <Text style={{ fontSize: 14, fontWeight: '700', color: color.ink }}>{t('home.upcoming')}</Text>
           <Pressable onPress={() => onOpen('calendar')}>
-            <Text style={{ color: color.primary, fontWeight: '600', fontSize: 12 }}>Open Calendar →</Text>
+            <Text style={{ color: color.primary, fontWeight: '600', fontSize: 12 }}>{t('home.openCalendar')}</Text>
           </Pressable>
         </View>
         {upcoming.length === 0 ? (
           <Card>
-            <Empty label="No scheduled posts. Create a post to schedule content." />
-            <Button label="+ Schedule a Post" onPress={() => onOpen('compose')} />
+            <Empty label={t('home.noUpcoming')} />
+            <Button label={t('home.schedulePost')} onPress={() => onOpen('compose')} />
           </Card>
         ) : (
           upcoming.map((item) => (
             <Card key={idOf(item)}>
               <Text style={{ color: color.primaryText, fontWeight: '700', fontSize: 12 }}>{item.provider || item.status}</Text>
               <Text style={{ color: color.ink, marginTop: 6, fontWeight: '600' }} numberOfLines={2}>
-                {textOf(item) || item.platformContent?.text || 'Scheduled post'}
+                {textOf(item) || item.platformContent?.text || t('home.scheduledPost')}
               </Text>
               <Text style={{ color: color.muted, marginTop: 4, fontSize: 12 }}>
                 {item.scheduledAtUtc ? new Date(item.scheduledAtUtc).toLocaleString() : item.status}
@@ -225,14 +225,14 @@ export function HomeScreen({ onOpen }: { onOpen: (screen: string, extra?: { id?:
             </Card>
           ))
         )}
-        <SectionLabel label="Emergency stop" />
+        <SectionLabel label={t('home.emergencyStop')} />
         <Text style={{ color: color.muted, fontSize: 12, marginBottom: 8 }}>
           {paused > 0
-            ? `${paused} ${paused === 1 ? 'post is' : 'posts are'} paused and won't publish until you resume.`
-            : 'Stops every scheduled post in this workspace from publishing, for example after a mistake or a crisis.'}
+            ? t(paused === 1 ? 'home.pausedOne' : 'home.pausedMany', { count: paused })
+            : t('home.stopHint')}
         </Text>
         <Button
-          label={paused > 0 ? `Resume ${paused} paused ${paused === 1 ? 'post' : 'posts'}` : 'Pause all scheduled posts'}
+          label={paused > 0 ? t(paused === 1 ? 'home.resumeOne' : 'home.resumeMany', { count: paused }) : t('home.pauseAll')}
           tone={paused > 0 ? 'primary' : 'danger'}
           onPress={confirmPause}
           disabled={busy}

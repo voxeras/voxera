@@ -7,3 +7,6 @@
  */
 export { connectMongo, disconnectMongo } from './connection';
 export type { ConnectMongoOptions } from './connection';
+export { encryptVendorKeys, decryptVendorKeys, vendorSecretsKey } from './vendor-secrets';
+export { vendorMonthMetrics, vendorUsageDetail, forecastMonthSpend } from './vendor-metrics';
+export type { VendorMonthMetrics } from './vendor-metrics';

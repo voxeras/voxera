@@ -1,3 +1,4 @@
+import { meteredXRead } from '../../common/vendors';
 import {
   LinkedInStudioClient,
   MetaProviderAdapter,
@@ -324,7 +325,8 @@ export class XStudioService {
 
   async list(organizationId: string, accountId: string, pageToken?: string) {
     const { client, account } = await this.open(organizationId, accountId);
-    return runStudio(() => client.listPosts(account.providerAccountId, pageToken));
+    // Each post returned is a paid X read, counted against the plan's allowance.
+    return runStudio(() => meteredXRead(organizationId, () => client.listPosts(account.providerAccountId, pageToken), (r) => r.items?.length || 0));
   }
 
   async remove(organizationId: string, accountId: string, postId: string) {

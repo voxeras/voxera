@@ -1,5 +1,6 @@
 'use client';
 
+import { useI18n } from '@/lib/i18n/provider';
 import { T } from '../../../components/i18n/t';
 
 import * as React from 'react';
@@ -9,8 +10,10 @@ import { Button, Badge, Spinner, EmptyState, Select } from '@voxera/ui';
 import { campaignsApi, type CampaignRecord } from '../../../lib/api/campaigns';
 import { EMPTY_LIST } from '@/lib/query/empty';
 import { QueryErrorState } from '@/components/feedback/query-error-state';
+import { fmt } from '../../../lib/i18n/format';
 
 export default function ReportsIndexPage() {
+  const { t } = useI18n();
   const { data: reports = EMPTY_LIST, isLoading, isError: loadFailed, error: loadError, refetch: retryLoad } = useReports();
   const [campaignId, setCampaignId] = React.useState('all');
   const [campaigns, setCampaigns] = React.useState<CampaignRecord[]>([]);
@@ -28,7 +31,7 @@ export default function ReportsIndexPage() {
             <T k="pages.reports" />
           </h1>
           <p className="mt-1 max-w-2xl text-sm text-slate-500 dark:text-slate-400">
-            Build, customize, schedule, and export modular performance intelligence dossiers.
+            <T k="ui.reports.buildCustomizeScheduleAndExport" />
           </p>
         </div>
 
@@ -53,7 +56,7 @@ export default function ReportsIndexPage() {
         </div>
       ) : visible.length === 0 ? (
         <EmptyState
-          title="No Reports Generated"
+          title={t('ui.reports.noReportsGenerated')}
           description="Create your first custom performance report or load a preset executive template."
         />
       ) : (
@@ -86,19 +89,19 @@ export default function ReportsIndexPage() {
 
                 <div className="flex items-center justify-between text-[11px] text-slate-400 border-t border-slate-100 pt-2 dark:border-slate-800">
                   <span>Range: {report.dateRange}</span>
-                  <span>Updated: {new Date(report.updatedAt).toLocaleDateString()}</span>
+                  <span>Updated: {fmt.date(report.updatedAt)}</span>
                 </div>
               </div>
 
               <div className="mt-4 flex items-center gap-2 border-t border-slate-100 pt-3 dark:border-slate-800">
                 <Link href={`/reports/${report.id}`} className="flex-1">
                   <Button variant="default" size="sm" className="w-full text-xs">
-                    View Report
+                    <T k="ui.reports.viewReport" />
                   </Button>
                 </Link>
                 <Link href={`/reports/${report.id}/edit`}>
                   <Button variant="outline" size="sm" className="text-xs">
-                    Edit
+                    <T k="common.edit" />
                   </Button>
                 </Link>
               </div>

@@ -690,6 +690,9 @@ export class MetaProviderAdapter extends BaseSocialProviderAdapter<MetaProviderC
         } else if (media.mediaType === 'video') {
           containerParams.media_type = 'REELS';
           containerParams.video_url = media.url;
+          // Cover frame chosen in Compose, in milliseconds from the start of the video.
+          const coverMs = Number((input.providerOptions as { coverTimeMs?: unknown } | undefined)?.coverTimeMs);
+          if (Number.isFinite(coverMs) && coverMs >= 0) containerParams.thumb_offset = String(Math.round(coverMs));
         } else {
           containerParams.image_url = media.url;
           const altText = (media as { altText?: string }).altText?.trim();
@@ -890,7 +893,7 @@ export class MetaProviderAdapter extends BaseSocialProviderAdapter<MetaProviderC
       input.credentials.accessToken,
       {
         recipient: JSON.stringify({ id: recipientId }),
-        message: JSON.stringify({ text: input.text }),
+        message: JSON.stringify(metaMessage(input.text, input.quickReplies)),
       }
     );
     return { providerMessageId: result.message_id || result.id };
@@ -1179,5 +1182,18 @@ function parseMetaDemographics(payload: any): {
     age: ageRows.length ? ageRows : undefined,
     gender: genderRows.length ? genderRows : undefined,
     location: locationRows.length ? locationRows : undefined,
+  };
+}
+
+/**
+ * A Send API message, with quick replies when given (Messenger and Instagram: up to 13, titles
+ * up to 20 characters). Tapping one sends its title back as the customer's message.
+ */
+export function metaMessage(text: string, quickReplies?: string[]) {
+  const replies = (quickReplies || []).map((t) => t.trim()).filter(Boolean).slice(0, 13);
+  if (!replies.length) return { text };
+  return {
+    text,
+    quick_replies: replies.map((title, i) => ({ content_type: 'text', title: title.slice(0, 20), payload: `VOXERA_QR_${i + 1}` })),
   };
 }

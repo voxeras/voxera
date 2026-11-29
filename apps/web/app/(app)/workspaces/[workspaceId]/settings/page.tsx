@@ -1,5 +1,7 @@
 'use client';
 
+import { T } from '@/components/i18n/t';
+import { useI18n } from '@/lib/i18n/provider';
 import * as React from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { useWorkspace, useUpdateWorkspace, useDeleteWorkspace } from '../../../../../lib/query/hooks/use-workspaces';
@@ -11,6 +13,7 @@ import { workspacesApi } from '../../../../../lib/api/workspaces';
 import { notify } from '@/lib/feedback/notify';
 
 export default function WorkspaceSettingsPage() {
+  const { t } = useI18n();
   const params = useParams();
   const router = useRouter();
   const workspaceId = params.workspaceId as string;
@@ -61,9 +64,9 @@ export default function WorkspaceSettingsPage() {
   if (!workspace) {
     return (
       <div className="rounded-2xl border border-slate-200 bg-white p-8 text-center dark:border-slate-800 dark:bg-slate-900">
-        <h2 className="text-lg font-semibold tracking-tight text-slate-900 dark:text-white">Workspace Not Found</h2>
+        <h2 className="text-lg font-semibold tracking-tight text-slate-900 dark:text-white"><T k="ui.workspacesWorkspaceId.workspaceNotFound" /></h2>
         <Button variant="outline" size="sm" className="mt-4" onClick={() => router.push('/workspaces')}>
-          Return to Workspaces
+          <T k="ui.workspacesWorkspaceId.returnToWorkspaces" />
         </Button>
       </div>
     );
@@ -141,18 +144,18 @@ export default function WorkspaceSettingsPage() {
 
       <form onSubmit={handleSave} className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs dark:border-slate-800 dark:bg-slate-900 space-y-4">
         <h3 className="text-sm font-bold text-slate-900 dark:text-white">
-          General Workspace Settings
+          <T k="ui.workspacesWorkspaceIdSettings.generalWorkspaceSettings" />
         </h3>
 
         <Input
-          label="Workspace Name"
+          label={t('ui.workspacesWorkspaceIdSettings.workspaceName')}
           value={name}
           onChange={(e) => setName(e.target.value)}
           required
         />
 
         <Textarea
-          label="Description"
+          label={t('ui.pinterest.description')}
           rows={2}
           value={description}
           onChange={(e) => setDescription(e.target.value)}
@@ -161,7 +164,7 @@ export default function WorkspaceSettingsPage() {
         {/* Color Picker */}
         <div>
           <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-slate-700 dark:text-slate-300">
-            Brand Accent Color
+            <T k="ui.workspacesWorkspaceIdSettings.brandAccentColor" />
           </label>
           <div className="flex items-center gap-2">
             {colorPresets.map((c) => (
@@ -179,7 +182,7 @@ export default function WorkspaceSettingsPage() {
         </div>
 
         <Select
-          label="Default Timezone"
+          label={t('ui.organizationsOrganizationIdSettings.defaultTimezone')}
           value={timezone}
           onChange={(e: any) => setTimezone(e.target.value)}
           options={[
@@ -193,15 +196,15 @@ export default function WorkspaceSettingsPage() {
 
         <div className="flex justify-end pt-2">
           <Button variant="default" size="sm" type="submit" isLoading={updateMutation.isPending}>
-            Save Changes
+            <T k="ui.organizationsOrganizationIdSettings.saveChanges" />
           </Button>
         </div>
       </form>
 
       <section className="space-y-3 rounded-2xl border border-slate-200 bg-white p-6 shadow-xs dark:border-slate-800 dark:bg-slate-900">
-        <h3 className="text-sm font-bold text-slate-900 dark:text-white">Link page</h3>
-        <Input label="Avatar URL" value={bioAvatarUrl} onChange={(event) => setBioAvatarUrl(event.target.value)} />
-        <Textarea label="Bio" value={bioText} onChange={(event) => setBioText(event.target.value)} />
+        <h3 className="text-sm font-bold text-slate-900 dark:text-white"><T k="ui.workspacesWorkspaceIdSettings.linkPage" /></h3>
+        <Input label={t('ui.workspacesWorkspaceIdSettings.avatarUrl')} value={bioAvatarUrl} onChange={(event) => setBioAvatarUrl(event.target.value)} />
+        <Textarea label={t('ui.workspacesWorkspaceIdSettings.bio')} value={bioText} onChange={(event) => setBioText(event.target.value)} />
         <Button
           type="button"
           size="sm"
@@ -214,7 +217,7 @@ export default function WorkspaceSettingsPage() {
               .finally(() => setBioBusy(false));
           }}
         >
-          Save bio
+          <T k="ui.workspacesWorkspaceIdSettings.saveBio" />
         </Button>
         <ul className="space-y-2">
           {bioSocials.map((social, index) => (
@@ -228,14 +231,14 @@ export default function WorkspaceSettingsPage() {
                 variant="ghost"
                 onClick={() => setBioSocials(bioSocials.filter((_, item) => item !== index))}
               >
-                Remove
+                <T k="common.remove" />
               </Button>
             </li>
           ))}
         </ul>
         <div className="flex flex-wrap items-end gap-2">
-          <Input label="Profile label" value={socialLabel} onChange={(event) => setSocialLabel(event.target.value)} />
-          <Input label="Profile URL" value={socialUrl} onChange={(event) => setSocialUrl(event.target.value)} />
+          <Input label={t('ui.workspacesWorkspaceIdSettings.profileLabel')} value={socialLabel} onChange={(event) => setSocialLabel(event.target.value)} />
+          <Input label={t('ui.workspacesWorkspaceIdSettings.profileUrl')} value={socialUrl} onChange={(event) => setSocialUrl(event.target.value)} />
           <Button
             type="button"
             size="sm"
@@ -246,7 +249,7 @@ export default function WorkspaceSettingsPage() {
               setSocialUrl('');
             }}
           >
-            Add profile
+            <T k="ui.workspacesWorkspaceIdSettings.addProfile" />
           </Button>
         </div>
         {orgSlug && workspace.slug ? (
@@ -270,7 +273,7 @@ export default function WorkspaceSettingsPage() {
                     setBioLinks(next);
                   }}
                 >
-                  Up
+                  <T k="ui.workspacesWorkspaceIdSettings.up" />
                 </Button>
                 <Button
                   type="button"
@@ -286,15 +289,15 @@ export default function WorkspaceSettingsPage() {
                       .finally(() => setBioBusy(false));
                   }}
                 >
-                  Remove
+                  <T k="common.remove" />
                 </Button>
               </div>
             </li>
           ))}
         </ul>
         <div className="flex flex-wrap items-end gap-2">
-          <Input label="Title" value={bioTitle} onChange={(event) => setBioTitle(event.target.value)} />
-          <Input label="Link" value={bioUrl} onChange={(event) => setBioUrl(event.target.value)} placeholder="https://" />
+          <Input label={t('ui.advocacy.title')} value={bioTitle} onChange={(event) => setBioTitle(event.target.value)} />
+          <Input label={t('ui.pinterest.link')} value={bioUrl} onChange={(event) => setBioUrl(event.target.value)} placeholder="https://" />
           <Button
             type="button"
             size="sm"
@@ -318,14 +321,14 @@ export default function WorkspaceSettingsPage() {
                 .finally(() => setBioBusy(false));
             }}
           >
-            Add link
+            <T k="ui.workspacesWorkspaceIdSettings.addLink" />
           </Button>
         </div>
         {bioNote ? <p className="text-xs text-slate-500">{bioNote}</p> : null}
       </section>
 
       <DangerZone
-        title="Delete Workspace"
+        title={t('ui.workspacesWorkspaceId.deleteWorkspace')}
         description={`Permanently delete "${workspace.name}" and all configured workspace links.`}
         actionLabel="Delete Workspace"
         confirmTextRequired={workspace.name}

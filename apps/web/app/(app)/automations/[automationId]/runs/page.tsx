@@ -1,5 +1,6 @@
 'use client';
 
+import { T } from '@/components/i18n/t';
 import * as React from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { useAutomation, useAutomationRuns } from '../../../../../features/automations/hooks/use-automations';
@@ -27,7 +28,7 @@ export default function AutomationRunsPage() {
             Execution Log: {rule?.name || automationId}
           </h1>
           <p className="mt-1 max-w-2xl text-sm text-slate-500 dark:text-slate-400">
-            Real-time audit log of all events processed by this automation rule.
+            <T k="ui.automationsAutomationIdRuns.realTimeAuditLogOf" />
           </p>
         </div>
       </div>

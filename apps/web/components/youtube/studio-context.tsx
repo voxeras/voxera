@@ -1,5 +1,6 @@
 'use client';
 
+import { T } from '@/components/i18n/t';
 import * as React from 'react';
 import Link from 'next/link';
 import { useSocialAccounts } from '../../lib/query/hooks/use-social';
@@ -62,12 +63,12 @@ export function YoutubeStudioProvider({ children }: { children: React.ReactNode 
   if (!channels.length) {
     return (
       <div className="mx-auto max-w-lg rounded-2xl border border-dashed border-slate-300 p-8 text-center dark:border-slate-700">
-        <h2 className="text-lg font-semibold text-slate-900 dark:text-white">Connect a YouTube channel</h2>
+        <h2 className="text-lg font-semibold text-slate-900 dark:text-white"><T k="ui.youtubeStudioContext.connectAYoutubeChannel" /></h2>
         <p className="mt-2 text-sm text-slate-500">
-          YouTube Studio uses the channel already connected in Social Channels.
+          <T k="ui.youtubeStudioContext.youtubeStudioUsesTheChannel" />
         </p>
         <Link href="/social" className="mt-4 inline-block text-sm font-semibold text-red-600">
-          Connect YouTube
+          <T k="ui.youtubeStudioContext.connectYoutube" />
         </Link>
       </div>
     );

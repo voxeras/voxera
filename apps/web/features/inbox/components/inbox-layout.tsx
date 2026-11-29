@@ -1,5 +1,6 @@
 'use client';
 
+import { useI18n } from '@/lib/i18n/provider';
 import * as React from 'react';
 import { ConversationList } from './conversation-list';
 import { ConversationThread } from './conversation-thread';
@@ -16,6 +17,7 @@ import { useWorkspaceMembers } from '../../../lib/query/hooks/use-workspaces';
 import { EMPTY_LIST } from '@/lib/query/empty';
 
 export function InboxLayout({ initialConversationId }: { initialConversationId?: string }) {
+  const { t } = useI18n();
   const [status, setStatus] = React.useState('all');
   const [provider, setProvider] = React.useState('all');
   const [priority, setPriority] = React.useState('all');
@@ -135,7 +137,7 @@ export function InboxLayout({ initialConversationId }: { initialConversationId?:
         ) : (
           <div className="flex h-full items-center justify-center p-8">
             <EmptyState
-              title="No Conversation Selected"
+              title={t('ui.componentsInboxLayout.noConversationSelected')}
               description="Choose a customer message from the list on the left to start replying."
             />
           </div>

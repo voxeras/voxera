@@ -39,6 +39,21 @@ export class SchedulerProcessor extends BaseProcessor<SchedulerJobData> {
       });
       return;
     }
+    if (job.name === 'vendor-tick') {
+      await callInternalApi('/api/v1/internal/vendors/tick', {
+        apiUrl: process.env.API_URL || process.env.INTERNAL_API_URL || 'http://localhost:4000',
+        secret: internalWorkerSecret(),
+      });
+      return;
+    }
+    if (job.name === 'sync-ad-insights') {
+      logger.info('Refreshing ad campaign spend and results');
+      await callInternalApi('/api/v1/internal/ads/sync-insights', {
+        apiUrl: process.env.API_URL || process.env.INTERNAL_API_URL || 'http://localhost:4000',
+        secret: internalWorkerSecret(),
+      });
+      return;
+    }
     if (job.name === 'run-privacy-deletions') {
       logger.info('Running due account deletions and organization purges');
       await callInternalApi('/api/v1/internal/privacy/run-deletions', {

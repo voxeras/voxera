@@ -14,7 +14,7 @@ export const threadItemSchema = z.object({
   position: z.number().int().min(0),
   text: z.string().default(''),
   mediaAssetIds: z.array(objectIdSchema).default([]),
-  providerOptions: z.record(z.unknown()).optional(),
+  providerOptions: z.record(z.string(), z.unknown()).optional(),
 });
 
 export const publicationContentSchema = z.object({
@@ -34,8 +34,8 @@ export const createPublicationSchema = z.object({
   content: publicationContentSchema.default({ text: '', hashtags: [] }),
   mediaAssetIds: z.array(objectIdSchema).default([]),
   thread: z.array(threadItemSchema).default([]),
-  providerOptions: z.record(z.unknown()).default({}),
-  publicationMetadata: z.record(z.unknown()).default({}),
+  providerOptions: z.record(z.string(), z.unknown()).default({}),
+  publicationMetadata: z.record(z.string(), z.unknown()).default({}),
 });
 
 export const createPublicationFromBodySchema = createPublicationSchema.refine(
@@ -50,8 +50,8 @@ export const updatePublicationSchema = z.object({
   content: publicationContentSchema.partial().optional(),
   mediaAssetIds: z.array(objectIdSchema).optional(),
   thread: z.array(threadItemSchema).optional(),
-  providerOptions: z.record(z.unknown()).optional(),
-  publicationMetadata: z.record(z.unknown()).optional(),
+  providerOptions: z.record(z.string(), z.unknown()).optional(),
+  publicationMetadata: z.record(z.string(), z.unknown()).optional(),
 });
 
 export const publicationQuerySchema = paginationSchema.extend({

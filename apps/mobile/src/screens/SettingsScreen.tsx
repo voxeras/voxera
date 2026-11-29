@@ -4,7 +4,8 @@ import { getApiBase, setApiBase } from '../services/api';
 import { ALLOW_API_OVERRIDE, SHOW_BILLING_LINKS } from '../config';
 import { desk, rows } from '../services/desk';
 import { useSession } from '../session';
-import { Button, Card, Chip, Empty, ErrorText, Field, ListBody, Loading, Screen, color } from '../ui';
+import { Button, Card, Chip, Empty, ErrorText, Field, ListBody, Loading, Screen, color, t } from '../ui';
+import { LANGUAGES, LANGUAGE_NAMES, type MessageKey } from '../i18n';
 
 export function SettingsScreen({ onBack }: { onBack: () => void }) {
   const { user, signOut, workspace, applyPreferences } = useSession();
@@ -44,7 +45,7 @@ export function SettingsScreen({ onBack }: { onBack: () => void }) {
       setMe(person);
       applyPreferences(person.theme || theme, person.locale || locale);
     } catch (err: any) {
-      setError(err?.message || 'Preferences were not saved.');
+      setError(err?.message || t('settings.saveFailed'));
     }
   };
 
@@ -54,12 +55,12 @@ export function SettingsScreen({ onBack }: { onBack: () => void }) {
       const result = await desk.post<{ url: string }>('/api/v1/billing/portal', {});
       if (result.url) await Linking.openURL(result.url);
     } catch (err: any) {
-      setError(err?.message || 'Billing stays in the browser and could not be opened.');
+      setError(err?.message || t('settings.billingFailed'));
     }
   };
 
   return (
-    <Screen title="Settings" subtitle={workspace?.workspaceName} onBack={onBack}>
+    <Screen title={t('more.settings')} subtitle={workspace?.workspaceName} onBack={onBack}>
       <ErrorText message={error} />
       {loading ? <Loading /> : null}
       <ListBody>
@@ -68,30 +69,35 @@ export function SettingsScreen({ onBack }: { onBack: () => void }) {
           <Text style={{ color: color.muted, marginTop: 4 }}>{me?.email}</Text>
         </Card>
         {ALLOW_API_OVERRIDE ? (
-          <Field label="API origin (debug builds only)" value={apiOrigin} onChangeText={setApiOrigin} placeholder="https://api.example.com" />
+          <Field label={t('settings.apiOrigin')} value={apiOrigin} onChangeText={setApiOrigin} placeholder="https://api.example.com" />
         ) : null}
-        <Field label="Locale" value={locale} onChangeText={setLocale} placeholder="en" />
-        <Text style={{ fontWeight: '700', color: color.ink, marginBottom: 8 }}>Theme</Text>
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 8 }}>
-          {['light', 'dark', 'system'].map((item) => (
-            <Chip key={item} label={item} active={theme === item} onPress={() => setTheme(item)} />
+        <Text style={{ fontWeight: '700', color: color.ink, marginBottom: 8 }}>{t('settings.language')}</Text>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 12 }}>
+          {LANGUAGES.map((code) => (
+            <Chip key={code} label={LANGUAGE_NAMES[code] || code} active={locale.split('-')[0] === code} onPress={() => setLocale(code)} />
           ))}
         </View>
-        <Button label="Save preferences" onPress={save} />
+        <Text style={{ fontWeight: '700', color: color.ink, marginBottom: 8 }}>{t('settings.theme')}</Text>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 8 }}>
+          {['light', 'dark', 'system'].map((item) => (
+            <Chip key={item} label={t(`settings.theme.${item}` as MessageKey)} active={theme === item} onPress={() => setTheme(item)} />
+          ))}
+        </View>
+        <Button label={t('settings.save')} onPress={save} />
         <Card>
-          <Text style={{ fontWeight: '700', color: color.ink }}>Plan</Text>
-          <Text style={{ color: color.ink, marginTop: 6 }}>{billing?.planName || billing?.plan || 'Unavailable'}</Text>
-          <Text style={{ color: color.muted, marginTop: 4 }}>Plans are managed by your workspace admin.</Text>
+          <Text style={{ fontWeight: '700', color: color.ink }}>{t('settings.plan')}</Text>
+          <Text style={{ color: color.ink, marginTop: 6 }}>{billing?.planName || billing?.plan || t('settings.unavailable')}</Text>
+          <Text style={{ color: color.muted, marginTop: 4 }}>{t('settings.planHint')}</Text>
         </Card>
-        {SHOW_BILLING_LINKS ? <Button label="Open billing" tone="ghost" onPress={openBilling} /> : null}
-        <Text style={{ fontWeight: '700', color: color.ink, marginVertical: 8 }}>Sessions</Text>
-        {sessions.length === 0 ? <Empty label="No other sessions were returned." /> : null}
+        {SHOW_BILLING_LINKS ? <Button label={t('settings.openBilling')} tone="ghost" onPress={openBilling} /> : null}
+        <Text style={{ fontWeight: '700', color: color.ink, marginVertical: 8 }}>{t('settings.sessions')}</Text>
+        {sessions.length === 0 ? <Empty label={t('settings.noSessions')} /> : null}
         {sessions.map((session) => (
           <Card key={session._id || session.id}>
-            <Text style={{ color: color.ink }}>{session.userAgent || session.ipAddress || 'Session'}</Text>
+            <Text style={{ color: color.ink }}>{session.userAgent || session.ipAddress || t('settings.session')}</Text>
           </Card>
         ))}
-        <Button label="Sign out" tone="danger" onPress={signOut} />
+        <Button label={t('settings.signOut')} tone="danger" onPress={signOut} />
       </ListBody>
     </Screen>
   );

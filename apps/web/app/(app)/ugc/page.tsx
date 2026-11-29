@@ -1,8 +1,11 @@
 'use client';
 
+import { T } from '@/components/i18n/t';
+import { useI18n } from '@/lib/i18n/provider';
 import * as React from 'react';
 import { Button, EmptyState, Spinner } from '@voxera/ui';
 import { apiClient } from '../../../lib/api/client';
+import { fmt } from '../../../lib/i18n/format';
 
 interface UgcCandidate {
   id: string;
@@ -27,6 +30,7 @@ interface UgcAsset {
 }
 
 export default function UgcPage() {
+  const { t } = useI18n();
   const [candidates, setCandidates] = React.useState<UgcCandidate[]>([]);
   const [saved, setSaved] = React.useState<UgcAsset[]>([]);
   const [loading, setLoading] = React.useState(true);
@@ -52,10 +56,9 @@ export default function UgcPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-semibold tracking-tight text-slate-900 dark:text-white">UGC rights</h1>
+        <h1 className="text-2xl font-semibold tracking-tight text-slate-900 dark:text-white"><T k="nav.ugc" /></h1>
         <p className="mt-1 max-w-2xl text-sm text-slate-500">
-          Listening matches whose author follower count was returned can be saved here. Permission is a typed checkbox.
-          Republish only through normal compose. Empty if no matches have follower counts.
+          <T k="ui.ugc.listeningMatchesWhoseAuthorFollower" />
         </p>
       </div>
       {note ? <p className="text-xs text-slate-500">{note}</p> : null}
@@ -66,10 +69,10 @@ export default function UgcPage() {
       ) : (
         <>
           <section className="space-y-3">
-            <h2 className="text-sm font-bold">Candidates</h2>
+            <h2 className="text-sm font-bold"><T k="ui.ugc.candidates" /></h2>
             {candidates.length === 0 ? (
               <EmptyState
-                title="No candidates"
+                title={t('ui.ugc.noCandidates')}
                 description="No listening matches have a follower count from the network."
               />
             ) : (
@@ -80,7 +83,7 @@ export default function UgcPage() {
                     className="rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900"
                   >
                     <p className="text-sm font-bold text-slate-900 dark:text-white">
-                      {item.authorName || item.authorHandle} · {item.followersCount.toLocaleString()} followers
+                      {item.authorName || item.authorHandle} · {fmt.number(item.followersCount)} followers
                     </p>
                     <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">{item.content}</p>
                     <Button
@@ -97,7 +100,7 @@ export default function UgcPage() {
                         }
                       }}
                     >
-                      Save as UGC
+                      <T k="ui.ugc.saveAsUgc" />
                     </Button>
                   </li>
                 ))}
@@ -105,9 +108,9 @@ export default function UgcPage() {
             )}
           </section>
           <section className="space-y-3">
-            <h2 className="text-sm font-bold">Saved assets</h2>
+            <h2 className="text-sm font-bold"><T k="ui.ugc.savedAssets" /></h2>
             {saved.length === 0 ? (
-              <p className="text-xs text-slate-500">None saved yet.</p>
+              <p className="text-xs text-slate-500"><T k="ui.ugc.noneSavedYet" /></p>
             ) : (
               <ul className="space-y-3">
                 {saved.map((item) => (
@@ -137,7 +140,7 @@ export default function UgcPage() {
                           }
                         }}
                       />
-                      We have permission
+                      <T k="ui.ugc.weHavePermission" />
                     </label>
                   </li>
                 ))}

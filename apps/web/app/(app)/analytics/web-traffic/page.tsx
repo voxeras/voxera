@@ -1,5 +1,7 @@
 'use client';
 
+import { T } from '@/components/i18n/t';
+import { useI18n } from '@/lib/i18n/provider';
 import * as React from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Button, Input, Spinner } from '@voxera/ui';
@@ -7,11 +9,13 @@ import { ga4Api } from '@/lib/api/ga4';
 import { useTenantStore } from '@/lib/tenant/tenant-store';
 import { QueryErrorState } from '@/components/feedback/query-error-state';
 import { confirmAction, notify } from '@/lib/feedback/notify';
+import { fmt } from '../../../../lib/i18n/format';
 
 const RANGES = ['7d', '30d', '90d'] as const;
-const number = (value: number) => value.toLocaleString();
+const number = (value: number) => fmt.number(value);
 
 function ConnectForm({ onConnected }: { onConnected: () => void }) {
+  const { t } = useI18n();
   const [propertyId, setPropertyId] = React.useState('');
   const [json, setJson] = React.useState('');
   const connect = useMutation({
@@ -25,16 +29,16 @@ function ConnectForm({ onConnected }: { onConnected: () => void }) {
   return (
     <div className="grid gap-6 lg:grid-cols-2">
       <div className="space-y-3 rounded-2xl border border-line bg-card p-6 text-sm text-ink/80">
-        <h2 className="text-base font-semibold text-ink">Connect Google Analytics 4</h2>
-        <p>See which posts and campaigns bring visitors, sign-ups and sales to your website. Read-only access.</p>
+        <h2 className="text-base font-semibold text-ink"><T k="ui.analyticsWebTraffic.connectGoogleAnalytics4" /></h2>
+        <p><T k="ui.analyticsWebTraffic.seeWhichPostsAndCampaigns" /></p>
         <ol className="list-decimal space-y-1.5 pl-5">
-          <li>In Google Cloud, create a service account and download its JSON key.</li>
-          <li>Enable the &quot;Google Analytics Data API&quot; for that project.</li>
-          <li>In GA4 Admin → Property access management, add the service account&apos;s email as a <b>Viewer</b>.</li>
-          <li>Copy the numeric Property ID from GA4 Admin → Property details.</li>
+          <li><T k="ui.analyticsWebTraffic.inGoogleCloudCreateA" /></li>
+          <li><T k="ui.analyticsWebTraffic.enableTheQuotGoogleAnalytics" /></li>
+          <li><T k="ui.analyticsWebTraffic.inGa4AdminPropertyAccess" />{' '}<b><T k="ui.analyticsWebTraffic.viewer" /></b>.</li>
+          <li><T k="ui.analyticsWebTraffic.copyTheNumericPropertyId" /></li>
         </ol>
         <p className="text-xs text-ink/60">
-          Posts made with Voxera are tagged <code>utm_source=voxera</code> and <code>utm_medium=social</code>, so they show up
+          <T k="ui.analyticsWebTraffic.postsMadeWithVoxeraAre" />{' '}<code>utm_source=voxera</code>{' '}<T k="ui.analyticsWebTraffic.and" />{' '}<code>utm_medium=social</code>, so they show up
           here automatically.
         </p>
       </div>
@@ -45,23 +49,23 @@ function ConnectForm({ onConnected }: { onConnected: () => void }) {
           connect.mutate();
         }}
       >
-        <Input label="GA4 property ID" value={propertyId} onChange={(e) => setPropertyId(e.target.value)} placeholder="123456789" inputMode="numeric" />
+        <Input label={t('ui.analyticsWebTraffic.ga4PropertyId')} value={propertyId} onChange={(e) => setPropertyId(e.target.value)} placeholder="123456789" inputMode="numeric" />
         <label className="block text-sm font-medium text-ink">
-          Service account JSON key
+          <T k="ui.analyticsWebTraffic.serviceAccountJsonKey" />
           <textarea
             value={json}
             onChange={(e) => setJson(e.target.value)}
             rows={7}
             spellCheck={false}
-            placeholder='{"type": "service_account", ...}'
+            placeholder={t('ui.analyticsWebTraffic.typeServiceAccount')}
             className="mt-1.5 w-full rounded-xl border border-line bg-canvas px-3 py-2 font-mono text-xs text-ink"
           />
-          <span className="mt-1 block text-xs text-ink/50">Stored encrypted. Used only to read reports.</span>
+          <span className="mt-1 block text-xs text-ink/50"><T k="ui.analyticsWebTraffic.storedEncryptedUsedOnlyTo" /></span>
         </label>
         {connect.isError ? <p className="text-sm text-rose-600">{(connect.error as Error).message}</p> : null}
         <div className="flex justify-end">
           <Button type="submit" size="sm" isLoading={connect.isPending} disabled={!propertyId.trim() || !json.trim()}>
-            Verify & connect
+            <T k="ui.analyticsWebTraffic.verifyConnect" />
           </Button>
         </div>
       </form>
@@ -94,7 +98,7 @@ export default function WebTrafficPage() {
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="text-sm text-ink/60">
-          GA4 property <b className="text-ink">{connection?.propertyId}</b> · social traffic only
+          <T k="ui.analyticsWebTraffic.ga4Property" />{' '}<b className="text-ink">{connection?.propertyId}</b> · social traffic only
         </p>
         <div className="flex items-center gap-2">
           {RANGES.map((item) => (
@@ -116,7 +120,7 @@ export default function WebTrafficPage() {
               refresh();
             }}
           >
-            Disconnect
+            <T k="common.disconnect" />
           </Button>
         </div>
       </div>
@@ -142,20 +146,20 @@ export default function WebTrafficPage() {
           </div>
           {data.rows.length === 0 ? (
             <p className="rounded-2xl border border-dashed border-line p-8 text-center text-sm text-ink/60">
-              No visits from social in this period yet. Links in posts published with Voxera are tagged automatically.
+              <T k="ui.analyticsWebTraffic.noVisitsFromSocialIn" />
             </p>
           ) : (
             <div className="overflow-x-auto rounded-2xl border border-line bg-card">
               <table className="w-full text-sm">
                 <thead className="text-left text-xs uppercase tracking-wider text-ink/50">
                   <tr>
-                    <th className="px-4 py-3">Source</th>
-                    <th className="px-4 py-3">Medium</th>
-                    <th className="px-4 py-3">Campaign</th>
-                    <th className="px-4 py-3 text-right">Sessions</th>
-                    <th className="px-4 py-3 text-right">Engaged</th>
-                    <th className="px-4 py-3 text-right">Conversions</th>
-                    <th className="px-4 py-3 text-right">Revenue</th>
+                    <th className="px-4 py-3"><T k="ui.analyticsWebTraffic.source" /></th>
+                    <th className="px-4 py-3"><T k="ui.analyticsWebTraffic.medium" /></th>
+                    <th className="px-4 py-3"><T k="ads.campaign" /></th>
+                    <th className="px-4 py-3 text-right"><T k="ui.analyticsWebTraffic.sessions" /></th>
+                    <th className="px-4 py-3 text-right"><T k="ui.analyticsWebTraffic.engaged" /></th>
+                    <th className="px-4 py-3 text-right"><T k="ui.analyticsWebTraffic.conversions" /></th>
+                    <th className="px-4 py-3 text-right"><T k="ui.analyticsWebTraffic.revenue" /></th>
                   </tr>
                 </thead>
                 <tbody>

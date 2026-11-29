@@ -1,5 +1,7 @@
 'use client';
 
+import { T } from '@/components/i18n/t';
+import { useI18n } from '@/lib/i18n/provider';
 import * as React from 'react';
 import { ProviderBadge } from '@voxera/ui';
 import { FacebookPreview } from './previews/facebook-preview';
@@ -51,6 +53,7 @@ export function PlatformPreviews({
   onSelectProvider,
   availableProviders,
 }: PlatformPreviewsProps) {
+  const { t } = useI18n();
   // Only consider connected providers
   const connectedProvidersList = React.useMemo(() => {
     if (!availableProviders || availableProviders.length === 0) {
@@ -150,8 +153,8 @@ export function PlatformPreviews({
     <div className="flex h-full min-h-0 flex-col bg-[#eef0f4] dark:bg-slate-950">
       <div className="flex items-center justify-between border-b border-slate-200/80 bg-white px-4 py-3 dark:border-slate-800 dark:bg-slate-900">
         <div>
-          <h3 className="text-sm font-semibold text-slate-900 dark:text-white">Preview</h3>
-          <p className="text-[11px] text-slate-400">How this looks on each network</p>
+          <h3 className="text-sm font-semibold text-slate-900 dark:text-white"><T k="compose.preview" /></h3>
+          <p className="text-[11px] text-slate-400"><T k="ui.composerPlatformPreviews.howThisLooksOnEach" /></p>
         </div>
 
         {/* Viewport Toggle */}
@@ -168,7 +171,7 @@ export function PlatformPreviews({
             <svg className="h-3.5 w-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 18h.01M8 21h8a2 2 0 002-2V5a2 2 0 00-2-2H8a2 2 0 00-2 2v16a2 2 0 002 2z" />
             </svg>
-            Mobile
+            <T k="ui.composerPlatformPreviews.mobile" />
           </button>
           <button
             type="button"
@@ -182,7 +185,7 @@ export function PlatformPreviews({
             <svg className="h-3.5 w-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
             </svg>
-            Desktop
+            <T k="ui.composerPlatformPreviews.desktop" />
           </button>
         </div>
       </div>
@@ -190,7 +193,7 @@ export function PlatformPreviews({
       {/* Platform Selector Tabs - Only for Connected Accounts */}
       {connectedProvidersList.length === 0 ? (
         <div className="rounded-xl border border-dashed border-slate-200 p-6 text-center text-xs text-slate-400 dark:border-slate-800">
-          No connected accounts to preview.
+          <T k="ui.composerPlatformPreviews.noConnectedAccountsToPreview" />
         </div>
       ) : (
         <div className="flex gap-1.5 overflow-x-auto px-4 py-3">
@@ -213,7 +216,7 @@ export function PlatformPreviews({
               >
                 <ProviderBadge provider={p.id === 'twitter' ? 'x' : (p.id as any)} />
                 <span>{p.label}</span>
-                <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" title="Connected Account" />
+                <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" title={t('ui.composerPlatformPreviews.connectedAccount')} />
               </button>
             );
           })}
@@ -223,7 +226,7 @@ export function PlatformPreviews({
       {/* Format Mode Selectors for Instagram & YouTube */}
       {activePlatform === 'instagram' && (
         <div className="flex items-center gap-2 px-4 pb-1 text-xs">
-          <span className="text-[11px] font-semibold text-slate-400">Layout:</span>
+          <span className="text-[11px] font-semibold text-slate-400"><T k="ui.composerPlatformPreviews.layout" /></span>
           <button
             type="button"
             onClick={() => setInstaMode('feed')}
@@ -233,7 +236,7 @@ export function PlatformPreviews({
                 : 'text-slate-600 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-800'
             }`}
           >
-            Square Feed Post (1:1)
+            <T k="ui.composerPlatformPreviews.squareFeedPost11" />
           </button>
           <button
             type="button"
@@ -244,14 +247,14 @@ export function PlatformPreviews({
                 : 'text-slate-600 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-800'
             }`}
           >
-            Reel / Story (9:16)
+            <T k="ui.composerPlatformPreviews.reelStory916" />
           </button>
         </div>
       )}
 
       {activePlatform === 'youtube' && (
         <div className="flex items-center gap-2 px-4 pb-1 text-xs">
-          <span className="text-[11px] font-semibold text-slate-400">Post type:</span>
+          <span className="text-[11px] font-semibold text-slate-400"><T k="ui.composerPlatformPreviews.postType" /></span>
           <button
             type="button"
             onClick={() => setYoutubeMode('community')}
@@ -261,9 +264,9 @@ export function PlatformPreviews({
                 : 'text-slate-600 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-800'
             }`}
           >
-            Community Post
+            <T k="ui.composerPlatformPreviews.communityPost" />
           </button>
-          <span className="text-[11px] text-slate-500">YouTube does not offer community posts through the Data API.</span>
+          <span className="text-[11px] text-slate-500"><T k="ui.composerPlatformPreviews.youtubeDoesNotOfferCommunity" /></span>
           <button
             type="button"
             onClick={() => setYoutubeMode('video')}
@@ -273,7 +276,7 @@ export function PlatformPreviews({
                 : 'text-slate-600 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-800'
             }`}
           >
-            Video / Shorts
+            <T k="ui.composerPlatformPreviews.videoShorts" />
           </button>
         </div>
       )}

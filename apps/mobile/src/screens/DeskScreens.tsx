@@ -3,7 +3,7 @@ import { Pressable, Text, View } from 'react-native';
 import { desk, idOf, rows, textOf } from '../services/desk';
 import { uploadLibraryAsset } from '../services/media';
 import { useSession } from '../session';
-import { Button, Card, Chip, Empty, ErrorText, Field, ListBody, Loading, Screen, color } from '../ui';
+import { Button, Card, Chip, Empty, ErrorText, Field, ListBody, Loading, Screen, color, t } from '../ui';
 
 export function ContentListScreen({ onBack, onOpen }: { onBack: () => void; onOpen: (id: string) => void }) {
   const [items, setItems] = useState<any[]>([]);
@@ -19,11 +19,11 @@ export function ContentListScreen({ onBack, onOpen }: { onBack: () => void; onOp
   }, []);
 
   return (
-    <Screen title="Content Library" onBack={onBack}>
+    <Screen title={t('more.content')} onBack={onBack}>
       <ErrorText message={error} />
       {loading ? <Loading /> : null}
       <ListBody>
-        {items.length === 0 && !loading && !error ? <Empty label="No content yet." /> : null}
+        {items.length === 0 && !loading && !error ? <Empty label={t('desk.noContentYet')} /> : null}
         {items.map((item) => (
           <Pressable key={idOf(item)} onPress={() => onOpen(idOf(item))}>
             <Card>
@@ -69,7 +69,7 @@ export function ContentDetailScreen({ id, onBack }: { id: string; onBack: () => 
         : [];
 
   return (
-    <Screen title={textOf(item) || item?.title || 'Content'} onBack={onBack}>
+    <Screen title={textOf(item) || item?.title || t('desk.content')} onBack={onBack}>
       <ErrorText message={error} />
       {loading ? <Loading /> : null}
       <ListBody>
@@ -79,15 +79,15 @@ export function ContentDetailScreen({ id, onBack }: { id: string; onBack: () => 
             <Text style={{ color: color.ink }}>{item.metadata?.text || item.content?.text}</Text>
           </Card>
         ) : null}
-        <Text style={{ fontWeight: '700', color: color.ink, marginVertical: 8 }}>Notes</Text>
-        {returnedNotes.length === 0 ? <Empty label="No notes yet." /> : null}
+        <Text style={{ fontWeight: '700', color: color.ink, marginVertical: 8 }}>{t('desk.notes')}</Text>
+        {returnedNotes.length === 0 ? <Empty label={t('desk.noNotesYet')} /> : null}
         {returnedNotes.map((note: any, index: number) => (
           <Card key={idOf(note) || index}>
             <Text style={{ color: color.ink }}>{note.text || note.body || textOf(note)}</Text>
           </Card>
         ))}
-        <Text style={{ fontWeight: '700', color: color.ink, marginVertical: 8 }}>Publications</Text>
-        {publications.length === 0 ? <Empty label="No publications on this item." /> : null}
+        <Text style={{ fontWeight: '700', color: color.ink, marginVertical: 8 }}>{t('desk.publications')}</Text>
+        {publications.length === 0 ? <Empty label={t('desk.noPublicationsOnThis')} /> : null}
         {publications.map((pub) => (
           <Card key={idOf(pub)}>
             <Text style={{ fontWeight: '700', color: color.ink }}>{pub.provider || pub.status}</Text>
@@ -112,7 +112,7 @@ export function PlannerScreen({ onBack, onOpen }: { onBack: () => void; onOpen: 
       const data = rows(await desk.get('/api/v1/content', { status }));
       setItems(data.filter((item) => !item.status || item.status === status));
     } catch (err: any) {
-      setError(err?.message || 'Planner could not load.');
+      setError(err?.message || t('desk.plannerCouldNotLoad'));
       setItems([]);
     } finally {
       setLoading(false);
@@ -124,15 +124,15 @@ export function PlannerScreen({ onBack, onOpen }: { onBack: () => void; onOpen: 
   }, [load]);
 
   return (
-    <Screen title="Planner" subtitle="Drafts and scheduled posts." onBack={onBack}>
+    <Screen title={t('more.planner')} subtitle={t('desk.draftsAndScheduledPosts')} onBack={onBack}>
       <ErrorText message={error} />
       {loading ? <Loading /> : null}
       <ListBody>
         <View style={{ flexDirection: 'row', gap: 8, marginBottom: 12 }}>
-          <Chip label="Draft" active={status === 'draft'} onPress={() => setStatus('draft')} />
-          <Chip label="Scheduled" active={status === 'scheduled'} onPress={() => setStatus('scheduled')} />
+          <Chip label={t('desk.draft')} active={status === 'draft'} onPress={() => setStatus('draft')} />
+          <Chip label={t('desk.scheduled')} active={status === 'scheduled'} onPress={() => setStatus('scheduled')} />
         </View>
-        {items.length === 0 && !loading && !error ? <Empty label="Nothing in this filter." /> : null}
+        {items.length === 0 && !loading && !error ? <Empty label={t('desk.nothingInThisFilter')} /> : null}
         {items.map((item) => (
           <Pressable key={idOf(item)} onPress={() => onOpen(idOf(item))}>
             <Card>
@@ -170,17 +170,17 @@ export function MediaScreen({ onBack, onOpen }: { onBack: () => void; onOpen: (i
       await uploadLibraryAsset();
       await load();
     } catch (err: any) {
-      setError(err?.message || 'The file wasn\'t uploaded. Please try again.');
+      setError(err?.message || t('compose.uploadFailed'));
     }
   };
 
   return (
-    <Screen title="Media Library" subtitle="Photos and videos for your posts." onBack={onBack}>
+    <Screen title={t('more.media')} subtitle={t('desk.photosAndVideosFor')} onBack={onBack}>
       <ErrorText message={error} />
       {loading ? <Loading /> : null}
       <ListBody>
-        <Button label="Upload from library" onPress={upload} />
-        {items.length === 0 && !loading && !error ? <Empty label="No media yet." /> : null}
+        <Button label={t('desk.uploadFromLibrary')} onPress={upload} />
+        {items.length === 0 && !loading && !error ? <Empty label={t('desk.noMediaYet')} /> : null}
         {items.map((item) => (
           <Pressable key={idOf(item)} onPress={() => onOpen(idOf(item))}>
             <Card>
@@ -217,7 +217,7 @@ export function MediaDetailScreen({ id, onBack }: { id: string; onBack: () => vo
       const updated = await desk.patch<any>(`/api/v1/media/${id}`, { altText });
       setItem(updated);
     } catch (err: any) {
-      setError(err?.message || 'Alt text was not saved.');
+      setError(err?.message || t('desk.altTextWasNot'));
     }
   };
 
@@ -226,7 +226,7 @@ export function MediaDetailScreen({ id, onBack }: { id: string; onBack: () => vo
     : [];
 
   return (
-    <Screen title="Media" onBack={onBack}>
+    <Screen title={t('desk.media')} onBack={onBack}>
       <ErrorText message={error} />
       {loading ? <Loading /> : null}
       <ListBody>
@@ -236,8 +236,8 @@ export function MediaDetailScreen({ id, onBack }: { id: string; onBack: () => vo
             <Text style={{ color: color.ink, marginTop: 4 }}>{String(value)}</Text>
           </Card>
         ))}
-        <Field label="Alt text" value={altText} onChangeText={setAltText} />
-        <Button label="Save alt text" onPress={save} />
+        <Field label={t('desk.altText')} value={altText} onChangeText={setAltText} />
+        <Button label={t('desk.saveAltText')} onPress={save} />
       </ListBody>
     </Screen>
   );
@@ -257,11 +257,11 @@ export function ListeningScreen({ onBack, onOpen }: { onBack: () => void; onOpen
   }, []);
 
   return (
-    <Screen title="Streams & Listening" onBack={onBack}>
+    <Screen title={t('more.listening')} onBack={onBack}>
       <ErrorText message={error} />
       {loading ? <Loading /> : null}
       <ListBody>
-        {items.length === 0 && !loading && !error ? <Empty label="No listening streams yet." /> : null}
+        {items.length === 0 && !loading && !error ? <Empty label={t('desk.noListeningStreamsYet')} /> : null}
         {items.map((item) => (
           <Pressable key={idOf(item)} onPress={() => onOpen(idOf(item))}>
             <Card>
@@ -295,19 +295,19 @@ export function ListeningFeedScreen({ streamId, onBack }: { streamId: string; on
   }, [streamId]);
 
   return (
-    <Screen title="Listening feed" onBack={onBack}>
+    <Screen title={t('desk.listeningFeed')} onBack={onBack}>
       <ErrorText message={error} />
       {loading ? <Loading /> : null}
       <ListBody>
-        <Text style={{ fontWeight: '700', color: color.ink, marginBottom: 8 }}>Feed</Text>
-        {feed.length === 0 && !loading && !error ? <Empty label="No mentions yet." /> : null}
+        <Text style={{ fontWeight: '700', color: color.ink, marginBottom: 8 }}>{t('desk.feed')}</Text>
+        {feed.length === 0 && !loading && !error ? <Empty label={t('desk.noMentionsYet')} /> : null}
         {feed.map((item) => (
           <Card key={idOf(item) || textOf(item)}>
             <Text style={{ color: color.ink }}>{textOf(item) || item.snippet || 'Mention'}</Text>
           </Card>
         ))}
-        <Text style={{ fontWeight: '700', color: color.ink, marginVertical: 8 }}>Mentions</Text>
-        {mentions.length === 0 ? <Empty label="No mentions yet." /> : null}
+        <Text style={{ fontWeight: '700', color: color.ink, marginVertical: 8 }}>{t('desk.mentions')}</Text>
+        {mentions.length === 0 ? <Empty label={t('desk.noMentionsYet')} /> : null}
         {mentions.map((item) => (
           <Card key={idOf(item) || textOf(item)}>
             <Text style={{ color: color.ink }}>{textOf(item) || item.snippet || 'Mention'}</Text>
@@ -332,11 +332,11 @@ export function ReportsScreen({ onBack, onOpen }: { onBack: () => void; onOpen: 
   }, []);
 
   return (
-    <Screen title="Reports" onBack={onBack}>
+    <Screen title={t('more.reports')} onBack={onBack}>
       <ErrorText message={error} />
       {loading ? <Loading /> : null}
       <ListBody>
-        {items.length === 0 && !loading && !error ? <Empty label="No reports yet." /> : null}
+        {items.length === 0 && !loading && !error ? <Empty label={t('desk.noReportsYet')} /> : null}
         {items.map((item) => (
           <Pressable key={idOf(item)} onPress={() => onOpen(idOf(item))}>
             <Card>
@@ -368,11 +368,11 @@ export function ReportDetailScreen({ id, onBack }: { id: string; onBack: () => v
     : [];
 
   return (
-    <Screen title={item?.name || 'Report'} onBack={onBack}>
+    <Screen title={item?.name || t('desk.report')} onBack={onBack}>
       <ErrorText message={error} />
       {loading ? <Loading /> : null}
       <ListBody>
-        {fields.length === 0 && !loading && !error ? <Empty label="This report has no data yet." /> : null}
+        {fields.length === 0 && !loading && !error ? <Empty label={t('desk.thisReportHasNo')} /> : null}
         {fields.map(([key, value]) => (
           <Card key={key}>
             <Text style={{ color: color.muted, fontSize: 11, fontWeight: '700', textTransform: 'uppercase' }}>{key}</Text>
@@ -406,7 +406,7 @@ export function AutomationsScreen({ onBack, automationId }: { onBack: () => void
         setDetail(null);
       }
     } catch (err: any) {
-      setError(err?.message || 'Automations could not load.');
+      setError(err?.message || t('desk.automationsCouldNotLoad'));
     } finally {
       setLoading(false);
     }
@@ -422,18 +422,18 @@ export function AutomationsScreen({ onBack, automationId }: { onBack: () => void
       await desk.patch(`/api/v1/automations/${idOf(item)}`, { enabled: !item.enabled });
       await load();
     } catch (err: any) {
-      setError(err?.message || 'That automation could not be updated.');
+      setError(err?.message || t('desk.thatAutomationCouldNot'));
     }
   };
 
   if (detail) {
     return (
-      <Screen title={detail.name || 'Automation'} onBack={automationId ? onBack : () => setDetail(null)}>
+      <Screen title={detail.name || t('desk.automation')} onBack={automationId ? onBack : () => setDetail(null)}>
         <ErrorText message={error} />
         {loading ? <Loading /> : null}
         <ListBody>
           {detail.enabled !== undefined ? <Text style={{ color: color.muted }}>{detail.enabled ? 'Enabled' : 'Disabled'}</Text> : null}
-          <Button label={detail.enabled ? 'Disable' : 'Enable'} onPress={() => toggle(detail)} />
+          <Button label={detail.enabled ? t('desk.disable') : t('desk.enable')} onPress={() => toggle(detail)} />
           {(detail.runs || []).map((run: any) => (
             <Card key={idOf(run)}>
               <Text style={{ color: color.ink }}>{run.status || textOf(run) || 'Run'}</Text>
@@ -445,17 +445,17 @@ export function AutomationsScreen({ onBack, automationId }: { onBack: () => void
   }
 
   return (
-    <Screen title="Automations" onBack={onBack}>
+    <Screen title={t('more.automations')} onBack={onBack}>
       <ErrorText message={error} />
       {loading ? <Loading /> : null}
       <ListBody>
-        {items.length === 0 && !loading && !error ? <Empty label="No automations yet." /> : null}
+        {items.length === 0 && !loading && !error ? <Empty label={t('desk.noAutomationsYet')} /> : null}
         {items.map((item) => (
           <Pressable key={idOf(item)} onPress={() => setDetail(item)}>
             <Card>
               <Text style={{ fontWeight: '700', color: color.ink }}>{item.name || textOf(item) || 'Automation'}</Text>
               {item.enabled !== undefined ? <Text style={{ color: color.muted, marginTop: 4 }}>{item.enabled ? 'Enabled' : 'Disabled'}</Text> : null}
-              <Button label={item.enabled ? 'Disable' : 'Enable'} tone="ghost" onPress={() => toggle(item)} />
+              <Button label={item.enabled ? t('desk.disable') : t('desk.enable')} tone="ghost" onPress={() => toggle(item)} />
             </Card>
           </Pressable>
         ))}
@@ -475,7 +475,7 @@ export function AdsScreen({ onBack }: { onBack: () => void }) {
     try {
       setItems(rows(await desk.get('/api/v1/ads/campaigns')));
     } catch (err: any) {
-      setError(err?.message || 'Ads could not load.');
+      setError(err?.message || t('desk.adsCouldNotLoad'));
     } finally {
       setLoading(false);
     }
@@ -491,7 +491,7 @@ export function AdsScreen({ onBack }: { onBack: () => void }) {
       await desk.post(`/api/v1/ads/campaigns/${idOf(item)}/enable`, {});
       await load();
     } catch (err: any) {
-      setError(err?.message || 'That campaign could not be enabled.');
+      setError(err?.message || t('desk.thatCampaignCouldNot'));
     }
   };
 
@@ -501,24 +501,24 @@ export function AdsScreen({ onBack }: { onBack: () => void }) {
       await desk.post(`/api/v1/ads/campaigns/${idOf(item)}/pause`, {});
       await load();
     } catch (err: any) {
-      setError(err?.message || 'That campaign stayed on.');
+      setError(err?.message || t('desk.thatCampaignStayedOn'));
     }
   };
 
   return (
-    <Screen title="Ads" subtitle="Turn campaigns on or off. Changes can take a few minutes to apply on the network." onBack={onBack}>
+    <Screen title={t('more.ads')} subtitle={t('desk.turnCampaignsOnOr')} onBack={onBack}>
       <ErrorText message={error} />
       {loading ? <Loading /> : null}
       <ListBody>
-        {items.length === 0 && !loading && !error ? <Empty label="No ad campaigns yet." /> : null}
+        {items.length === 0 && !loading && !error ? <Empty label={t('desk.noAdCampaignsYet')} /> : null}
         {items.map((item) => (
           <Card key={idOf(item)}>
             <Text style={{ fontWeight: '700', color: color.ink }}>{item.name || textOf(item) || 'Campaign'}</Text>
             {item.status ? <Text style={{ color: color.muted, marginTop: 4 }}>{item.status}</Text> : null}
             {item.status === 'on' ? (
-              <Button label="Turn off" tone="ghost" onPress={() => pause(item)} />
+              <Button label={t('desk.turnOff')} tone="ghost" onPress={() => pause(item)} />
             ) : (
-              <Button label="Turn on" tone="ghost" onPress={() => enable(item)} />
+              <Button label={t('desk.turnOn')} tone="ghost" onPress={() => enable(item)} />
             )}
           </Card>
         ))}
@@ -546,7 +546,7 @@ export function SearchScreen({
     try {
       setItems(rows(await desk.get('/api/v1/search', { q: q.trim() })));
     } catch (err: any) {
-      setError(err?.message || 'Search failed.');
+      setError(err?.message || t('desk.searchFailed'));
       setItems([]);
     } finally {
       setLoading(false);
@@ -569,13 +569,13 @@ export function SearchScreen({
   };
 
   return (
-    <Screen title="Search" onBack={onBack}>
+    <Screen title={t('more.search')} onBack={onBack}>
       <ErrorText message={error} />
       <ListBody>
-        <Field label="Query" value={q} onChangeText={setQ} placeholder="Find a post, thread, or report" />
-        <Button label="Search" onPress={run} disabled={loading} />
+        <Field label={t('desk.query')} value={q} onChangeText={setQ} placeholder={t('desk.findAPostThread')} />
+        <Button label={t('more.search')} onPress={run} disabled={loading} />
         {loading ? <Loading /> : null}
-        {items.length === 0 && !loading && !error ? <Empty label="No results." /> : null}
+        {items.length === 0 && !loading && !error ? <Empty label={t('desk.noResults')} /> : null}
         {items.map((item) => (
           <Pressable key={idOf(item) || textOf(item)} onPress={() => open(item)}>
             <Card>
@@ -600,7 +600,7 @@ export function NotificationsScreen({ onBack }: { onBack: () => void }) {
     try {
       setItems(rows(await desk.get('/api/v1/notifications')));
     } catch (err: any) {
-      setError(err?.message || 'Notifications could not load.');
+      setError(err?.message || t('desk.notificationsCouldNotLoad'));
     } finally {
       setLoading(false);
     }
@@ -616,22 +616,22 @@ export function NotificationsScreen({ onBack }: { onBack: () => void }) {
       await desk.patch(`/api/v1/notifications/${idOf(item)}/read`, {});
       await load();
     } catch (err: any) {
-      setError(err?.message || 'Could not mark that notification read.');
+      setError(err?.message || t('desk.couldNotMarkThat'));
     }
   };
 
   return (
-    <Screen title="Notifications" onBack={onBack}>
+    <Screen title={t('more.notifications')} onBack={onBack}>
       <ErrorText message={error} />
       {loading ? <Loading /> : null}
       <ListBody>
-        <Button label="Mark all read" tone="ghost" onPress={() => desk.post('/api/v1/notifications/read-all', {}).then(load)} />
-        {items.length === 0 && !loading && !error ? <Empty label="No notifications." /> : null}
+        <Button label={t('desk.markAllRead')} tone="ghost" onPress={() => desk.post('/api/v1/notifications/read-all', {}).then(load)} />
+        {items.length === 0 && !loading && !error ? <Empty label={t('desk.noNotifications')} /> : null}
         {items.map((item) => (
           <Card key={idOf(item)}>
             <Text style={{ fontWeight: '700', color: color.ink }}>{item.title || textOf(item) || 'Notification'}</Text>
             {item.body || item.message ? <Text style={{ color: color.muted, marginTop: 4 }}>{item.body || item.message}</Text> : null}
-            {!item.readAt && !item.read ? <Button label="Mark read" tone="ghost" onPress={() => read(item)} /> : null}
+            {!item.readAt && !item.read ? <Button label={t('desk.markRead')} tone="ghost" onPress={() => read(item)} /> : null}
           </Card>
         ))}
       </ListBody>
@@ -654,7 +654,7 @@ export function TeamScreen({ onBack }: { onBack: () => void }) {
     try {
       setMembers(rows(await desk.get(`/api/v1/organizations/${workspace.orgId}/members`)));
     } catch (err: any) {
-      setError(err?.message || 'Team could not load.');
+      setError(err?.message || t('desk.teamCouldNotLoad'));
     } finally {
       setLoading(false);
     }
@@ -671,22 +671,22 @@ export function TeamScreen({ onBack }: { onBack: () => void }) {
     try {
       await desk.post(`/api/v1/organizations/${workspace.orgId}/invitations`, { email: email.trim(), orgRole: 'member' });
       setEmail('');
-      setNotice('Invitation sent.');
+      setNotice(t('desk.invitationSent'));
       await load();
     } catch (err: any) {
-      setError(err?.message || 'The invitation wasn\'t sent. Please try again.');
+      setError(err?.message || t('desk.theInvitationWasnT'));
     }
   };
 
   return (
-    <Screen title="Team & Roles" onBack={onBack}>
+    <Screen title={t('more.team')} onBack={onBack}>
       <ErrorText message={error} />
       {notice ? <Text style={{ color: color.success, paddingHorizontal: 20, marginBottom: 8 }}>{notice}</Text> : null}
       {loading ? <Loading /> : null}
       <ListBody>
-        <Field label="Invite email" value={email} onChangeText={setEmail} placeholder="teammate@company.com" />
-        <Button label="Send invite" onPress={invite} />
-        {members.length === 0 && !loading && !error ? <Empty label="No teammates yet." /> : null}
+        <Field label={t('desk.inviteEmail')} value={email} onChangeText={setEmail} placeholder="teammate@company.com" />
+        <Button label={t('desk.sendInvite')} onPress={invite} />
+        {members.length === 0 && !loading && !error ? <Empty label={t('desk.noTeammatesYet')} /> : null}
         {members.map((item) => (
           <Card key={idOf(item)}>
             <Text style={{ fontWeight: '700', color: color.ink }}>{item.email || item.user?.email || textOf(item)}</Text>
@@ -709,10 +709,10 @@ export function OrganizationsScreen({ onBack }: { onBack: () => void }) {
   const orgs = Array.from(new Map(choices.map((choice) => [choice.orgId, choice])).values());
 
   return (
-    <Screen title="Organizations" onBack={onBack}>
+    <Screen title={t('more.organizations')} onBack={onBack}>
       <ErrorText message={error} />
       <ListBody>
-        {orgs.length === 0 ? <Empty label="No organizations yet." /> : null}
+        {orgs.length === 0 ? <Empty label={t('desk.noOrganizationsYet')} /> : null}
         {orgs.map((org) => (
           <Card key={org.orgId}>
             <Text style={{ fontWeight: '700', color: color.ink }}>{org.orgName}</Text>
@@ -721,7 +721,7 @@ export function OrganizationsScreen({ onBack }: { onBack: () => void }) {
               .map((choice) => (
                 <Button
                   key={choice.workspaceId}
-                  label={workspace?.workspaceId === choice.workspaceId ? `${choice.workspaceName} · current` : `Open ${choice.workspaceName}`}
+                  label={workspace?.workspaceId === choice.workspaceId ? t('desk.workspaceCurrent', { name: choice.workspaceName }) : t('desk.workspaceOpen', { name: choice.workspaceName })}
                   tone="ghost"
                   onPress={() => chooseWorkspace(choice)}
                 />
@@ -755,12 +755,12 @@ export function CompetitorsScreen({ onBack }: { onBack: () => void }) {
   }, []);
 
   return (
-    <Screen title="Competitors" subtitle="Follower counts appear when the network shares them." onBack={onBack}>
+    <Screen title={t('more.competitors')} subtitle={t('desk.followerCountsAppearWhen')} onBack={onBack}>
       <ErrorText message={error} />
       {note ? <Text style={{ color: color.muted, paddingHorizontal: 20, marginBottom: 8 }}>{note}</Text> : null}
       {loading ? <Loading /> : null}
       <ListBody>
-        {items.length === 0 && !loading && !error ? <Empty label="No competitors are tracked yet." /> : null}
+        {items.length === 0 && !loading && !error ? <Empty label={t('desk.noCompetitorsAreTracked')} /> : null}
         {items.map((item) => (
           <Card key={idOf(item)}>
             <Text style={{ fontWeight: '700', color: color.ink }}>{item.name || textOf(item)}</Text>
@@ -815,32 +815,32 @@ export function ContactsScreen({ onBack }: { onBack: () => void }) {
       setSelected(null);
       await load();
     } catch (err: any) {
-      setError(err?.message || 'Your notes weren\'t saved. Please try again.');
+      setError(err?.message || t('desk.yourNotesWerenT'));
     }
   };
 
   if (selected) {
     return (
-      <Screen title={selected.name || 'Contact'} onBack={() => setSelected(null)}>
+      <Screen title={selected.name || t('desk.contact')} onBack={() => setSelected(null)}>
         <ErrorText message={error} />
         <ListBody>
           <Text style={{ color: color.muted }}>@{selected.handle}</Text>
-          <Field label="Stage" value={stage} onChangeText={setStage} placeholder="open / pending / waiting / resolved" />
-          <Field label="Company" value={company} onChangeText={setCompany} />
-          <Field label="Tags" value={tags} onChangeText={setTags} placeholder="vip, press" />
-          <Field label="Notes" value={notes} onChangeText={setNotes} multiline />
-          <Button label="Save" onPress={save} />
+          <Field label={t('desk.stage')} value={stage} onChangeText={setStage} placeholder={t('desk.openPendingWaitingResolved')} />
+          <Field label={t('desk.company')} value={company} onChangeText={setCompany} />
+          <Field label={t('desk.tags')} value={tags} onChangeText={setTags} placeholder="vip, press" />
+          <Field label={t('desk.notes')} value={notes} onChangeText={setNotes} multiline />
+          <Button label={t('desk.save')} onPress={save} />
         </ListBody>
       </Screen>
     );
   }
 
   return (
-    <Screen title="Contacts" subtitle="People who have messaged or commented." onBack={onBack}>
+    <Screen title={t('more.contacts')} subtitle={t('desk.peopleWhoHaveMessaged')} onBack={onBack}>
       <ErrorText message={error} />
       {loading ? <Loading /> : null}
       <ListBody>
-        {items.length === 0 && !loading && !error ? <Empty label="No contacts yet." /> : null}
+        {items.length === 0 && !loading && !error ? <Empty label={t('desk.noContactsYet')} /> : null}
         {items.map((item) => (
           <Pressable
             key={idOf(item)}
@@ -886,24 +886,24 @@ export function AdvocacyScreen({ onBack }: { onBack: () => void }) {
   }, []);
 
   return (
-    <Screen title="Advocacy" subtitle="Approved posts your team can share, and how far they spread." onBack={onBack}>
+    <Screen title={t('more.advocacy')} subtitle={t('desk.approvedPostsYourTeam')} onBack={onBack}>
       <ErrorText message={error} />
       {loading ? <Loading /> : null}
       <ListBody>
-        <Text style={{ fontWeight: '700', color: color.ink, marginBottom: 8 }}>Packs</Text>
-        {packs.length === 0 && !loading && !error ? <Empty label="No advocacy packs yet." /> : null}
+        <Text style={{ fontWeight: '700', color: color.ink, marginBottom: 8 }}>{t('desk.packs')}</Text>
+        {packs.length === 0 && !loading && !error ? <Empty label={t('desk.noAdvocacyPacksYet')} /> : null}
         {packs.map((item) => (
           <Card key={idOf(item)}>
             <Text style={{ fontWeight: '700', color: color.ink }}>{item.title || textOf(item)}</Text>
             {item.body ? <Text style={{ color: color.muted, marginTop: 4 }}>{item.body}</Text> : null}
           </Card>
         ))}
-        <Text style={{ fontWeight: '700', color: color.ink, marginTop: 16, marginBottom: 8 }}>Leaderboard</Text>
-        {board.length === 0 && !loading && !error ? <Empty label="No shares yet." /> : null}
+        <Text style={{ fontWeight: '700', color: color.ink, marginTop: 16, marginBottom: 8 }}>{t('desk.leaderboard')}</Text>
+        {board.length === 0 && !loading && !error ? <Empty label={t('desk.noSharesYet')} /> : null}
         {board.map((item) => (
           <Card key={idOf(item) || item.accountId || item.handle}>
             <Text style={{ fontWeight: '700', color: color.ink }}>
-              {item.name || item.handle || item.accountId || 'Advocate'}
+              {item.name || item.handle || item.accountId || t('desk.advocate')}
             </Text>
             <Text style={{ color: color.muted, marginTop: 4 }}>{item.shares || item.count || 0} shares</Text>
           </Card>
@@ -935,7 +935,7 @@ export function IdeasScreen({ onBack }: { onBack: () => void }) {
 
   const generate = async () => {
     if (!prompt.trim()) {
-      setError('Write a prompt first.');
+      setError(t('desk.writeAPromptFirst'));
       return;
     }
     setBusy(true);
@@ -945,20 +945,20 @@ export function IdeasScreen({ onBack }: { onBack: () => void }) {
       setPrompt('');
       await load();
     } catch (err: any) {
-      setError(err?.message || 'That idea was not saved.');
+      setError(err?.message || t('desk.thatIdeaWasNot'));
     } finally {
       setBusy(false);
     }
   };
 
   return (
-    <Screen title="Ideas" subtitle="Unused drafts and fresh AI ideas, saved to your library." onBack={onBack}>
+    <Screen title={t('more.ideas')} subtitle={t('desk.unusedDraftsAndFresh')} onBack={onBack}>
       <ErrorText message={error} />
       <ListBody>
-        <Field label="Prompt" value={prompt} onChangeText={setPrompt} multiline placeholder="Product launch angles" />
-        <Button label={busy ? 'Generating…' : 'Generate idea'} onPress={generate} />
+        <Field label={t('desk.prompt')} value={prompt} onChangeText={setPrompt} multiline placeholder={t('desk.productLaunchAngles')} />
+        <Button label={busy ? t('desk.generating') : t('desk.generateIdea')} onPress={generate} />
         {loading ? <Loading /> : null}
-        {items.length === 0 && !loading && !error ? <Empty label="No unused drafts yet." /> : null}
+        {items.length === 0 && !loading && !error ? <Empty label={t('desk.noUnusedDraftsYet')} /> : null}
         {items.map((item) => (
           <Card key={idOf(item)}>
             <Text style={{ fontWeight: '700', color: color.ink }}>{item.title || textOf(item)}</Text>
@@ -1014,21 +1014,21 @@ export function BioLinksScreen({ onBack }: { onBack: () => void }) {
         settings: { bioText, bioAvatarUrl, bioLinks: links },
       });
     } catch (err: any) {
-      setError(err?.message || 'Your bio settings weren\'t saved. Please try again.');
+      setError(err?.message || t('desk.yourBioSettingsWeren'));
     } finally {
       setBusy(false);
     }
   };
 
   return (
-    <Screen title="Bio links" subtitle="Your link-in-bio page and how many clicks each link gets." onBack={onBack}>
+    <Screen title={t('more.bio')} subtitle={t('desk.yourLinkInBio')} onBack={onBack}>
       <ErrorText message={error} />
       {loading ? <Loading /> : null}
       <ListBody>
-        <Field label="Avatar URL" value={bioAvatarUrl} onChangeText={setBioAvatarUrl} />
-        <Field label="Bio" value={bioText} onChangeText={setBioText} multiline />
-        <Button label={busy ? 'Saving…' : 'Save bio'} onPress={save} />
-        {links.length === 0 && !loading && !error ? <Empty label="No bio links yet. Add them on the web app." /> : null}
+        <Field label={t('desk.avatarUrl')} value={bioAvatarUrl} onChangeText={setBioAvatarUrl} />
+        <Field label={t('desk.bio')} value={bioText} onChangeText={setBioText} multiline />
+        <Button label={busy ? t('desk.saving') : t('desk.saveBio')} onPress={save} />
+        {links.length === 0 && !loading && !error ? <Empty label={t('desk.noBioLinksYet')} /> : null}
         {links.map((link) => (
           <Card key={link.code || link.title}>
             <Text style={{ fontWeight: '700', color: color.ink }}>{link.title}</Text>

@@ -1,5 +1,7 @@
 'use client';
 
+import { T } from '@/components/i18n/t';
+import { useI18n } from '@/lib/i18n/provider';
 import * as React from 'react';
 import { Button } from '@voxera/ui';
 import { aiImagesApi, type MediaAssetRecord } from '../../lib/api/media';
@@ -13,6 +15,7 @@ const CREDITS_PER_IMAGE = 50;
  * Compose attach one straight away.
  */
 export function AiImageGenerator({ onClose, onPick }: { onClose: () => void; onPick?: (asset: MediaAssetRecord) => void }) {
+  const { t } = useI18n();
   const brandKit = useBrandKit();
   const [prompt, setPrompt] = React.useState('');
   const [aspect, setAspect] = React.useState<'square' | 'portrait' | 'landscape'>('square');
@@ -37,11 +40,11 @@ export function AiImageGenerator({ onClose, onPick }: { onClose: () => void; onP
   }
 
   return (
-    <div className="fixed inset-0 z-[80] flex items-center justify-center bg-slate-950/60 p-4" role="dialog" aria-modal="true" aria-label="Generate an image with AI">
+    <div className="fixed inset-0 z-[80] flex items-center justify-center bg-slate-950/60 p-4" role="dialog" aria-modal="true" aria-label={t('ui.aiImageGenerator.generateAnImageWithAi')}>
       <div className="max-h-[90vh] w-full max-w-2xl space-y-4 overflow-y-auto rounded-2xl bg-card p-6 shadow-2xl">
         <div className="flex items-center justify-between">
-          <h2 className="text-lg font-semibold text-ink">Generate an image with AI</h2>
-          <button type="button" className="text-slate-400 hover:text-ink" onClick={onClose} aria-label="Close">
+          <h2 className="text-lg font-semibold text-ink"><T k="ui.aiImageGenerator.generateAnImageWithAi" /></h2>
+          <button type="button" className="text-slate-400 hover:text-ink" onClick={onClose} aria-label={t('common.close')}>
             ✕
           </button>
         </div>
@@ -52,18 +55,18 @@ export function AiImageGenerator({ onClose, onPick }: { onClose: () => void; onP
             required
             minLength={3}
             maxLength={2000}
-            placeholder="A flat-lay of iced coffee and croissants on a marble table, morning light, minimal style"
+            placeholder={t('ui.aiImageGenerator.aFlatLayOfIced')}
             value={prompt}
             onChange={(e) => setPrompt(e.target.value)}
-            aria-label="Image description"
+            aria-label={t('ui.aiImageGenerator.imageDescription')}
           />
           <div className="flex flex-wrap items-center gap-3 text-sm">
-            <select className="rounded-lg border border-line bg-white px-2.5 py-1.5 dark:bg-slate-900" value={aspect} onChange={(e) => setAspect(e.target.value as typeof aspect)} aria-label="Shape">
-              <option value="square">Square (feed)</option>
-              <option value="portrait">Portrait (stories, reels)</option>
-              <option value="landscape">Landscape (YouTube, X, LinkedIn)</option>
+            <select className="rounded-lg border border-line bg-white px-2.5 py-1.5 dark:bg-slate-900" value={aspect} onChange={(e) => setAspect(e.target.value as typeof aspect)} aria-label={t('ui.aiImageGenerator.shape')}>
+              <option value="square"><T k="ui.aiImageGenerator.squareFeed" /></option>
+              <option value="portrait"><T k="ui.aiImageGenerator.portraitStoriesReels" /></option>
+              <option value="landscape"><T k="ui.aiImageGenerator.landscapeYoutubeXLinkedin" /></option>
             </select>
-            <select className="rounded-lg border border-line bg-white px-2.5 py-1.5 dark:bg-slate-900" value={count} onChange={(e) => setCount(Number(e.target.value))} aria-label="How many">
+            <select className="rounded-lg border border-line bg-white px-2.5 py-1.5 dark:bg-slate-900" value={count} onChange={(e) => setCount(Number(e.target.value))} aria-label={t('ui.aiImageGenerator.howMany')}>
               {[1, 2, 3, 4].map((n) => (
                 <option key={n} value={n}>
                   {n} image{n > 1 ? 's' : ''}
@@ -73,7 +76,7 @@ export function AiImageGenerator({ onClose, onPick }: { onClose: () => void; onP
             {brandKit?.colors?.length ? (
               <label className="flex items-center gap-1.5">
                 <input type="checkbox" checked={useBrand} onChange={(e) => setUseBrand(e.target.checked)} />
-                Use brand colours
+                <T k="ui.aiImageGenerator.useBrandColours" />
                 <span className="flex gap-0.5">
                   {brandKit.colors.slice(0, 6).map((c) => (
                     <span key={c} className="h-3 w-3 rounded-full" style={{ background: c }} />
@@ -101,7 +104,7 @@ export function AiImageGenerator({ onClose, onPick }: { onClose: () => void; onP
                 {a.url ? <img src={a.url} alt="AI-generated" className="aspect-square w-full rounded-xl object-cover" /> : null}
                 {onPick && (
                   <Button size="sm" variant="outline" className="w-full" onClick={() => onPick(a)}>
-                    Use this image
+                    <T k="ui.aiImageGenerator.useThisImage" />
                   </Button>
                 )}
               </div>

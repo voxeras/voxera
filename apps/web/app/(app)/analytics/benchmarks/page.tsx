@@ -1,5 +1,7 @@
 'use client';
 
+import { T } from '@/components/i18n/t';
+import { useI18n } from '@/lib/i18n/provider';
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { QueryErrorState } from '@/components/feedback/query-error-state';
@@ -7,8 +9,10 @@ import { Button, Input, Badge } from '@voxera/ui';
 import { analyticsDashboardsApi } from '@/lib/api/analytics-dashboards';
 import { CompetitorProfile } from '@voxera/types';
 import { confirmAction, notify } from '@/lib/feedback/notify';
+import { fmt } from '../../../../lib/i18n/format';
 
 export default function CompetitorBenchmarksPage() {
+  const { t } = useI18n();
   const [loadState, setLoadState] = useState<'loading' | 'ready' | 'error'>('loading');
   const [loadError, setLoadError] = useState<unknown>(null);
   const [competitors, setCompetitors] = useState<CompetitorProfile[]>([]);
@@ -81,9 +85,9 @@ export default function CompetitorBenchmarksPage() {
               &larr; Analytics Hub
             </Link>
           </div>
-          <h1 className="text-2xl font-semibold tracking-tight text-slate-900 dark:text-white mt-2">Competitor Intelligence & Benchmarks</h1>
+          <h1 className="text-2xl font-semibold tracking-tight text-slate-900 dark:text-white mt-2"><T k="ui.analyticsBenchmarks.competitorIntelligenceBenchmarks" /></h1>
           <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">
-            YouTube, Bluesky, and Reddit return public counts. Instagram/TikTok/LinkedIn use official discovery when the token allows it, otherwise a data partner. Industry charts stay hidden unless the partner returns rows.
+            <T k="ui.analyticsBenchmarks.youtubeBlueskyAndRedditReturn" />
           </p>
         </div>
         <Button variant="primary" onClick={() => setShowModal(true)}>
@@ -95,9 +99,9 @@ export default function CompetitorBenchmarksPage() {
       {benchmarks && (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-6">
-            <div className="text-xs text-slate-500 dark:text-slate-400 uppercase font-medium">Average subscribers</div>
+            <div className="text-xs text-slate-500 dark:text-slate-400 uppercase font-medium"><T k="ui.analyticsBenchmarks.averageSubscribers" /></div>
             <div className="text-3xl font-extrabold text-slate-900 dark:text-white mt-2">
-              {benchmarks.averageSubscribers == null ? '—' : Number(benchmarks.averageSubscribers).toLocaleString()}
+              {benchmarks.averageSubscribers == null ? '—' : fmt.number(Number(benchmarks.averageSubscribers))}
             </div>
             <div className="text-xs text-slate-400 mt-1">
               From {benchmarks.countedCompetitors || 0} of {benchmarks.trackedCompetitors} tracked accounts that returned counts
@@ -109,43 +113,43 @@ export default function CompetitorBenchmarksPage() {
       {/* Track Competitor Modal/Box */}
       {showModal && (
         <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-6 space-y-4">
-          <h2 className="text-base font-semibold text-slate-900 dark:text-white">Track New Competitor Profile</h2>
+          <h2 className="text-base font-semibold text-slate-900 dark:text-white"><T k="ui.analyticsBenchmarks.trackNewCompetitorProfile" /></h2>
           <form onSubmit={handleAdd} className="space-y-4">
             <Input
-              label="Brand / Competitor Name"
+              label={t('ui.analyticsBenchmarks.brandCompetitorName')}
               value={name}
               onChange={(e) => setName(e.target.value)}
-              placeholder="e.g. Acme Tech"
+              placeholder={t('ui.analyticsBenchmarks.eGAcmeTech')}
               fullWidth
             />
             <div className="grid grid-cols-2 gap-4">
               <div>
                 <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">
-                  Social Network
+                  <T k="ui.analyticsBenchmarks.socialNetwork" />
                 </label>
                 <select
                   value={provider}
                   onChange={(e) => setProvider(e.target.value)}
                   className="w-full text-sm rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 p-2.5 text-slate-900 dark:text-white"
                 >
-                  <option value="instagram">Instagram</option>
-                  <option value="linkedin">LinkedIn</option>
-                  <option value="twitter">Twitter / X</option>
-                  <option value="facebook">Facebook</option>
-                  <option value="youtube">YouTube</option>
+                  <option value="instagram">{'Instagram'}</option>
+                  <option value="linkedin">{'LinkedIn'}</option>
+                  <option value="twitter"><T k="ui.analyticsBenchmarks.twitterX" /></option>
+                  <option value="facebook">{'Facebook'}</option>
+                  <option value="youtube">{'YouTube'}</option>
                 </select>
               </div>
               <Input
-                label="Account Handle or Page ID"
+                label={t('ui.analyticsBenchmarks.accountHandleOrPageId')}
                 value={externalAccountId}
                 onChange={(e) => setExternalAccountId(e.target.value)}
-                placeholder="@acmetech"
+                placeholder={t('ui.analyticsBenchmarks.acmetech')}
                 fullWidth
               />
             </div>
             <div className="flex justify-end gap-2 pt-2">
-              <Button variant="outline" type="button" onClick={() => setShowModal(false)}>Cancel</Button>
-              <Button variant="primary" type="submit" isLoading={loading}>Start Tracking</Button>
+              <Button variant="outline" type="button" onClick={() => setShowModal(false)}><T k="feedback.cancel" /></Button>
+              <Button variant="primary" type="submit" isLoading={loading}><T k="ui.analyticsBenchmarks.startTracking" /></Button>
             </div>
           </form>
         </div>
@@ -156,12 +160,12 @@ export default function CompetitorBenchmarksPage() {
         <table className="w-full text-left text-sm">
           <thead className="bg-slate-50 dark:bg-slate-800/50 border-b border-slate-200 dark:border-slate-800 text-slate-500">
             <tr>
-              <th className="p-4 font-medium">Brand</th>
-              <th className="p-4 font-medium">Platform</th>
-              <th className="p-4 font-medium">Subscribers</th>
-              <th className="p-4 font-medium">Views</th>
-              <th className="p-4 font-medium">Videos</th>
-              <th className="p-4 font-medium text-right">Actions</th>
+              <th className="p-4 font-medium"><T k="ui.analyticsBenchmarks.brand" /></th>
+              <th className="p-4 font-medium"><T k="ui.analyticsBenchmarks.platform" /></th>
+              <th className="p-4 font-medium"><T k="ui.analyticsBenchmarks.subscribers" /></th>
+              <th className="p-4 font-medium"><T k="ui.analyticsBenchmarks.views" /></th>
+              <th className="p-4 font-medium"><T k="ui.analyticsBenchmarks.videos" /></th>
+              <th className="p-4 font-medium text-right"><T k="cmd.actions" /></th>
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-200 dark:divide-slate-800">
@@ -174,13 +178,13 @@ export default function CompetitorBenchmarksPage() {
             ) : loadState === 'loading' ? (
               <tr>
                 <td colSpan={6}>
-                  <span className="py-10 text-center text-sm text-slate-500">Loading…</span>
+                  <span className="py-10 text-center text-sm text-slate-500"><T k="auto.loading" /></span>
                 </td>
               </tr>
             ) : competitors.length === 0 ? (
               <tr>
                 <td colSpan={7} className="p-8 text-center text-slate-500">
-                  No competitors tracked yet. Add your first brand above to begin benchmarking.
+                  <T k="ui.analyticsBenchmarks.noCompetitorsTrackedYetAdd" />
                 </td>
               </tr>
             ) : (
@@ -193,17 +197,17 @@ export default function CompetitorBenchmarksPage() {
                     <Badge variant="outline">{c.provider.toUpperCase()}</Badge>
                   </td>
                   <td className="p-4 text-xs text-slate-600 dark:text-slate-300" colSpan={row?.note ? 3 : 1}>
-                    {row?.note || (row?.subscribers == null ? '—' : Number(row.subscribers).toLocaleString())}
+                    {row?.note || (row?.subscribers == null ? '—' : fmt.number(Number(row.subscribers)))}
                   </td>
                   {row?.note ? null : (
                     <>
-                      <td className="p-4 text-xs font-mono">{Number(row?.views || 0).toLocaleString()}</td>
-                      <td className="p-4 text-xs font-mono">{Number(row?.videoCount || 0).toLocaleString()}</td>
+                      <td className="p-4 text-xs font-mono">{fmt.number(Number(row?.views || 0))}</td>
+                      <td className="p-4 text-xs font-mono">{fmt.number(Number(row?.videoCount || 0))}</td>
                     </>
                   )}
                   <td className="p-4 text-right">
                     <Button size="sm" variant="ghost" onClick={() => handleDelete(c._id)}>
-                      Remove
+                      <T k="common.remove" />
                     </Button>
                   </td>
                 </tr>

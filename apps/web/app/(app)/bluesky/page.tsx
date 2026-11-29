@@ -1,5 +1,6 @@
 'use client';
 
+import { T } from '@/components/i18n/t';
 import { PostStudio } from '../../../components/studio/post-studio';
 import { StudioShell, useStudio } from '../../../components/studio/studio-shell';
 import { studioApi } from '../../../lib/api/studios';
@@ -18,10 +19,10 @@ function BlueskyPosts() {
       itemActions={(item) => (
         <>
           <Button size="sm" variant="outline" onClick={() => studioApi.post('bluesky', accountId, 'react', { action: 'like', uri: item.uri, cid: item.cid })}>
-            Like
+            <T k="ui.bluesky.like" />
           </Button>
           <Button size="sm" variant="outline" onClick={() => studioApi.post('bluesky', accountId, 'react', { action: 'repost', uri: item.uri, cid: item.cid })}>
-            Repost
+            <T k="ui.bluesky.repost" />
           </Button>
         </>
       )}

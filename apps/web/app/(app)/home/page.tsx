@@ -1,5 +1,6 @@
 'use client';
 
+import { T } from '@/components/i18n/t';
 import * as React from 'react';
 import Link from 'next/link';
 import { useAuthStore } from '../../../lib/auth/auth-store';
@@ -62,12 +63,12 @@ export default function HomePage() {
           </Link>
           <Link href="/social">
             <Button variant="outline" size="sm">
-              Channels
+              <T k="ui.home.channels" />
             </Button>
           </Link>
           <Link href="/analytics">
             <Button variant="outline" size="sm">
-              Analytics
+              <T k="nav.analytics" />
             </Button>
           </Link>
         </div>
@@ -82,7 +83,7 @@ export default function HomePage() {
 
       {summary?.needsYou?.length ? (
         <section className="vx-card space-y-4 p-5">
-          <h2 className="text-sm font-bold text-ink">Needs you</h2>
+          <h2 className="text-sm font-bold text-ink"><T k="ui.home.needsYou" /></h2>
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
             {summary.needsYou.map((group) => (
               <div key={group.title} className="space-y-2">
@@ -112,7 +113,7 @@ export default function HomePage() {
       ) : (
         <div className="grid grid-cols-2 gap-4 lg:grid-cols-5">
           <KpiCard
-            title="Drafts"
+            title={t('ui.home.drafts')}
             value={summary?.draftsCount ?? 0}
             href="/planner"
             icon={
@@ -122,7 +123,7 @@ export default function HomePage() {
             }
           />
           <KpiCard
-            title="In Review"
+            title={t('ui.home.inReview')}
             value={summary?.pendingApprovalsCount ?? 0}
             href="/approvals"
             icon={
@@ -132,7 +133,7 @@ export default function HomePage() {
             }
           />
           <KpiCard
-            title="Scheduled Today"
+            title={t('ui.home.scheduledToday')}
             value={summary?.scheduledTodayCount ?? 0}
             href="/calendar"
             icon={
@@ -142,7 +143,7 @@ export default function HomePage() {
             }
           />
           <KpiCard
-            title="Publishing Errors"
+            title={t('ui.home.publishingErrors')}
             value={summary?.failedPublicationsCount ?? 0}
             href="/publishing"
             variant={summary?.failedPublicationsCount ? 'error' : 'default'}
@@ -153,7 +154,7 @@ export default function HomePage() {
             }
           />
           <KpiCard
-            title="Channels"
+            title={t('ui.home.channels')}
             value={summary?.connectedAccountsCount ?? 0}
             href="/social"
             icon={
@@ -170,10 +171,10 @@ export default function HomePage() {
         <div className="space-y-3 lg:col-span-2">
           <div className="flex items-center justify-between">
             <h3 className="text-sm font-bold text-ink">
-              Upcoming Scheduled Posts
+              <T k="ui.home.upcomingScheduledPosts" />
             </h3>
             <Link href="/calendar" className="text-xs font-semibold text-primary-600 hover:text-primary-500 hover:underline">
-              Open Calendar →
+              <T k="ui.home.openCalendar" />
             </Link>
           </div>
           <UpcomingPosts publications={summary?.upcomingPublications || []} />

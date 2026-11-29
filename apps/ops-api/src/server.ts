@@ -3,6 +3,7 @@ import { connectMongo, disconnectMongo } from '@voxera/db';
 import { loadConfig } from './config';
 import { createOpsApp } from './app';
 import { logger } from './logger';
+import { startSlaWatch } from './modules/tickets/sla';
 
 async function main() {
   const config = loadConfig();
@@ -10,7 +11,10 @@ async function main() {
   await connectMongo({ uri: config.mongodbUri, readPreference: 'primary', maxPoolSize: 10, logger });
   const app = createOpsApp({ staffAuth: config.staffAuth, webOrigin: config.webOrigin, staticDir: path.resolve(__dirname, '../../ops-web/dist') });
   const server = app.listen(config.port, () => logger.info({ port: config.port }, 'ops-api listening'));
+  // Marks support SLA breaches and alerts Slack (ALERT_SLACK_WEBHOOK_URL) once per breach.
+  const stopSlaWatch = startSlaWatch();
   const shutdown = async () => {
+    stopSlaWatch();
     server.close();
     await disconnectMongo();
     process.exit(0);

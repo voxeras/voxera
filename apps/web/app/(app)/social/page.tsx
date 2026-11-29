@@ -1,5 +1,6 @@
 'use client';
 
+import { useI18n } from '@/lib/i18n/provider';
 import { T } from '../../../components/i18n/t';
 
 import * as React from 'react';
@@ -49,19 +50,20 @@ function SnapchatConnect() {
 
   return (
     <div className="rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900">
-      <h3 className="text-sm font-bold text-slate-900 dark:text-white">Snapchat</h3>
+      <h3 className="text-sm font-bold text-slate-900 dark:text-white"><T k="ui.social.snapchat" /></h3>
       <p className="mt-1 text-xs text-slate-500">
-        Connect only when SNAPCHAT_CLIENT_ID is configured. Otherwise this stays disconnected.
+        <T k="ui.social.connectOnlyWhenSnapchatClient" />
       </p>
       {note ? <p className="mt-2 text-xs text-slate-500">{note}</p> : null}
       <Button className="mt-3" size="sm" variant="outline" isLoading={busy} onClick={connect}>
-        Connect Snapchat
+        <T k="ui.social.connectSnapchat" />
       </Button>
     </div>
   );
 }
 
 function SocialAccountsContent() {
+  const { t } = useI18n();
   const router = useRouter();
   const searchParams = useSearchParams();
   const connectionSessionId = searchParams.get('connectionSessionId');
@@ -176,9 +178,7 @@ function SocialAccountsContent() {
           <T k="pages.social" />
         </h1>
         <p className="mt-1 max-w-2xl text-sm text-slate-500 dark:text-slate-400">
-          Connect Facebook Pages with Facebook Login. Instagram Professional accounts are linked through
-          that same login unless a separate Instagram App ID is configured. Inbox uses Meta webhooks;
-          insights sync on a schedule. New Pages appear after you refresh or reconnect.
+          <T k="ui.social.connectFacebookPagesWithFacebook" />
         </p>
 
         {successMessage && (
@@ -252,7 +252,7 @@ function SocialAccountsContent() {
                   }}
                   className="px-3 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 font-medium hover:bg-white/60 dark:hover:bg-slate-800/60 transition"
                 >
-                  Dismiss
+                  <T k="feedback.dismiss" />
                 </button>
               </div>
             )}
@@ -274,7 +274,7 @@ function SocialAccountsContent() {
               isLoading={isRefreshingMeta}
               onClick={handleRefreshMeta}
             >
-              Refresh Facebook & Instagram
+              <T k="ui.social.refreshFacebookInstagram" />
             </Button>
           ) : null}
         </div>
@@ -287,7 +287,7 @@ function SocialAccountsContent() {
           </div>
         ) : accounts.length === 0 ? (
           <EmptyState
-            title="No connected channels"
+            title={t('ui.social.noConnectedChannels')}
             description="Authorize your first social media channel below to start scheduling and publishing."
           />
         ) : (
@@ -306,7 +306,7 @@ function SocialAccountsContent() {
       {/* Connect New Channel Section */}
       <div className="space-y-4">
         <h2 className="text-xs font-semibold uppercase tracking-wider text-slate-500">
-          Available Social Platforms
+          <T k="ui.social.availableSocialPlatforms" />
         </h2>
         <SocialProviderList />
       </div>

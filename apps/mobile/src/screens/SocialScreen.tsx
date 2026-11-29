@@ -3,7 +3,7 @@ import { Linking, Text } from 'react-native';
 import { subscribeConnection, takeConnection } from '../services/connect';
 import { desk, idOf, rows } from '../services/desk';
 import { useSession } from '../session';
-import { Button, Card, Empty, ErrorText, Field, ListBody, Loading, Screen, color } from '../ui';
+import { Button, Card, Empty, ErrorText, Field, ListBody, Loading, Screen, color, t } from '../ui';
 
 const LABELS: Record<string, string> = {
   facebook: 'Facebook',
@@ -44,7 +44,7 @@ export function SocialScreen({ onBack, accountId }: { onBack: () => void; accoun
       setProviders(rows(providerData));
       setAccounts(rows(accountData));
     } catch (err: any) {
-      setError(err?.message || 'Your channels couldn\'t load.');
+      setError(err?.message || t('social.loadFailed'));
     } finally {
       setLoading(false);
     }
@@ -61,7 +61,7 @@ export function SocialScreen({ onBack, accountId }: { onBack: () => void; accoun
       const session = await desk.get<any>(`/api/v1/social/connection-sessions/${id}`);
       const discovered = session.discoveredAccounts || rows(session);
       const accountIds = discovered.map((account: any) => account.providerAccountId || idOf(account)).filter(Boolean);
-      if (!accountIds.length) throw new Error('That session did not include an account.');
+      if (!accountIds.length) throw new Error(t('social.noAccount'));
       await desk.post(`/api/v1/social/connection-sessions/${id}/confirm`, {
         accountIds,
         workspaceAssignments: workspace
@@ -72,7 +72,7 @@ export function SocialScreen({ onBack, accountId }: { onBack: () => void; accoun
       takeConnection();
       await load();
     } catch (err: any) {
-      setError(err?.message || 'We couldn\'t finish connecting that account. Please try again.');
+      setError(err?.message || t('social.finishFailed'));
     }
   };
 
@@ -89,35 +89,35 @@ export function SocialScreen({ onBack, accountId }: { onBack: () => void; accoun
       if (workspace) params.workspaceIds = workspace.workspaceId;
       if (provider === 'mastodon') {
         if (!host.trim()) {
-          setError('Enter the Mastodon server host.');
+          setError(t('social.needHost'));
           return;
         }
         params.instance = host.trim();
       }
       const result = await desk.get<{ authorizationUrl: string }>(`/api/v1/social/${provider}/connect`, params);
       if (!result.authorizationUrl) {
-        setError('This network did not return a connect link.');
+        setError(t('social.noLink'));
         return;
       }
       await Linking.openURL(result.authorizationUrl);
     } catch (err: any) {
-      setError(err?.message || 'Connect could not start.');
+      setError(err?.message || t('social.startFailed'));
     }
   };
 
   return (
-    <Screen title="Social Channels" subtitle={workspace?.workspaceName} onBack={onBack}>
+    <Screen title={t('more.social')} subtitle={workspace?.workspaceName} onBack={onBack}>
       <ErrorText message={error} />
       {loading ? <Loading /> : null}
       <ListBody>
-        {providers.length === 0 && !loading && !error ? <Empty label="No networks are available yet." /> : null}
+        {providers.length === 0 && !loading && !error ? <Empty label={t('social.empty')} /> : null}
         {providers.map((provider) => {
           const id = provider.provider || provider.id;
           return (
             <Card key={id}>
               <Text style={{ fontWeight: '700', color: color.ink }}>{LABELS[id] || provider.displayName || id}</Text>
               <Text style={{ color: provider.isConfigured ? color.success : color.warning, marginTop: 4 }}>
-                {provider.isConfigured ? 'Ready' : 'Unconfigured'}
+                {provider.isConfigured ? t('social.ready') : t('social.unconfigured')}
               </Text>
               <Text style={{ color: color.muted, marginTop: 4 }}>
                 {accounts.filter((account) => account.provider === id).length} connected
@@ -125,17 +125,17 @@ export function SocialScreen({ onBack, accountId }: { onBack: () => void; accoun
               {accounts.some((account) => account.provider === id && idOf(account) === accountId) ? (
                 <Text style={{ color: color.primary, marginTop: 4, fontWeight: '700' }}>Opened from Home</Text>
               ) : null}
-              {id === 'mastodon' ? <Field label="Server" value={host} onChangeText={setHost} placeholder="mastodon.social" /> : null}
+              {id === 'mastodon' ? <Field label={t('social.server')} value={host} onChangeText={setHost} placeholder="mastodon.social" /> : null}
               {id === 'telegram' ? (
                 <>
-                  <Field label="Bot token" value={botToken} onChangeText={setBotToken} />
-                  <Field label="Channel" value={channel} onChangeText={setChannel} placeholder="@channel" />
+                  <Field label={t('social.botToken')} value={botToken} onChangeText={setBotToken} />
+                  <Field label={t('social.channel')} value={channel} onChangeText={setChannel} placeholder="@channel" />
                 </>
               ) : null}
               {accounts.filter((account) => account.provider === id).map((account) => (
                 <Button
                   key={idOf(account)}
-                  label={`Disconnect ${account.displayName || account.username || id}`}
+                  label={t('social.disconnect', { name: account.displayName || account.username || id })}
                   tone="danger"
                   onPress={async () => {
                     setError(null);
@@ -143,13 +143,13 @@ export function SocialScreen({ onBack, accountId }: { onBack: () => void; accoun
                       await desk.post(`/api/v1/social/accounts/${idOf(account)}/disconnect`, {});
                       await load();
                     } catch (err: any) {
-                      setError(err?.message || 'Disconnect failed.');
+                      setError(err?.message || t('social.disconnectFailed'));
                     }
                   }}
                 />
               ))}
               <Button
-                label={provider.isConfigured ? 'Connect' : 'Unconfigured'}
+                label={provider.isConfigured ? t('social.connect') : t('social.unconfigured')}
                 tone="ghost"
                 disabled={!provider.isConfigured}
                 onPress={() => connect(id)}
@@ -157,8 +157,8 @@ export function SocialScreen({ onBack, accountId }: { onBack: () => void; accoun
             </Card>
           );
         })}
-        <Field label="Connection session" value={sessionId} onChangeText={setSessionId} placeholder="Returned after the browser finishes" />
-        <Button label="Finish connection" onPress={() => confirm(sessionId)} disabled={!sessionId} />
+        <Field label={t('social.session')} value={sessionId} onChangeText={setSessionId} placeholder={t('social.sessionHint')} />
+        <Button label={t('social.finish')} onPress={() => confirm(sessionId)} disabled={!sessionId} />
       </ListBody>
     </Screen>
   );

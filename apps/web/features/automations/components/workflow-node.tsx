@@ -1,5 +1,6 @@
 'use client';
 
+import { useI18n } from '@/lib/i18n/provider';
 import * as React from 'react';
 import { Badge } from '@voxera/ui';
 
@@ -20,6 +21,7 @@ export function WorkflowNode({
   onRemove,
   children,
 }: WorkflowNodeProps) {
+  const { t } = useI18n();
   return (
     <div className="relative rounded-2xl border border-slate-200 bg-white p-5 shadow-xs dark:border-slate-800 dark:bg-slate-900 space-y-3">
       <div className="flex items-center justify-between">
@@ -45,7 +47,7 @@ export function WorkflowNode({
           <button
             onClick={onRemove}
             className="text-slate-400 hover:text-rose-600 text-xs transition"
-            title="Delete Step"
+            title={t('ui.componentsWorkflowNode.deleteStep')}
           >
             ✕
           </button>

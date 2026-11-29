@@ -208,7 +208,11 @@ export class InboxService {
     };
   }
 
-  public async getMessages(organizationId: string, conversationId: string) {
+  public async getMessages(organizationId: string, conversationId: string, workspaceId?: string | null) {
+    // The conversation must belong to this organization (and workspace), or it doesn't exist for the caller.
+    if (!/^[0-9a-f]{24}$/i.test(conversationId)) throw new NotFoundError('Conversation not found');
+    const conv = await SocialConversationModel.exists({ _id: conversationId, organizationId, ...(workspaceId ? { workspaceId } : {}), deletedAt: null });
+    if (!conv) throw new NotFoundError('Conversation not found');
     const messages = await SocialMessageModel.find({
       organizationId,
       conversationId,
@@ -237,7 +241,7 @@ export class InboxService {
     actor: { id: string; name: string },
     data: { content: string; isInternalNote?: boolean },
     /** automated: sent by an inbox automation, so it doesn't count as the team responding. */
-    options: { automated?: boolean } = {}
+    options: { automated?: boolean; /** Tappable answers, where the network has them (Messenger, Instagram). */ quickReplies?: string[] } = {}
   ) {
     if (!workspaceId) {
       throw new BadRequestError('Workspace context is required');
@@ -288,6 +292,7 @@ export class InboxService {
         customerId: conv.customer?.id,
         text: data.content,
         metadata: (conv.metadata as Record<string, unknown> | undefined) || {},
+        ...(options.quickReplies?.length ? { quickReplies: options.quickReplies } : {}),
       });
       providerMessageId = reply.providerMessageId;
       deliveryStatus = 'sent';
@@ -315,6 +320,10 @@ export class InboxService {
       conv.lastMessageText = data.content;
       conv.lastMessageAt = new Date();
       if (!options.automated) {
+        // A person answered: any chatbot flow in this conversation stops.
+        void import('../inbox-automation/chatbot.service')
+          .then(({ stopChatbotForHuman }) => stopChatbotForHuman(conversationId))
+          .catch(() => undefined);
         // A person answered: the reply-time target is met.
         conv.unreadCount = 0;
         conv.lastRespondedAt = new Date();
@@ -360,6 +369,7 @@ export class InboxService {
 
     if (!conv) throw new NotFoundError('Conversation not found');
 
+    const wasResolved = conv.status === 'resolved' || conv.status === 'closed';
     if (updates.status) conv.status = updates.status as any;
     if (updates.priority) conv.priority = updates.priority as any;
     const previousAssignee = conv.assignedToUserId;
@@ -391,6 +401,12 @@ export class InboxService {
     }
 
     await conv.save();
+    if (!wasResolved && (conv.status === 'resolved' || conv.status === 'closed')) {
+      // Solve linked Zendesk or Freshdesk tickets; never block the inbox on it.
+      void import('../crm/crm.service')
+        .then(({ crmService }) => crmService.onConversationResolved(organizationId, conv.workspaceId, conv._id.toString()))
+        .catch(() => undefined);
+    }
     if (conv.customer?.id && (updates.tags || updates.notes !== undefined)) {
       await upsertInboxContact({
         organizationId,

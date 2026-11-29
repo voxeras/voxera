@@ -1,5 +1,7 @@
 'use client';
 
+import { T } from '@/components/i18n/t';
+import { useI18n } from '@/lib/i18n/provider';
 import * as React from 'react';
 import { Dialog, Input, Select, Button } from '@voxera/ui';
 import { useCreateOrganization } from '../../lib/query/hooks/use-organizations';
@@ -15,6 +17,7 @@ export function CreateOrganizationModal({
   onClose,
   onSuccess,
 }: CreateOrganizationModalProps) {
+  const { t } = useI18n();
   const [name, setName] = React.useState('');
   const [slug, setSlug] = React.useState('');
   const [industry, setIndustry] = React.useState('technology');
@@ -57,7 +60,7 @@ export function CreateOrganizationModal({
     <Dialog
       isOpen={isOpen}
       onClose={onClose}
-      title="Create New Organization"
+      title={t('ui.createOrganizationModal.createNewOrganization')}
       description="Organizations are top-level tenant boundaries for teams, workspaces, and billing."
       maxWidth="md"
     >
@@ -69,15 +72,15 @@ export function CreateOrganizationModal({
         )}
 
         <Input
-          label="Organization Name"
-          placeholder="e.g. Acme Corporation"
+          label={t('ui.organizationsOrganizationIdSettings.organizationName')}
+          placeholder={t('ui.createOrganizationModal.eGAcmeCorporation')}
           value={name}
           onChange={handleNameChange}
           required
         />
 
         <Input
-          label="Organization Slug (URL identifier)"
+          label={t('ui.createOrganizationModal.organizationSlugUrlIdentifier')}
           placeholder="acme-corp"
           value={slug}
           onChange={(e) => setSlug(e.target.value)}
@@ -85,7 +88,7 @@ export function CreateOrganizationModal({
 
         <div className="grid grid-cols-2 gap-3">
           <Select
-            label="Industry"
+            label={t('ui.organizationsOrganizationIdSettings.industry')}
             value={industry}
             onChange={(e: any) => setIndustry(e.target.value)}
             options={[
@@ -98,7 +101,7 @@ export function CreateOrganizationModal({
           />
 
           <Select
-            label="Default Timezone"
+            label={t('ui.organizationsOrganizationIdSettings.defaultTimezone')}
             value={timezone}
             onChange={(e: any) => setTimezone(e.target.value)}
             options={[
@@ -112,16 +115,16 @@ export function CreateOrganizationModal({
         </div>
 
         <Input
-          label="Billing Email (Optional)"
+          label={t('ui.createOrganizationModal.billingEmailOptional')}
           type="email"
-          placeholder="billing@acme.com"
+          placeholder={t('ui.createOrganizationModal.billingAcmeCom')}
           value={billingEmail}
           onChange={(e) => setBillingEmail(e.target.value)}
         />
 
         <div className="flex justify-end gap-2 pt-3 border-t border-slate-100 dark:border-slate-800">
           <Button variant="outline" size="sm" type="button" onClick={onClose}>
-            Cancel
+            <T k="feedback.cancel" />
           </Button>
           <Button
             variant="default"
@@ -129,7 +132,7 @@ export function CreateOrganizationModal({
             type="submit"
             isLoading={createMutation.isPending}
           >
-            Create Organization
+            <T k="ui.createOrganizationModal.createOrganization" />
           </Button>
         </div>
       </form>

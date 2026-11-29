@@ -1,3 +1,4 @@
+import { enforceOrgRateLimit } from './org-rate-limit';
 import { Request, Response, NextFunction } from 'express';
 import { OrganizationModel } from '@voxera/db/models/organization.model';
 import { OrganizationMembershipModel } from '@voxera/db/models/organization-membership.model';
@@ -163,7 +164,9 @@ function createTenantMiddleware(options: TenantContextOptions = { requireOrg: tr
     };
 
     req.tenantContext = tenantContext;
-    next();
+    // Tests exercise many routes per second for one organization; the limiter has its own tests.
+    if (process.env.NODE_ENV === 'test' && process.env.ORG_RATE_LIMIT !== 'on') return next();
+    return enforceOrgRateLimit(req, _res, next);
   };
 }
 

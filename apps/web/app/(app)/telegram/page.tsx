@@ -1,5 +1,6 @@
 'use client';
 
+import { T } from '@/components/i18n/t';
 import { PostStudio } from '../../../components/studio/post-studio';
 import { StudioShell, useStudio } from '../../../components/studio/studio-shell';
 import { studioApi } from '../../../lib/api/studios';
@@ -21,7 +22,7 @@ function TelegramPosts() {
         commentsEnabled={Boolean(capabilities?.linkedChatId)}
         itemActions={(item) => (
           <Button size="sm" variant="outline" onClick={() => studioApi.post('telegram', accountId, `posts/${encodeURIComponent(item.id)}/pin`, {})}>
-            Pin
+            <T k="ui.pinterest.pin" />
           </Button>
         )}
       />

@@ -24,7 +24,7 @@ export const updateOrganizationSchema = z.object({
     .object({
       defaultTimezone: z.string().optional(),
       defaultLocale: z.string().optional(),
-      features: z.record(z.boolean()).optional(),
+      features: z.record(z.string(), z.boolean()).optional(),
     })
     .optional(),
   branding: z

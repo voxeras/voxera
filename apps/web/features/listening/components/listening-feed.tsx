@@ -1,5 +1,6 @@
 'use client';
 
+import { useI18n } from '@/lib/i18n/provider';
 import * as React from 'react';
 import { MentionCard } from './mention-card';
 import { Spinner, EmptyState } from '@voxera/ui';
@@ -12,6 +13,7 @@ export function ListeningFeed({
   mentions: ListeningMention[];
   isLoading?: boolean;
 }) {
+  const { t } = useI18n();
   if (isLoading) {
     return (
       <div className="flex h-64 items-center justify-center">
@@ -23,7 +25,7 @@ export function ListeningFeed({
   if (mentions.length === 0) {
     return (
       <EmptyState
-        title="No Mentions Discovered"
+        title={t('ui.componentsListeningFeed.noMentionsDiscovered')}
         description="No social posts or comments matched your listening query criteria."
       />
     );

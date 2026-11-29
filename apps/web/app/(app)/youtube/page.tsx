@@ -1,11 +1,13 @@
 'use client';
 
+import { useI18n } from '@/lib/i18n/provider';
 import * as React from 'react';
 import { useYoutubeStudio } from '../../../components/youtube/studio-context';
 import { youtubeApi } from '../../../lib/api/youtube';
 import { MetricCard, Spinner } from '@voxera/ui';
 
 export default function YoutubeChannelPage() {
+  const { t } = useI18n();
   const { accountId } = useYoutubeStudio();
   const [channel, setChannel] = React.useState<any>(null);
   const [error, setError] = React.useState<string | null>(null);
@@ -43,10 +45,10 @@ export default function YoutubeChannelPage() {
         </div>
       </div>
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <MetricCard label="Subscribers" value={stats.subscriberCount || '0'} />
-        <MetricCard label="Views" value={stats.viewCount || '0'} />
-        <MetricCard label="Videos" value={stats.videoCount || '0'} />
-        <MetricCard label="Uploads playlist" value={channel.uploadsPlaylistId ? 'Ready' : 'Missing'} />
+        <MetricCard label={t('ui.analyticsBenchmarks.subscribers')} value={stats.subscriberCount || '0'} />
+        <MetricCard label={t('ui.analyticsBenchmarks.views')} value={stats.viewCount || '0'} />
+        <MetricCard label={t('ui.analyticsBenchmarks.videos')} value={stats.videoCount || '0'} />
+        <MetricCard label={t('ui.youtube.uploadsPlaylist')} value={channel.uploadsPlaylistId ? 'Ready' : 'Missing'} />
       </div>
       <p className="max-w-3xl text-sm text-slate-600 dark:text-slate-300">{channel.description}</p>
     </div>

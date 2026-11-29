@@ -1,5 +1,6 @@
 'use client';
 
+import { T } from '@/components/i18n/t';
 import * as React from 'react';
 
 export interface YouTubePreviewProps {
@@ -33,7 +34,7 @@ export function YouTubePreview({
                   <path d="M8 5v14l11-7z" />
                 </svg>
               </div>
-              <span className="mt-2 text-xs font-semibold text-slate-300">YouTube Video Preview</span>
+              <span className="mt-2 text-xs font-semibold text-slate-300"><T k="ui.previewsYoutubePreview.youtubeVideoPreview" /></span>
             </div>
           )}
 
@@ -98,7 +99,7 @@ export function YouTubePreview({
                 <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z" />
               </svg>
             </div>
-            <span className="text-[11px] text-slate-400">Just now</span>
+            <span className="text-[11px] text-slate-400"><T k="ui.previewsFacebookPreview.justNow" /></span>
           </div>
         </div>
 

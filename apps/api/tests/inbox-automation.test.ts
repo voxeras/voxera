@@ -12,6 +12,7 @@ import { WorkspaceModel } from '@voxera/db/models/workspace.model';
 import { AiService } from '../src/modules/ai/ai.service';
 import { InboxService } from '../src/modules/inbox/inbox.service';
 import { mockQuery } from './setup/mock-query';
+import * as chatbot from '../src/modules/inbox-automation/chatbot.service';
 
 const weekdays = [1, 2, 3, 4, 5].map((day) => ({ day, start: '09:00', end: '18:00' }));
 
@@ -58,6 +59,17 @@ describe('incoming message hook', () => {
     jest.restoreAllMocks();
     jest.spyOn(runner, 'enqueueAutomations').mockResolvedValue(undefined);
     jest.spyOn(SocialConversationModel, 'updateOne').mockResolvedValue({ modifiedCount: 1 } as never);
+    jest.spyOn(chatbot, 'handleChatbot').mockResolvedValue(false);
+  });
+
+  it('lets a chatbot flow answer instead of the away message and rules', async () => {
+    jest.spyOn(SocialConversationModel, 'findOne').mockResolvedValue({ _id: 'c1', priority: 'normal', providerConversationId: 't_1', slaDueAt: new Date(), awayRepliedAt: null } as never);
+    jest.spyOn(automated, 'getInboxSettings').mockResolvedValue(settings() as never);
+    (chatbot.handleChatbot as jest.Mock).mockResolvedValue(true);
+    const send = jest.spyOn(automated, 'sendAutomatedReply').mockResolvedValue({} as never);
+    await onIncomingMessage({ organizationId: 'o', workspaceId: 'w', conversationId: 'c1', text: 'price', provider: 'facebook' });
+    expect(send).not.toHaveBeenCalled();
+    expect(runner.enqueueAutomations).not.toHaveBeenCalled();
   });
 
   it('starts the reply timer once and sends one away message to a DM', async () => {

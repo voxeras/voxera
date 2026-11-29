@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Text } from 'react-native';
 import { desk, idOf, rows, textOf } from '../services/desk';
 import { useSession } from '../session';
-import { Button, Card, Empty, ErrorText, ListBody, Loading, Screen, color } from '../ui';
+import { Button, Card, Empty, ErrorText, ListBody, Loading, Screen, color, t } from '../ui';
 
 export function ResourceScreen({
   title,
@@ -54,15 +54,15 @@ export function WorkspacesScreen({ onBack }: { onBack: () => void }) {
   }, [refreshChoices]);
 
   return (
-    <Screen title="Workspaces" subtitle={workspace?.workspaceName} onBack={onBack}>
+    <Screen title={t('more.workspaces')} subtitle={workspace?.workspaceName} onBack={onBack}>
       <ErrorText message={error} />
       <ListBody>
-        {choices.length === 0 ? <Empty label="You don't belong to any other workspaces." /> : null}
+        {choices.length === 0 ? <Empty label={t('resource.noWorkspaces')} /> : null}
         {choices.map((choice) => (
           <Card key={choice.workspaceId}>
             <Text style={{ fontWeight: '700', color: color.ink }}>{choice.workspaceName}</Text>
             <Text style={{ color: color.muted, marginTop: 4 }}>{choice.orgName}</Text>
-            <Button label={workspace?.workspaceId === choice.workspaceId ? 'Current workspace' : 'Switch'} tone="ghost" onPress={() => chooseWorkspace(choice)} />
+            <Button label={workspace?.workspaceId === choice.workspaceId ? t('resource.current') : t('resource.switch')} tone="ghost" onPress={() => chooseWorkspace(choice)} />
           </Card>
         ))}
       </ListBody>
@@ -88,11 +88,11 @@ export function AnalyticsScreen({ onBack }: { onBack: () => void }) {
     : [];
 
   return (
-    <Screen title="Analytics" subtitle="Performance across your connected channels." onBack={onBack}>
+    <Screen title={t('more.analytics')} subtitle={t('resource.analyticsSubtitle')} onBack={onBack}>
       <ErrorText message={error} />
       {loading ? <Loading /> : null}
       <ListBody>
-        {entries.length === 0 && !loading && !error ? <Empty label="No figures yet. They appear once your channels have activity." /> : null}
+        {entries.length === 0 && !loading && !error ? <Empty label={t('resource.noFigures')} /> : null}
         {entries.map(([key, value]) => (
           <Card key={key}>
             <Text style={{ color: color.muted, fontSize: 11, fontWeight: '700', letterSpacing: 0.6, textTransform: 'uppercase' }}>{key}</Text>

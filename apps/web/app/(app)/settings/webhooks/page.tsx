@@ -1,5 +1,7 @@
 'use client';
 
+import { T } from '@/components/i18n/t';
+import { useI18n } from '@/lib/i18n/provider';
 import * as React from 'react';
 import { useWebhooks, useCreateWebhook, useDeleteWebhook } from '../../../../lib/query/hooks/use-developer';
 import { Button, Input, Badge, Dialog, Spinner, EmptyState } from '@voxera/ui';
@@ -8,6 +10,7 @@ import { QueryErrorState } from '@/components/feedback/query-error-state';
 import { notify } from '@/lib/feedback/notify';
 
 export default function WebhookSettingsPage() {
+  const { t } = useI18n();
   const { data: webhooks = EMPTY_LIST, isLoading, isError: loadFailed, error: loadError, refetch: retryLoad } = useWebhooks();
   const createMutation = useCreateWebhook();
   const deleteMutation = useDeleteWebhook();
@@ -39,10 +42,10 @@ export default function WebhookSettingsPage() {
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h2 className="text-lg font-semibold tracking-tight text-slate-900 dark:text-white">
-            Webhook Endpoints
+            <T k="ui.settingsWebhooks.webhookEndpoints" />
           </h2>
           <p className="mt-1 max-w-2xl text-sm text-slate-500 dark:text-slate-400">
-            Receive authenticated HTTP POST callbacks when publishing and engagement events happen.
+            <T k="ui.settingsWebhooks.receiveAuthenticatedHttpPostCallbacks" />
           </p>
         </div>
 
@@ -59,7 +62,7 @@ export default function WebhookSettingsPage() {
         </div>
       ) : webhooks.length === 0 ? (
         <EmptyState
-          title="No Webhooks Configured"
+          title={t('ui.settingsWebhooks.noWebhooksConfigured')}
           description="Register an HTTPS endpoint to stream real-time events to your external backend."
         />
       ) : (
@@ -100,7 +103,7 @@ export default function WebhookSettingsPage() {
                   onClick={() => deleteMutation.mutate(wh.id)}
                   className="text-xs"
                 >
-                  Delete
+                  <T k="common.delete" />
                 </Button>
               </div>
             </div>
@@ -112,29 +115,29 @@ export default function WebhookSettingsPage() {
       <Dialog
         isOpen={isModalOpen}
         onClose={() => setIsModalOpen(false)}
-        title="Add Webhook Endpoint"
+        title={t('ui.settingsWebhooks.addWebhookEndpoint')}
         maxWidth="md"
       >
         <form onSubmit={handleCreate} className="space-y-4 pt-2">
           <Input
-            label="Endpoint URL (Must be HTTPS)"
+            label={t('ui.settingsWebhooks.endpointUrlMustBeHttps')}
             placeholder="https://api.yourcompany.com/webhooks/voxera"
             value={url}
             onChange={(e) => setUrl(e.target.value)}
             required
           />
           <Input
-            label="Description (Optional)"
-            placeholder="e.g. Primary server event stream"
+            label={t('ui.analyticsCustomMetrics.descriptionOptional')}
+            placeholder={t('ui.settingsWebhooks.eGPrimaryServerEvent')}
             value={description}
             onChange={(e) => setDescription(e.target.value)}
           />
           <div className="flex justify-end gap-2 pt-3 border-t border-slate-100 dark:border-slate-800">
             <Button variant="outline" size="sm" type="button" onClick={() => setIsModalOpen(false)}>
-              Cancel
+              <T k="feedback.cancel" />
             </Button>
             <Button variant="default" size="sm" type="submit" isLoading={createMutation.isPending}>
-              Register Webhook
+              <T k="ui.settingsWebhooks.registerWebhook" />
             </Button>
           </div>
         </form>

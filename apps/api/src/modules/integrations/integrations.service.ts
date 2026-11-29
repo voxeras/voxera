@@ -6,6 +6,7 @@ import { config, shopifyReady } from '../../config/index';
 import { mediaService } from '../media/media.service';
 import type { TenantContext } from '@voxera/types';
 import { ZendeskClient, parseZendeskCredentials } from '../crm/zendesk.client';
+import { FreshdeskClient, normalizeFreshdeskDomain, parseFreshdeskCredentials } from '../crm/freshdesk.client';
 
 export type DestinationKind = 'webhook' | 'token' | 'oauth';
 
@@ -64,7 +65,7 @@ export const INTEGRATION_CATALOG: Array<{
     name: 'HubSpot CRM',
     category: 'crm',
     kind: 'token',
-    description: 'Private app token. Voxera creates a CRM note when a post goes live or fails.',
+    description: 'Private app token (contacts and deals scopes). Create deals from inbox conversations, log them to the timeline, and get a note when a post goes live or fails.',
   },
   {
     integrationId: 'int-zendesk',
@@ -72,6 +73,13 @@ export const INTEGRATION_CATALOG: Array<{
     category: 'crm',
     kind: 'token',
     description: 'Agent email and API token. Turn inbox conversations into Zendesk tickets and see their status in Voxera.',
+  },
+  {
+    integrationId: 'int-freshdesk',
+    name: 'Freshdesk',
+    category: 'crm',
+    kind: 'token',
+    description: 'Helpdesk domain and agent API key. Turn inbox conversations into Freshdesk tickets; resolving the conversation resolves the ticket.',
   },
   {
     integrationId: 'int-salesforce',
@@ -129,6 +137,7 @@ function present(connection: {
     lastDeliveryAt: typeof config.lastDeliveryAt === 'string' ? config.lastDeliveryAt : null,
     lastDeliveryError: typeof config.lastDeliveryError === 'string' ? config.lastDeliveryError : null,
     events: Array.isArray(config.events) ? config.events : [...INTEGRATION_EVENTS],
+    twoWaySync: Boolean((config.zendeskSync as { webhookId?: string } | undefined)?.webhookId),
   };
 }
 
@@ -179,6 +188,15 @@ export class IntegrationsService {
       });
       secret = JSON.stringify(creds);
     }
+    if (integrationId === 'int-freshdesk') {
+      const domain = normalizeFreshdeskDomain(fields?.domain || '');
+      if (!/^[a-z0-9][a-z0-9-]{0,62}$/.test(domain)) throw new BadRequestError('Enter your Freshdesk domain, e.g. "acme" for acme.freshdesk.com');
+      const creds = { domain, apiKey: secret };
+      await new FreshdeskClient(creds).verify().catch((err: Error) => {
+        throw new BadRequestError(err.message);
+      });
+      secret = JSON.stringify(creds);
+    }
     if (spec.kind === 'webhook') {
       let url: URL;
       try {
@@ -187,7 +205,7 @@ export class IntegrationsService {
         throw new BadRequestError('Paste an https webhook URL');
       }
       if (url.protocol !== 'https:') throw new BadRequestError('The webhook URL must start with https://');
-    } else if (integrationId !== 'int-zendesk' && secret.length < 8) {
+    } else if (integrationId !== 'int-zendesk' && integrationId !== 'int-freshdesk' && secret.length < 8) {
       throw new BadRequestError(
         integrationId === 'int-dropbox'
           ? 'Paste a Dropbox refresh token'
@@ -275,10 +293,12 @@ export class IntegrationsService {
       credentialsEncrypted: { $nin: [null, ''] },
     });
     if (!connection) throw new BadRequestError('Save a destination first.');
-    if (integrationId === 'int-zendesk' || integrationId === 'int-salesforce') {
+    if (integrationId === 'int-zendesk' || integrationId === 'int-salesforce' || integrationId === 'int-freshdesk') {
       // These act on conversations rather than receive events: "test" checks the credentials.
       try {
-        if (integrationId === 'int-zendesk') {
+        if (integrationId === 'int-freshdesk') {
+          await new FreshdeskClient(parseFreshdeskCredentials(decryptIntegrationSecret(connection.credentialsEncrypted!))).verify();
+        } else if (integrationId === 'int-zendesk') {
           await new ZendeskClient(parseZendeskCredentials(decryptIntegrationSecret(connection.credentialsEncrypted!))).verify();
         } else {
           const tokens = JSON.parse(decryptIntegrationSecret(connection.credentialsEncrypted!));

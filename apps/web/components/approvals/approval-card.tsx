@@ -1,8 +1,10 @@
 'use client';
 
+import { T } from '@/components/i18n/t';
 import * as React from 'react';
 import { ApprovalStatusBadge, Button } from '@voxera/ui';
 import { apiClient } from '../../lib/api/client';
+import { fmt } from '../../lib/i18n/format';
 
 export interface ApprovalCardProps {
   request: any;
@@ -29,7 +31,7 @@ export function ApprovalCard({ request, onReview }: ApprovalCardProps) {
         </p>
 
         <div className="flex items-center justify-between border-t border-slate-100 pt-3 text-[11px] text-slate-400 dark:border-slate-800">
-          <span>Submitted {new Date(request.createdAt).toLocaleDateString()}</span>
+          <span>Submitted {fmt.date(request.createdAt)}</span>
           <span>Version #{request.contentVersion}</span>
         </div>
       </div>
@@ -41,7 +43,7 @@ export function ApprovalCard({ request, onReview }: ApprovalCardProps) {
           className="w-full text-xs font-semibold"
           onClick={() => onReview?.(request)}
         >
-          Review & Decide
+          <T k="ui.approvalsApprovalCard.reviewDecide" />
         </Button>
         <Button
           variant="ghost"
@@ -56,7 +58,7 @@ export function ApprovalCard({ request, onReview }: ApprovalCardProps) {
             await navigator.clipboard.writeText(url).catch(() => undefined);
           }}
         >
-          Client link
+          <T k="ui.approvalsApprovalCard.clientLink" />
         </Button>
         {link ? <p className="break-all text-[11px] text-slate-500">{link}</p> : null}
       </div>

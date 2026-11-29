@@ -1,5 +1,6 @@
 'use client';
 
+import { T } from '@/components/i18n/t';
 import { PostStudio } from '../../../components/studio/post-studio';
 import { StudioShell, useStudio } from '../../../components/studio/studio-shell';
 import { studioApi } from '../../../lib/api/studios';
@@ -21,15 +22,15 @@ function RedditPosts() {
         const canModerate = moderated.includes(String(item.subreddit || '').toLowerCase());
         return (
           <>
-            <Button size="sm" variant="outline" onClick={() => studioApi.post('reddit', accountId, `posts/${encodeURIComponent(item.id)}/vote`, { dir: 1 })}>Upvote</Button>
-            <Button size="sm" variant="outline" onClick={() => studioApi.post('reddit', accountId, `posts/${encodeURIComponent(item.id)}/vote`, { dir: -1 })}>Downvote</Button>
+            <Button size="sm" variant="outline" onClick={() => studioApi.post('reddit', accountId, `posts/${encodeURIComponent(item.id)}/vote`, { dir: 1 })}><T k="ui.reddit.upvote" /></Button>
+            <Button size="sm" variant="outline" onClick={() => studioApi.post('reddit', accountId, `posts/${encodeURIComponent(item.id)}/vote`, { dir: -1 })}><T k="ui.reddit.downvote" /></Button>
             {canModerate ? (
               <>
-                <Button size="sm" variant="outline" onClick={() => studioApi.post('reddit', accountId, 'moderate', { action: 'approve', id: item.id })}>Approve</Button>
-                <Button size="sm" variant="outline" onClick={() => studioApi.post('reddit', accountId, 'moderate', { action: 'remove', id: item.id })}>Remove</Button>
-                <Button size="sm" variant="outline" onClick={() => studioApi.post('reddit', accountId, 'moderate', { action: 'distinguish', id: item.id })}>Distinguish</Button>
-                <Button size="sm" variant="outline" onClick={() => studioApi.post('reddit', accountId, 'moderate', { action: 'sticky', id: item.id })}>Sticky</Button>
-                <Button size="sm" variant="outline" onClick={() => studioApi.post('reddit', accountId, 'moderate', { action: 'lock', id: item.id })}>Lock</Button>
+                <Button size="sm" variant="outline" onClick={() => studioApi.post('reddit', accountId, 'moderate', { action: 'approve', id: item.id })}><T k="ui.reddit.approve" /></Button>
+                <Button size="sm" variant="outline" onClick={() => studioApi.post('reddit', accountId, 'moderate', { action: 'remove', id: item.id })}><T k="common.remove" /></Button>
+                <Button size="sm" variant="outline" onClick={() => studioApi.post('reddit', accountId, 'moderate', { action: 'distinguish', id: item.id })}><T k="ui.reddit.distinguish" /></Button>
+                <Button size="sm" variant="outline" onClick={() => studioApi.post('reddit', accountId, 'moderate', { action: 'sticky', id: item.id })}><T k="ui.reddit.sticky" /></Button>
+                <Button size="sm" variant="outline" onClick={() => studioApi.post('reddit', accountId, 'moderate', { action: 'lock', id: item.id })}><T k="ui.reddit.lock" /></Button>
               </>
             ) : null}
           </>

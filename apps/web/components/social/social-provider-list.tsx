@@ -1,5 +1,7 @@
 'use client';
 
+import { T } from '@/components/i18n/t';
+import { useI18n } from '@/lib/i18n/provider';
 import * as React from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useQuery } from '@tanstack/react-query';
@@ -119,6 +121,7 @@ const PROVIDER_LABELS: Record<string, string> = {
 };
 
 export function SocialProviderList() {
+  const { t } = useI18n();
   const router = useRouter();
   const { full } = usePlanRoom();
   const [connectingProvider, setConnectingProvider] = React.useState<string | null>(null);
@@ -208,7 +211,7 @@ export function SocialProviderList() {
     <>
       {full.socialAccounts ? (
         <p className="mb-3 text-sm text-amber-700 dark:text-amber-300">
-          Your plan is at its social account limit. Upgrade to connect another.
+          <T k="ui.socialProviderList.yourPlanIsAtIts" />
         </p>
       ) : null}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
@@ -282,40 +285,38 @@ export function SocialProviderList() {
         description="OAuth credentials are required on the server to enable channel linking."
         footer={
           <Button variant="default" size="sm" onClick={() => setSetupModalProvider(null)}>
-            Got it
+            <T k="ui.socialProviderList.gotIt" />
           </Button>
         }
       >
         <div className="space-y-4 text-xs">
           <div className="rounded-lg bg-amber-50 p-3.5 border border-amber-200 text-amber-900 dark:bg-amber-950/40 dark:border-amber-900 dark:text-amber-200">
-            <p className="font-semibold">Server Environment Variables Needed</p>
+            <p className="font-semibold"><T k="ui.socialProviderList.serverEnvironmentVariablesNeeded" /></p>
             <p className="mt-1 text-[11px] opacity-90">
               To connect real accounts with {setupModalProvider}, add the following credentials to your
-              Render environment variables dashboard or <code>.env</code> file:
+              Render environment variables dashboard or <code>.env</code>{' '}<T k="ui.socialProviderList.file" />
             </p>
           </div>
 
           {setupModalProvider === 'facebook' ? (
             <div className="rounded-lg border border-sky-200 bg-sky-50 p-3.5 text-[11px] text-sky-950 dark:border-sky-900 dark:bg-sky-950/40 dark:text-sky-100">
-              <p className="font-semibold">Facebook Developer Console (required)</p>
+              <p className="font-semibold"><T k="ui.socialProviderList.facebookDeveloperConsoleRequired" /></p>
               <ol className="mt-2 list-decimal space-y-1 pl-4 opacity-90">
-                <li>Open your app at developers.facebook.com → Facebook Login → Settings.</li>
-                <li>Turn on Client OAuth Login and Web OAuth Login.</li>
+                <li><T k="ui.socialProviderList.openYourAppAtDevelopers" /></li>
+                <li><T k="ui.socialProviderList.turnOnClientOauthLogin" /></li>
                 <li>
-                  Under Valid OAuth Redirect URIs, add this URL exactly (no trailing slash):
+                  <T k="ui.socialProviderList.underValidOauthRedirectUris" />
                 </li>
               </ol>
               <code className="mt-2 block break-all rounded-md bg-white/80 px-2 py-1.5 font-mono text-[10px] dark:bg-slate-950/60">
                 {selectedEnvVars?.callback}
               </code>
               <p className="mt-2 opacity-90">
-                Also add App Domain <span className="font-mono">{API_HOST}</span> and
-                your web app domain. If the app is in Development mode, add your Facebook user as an
-                Admin/Developer/Tester.
+                <T k="ui.socialProviderList.alsoAddAppDomain" />{' '}<span className="font-mono">{API_HOST}</span>{' '}<T k="ui.socialProviderList.andYourWebAppDomain" />
               </p>
-              <p className="mt-2 font-semibold">Webhooks (inbox)</p>
+              <p className="mt-2 font-semibold"><T k="ui.socialProviderList.webhooksInbox" /></p>
               <p className="mt-1 opacity-90">
-                In Webhooks, use this callback and subscribe the Page to messages and feed:
+                <T k="ui.socialProviderList.inWebhooksUseThisCallback" />
               </p>
               <code className="mt-2 block break-all rounded-md bg-white/80 px-2 py-1.5 font-mono text-[10px] dark:bg-slate-950/60">
                 {API_ORIGIN}/api/v1/webhooks/facebook
@@ -325,30 +326,25 @@ export function SocialProviderList() {
 
           {setupModalProvider === 'instagram' ? (
             <div className="rounded-lg border border-sky-200 bg-sky-50 p-3.5 text-[11px] text-sky-950 dark:border-sky-900 dark:bg-sky-950/40 dark:text-sky-100">
-              <p className="font-semibold">Instagram App ID (different from Facebook App ID)</p>
+              <p className="font-semibold"><T k="ui.socialProviderList.instagramAppIdDifferentFrom" /></p>
               <ol className="mt-2 list-decimal space-y-1 pl-4 opacity-90">
                 <li>
-                  Open developers.facebook.com → your app → Instagram → API setup with Instagram
-                  login → Business login settings.
+                  <T k="ui.socialProviderList.openDevelopersFacebookComYour" />
                 </li>
                 <li>
-                  Copy the Instagram App ID and Instagram App Secret. Do not reuse the Facebook App
-                  ID at the top of the dashboard — that produces Instagram’s “page isn’t available”
-                  screen.
+                  <T k="ui.socialProviderList.copyTheInstagramAppId" />
                 </li>
                 <li>
-                  Under OAuth redirect URIs, add this URL exactly (no trailing slash):
+                  <T k="ui.socialProviderList.underOauthRedirectUrisAdd" />
                 </li>
               </ol>
               <code className="mt-2 block break-all rounded-md bg-white/80 px-2 py-1.5 font-mono text-[10px] dark:bg-slate-950/60">
                 {selectedEnvVars?.callback}
               </code>
               <p className="mt-2 opacity-90">
-                Until those Instagram App credentials are set, Connect Instagram uses Facebook Login
-                so the account can still be linked. The Instagram account must be Professional or
-                Creator and linked to a Facebook Page.
+                <T k="ui.socialProviderList.untilThoseInstagramAppCredentials" />
               </p>
-              <p className="mt-2 font-semibold">Webhooks (inbox)</p>
+              <p className="mt-2 font-semibold"><T k="ui.socialProviderList.webhooksInbox" /></p>
               <code className="mt-2 block break-all rounded-md bg-white/80 px-2 py-1.5 font-mono text-[10px] dark:bg-slate-950/60">
                 {API_ORIGIN}/api/v1/webhooks/instagram
               </code>
@@ -376,14 +372,14 @@ export function SocialProviderList() {
 
           <p className="text-[11px] text-slate-500 dark:text-slate-400">
             Once added, restart the backend service and this provider will automatically change to{' '}
-            <strong className="text-emerald-600 dark:text-emerald-400">Ready</strong> status.
+            <strong className="text-emerald-600 dark:text-emerald-400"><T k="ui.socialProviderList.ready" /></strong>{' '}<T k="ui.socialProviderList.status" />
           </p>
         </div>
       </Dialog>
 
-      <Dialog isOpen={showMastodon} onClose={() => setShowMastodon(false)} title="Connect Mastodon" description="Enter the server address. Voxera registers itself there, then opens the login.">
+      <Dialog isOpen={showMastodon} onClose={() => setShowMastodon(false)} title={t('ui.socialProviderList.connectMastodon')} description="Enter the server address. Voxera registers itself there, then opens the login.">
         <div className="space-y-3">
-          <Input label="Server" value={mastodonHost} placeholder="mastodon.social" onChange={(event) => setMastodonHost(event.target.value)} />
+          <Input label={t('ui.socialProviderList.server')} value={mastodonHost} placeholder={t('ui.socialProviderList.mastodonSocial')} onChange={(event) => setMastodonHost(event.target.value)} />
           <Button
             onClick={async () => {
               setConnectingProvider('mastodon');
@@ -396,15 +392,15 @@ export function SocialProviderList() {
               }
             }}
           >
-            Continue
+            <T k="ui.socialProviderList.continue" />
           </Button>
         </div>
       </Dialog>
 
-      <Dialog isOpen={showTelegram} onClose={() => setShowTelegram(false)} title="Connect Telegram" description="The bot must already be an administrator of the channel.">
+      <Dialog isOpen={showTelegram} onClose={() => setShowTelegram(false)} title={t('ui.socialProviderList.connectTelegram')} description="The bot must already be an administrator of the channel.">
         <div className="space-y-3">
-          <Input label="Bot token" value={botToken} onChange={(event) => setBotToken(event.target.value)} />
-          <Input label="Channel" value={channel} placeholder="@channel" onChange={(event) => setChannel(event.target.value)} />
+          <Input label={t('ui.socialProviderList.botToken')} value={botToken} onChange={(event) => setBotToken(event.target.value)} />
+          <Input label={t('ui.youtube.channel')} value={channel} placeholder={t('ui.socialProviderList.channel')} onChange={(event) => setChannel(event.target.value)} />
           <Button
             onClick={async () => {
               setConnectingProvider('telegram');
@@ -417,7 +413,7 @@ export function SocialProviderList() {
               }
             }}
           >
-            Connect channel
+            <T k="ui.socialProviderList.connectChannel" />
           </Button>
         </div>
       </Dialog>

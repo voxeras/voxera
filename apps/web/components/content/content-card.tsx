@@ -1,9 +1,11 @@
 'use client';
 
+import { T } from '@/components/i18n/t';
 import * as React from 'react';
 import Link from 'next/link';
 import { ContentStatusBadge, Button } from '@voxera/ui';
 import type { ContentItem } from '@voxera/types';
+import { fmt } from '../../lib/i18n/format';
 
 export interface ContentCardProps {
   item: ContentItem;
@@ -41,14 +43,14 @@ export function ContentCard({ item, onDelete }: ContentCardProps) {
 
         <div className="flex items-center justify-between border-t border-slate-100 pt-3 text-[11px] text-slate-400 dark:border-slate-800">
           <span className="capitalize">{item.contentType}</span>
-          <span>{new Date(item.createdAt).toLocaleDateString()}</span>
+          <span>{fmt.date(item.createdAt)}</span>
         </div>
       </div>
 
       <div className="mt-4 flex gap-2 border-t border-slate-100 pt-3 dark:border-slate-800">
         <Link href={`/content/${item._id}`} className="flex-1">
           <Button variant="outline" size="sm" className="w-full text-xs">
-            Inspect Details
+            <T k="ui.contentContentCard.inspectDetails" />
           </Button>
         </Link>
         {onDelete && (
@@ -58,7 +60,7 @@ export function ContentCard({ item, onDelete }: ContentCardProps) {
             onClick={() => onDelete(item._id)}
             className="text-xs text-error-600 hover:bg-error-50 dark:hover:bg-error-950/40"
           >
-            Delete
+            <T k="common.delete" />
           </Button>
         )}
       </div>

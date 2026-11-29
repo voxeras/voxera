@@ -61,6 +61,16 @@ function adsScope(req: Request) {
   return { organizationId: req.tenantContext!.organizationId, workspaceId };
 }
 
+// Spend and results across the workspace.
+router.get('/summary', requirePermission('social_accounts:read'), async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const { organizationId, workspaceId } = adsScope(req);
+    res.json({ success: true, data: await adsService.summary(organizationId, workspaceId) });
+  } catch (error) {
+    next(error);
+  }
+});
+
 // Boost a published Facebook or Instagram post.
 router.post('/boost', requirePermission('social_accounts:connect'), async (req: Request, res: Response, next: NextFunction) => {
   try {
@@ -73,6 +83,7 @@ router.post('/boost', requirePermission('social_accounts:connect'), async (req: 
         country: z.string().length(2).toUpperCase(),
         ageMin: z.number().int().min(18).max(65).optional(),
         ageMax: z.number().int().min(18).max(65).optional(),
+        seniorities: z.array(z.number().int().min(1).max(10)).max(10).optional(),
       })
       .refine((b) => !b.ageMin || !b.ageMax || b.ageMin <= b.ageMax, 'Minimum age must be below maximum age')
       .parse(req.body);

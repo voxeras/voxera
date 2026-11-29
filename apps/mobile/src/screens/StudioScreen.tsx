@@ -2,14 +2,14 @@ import React, { useEffect, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { desk, idOf, rows, textOf } from '../services/desk';
 import { STUDIOS, StudioDef, YOUTUBE_SECTIONS } from '../studios';
-import { Button, Card, Chip, Empty, ErrorText, Field, ListBody, Loading, MenuRow, Screen, color } from '../ui';
+import { Button, Card, Chip, Empty, ErrorText, Field, ListBody, Loading, MenuRow, Screen, color, t } from '../ui';
 
 export function StudioListScreen({ onOpen, onBack }: { onOpen: (provider: string) => void; onBack: () => void }) {
   return (
-    <Screen title="Studios" subtitle="Manage each network in detail." onBack={onBack}>
+    <Screen title={t('more.studios')} subtitle={t('studio.subtitle')} onBack={onBack}>
       <ListBody>
         {STUDIOS.map((studio) => (
-          <MenuRow key={studio.id} label={`${studio.label} Studio`} onPress={() => onOpen(studio.id)} />
+          <MenuRow key={studio.id} label={t('studio.name', { network: studio.label })} onPress={() => onOpen(studio.id)} />
         ))}
       </ListBody>
     </Screen>
@@ -85,12 +85,12 @@ export function StudioScreen({ studio, onBack }: { studio: StudioDef; onBack: ()
     try {
       await desk.post(`/api/v1/${studio.id}/${accountId}/${path}`, body || {});
     } catch (err: any) {
-      setError(err?.message || 'That action failed.');
+      setError(err?.message || t('studio.actionFailed'));
     }
   };
 
   return (
-    <Screen title={studio.label} subtitle={capabilities?.memberCount != null ? `${capabilities.memberCount} members` : undefined} onBack={onBack}>
+    <Screen title={studio.label} subtitle={capabilities?.memberCount != null ? t('studio.members', { count: capabilities.memberCount }) : undefined} onBack={onBack}>
       <ErrorText message={error} />
       {loading ? <Loading /> : null}
       <ListBody>
@@ -107,17 +107,17 @@ export function StudioScreen({ studio, onBack }: { studio: StudioDef; onBack: ()
             );
           })}
         </View>
-        {accounts.length === 0 && !loading && !error ? <Empty label="Connect this network from Social channels." /> : null}
+        {accounts.length === 0 && !loading && !error ? <Empty label={t('studio.connectFirst')} /> : null}
         {studio.youtube ? (
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 12 }}>
-            <Chip label="Videos" active={section === 'videos'} onPress={() => setSection('videos')} />
+            <Chip label={t('studio.videos')} active={section === 'videos'} onPress={() => setSection('videos')} />
             {YOUTUBE_SECTIONS.map((item) => (
-              <Chip key={item.id} label={item.label} active={section === item.id} onPress={() => setSection(item.id)} />
+              <Chip key={item.id} label={t(item.label)} active={section === item.id} onPress={() => setSection(item.id)} />
             ))}
           </View>
         ) : null}
-        {section === 'captions' ? <Field label="Video id" value={videoId} onChangeText={setVideoId} placeholder="YouTube video id" /> : null}
-        {items.length === 0 && !loading && accountId ? <Empty label="Nothing came back from this network." /> : null}
+        {section === 'captions' ? <Field label={t('studio.videoId')} value={videoId} onChangeText={setVideoId} placeholder={t('studio.videoIdHint')} /> : null}
+        {items.length === 0 && !loading && accountId ? <Empty label={t('studio.nothing')} /> : null}
         {items.map((item) => (
           <Card key={idOf(item) || textOf(item)}>
             <Text style={{ color: color.ink, fontWeight: '600' }}>{textOf(item) || item.snippet?.title || 'Item'}</Text>
@@ -131,18 +131,18 @@ export function StudioScreen({ studio, onBack }: { studio: StudioDef; onBack: ()
             ) : null}
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
               {(studio.actions?.(item, capabilities) || []).map((action) => (
-                <Button key={action.label} label={action.label} tone="ghost" onPress={() => act(action.path, action.body)} />
+                <Button key={action.label} label={t(action.label)} tone="ghost" onPress={() => act(action.path, action.body)} />
               ))}
             </View>
             {studio.youtube && section === 'comments' ? (
               <>
-                <Field label="Reply" value={commentReply} onChangeText={setCommentReply} />
+                <Field label={t('inbox.reply')} value={commentReply} onChangeText={setCommentReply} />
                 <Button
-                  label="Reply to comment"
+                  label={t('studio.replyComment')}
                   onPress={() => {
                     const commentId = item.id || item.commentId || idOf(item);
                     if (!commentId || !commentReply.trim()) {
-                      setError('Enter a reply for a comment the API returned.');
+                      setError(t('studio.needCommentReply'));
                       return;
                     }
                     desk
@@ -157,13 +157,13 @@ export function StudioScreen({ studio, onBack }: { studio: StudioDef; onBack: ()
         {studio.reviews ? (
           <>
             <Text style={{ fontWeight: '700', color: color.ink, marginVertical: 8 }}>Reviews</Text>
-            {extra.length === 0 ? <Empty label="No reviews returned." /> : null}
+            {extra.length === 0 ? <Empty label={t('studio.noReviews')} /> : null}
             {extra.map((review) => (
               <Card key={idOf(review) || textOf(review)}>
-                <Text>{textOf(review) || 'Review'}</Text>
-                <Field label="Reply" value={reviewReply} onChangeText={setReviewReply} />
+                <Text>{textOf(review) || t('studio.review')}</Text>
+                <Field label={t('inbox.reply')} value={reviewReply} onChangeText={setReviewReply} />
                 <Button
-                  label="Reply to review"
+                  label={t('studio.replyReview')}
                   onPress={() => act(`reviews/${encodeURIComponent(idOf(review))}/reply`, { text: reviewReply })}
                 />
               </Card>
@@ -183,7 +183,7 @@ export function StudioScreen({ studio, onBack }: { studio: StudioDef; onBack: ()
         {studio.templates ? (
           <>
             <Text style={{ fontWeight: '700', color: color.ink, marginVertical: 8 }}>Approved templates</Text>
-            {extra.length === 0 ? <Empty label="Meta has not returned an approved template." /> : null}
+            {extra.length === 0 ? <Empty label={t('studio.noTemplate')} /> : null}
             {extra.map((item) => (
               <Pressable key={`${item.name}-${item.language}`} onPress={() => setTemplate(`${item.name}|${item.language}`)}>
                 <Card>
@@ -191,13 +191,13 @@ export function StudioScreen({ studio, onBack }: { studio: StudioDef; onBack: ()
                 </Card>
               </Pressable>
             ))}
-            <Field label="Phone number" value={templateTo} onChangeText={setTemplateTo} />
+            <Field label={t('studio.phone')} value={templateTo} onChangeText={setTemplateTo} />
             <Button
-              label="Send template"
+              label={t('studio.sendTemplate')}
               onPress={() => {
                 const [name, language] = template.split('|');
                 if (!name || !templateTo) {
-                  setError('Pick a template Meta returned and enter the phone number.');
+                  setError(t('studio.needTemplate'));
                   return;
                 }
                 act('templates/send', { to: templateTo, name, language });

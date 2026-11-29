@@ -1,5 +1,6 @@
 'use client';
 
+import { T } from '@/components/i18n/t';
 import * as React from 'react';
 import { useRouter } from 'next/navigation';
 import { Dialog, SearchInput } from '@voxera/ui';
@@ -103,12 +104,12 @@ export function CommandPalette() {
     <Dialog
       isOpen={isOpen}
       onClose={() => setIsOpen(false)}
-      title="Quick Command & Search"
+      title={t('ui.commandCommandPalette.quickCommandSearch')}
       maxWidth="md"
     >
       <div className="space-y-4 pt-2">
         <SearchInput
-          placeholder="Type a command or search destination..."
+          placeholder={t('ui.commandCommandPalette.typeACommandOrSearch')}
           value={search}
           onChange={(val) => setSearch(val)}
           onClear={() => setSearch('')}
@@ -160,8 +161,8 @@ export function CommandPalette() {
         </div>
 
         <div className="flex items-center justify-between border-t border-slate-100 pt-3 text-[11px] text-slate-400 dark:border-slate-800">
-          <span>Navigate with <strong>↑</strong> <strong>↓</strong></span>
-          <span>Press <strong>ESC</strong> to close</span>
+          <span><T k="ui.commandCommandPalette.navigateWith" />{' '}<strong>↑</strong> <strong>↓</strong></span>
+          <span><T k="ui.commandCommandPalette.press" />{' '}<strong><T k="ui.commandCommandPalette.esc" /></strong>{' '}<T k="ui.commandCommandPalette.toClose" /></span>
         </div>
       </div>
     </Dialog>

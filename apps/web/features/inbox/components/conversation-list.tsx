@@ -1,5 +1,7 @@
 'use client';
 
+import { T } from '@/components/i18n/t';
+import { useI18n } from '@/lib/i18n/provider';
 import * as React from 'react';
 import { ConversationItem } from './conversation-item';
 import { Button, EmptyState, Spinner } from '@voxera/ui';
@@ -28,6 +30,7 @@ export function ConversationList({
   onSelect,
   isLoading = false,
 }: ConversationListProps) {
+  const { t } = useI18n();
   const [dueAt, setDueAt] = React.useState('');
   const [assigneeId, setAssigneeId] = React.useState('');
   if (isLoading) {
@@ -42,7 +45,7 @@ export function ConversationList({
     return (
       <div className="p-6">
         <EmptyState
-          title="Inbox Zero"
+          title={t('ui.componentsConversationList.inboxZero')}
           description="All customer messages and inquiries for this view have been resolved."
         />
       </div>
@@ -56,7 +59,7 @@ export function ConversationList({
           <p className="text-xs text-slate-500">{checkedIds.length} selected</p>
           <div className="flex flex-wrap gap-2">
             <Button size="sm" variant="outline" type="button" onClick={() => onBulk({ status: 'closed' })}>
-              Close
+              <T k="common.close" />
             </Button>
             <input
               type="datetime-local"
@@ -71,7 +74,7 @@ export function ConversationList({
               disabled={!dueAt}
               onClick={() => onBulk({ status: 'pending', dueAt: new Date(dueAt).toISOString() })}
             >
-              Snooze
+              <T k="ui.componentsConversationList.snooze" />
             </Button>
           </div>
           <div className="flex gap-2">
@@ -80,7 +83,7 @@ export function ConversationList({
               onChange={(event) => setAssigneeId(event.target.value)}
               className="min-w-0 flex-1 rounded-lg border border-slate-200 bg-transparent px-2 py-1 text-xs dark:border-slate-700"
             >
-              <option value="">Assignee</option>
+              <option value=""><T k="ui.componentsConversationList.assignee" /></option>
               {members.map((member) => (
                 <option key={member.userId} value={member.userId}>
                   {`${member.firstName || ''} ${member.lastName || ''}`.trim() || member.email || member.userId}
@@ -94,7 +97,7 @@ export function ConversationList({
               disabled={!assigneeId}
               onClick={() => onBulk({ assignedToUserId: assigneeId })}
             >
-              Assign
+              <T k="ui.componentsConversationList.assign" />
             </Button>
           </div>
           {bulkNote ? <p className="text-xs text-slate-500">{bulkNote}</p> : null}

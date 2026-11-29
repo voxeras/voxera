@@ -4,6 +4,7 @@ import * as React from 'react';
 import { authApi } from '../api/auth';
 import { useAuthStore } from '../auth/auth-store';
 import { translate, formatWhen, isLocaleId, LOCALES, type LocaleId } from './index';
+import { setFormatLocale } from './format';
 
 interface I18nValue {
   locale: LocaleId;
@@ -15,6 +16,7 @@ interface I18nValue {
 const I18nContext = React.createContext<I18nValue | null>(null);
 
 function applyLocale(locale: LocaleId) {
+  setFormatLocale(locale);
   document.documentElement.lang = locale;
   document.documentElement.dataset.locale = locale;
   const script = LOCALES.find((item) => item.id === locale)?.script || 'latin';

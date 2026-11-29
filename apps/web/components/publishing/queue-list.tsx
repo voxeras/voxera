@@ -1,7 +1,10 @@
 'use client';
 
+import { T } from '@/components/i18n/t';
+import { useI18n } from '@/lib/i18n/provider';
 import * as React from 'react';
 import { ProviderBadge, PublicationStatusBadge, Button, EmptyState } from '@voxera/ui';
+import { fmt } from '../../lib/i18n/format';
 
 export interface QueueListProps {
   publications: any[];
@@ -16,10 +19,11 @@ export function QueueList({
   onRetry,
   onPublishNow,
 }: QueueListProps) {
+  const { t } = useI18n();
   if (publications.length === 0) {
     return (
       <EmptyState
-        title="Publishing Queue is Empty"
+        title={t('ui.publishingQueueList.publishingQueueIsEmpty')}
         description="No posts are currently queued or scheduled. Create and schedule a post in the Composer to see it here."
       />
     );
@@ -29,7 +33,7 @@ export function QueueList({
     <div className="divide-y divide-slate-100 rounded-2xl border border-slate-200/80 bg-white shadow-card dark:divide-slate-800 dark:border-slate-800 dark:bg-slate-900">
       {publications.map((pub) => {
         const previewText = pub.platformContent?.text || pub.contentItemId?.content?.text || 'Post copy';
-        const scheduledTime = pub.scheduledAtUtc ? new Date(pub.scheduledAtUtc).toLocaleString() : 'Pending Immediate Queue';
+        const scheduledTime = pub.scheduledAtUtc ? fmt.dateTime(pub.scheduledAtUtc) : 'Pending Immediate Queue';
 
         return (
           <div key={pub._id} className="flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:justify-between">
@@ -60,7 +64,7 @@ export function QueueList({
                   onClick={() => onRetry(pub._id)}
                   className="text-xs"
                 >
-                  Retry Dispatch
+                  <T k="ui.publishingQueueList.retryDispatch" />
                 </Button>
               )}
               {(pub.status === 'scheduled' || pub.status === 'queued') && onPublishNow && (
@@ -70,7 +74,7 @@ export function QueueList({
                   onClick={() => onPublishNow(pub._id)}
                   className="text-xs"
                 >
-                  Publish Now
+                  <T k="ui.publishingQueueList.publishNow" />
                 </Button>
               )}
               {(pub.status === 'scheduled' || pub.status === 'queued') && onCancel && (
@@ -80,7 +84,7 @@ export function QueueList({
                   onClick={() => onCancel(pub._id)}
                   className="text-xs text-error-600 hover:bg-error-50 dark:hover:bg-error-950/40"
                 >
-                  Cancel
+                  <T k="feedback.cancel" />
                 </Button>
               )}
             </div>

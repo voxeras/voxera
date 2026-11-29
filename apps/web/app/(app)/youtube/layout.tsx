@@ -1,5 +1,6 @@
 'use client';
 
+import { T } from '@/components/i18n/t';
 import * as React from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
@@ -26,11 +27,11 @@ function StudioFrame({ children }: { children: React.ReactNode }) {
     <div className="space-y-6">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight text-slate-900 dark:text-white">YouTube Studio</h1>
-          <p className="mt-1 text-sm text-slate-500">Manage the connected channel with the YouTube APIs.</p>
+          <h1 className="text-2xl font-semibold tracking-tight text-slate-900 dark:text-white"><T k="nav.youtube" /></h1>
+          <p className="mt-1 text-sm text-slate-500"><T k="ui.youtube.manageTheConnectedChannelWith" /></p>
         </div>
         <label className="text-xs font-semibold uppercase tracking-wider text-slate-500">
-          Channel
+          <T k="ui.youtube.channel" />
           <select
             className="mt-1 block h-10 rounded-xl border border-slate-200 bg-white px-3 text-sm text-slate-900 dark:border-slate-700 dark:bg-slate-950 dark:text-white"
             value={accountId}

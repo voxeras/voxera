@@ -58,3 +58,28 @@ jobs:
         run: pnpm turbo run test
       - name: Build
         run: pnpm turbo run build --filter=@voxera/api --filter=@voxera/worker --filter=@voxera/web --filter=@voxera/admin-web --filter=@voxera/ops-web
+
+  security:
+    name: Dependency and secret scan
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 9.12.0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      # Fails on any new high/critical advisory, or a reviewed one past its fix-by date.
+      - name: Dependency audit
+        run: node scripts/security/audit-check.mjs
+      # Fails if a key, token or password is committed (see .gitleaks.toml for allowed test values).
+      - name: Secret scan
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

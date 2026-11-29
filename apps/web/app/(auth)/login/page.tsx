@@ -1,5 +1,6 @@
 'use client';
 
+import { T } from '@/components/i18n/t';
 import * as React from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -59,7 +60,7 @@ export default function LoginPage() {
         <Input
           label={t('auth.email')}
           type="email"
-          placeholder="you@company.com"
+          placeholder={t('ui.forgotPassword.youCompanyCom')}
           required
           value={email}
           onChange={(e) => setEmail(e.target.value)}
@@ -84,8 +85,8 @@ export default function LoginPage() {
           {showSso ? (
             <div className="space-y-3">
               <Input
-                label="Organization slug"
-                placeholder="acme"
+                label={t('ui.login.organizationSlug')}
+                placeholder={t('ui.login.acme')}
                 value={orgSlug}
                 onChange={(e) => setOrgSlug(e.target.value)}
               />
@@ -104,12 +105,12 @@ export default function LoginPage() {
                   window.location.href = `${base}/api/v1/enterprise/sso/login/${encodeURIComponent(slug)}`;
                 }}
               >
-                Continue with SSO
+                <T k="ui.login.continueWithSso" />
               </Button>
             </div>
           ) : (
             <Button type="button" variant="outline" size="md" className="w-full" onClick={() => setShowSso(true)}>
-              Continue with SSO
+              <T k="ui.login.continueWithSso" />
             </Button>
           )}
         </div>

@@ -7,6 +7,7 @@ import { OverviewPage } from './pages/overview';
 import { CustomersPage } from './pages/customers';
 import { CustomerDetailPage } from './pages/customer-detail';
 import { TicketsPage } from './pages/tickets';
+import { SlaReportPage } from './pages/sla-report';
 import { LeadsPage } from './pages/leads';
 import { PlansPage } from './pages/plans';
 import { FlagsPage } from './pages/flags';
@@ -25,6 +26,7 @@ const nav: NavItem[] = [
   { to: '/', label: 'Overview' },
   { to: '/customers', label: 'Customers' },
   { to: '/tickets', label: 'Support tickets' },
+  { to: '/sla-report', label: 'SLA report' },
   { to: '/leads', label: 'Leads', roles: ['sales'] },
   { to: '/plans', label: 'Plans and pricing' },
   { to: '/flags', label: 'Feature flags' },
@@ -49,6 +51,7 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
               <Route path="customers" element={<CustomersPage />} />
               <Route path="customers/:id" element={<CustomerDetailPage />} />
               <Route path="tickets" element={<TicketsPage />} />
+              <Route path="sla-report" element={<SlaReportPage />} />
               <Route path="leads" element={<LeadsPage />} />
               <Route path="plans" element={<PlansPage />} />
               <Route path="flags" element={<FlagsPage />} />

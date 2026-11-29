@@ -1,5 +1,7 @@
 'use client';
 
+import { T } from '@/components/i18n/t';
+import { useI18n } from '@/lib/i18n/provider';
 import * as React from 'react';
 import { useYoutubeStudio } from '../../../../components/youtube/studio-context';
 import { youtubeApi } from '../../../../lib/api/youtube';
@@ -14,6 +16,7 @@ function defaultRange() {
 }
 
 export default function YoutubeAnalyticsPage() {
+  const { t } = useI18n();
   const { accountId, capabilities } = useYoutubeStudio();
   const initial = defaultRange();
   const [startDate, setStartDate] = React.useState(initial.startDate);
@@ -64,29 +67,29 @@ export default function YoutubeAnalyticsPage() {
         ))}
       </div>
       <div className="grid gap-3 sm:grid-cols-4">
-        <Input label="Start" type="date" value={startDate} onChange={(event) => setStartDate(event.target.value)} />
-        <Input label="End" type="date" value={endDate} onChange={(event) => setEndDate(event.target.value)} />
+        <Input label={t('video.start')} type="date" value={startDate} onChange={(event) => setStartDate(event.target.value)} />
+        <Input label={t('bot.type.end')} type="date" value={endDate} onChange={(event) => setEndDate(event.target.value)} />
         {report === 'retention' ? (
-          <Input label="Video id" value={videoId} onChange={(event) => setVideoId(event.target.value)} />
+          <Input label={t('ui.youtubeAnalytics.videoId')} value={videoId} onChange={(event) => setVideoId(event.target.value)} />
         ) : null}
         <Button className="mt-6" variant="outline" onClick={() => load(true)}>
-          Refresh
+          <T k="ui.youtubeAnalytics.refresh" />
         </Button>
       </div>
-      {capabilities?.monetary ? <p className="text-xs text-slate-500">Revenue columns are included on the overview.</p> : null}
+      {capabilities?.monetary ? <p className="text-xs text-slate-500"><T k="ui.youtubeAnalytics.revenueColumnsAreIncludedOn" /></p> : null}
       {error ? <p className="text-sm text-red-600">{error}</p> : null}
       {loading ? <Spinner /> : null}
       {report === 'overview' && data ? (
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          <MetricCard label="Views" value={summary.views ?? 0} />
-          <MetricCard label="Watch time (min)" value={summary.estimatedMinutesWatched ?? 0} />
-          <MetricCard label="Avg view duration" value={summary.averageViewDuration ?? 0} />
-          <MetricCard label="Subscribers gained" value={summary.subscribersGained ?? 0} />
-          <MetricCard label="Subscribers lost" value={summary.subscribersLost ?? 0} />
-          <MetricCard label="Likes" value={summary.likes ?? 0} />
-          <MetricCard label="Comments" value={summary.comments ?? 0} />
-          <MetricCard label="Shares" value={summary.shares ?? 0} />
-          {summary.estimatedRevenue !== undefined ? <MetricCard label="Estimated revenue" value={summary.estimatedRevenue} /> : null}
+          <MetricCard label={t('ui.analyticsBenchmarks.views')} value={summary.views ?? 0} />
+          <MetricCard label={t('ui.youtubeAnalytics.watchTimeMin')} value={summary.estimatedMinutesWatched ?? 0} />
+          <MetricCard label={t('ui.youtubeAnalytics.avgViewDuration')} value={summary.averageViewDuration ?? 0} />
+          <MetricCard label={t('ui.youtubeAnalytics.subscribersGained')} value={summary.subscribersGained ?? 0} />
+          <MetricCard label={t('ui.youtubeAnalytics.subscribersLost')} value={summary.subscribersLost ?? 0} />
+          <MetricCard label={t('ui.youtubeAnalytics.likes')} value={summary.likes ?? 0} />
+          <MetricCard label={t('common.comments')} value={summary.comments ?? 0} />
+          <MetricCard label={t('ui.youtubeAnalytics.shares')} value={summary.shares ?? 0} />
+          {summary.estimatedRevenue !== undefined ? <MetricCard label={t('ui.youtubeAnalytics.estimatedRevenue')} value={summary.estimatedRevenue} /> : null}
         </div>
       ) : null}
       {report !== 'overview' && rows.length ? (

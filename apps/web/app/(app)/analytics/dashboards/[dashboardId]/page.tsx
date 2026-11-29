@@ -1,5 +1,6 @@
 'use client';
 
+import { T } from '@/components/i18n/t';
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
@@ -7,6 +8,7 @@ import { Badge } from '@voxera/ui';
 import { analyticsDashboardsApi } from '@/lib/api/analytics-dashboards';
 import { analyticsApi, type AnalyticsOverviewData } from '@/lib/api/analytics';
 import { AnalyticsDashboard } from '@voxera/types';
+import { fmt } from '../../../../../lib/i18n/format';
 
 export default function DashboardDetailPage() {
   const params = useParams();
@@ -35,11 +37,11 @@ export default function DashboardDetailPage() {
   }, [dashboardId]);
 
   if (loading) {
-    return <div className="p-8 text-center text-slate-500">Loading custom dashboard...</div>;
+    return <div className="p-8 text-center text-slate-500"><T k="ui.analyticsDashboardsDashboardId.loadingCustomDashboard" /></div>;
   }
 
   if (!dashboard) {
-    return <div className="p-8 text-center text-slate-500">Dashboard not found.</div>;
+    return <div className="p-8 text-center text-slate-500"><T k="ui.analyticsDashboardsDashboardId.dashboardNotFound" /></div>;
   }
 
   return (
@@ -82,7 +84,7 @@ export default function DashboardDetailPage() {
               {series.map((row) => (
                 <div key={row.label} className="flex items-center justify-between text-sm">
                   <span className="text-slate-500">{row.label}</span>
-                  <span className="font-semibold text-slate-900 dark:text-white">{row.value.toLocaleString()}</span>
+                  <span className="font-semibold text-slate-900 dark:text-white">{fmt.number(row.value)}</span>
                 </div>
               ))}
             </div>
@@ -91,7 +93,7 @@ export default function DashboardDetailPage() {
           })}
       </div>
       {dashboard.widgets.every((w) => !widgetSeries(w.metrics || [], overview).length) ? (
-        <p className="text-sm text-slate-500">No stored overview series for these widgets yet.</p>
+        <p className="text-sm text-slate-500"><T k="ui.analyticsDashboardsDashboardId.noStoredOverviewSeriesFor" /></p>
       ) : null}
     </div>
   );

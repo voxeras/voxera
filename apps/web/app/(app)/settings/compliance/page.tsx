@@ -1,11 +1,13 @@
 'use client';
 
+import { T } from '@/components/i18n/t';
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { Button, Badge } from '@voxera/ui';
 import { governanceApi } from '@/lib/api/governance';
 import { ComplianceReport, AuditIntegrityResult } from '@voxera/types';
 import { notify } from '@/lib/feedback/notify';
+import { fmt } from '../../../../lib/i18n/format';
 
 export default function CompliancePage() {
   const [reports, setReports] = useState<ComplianceReport[]>([]);
@@ -60,13 +62,13 @@ export default function CompliancePage() {
               &larr; Enterprise Hub
             </Link>
           </div>
-          <h1 className="text-2xl font-semibold tracking-tight text-slate-900 dark:text-white mt-2">Compliance & Audit Integrity</h1>
+          <h1 className="text-2xl font-semibold tracking-tight text-slate-900 dark:text-white mt-2"><T k="ui.settingsCompliance.complianceAuditIntegrity" /></h1>
           <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">
-            Generate audited SOC2/GDPR compliance packages and verify the cryptographic SHA-256 hash chain of your organization's immutable audit log.
+            <T k="ui.settingsCompliance.generateAuditedSoc2GdprCompliance" />
           </p>
         </div>
         <Link href="/settings/legal-holds">
-          <Button variant="outline">Manage Legal Holds &rarr;</Button>
+          <Button variant="outline"><T k="ui.settingsCompliance.manageLegalHoldsRarr" /></Button>
         </Link>
       </div>
 
@@ -74,13 +76,13 @@ export default function CompliancePage() {
       <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-6 space-y-4">
         <div className="flex items-center justify-between">
           <div>
-            <h2 className="text-base font-semibold text-slate-900 dark:text-white">Cryptographic Audit Chain Integrity</h2>
+            <h2 className="text-base font-semibold text-slate-900 dark:text-white"><T k="ui.settingsCompliance.cryptographicAuditChainIntegrity" /></h2>
             <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-              Validates that no audit records have been altered, backdated, or deleted from the immutable SHA-256 block chain.
+              <T k="ui.settingsCompliance.validatesThatNoAuditRecords" />
             </p>
           </div>
           <Button variant="primary" onClick={handleVerifyIntegrity} isLoading={verifying}>
-            Verify Hash Chain
+            <T k="ui.settingsCompliance.verifyHashChain" />
           </Button>
         </div>
 
@@ -94,28 +96,28 @@ export default function CompliancePage() {
               {integrityResult.valid ? '✓ Cryptographic Chain Valid (No Tampering Detected)' : '⚠ Chain Integrity Failure'}
             </div>
             <div>Records Verified: {integrityResult.totalRecordsChecked}</div>
-            <div>Last Block Hash: <span className="font-mono">{integrityResult.lastValidHash?.slice(0, 24)}...</span></div>
+            <div><T k="ui.settingsCompliance.lastBlockHash" />{' '}<span className="font-mono">{integrityResult.lastValidHash?.slice(0, 24)}...</span></div>
           </div>
         )}
       </div>
 
       {/* Generate Compliance Report */}
       <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-6 space-y-4">
-        <h2 className="text-base font-semibold text-slate-900 dark:text-white">Generate Compliance Package</h2>
+        <h2 className="text-base font-semibold text-slate-900 dark:text-white"><T k="ui.settingsCompliance.generateCompliancePackage" /></h2>
         <div className="flex gap-3">
           <select
             value={reportType}
             onChange={(e) => setReportType(e.target.value)}
             className="flex-1 text-sm rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 p-2.5 text-slate-900 dark:text-white"
           >
-            <option value="access">Access Control & Role Membership Report</option>
-            <option value="security_policy">Security Policy & IP Allowlist Audit</option>
-            <option value="audit">Comprehensive Activity & Audit Trail Export</option>
-            <option value="data_retention">Data Retention & Deletion Reconciliation</option>
-            <option value="legal_hold">Active Legal Holds & Preservation Summary</option>
+            <option value="access"><T k="ui.settingsCompliance.accessControlRoleMembershipReport" /></option>
+            <option value="security_policy"><T k="ui.settingsCompliance.securityPolicyIpAllowlistAudit" /></option>
+            <option value="audit"><T k="ui.settingsCompliance.comprehensiveActivityAuditTrailExport" /></option>
+            <option value="data_retention"><T k="ui.settingsCompliance.dataRetentionDeletionReconciliation" /></option>
+            <option value="legal_hold"><T k="ui.settingsCompliance.activeLegalHoldsPreservationSummary" /></option>
           </select>
           <Button variant="primary" onClick={handleRequestReport} isLoading={requesting}>
-            Generate Report
+            <T k="ui.settingsCompliance.generateReport" />
           </Button>
         </div>
       </div>
@@ -125,17 +127,17 @@ export default function CompliancePage() {
         <table className="w-full text-left text-sm">
           <thead className="bg-slate-50 dark:bg-slate-800/50 border-b border-slate-200 dark:border-slate-800 text-slate-500">
             <tr>
-              <th className="p-4 font-medium">Report Type</th>
-              <th className="p-4 font-medium">Status</th>
-              <th className="p-4 font-medium">Generated</th>
-              <th className="p-4 font-medium text-right">Download</th>
+              <th className="p-4 font-medium"><T k="ui.settingsCompliance.reportType" /></th>
+              <th className="p-4 font-medium"><T k="int.status" /></th>
+              <th className="p-4 font-medium"><T k="ui.settingsCompliance.generated" /></th>
+              <th className="p-4 font-medium text-right"><T k="ui.settingsCompliance.download" /></th>
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-200 dark:divide-slate-800">
             {reports.length === 0 ? (
               <tr>
                 <td colSpan={4} className="p-8 text-center text-slate-500">
-                  No compliance reports generated yet.
+                  <T k="ui.settingsCompliance.noComplianceReportsGeneratedYet" />
                 </td>
               </tr>
             ) : (
@@ -147,11 +149,11 @@ export default function CompliancePage() {
                       {r.status.toUpperCase()}
                     </Badge>
                   </td>
-                  <td className="p-4 text-xs text-slate-500">{new Date(r.createdAt).toLocaleString()}</td>
+                  <td className="p-4 text-xs text-slate-500">{fmt.dateTime(r.createdAt)}</td>
                   <td className="p-4 text-right">
                     {r.downloadUrl && (
                       <a href={r.downloadUrl} target="_blank" rel="noreferrer">
-                        <Button size="sm" variant="outline">Download PDF</Button>
+                        <Button size="sm" variant="outline"><T k="ui.settingsBillingInvoices.downloadPdf" /></Button>
                       </a>
                     )}
                   </td>

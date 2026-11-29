@@ -67,63 +67,9 @@ const dark: Palette = {
 
 export const color: Palette = { ...light };
 
-const COPY: Record<string, Record<string, string>> = {
-  en: {
-    welcome: 'Welcome back',
-    signInHint: 'Sign in to continue to your workspace.',
-    signIn: 'Sign in',
-    signingIn: 'Signing in...',
-    register: 'Create account',
-    creating: 'Creating account...',
-    forgot: 'Forgot password',
-    sendReset: 'Send reset link',
-    sso: 'Continue with SSO',
-    chooseWorkspace: 'Choose a workspace',
-    home: 'Home',
-    calendar: 'Calendar',
-    compose: 'Compose',
-    inbox: 'Inbox',
-    more: 'More',
-    morning: 'Good morning',
-    afternoon: 'Good afternoon',
-    evening: 'Good evening',
-  },
-  es: {
-    welcome: 'Bienvenido de nuevo',
-    signInHint: 'Inicia sesión para continuar a tu espacio.',
-    signIn: 'Entrar',
-    signingIn: 'Entrando...',
-    register: 'Crear cuenta',
-    creating: 'Creando cuenta...',
-    forgot: 'Olvidé la contraseña',
-    sendReset: 'Enviar enlace',
-    sso: 'Continuar con SSO',
-    chooseWorkspace: 'Elige un espacio',
-    home: 'Inicio',
-    calendar: 'Calendario',
-    compose: 'Redactar',
-    inbox: 'Bandeja',
-    more: 'Más',
-    morning: 'Buenos días',
-    afternoon: 'Buenas tardes',
-    evening: 'Buenas noches',
-  },
-};
+import { t } from './i18n';
 
-let currentLocale = 'en';
-
-export function t(key: string): string {
-  const lang = currentLocale.split('-')[0];
-  return COPY[lang]?.[key] || COPY.en[key] || key;
-}
-
-export function getLocale(): string {
-  return currentLocale;
-}
-
-export function applyLocale(locale: string): void {
-  currentLocale = locale || 'en';
-}
+export { t, getLocale, applyLocale } from './i18n';
 
 export function applyTheme(theme: string, scheme?: ColorSchemeName | null): void {
   const resolved = theme === 'dark' || (theme === 'system' && (scheme || Appearance.getColorScheme()) === 'dark')
@@ -169,8 +115,8 @@ export function Screen({
     <View style={[styles.screen, { backgroundColor: color.canvas }]}>
       <View style={styles.header}>
         {onBack ? (
-          <Pressable onPress={onBack} hitSlop={12} style={styles.backHit} accessibilityRole="button" accessibilityLabel="Back">
-            <Text style={[styles.back, { color: color.primary }]}>‹ Back</Text>
+          <Pressable onPress={onBack} hitSlop={12} style={styles.backHit} accessibilityRole="button" accessibilityLabel={t('common.back')}>
+            <Text style={[styles.back, { color: color.primary }]}>‹ {t('common.back')}</Text>
           </Pressable>
         ) : null}
         {eyebrow ? <Text style={[styles.eyebrow, { color: color.muted }]}>{eyebrow}</Text> : null}

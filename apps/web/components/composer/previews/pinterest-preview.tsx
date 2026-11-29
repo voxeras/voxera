@@ -1,5 +1,6 @@
 'use client';
 
+import { T } from '@/components/i18n/t';
 import * as React from 'react';
 
 export interface PinterestPreviewProps {
@@ -32,7 +33,7 @@ export function PinterestPreview({
                 <path d="M12 0a12 12 0 0 0-4.37 23.17c-.07-.98-.13-2.5.03-3.58l1.08-4.57s-.27-.55-.27-1.37c0-1.28.74-2.24 1.67-2.24.78 0 1.16.59 1.16 1.3 0 .79-.5 1.98-.77 3.08-.22.92.46 1.67 1.36 1.67 1.64 0 2.9-1.73 2.9-4.22 0-2.2-1.58-3.74-3.85-3.74-2.63 0-4.17 1.97-4.17 4.01 0 .79.3 1.64.68 2.1a.34.34 0 0 1 .08.33l-.26 1.05c-.04.16-.14.2-.32.12-1.2-.56-1.95-2.31-1.95-3.72 0-3.03 2.2-5.81 6.35-5.81 3.33 0 5.92 2.38 5.92 5.55 0 3.31-2.09 5.98-4.99 5.98-.97 0-1.89-.51-2.2-.11l-.6 2.29c-.22.84-.81 1.89-1.21 2.53A11.99 11.99 0 0 0 12 24c6.63 0 12-5.37 12-12S18.63 0 12 0z" />
               </svg>
             </div>
-            <span className="mt-2 text-xs font-bold text-slate-800 dark:text-slate-200">Pinterest Pin Preview</span>
+            <span className="mt-2 text-xs font-bold text-slate-800 dark:text-slate-200"><T k="ui.previewsPinterestPreview.pinterestPinPreview" /></span>
           </div>
         )}
 
@@ -42,7 +43,7 @@ export function PinterestPreview({
             type="button"
             className="rounded-full bg-[#E60023] px-3.5 py-1.5 text-xs font-bold text-white shadow-md hover:bg-red-700"
           >
-            Save
+            <T k="common.save" />
           </button>
         </div>
 

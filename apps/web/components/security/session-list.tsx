@@ -1,5 +1,7 @@
 'use client';
 
+import { T } from '@/components/i18n/t';
+import { useI18n } from '@/lib/i18n/provider';
 import * as React from 'react';
 import { useSessions, useRevokeSession, useRevokeAllSessions } from '../../lib/query/hooks/use-sessions';
 import { SessionCard } from './session-card';
@@ -8,6 +10,7 @@ import { EMPTY_LIST } from '@/lib/query/empty';
 import { confirmAction, notify } from '@/lib/feedback/notify';
 
 export function SessionList() {
+  const { t } = useI18n();
   const { data: sessions = EMPTY_LIST, isLoading } = useSessions();
   const revokeMutation = useRevokeSession();
   const revokeAllMutation = useRevokeAllSessions();
@@ -47,7 +50,7 @@ export function SessionList() {
   if (sessions.length === 0) {
     return (
       <EmptyState
-        title="No active sessions found"
+        title={t('ui.securitySessionList.noActiveSessionsFound')}
         description="Your active authentication sessions will appear here."
       />
     );
@@ -68,7 +71,7 @@ export function SessionList() {
             onClick={handleRevokeAll}
             className="text-xs font-semibold"
           >
-            Revoke All Sessions
+            <T k="ui.securitySessionList.revokeAllSessions" />
           </Button>
         )}
       </div>

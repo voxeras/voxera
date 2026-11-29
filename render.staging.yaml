@@ -15,6 +15,7 @@ services:
     startCommand: tsx apps/api/src/server.ts
     healthCheckPath: /health/live
     envVars:
+      - fromGroup: voxera-vendor-secrets-staging
       - key: NODE_VERSION
         value: "20.14.0"
       - key: NODE_ENV
@@ -56,6 +57,12 @@ services:
         sync: false
       - key: SALESFORCE_CLIENT_ID
         sync: false
+      - key: TRUSTPILOT_API_KEY
+        sync: false
+      - key: TRUSTPILOT_API_SECRET
+        sync: false
+      - key: YELP_API_KEY
+        sync: false
       - key: SALESFORCE_CLIENT_SECRET
         sync: false
       - key: LINKEDIN_ORGANIZATION_ACCESS
@@ -74,6 +81,7 @@ services:
     buildCommand: npm install -g pnpm@9.12.0 turbo tsx && pnpm install --prod=false && pnpm --filter=@voxera/worker... build
     startCommand: tsx apps/worker/src/main.ts
     envVars:
+      - fromGroup: voxera-vendor-secrets-staging
       - key: NODE_VERSION
         value: "20.14.0"
       - key: NODE_ENV
@@ -106,6 +114,7 @@ services:
     startCommand: tsx apps/admin-api/src/server.ts
     healthCheckPath: /health
     envVars:
+      - fromGroup: voxera-vendor-secrets-staging
       - key: NODE_VERSION
         value: "20.14.0"
       - key: NODE_ENV
@@ -168,4 +177,10 @@ envVarGroups:
         generateValue: true
       # 64 hex characters (openssl rand -hex 32). Encrypts staff 2FA secrets; keep it stable.
       - key: STAFF_ENCRYPTION_KEY
+        sync: false
+  - name: voxera-vendor-secrets-staging
+    envVars:
+      # 64 hex characters (openssl rand -hex 32). Encrypts vendor keys saved in the admin console.
+      # Shared by the API, worker and admin API; keep it stable or saved keys can't be read.
+      - key: VENDOR_SECRETS_KEY
         sync: false

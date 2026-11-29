@@ -1,9 +1,11 @@
 'use client';
 
+import { T } from '@/components/i18n/t';
 import * as React from 'react';
 import { Avatar, Badge, ProviderBadge } from '@voxera/ui';
 import type { InboxConversation } from '../types/inbox.types';
 import type { SocialProviderType } from '@voxera/types';
+import { fmt } from '../../../lib/i18n/format';
 
 export interface ConversationItemProps {
   conversation: InboxConversation;
@@ -68,7 +70,7 @@ export function ConversationItem({
             {customer.name}
           </span>
           <span className="shrink-0 text-[10px] text-slate-400">
-            {new Date(lastMessageAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+            {fmt.time(lastMessageAt)}
           </span>
         </div>
 
@@ -103,7 +105,7 @@ export function ConversationItem({
 
           {priority === 'urgent' && (
             <Badge variant="error" size="sm" className="text-[10px] uppercase">
-              Urgent
+              <T k="ui.componentsConversationItem.urgent" />
             </Badge>
           )}
 

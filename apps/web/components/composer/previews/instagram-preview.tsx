@@ -1,5 +1,6 @@
 'use client';
 
+import { T } from '@/components/i18n/t';
 import * as React from 'react';
 
 export interface InstagramPreviewProps {
@@ -33,14 +34,14 @@ export function InstagramPreview({
         ) : (
           <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-purple-900 via-pink-800 to-amber-700 p-6 text-center">
             <span className="text-xs font-semibold text-white/80">
-              Reels Video / Visual Preview
+              <T k="ui.previewsInstagramPreview.reelsVideoVisualPreview" />
             </span>
           </div>
         )}
 
         {/* Top Controls */}
         <div className="absolute top-3 left-0 right-0 flex items-center justify-between px-4 text-xs font-bold text-white drop-shadow-md">
-          <span>Reels</span>
+          <span><T k="ui.previewsInstagramPreview.reels" /></span>
           <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" />
           </svg>
@@ -94,7 +95,7 @@ export function InstagramPreview({
             )}
             <span className="text-xs font-bold">{accountHandle}</span>
             <span className="rounded-md border border-white/40 bg-white/20 px-2 py-0.5 text-[10px] font-semibold">
-              Follow
+              <T k="ui.previewsInstagramPreview.follow" />
             </span>
           </div>
 
@@ -164,10 +165,10 @@ export function InstagramPreview({
               </svg>
             </div>
             <span className="mt-2 text-xs font-bold text-slate-700 dark:text-slate-300">
-              Instagram Post Preview
+              <T k="ui.previewsInstagramPreview.instagramPostPreview" />
             </span>
             <span className="text-[11px] text-slate-400">
-              Attach media to see the photo preview
+              <T k="ui.previewsInstagramPreview.attachMediaToSeeThe" />
             </span>
           </div>
         )}
@@ -239,14 +240,14 @@ export function InstagramPreview({
               onClick={() => setIsExpanded(true)}
               className="text-slate-400 hover:underline ml-1"
             >
-              more
+              <T k="ui.previewsInstagramPreview.more" />
             </button>
           )}
         </div>
 
         {/* Comment Link & Time */}
         <div className="mt-1.5 text-[11px] text-slate-400">
-          <div>No comments yet</div>
+          <div><T k="ui.previewsInstagramPreview.noCommentsYet" /></div>
         </div>
       </div>
     </div>

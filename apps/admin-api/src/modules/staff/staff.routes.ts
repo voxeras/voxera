@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { StaffUserModel } from '@voxera/db/models/staff-user.model';
 import { StaffSessionModel } from '@voxera/db/models/staff-session.model';
 import { StaffAuditLogModel } from '@voxera/db/models/staff-audit-log.model';
+import { accessReviewCsv, buildAccessReview } from './access-review';
 import { STAFF_ROLES, badRequest, hashStaffPassword, notFound, ok, publicStaff, recordStaffAction, requireRole, route } from '@voxera/staff-auth';
 
 const createSchema = z.object({
@@ -64,6 +65,22 @@ export function staffRoutes(): Router {
       await StaffSessionModel.updateMany({ staffUserId: user._id, revokedAt: null }, { revokedAt: new Date() });
       await recordStaffAction(req, 'admin', { action: 'staff.reset_2fa', targetType: 'staff', targetId: String(user._id) });
       ok(res, publicStaff(user));
+    })
+  );
+
+  // Quarterly access review for SOC 2. JSON for the page, CSV for the evidence folder.
+  router.get(
+    '/access-review',
+    route(async (req, res) => {
+      const review = await buildAccessReview();
+      await recordStaffAction(req, 'admin', { action: 'staff.access_review_export', targetType: 'staff', targetId: 'all', metadata: review.summary });
+      if (req.query.format === 'csv') {
+        res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+        res.setHeader('Content-Disposition', `attachment; filename="staff-access-review-${review.generatedAt.slice(0, 10)}.csv"`);
+        res.send(accessReviewCsv(review.rows));
+        return;
+      }
+      ok(res, review);
     })
   );
 

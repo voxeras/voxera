@@ -1,11 +1,14 @@
 'use client';
 
+import { T } from '@/components/i18n/t';
+import { useI18n } from '@/lib/i18n/provider';
 import * as React from 'react';
 import { useYoutubeStudio } from '../../../../components/youtube/studio-context';
 import { youtubeApi } from '../../../../lib/api/youtube';
 import { Button, Input, Select, Spinner } from '@voxera/ui';
 
 export default function YoutubeMorePage() {
+  const { t } = useI18n();
   const { accountId, capabilities } = useYoutubeStudio();
   const [subscriptions, setSubscriptions] = React.useState<any[]>([]);
   const [activities, setActivities] = React.useState<any[]>([]);
@@ -46,17 +49,17 @@ export default function YoutubeMorePage() {
   return (
     <div className="space-y-4">
       <p className="rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm text-slate-600 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300">
-        YouTube does not offer community posts or thumbnail A/B tests through the Data API, so those actions are not available here.
+        <T k="ui.youtubeMore.youtubeDoesNotOfferCommunity" />
       </p>
     <div className="space-y-8">
       {error ? <p className="text-sm text-red-600">{error}</p> : null}
       <section className="space-y-3">
-        <h2 className="font-semibold text-slate-900 dark:text-white">Subscriptions</h2>
-        <p className="text-xs text-slate-500">Channels this Google account subscribes to. YouTube does not provide a subscriber export.</p>
+        <h2 className="font-semibold text-slate-900 dark:text-white"><T k="ui.youtubeMore.subscriptions" /></h2>
+        <p className="text-xs text-slate-500"><T k="ui.youtubeMore.channelsThisGoogleAccountSubscribes" /></p>
         <div className="flex gap-2">
-          <Input label="Channel id" value={channelId} onChange={(event) => setChannelId(event.target.value)} />
+          <Input label={t('ui.youtubeLive.channelId')} value={channelId} onChange={(event) => setChannelId(event.target.value)} />
           <Button className="mt-6" onClick={() => youtubeApi.subscribe(accountId, channelId).then(load)}>
-            Subscribe
+            <T k="ui.youtubeMore.subscribe" />
           </Button>
         </div>
         <ul className="space-y-2">
@@ -64,14 +67,14 @@ export default function YoutubeMorePage() {
             <li key={subscription.id} className="flex items-center justify-between text-sm">
               <span>{subscription.title}</span>
               <Button size="sm" variant="outline" onClick={() => youtubeApi.unsubscribe(accountId, subscription.id).then(load)}>
-                Unsubscribe
+                <T k="ui.youtubeMore.unsubscribe" />
               </Button>
             </li>
           ))}
         </ul>
       </section>
       <section className="space-y-2">
-        <h2 className="font-semibold text-slate-900 dark:text-white">Activity</h2>
+        <h2 className="font-semibold text-slate-900 dark:text-white"><T k="ui.youtubeMore.activity" /></h2>
         <ul className="space-y-1 text-sm text-slate-600 dark:text-slate-300">
           {activities.map((activity) => (
             <li key={activity.id}>
@@ -81,10 +84,10 @@ export default function YoutubeMorePage() {
         </ul>
       </section>
       <section className="space-y-3">
-        <h2 className="font-semibold text-slate-900 dark:text-white">Bulk reporting</h2>
+        <h2 className="font-semibold text-slate-900 dark:text-white"><T k="ui.youtubeMore.bulkReporting" /></h2>
         {reporting?.error ? <p className="text-sm text-red-600">{reporting.error}</p> : null}
         <Select
-          label="Report type"
+          label={t('ui.youtubeMore.reportType')}
           value={reportTypeId}
           options={[
             { value: '', label: 'Choose a report' },
@@ -97,10 +100,10 @@ export default function YoutubeMorePage() {
             disabled={!reportTypeId}
             onClick={() => youtubeApi.createReportingJob(accountId, reportTypeId).then(load)}
           >
-            Create job
+            <T k="ui.youtubeMore.createJob" />
           </Button>
           <Button variant="outline" onClick={() => youtubeApi.syncReporting(accountId).then(load)}>
-            Download completed reports
+            <T k="ui.youtubeMore.downloadCompletedReports" />
           </Button>
         </div>
         <ul className="text-sm text-slate-600">
@@ -113,7 +116,7 @@ export default function YoutubeMorePage() {
       </section>
       {capabilities?.memberships ? (
         <section className="space-y-2">
-          <h2 className="font-semibold text-slate-900 dark:text-white">Memberships</h2>
+          <h2 className="font-semibold text-slate-900 dark:text-white"><T k="ui.youtubeMore.memberships" /></h2>
           <div className="text-sm text-slate-600 dark:text-slate-300">
             <p>{memberships?.levels?.length || 0} levels</p>
             <ul className="mt-2 space-y-1">

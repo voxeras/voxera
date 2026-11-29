@@ -3,6 +3,7 @@
 import * as React from 'react';
 import Link from 'next/link';
 import { ProviderBadge, PublicationStatusBadge } from '@voxera/ui';
+import { fmt } from '../../lib/i18n/format';
 
 export interface CalendarEventCardProps {
   publication: any;
@@ -16,7 +17,7 @@ export function CalendarEventCard({
   compact = false,
 }: CalendarEventCardProps) {
   const timeStr = publication.scheduledAtUtc
-    ? new Date(publication.scheduledAtUtc).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+    ? fmt.time(publication.scheduledAtUtc)
     : '--:--';
 
   const previewText = publication.platformContent?.text || publication.contentItemId?.content?.text || 'Post';

@@ -16,6 +16,16 @@ export interface IInfluencerDocument extends Document {
   rate?: { amount: number; currency: string; per: string };
   notes?: string;
   ownerUserId?: string;
+  /** Set when the creator was added from discovery: links back to the data vendor's profile. */
+  discovery?: {
+    provider: string;
+    network: string;
+    externalId: string;
+    engagementRate: number | null;
+    credibility: number | null;
+    topCountries: Array<{ code: string; share: number }>;
+    refreshedAt: Date;
+  } | null;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -33,10 +43,12 @@ const InfluencerSchema = new Schema<IInfluencerDocument>(
     rate: { _id: false, amount: Number, currency: { type: String, default: 'USD' }, per: { type: String, default: 'post' } },
     notes: { type: String, maxlength: 5000 },
     ownerUserId: { type: String },
+    discovery: { type: Schema.Types.Mixed, default: null },
   },
   { timestamps: true, collection: 'influencers' }
 );
 
 InfluencerSchema.index({ workspaceId: 1, name: 1 });
+InfluencerSchema.index({ workspaceId: 1, 'discovery.network': 1, 'discovery.externalId': 1 });
 
 export const InfluencerModel = mongoose.model<IInfluencerDocument>('Influencer', InfluencerSchema);

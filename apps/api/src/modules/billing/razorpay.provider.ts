@@ -66,6 +66,25 @@ export class RazorpayBillingProvider implements IBillingProvider {
     return { id: customer.id };
   }
 
+  /** A one-time order (used for add-ons, charged for the rest of the current period). */
+  public async createOrder(params: { amount: number; currency: string; receipt: string; notes: Record<string, string> }): Promise<{
+    id: string;
+    amount: number;
+    currency: string;
+  }> {
+    return this.razorpayRequest('POST', '/orders', {
+      amount: Math.round(params.amount * 100),
+      currency: params.currency.toUpperCase(),
+      receipt: params.receipt.slice(0, 40),
+      notes: params.notes,
+    });
+  }
+
+  /** Public key id for the browser checkout. */
+  public get publicKeyId() {
+    return this.keyId;
+  }
+
   /** Reads an order back from Razorpay; its notes are the trusted record of what was bought. */
   public async fetchOrder(orderId: string): Promise<{
     id: string;

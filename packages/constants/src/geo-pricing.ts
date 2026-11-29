@@ -252,6 +252,17 @@ export const PLAN_FEATURES: Record<PlanSlug, PlanFeature[]> = {
   enterprise: ['listening', 'inbox', 'automations', 'integrations', 'reports', 'dashboards', 'branding', 'influencers', 'enterprise', 'developer', 'governance'],
 };
 
+/**
+ * API requests per minute for a whole organization (all users and API keys together), on top
+ * of the per-user limit. Stops one tenant's integration or script from crowding out others.
+ */
+export const PLAN_API_REQUESTS_PER_MINUTE: Record<PlanSlug, number> = {
+  free: 300,
+  pro: 1200,
+  business: 3000,
+  enterprise: 6000,
+};
+
 /** Cheapest plan that includes a feature, for "Available on Pro" style upgrade prompts. */
 export function minimumPlanFor(feature: PlanFeature): PlanSlug {
   return PLAN_SLUGS.find((slug) => PLAN_FEATURES[slug].includes(feature)) ?? 'enterprise';

@@ -1,11 +1,14 @@
 'use client';
 
+import { T } from '@/components/i18n/t';
+import { useI18n } from '@/lib/i18n/provider';
 import * as React from 'react';
 import { useYoutubeStudio } from '../../../../components/youtube/studio-context';
 import { youtubeApi } from '../../../../lib/api/youtube';
 import { Button, Input, Select, Spinner } from '@voxera/ui';
 
 export default function YoutubePlaylistsPage() {
+  const { t } = useI18n();
   const { accountId } = useYoutubeStudio();
   const [playlists, setPlaylists] = React.useState<any[]>([]);
   const [selectedId, setSelectedId] = React.useState('');
@@ -47,7 +50,7 @@ export default function YoutubePlaylistsPage() {
   return (
     <div className="grid gap-6 lg:grid-cols-2">
       <div className="space-y-3">
-        <h2 className="font-semibold text-slate-900 dark:text-white">Playlists</h2>
+        <h2 className="font-semibold text-slate-900 dark:text-white"><T k="ui.youtubePlaylists.playlists" /></h2>
         {error ? <p className="text-sm text-red-600">{error}</p> : null}
         {loading ? <Spinner /> : null}
         <div className="space-y-2">
@@ -67,10 +70,10 @@ export default function YoutubePlaylistsPage() {
             </button>
           ))}
         </div>
-        <Input label="New playlist title" value={title} onChange={(event) => setTitle(event.target.value)} />
-        <Input label="Description" value={description} onChange={(event) => setDescription(event.target.value)} />
+        <Input label={t('ui.youtubePlaylists.newPlaylistTitle')} value={title} onChange={(event) => setTitle(event.target.value)} />
+        <Input label={t('ui.pinterest.description')} value={description} onChange={(event) => setDescription(event.target.value)} />
         <Select
-          label="Privacy"
+          label={t('ui.pinterest.privacy')}
           value={privacy}
           options={[
             { value: 'public', label: 'Public' },
@@ -88,13 +91,13 @@ export default function YoutubePlaylistsPage() {
           }}
           disabled={!title.trim()}
         >
-          Create playlist
+          <T k="ui.youtubePlaylists.createPlaylist" />
         </Button>
       </div>
       {selected ? (
         <div className="space-y-3">
           <Input
-            label="Rename"
+            label={t('ui.youtubePlaylists.rename')}
             value={selected.title}
             onChange={(event) =>
               setPlaylists((current) =>
@@ -114,7 +117,7 @@ export default function YoutubePlaylistsPage() {
                 await load();
               }}
             >
-              Save
+              <T k="common.save" />
             </Button>
             <Button
               size="sm"
@@ -125,11 +128,11 @@ export default function YoutubePlaylistsPage() {
                 await load();
               }}
             >
-              Delete
+              <T k="common.delete" />
             </Button>
           </div>
           <div className="flex gap-2">
-            <Input label="Add video id" value={videoId} onChange={(event) => setVideoId(event.target.value)} />
+            <Input label={t('ui.youtubePlaylists.addVideoId')} value={videoId} onChange={(event) => setVideoId(event.target.value)} />
             <Button
               className="mt-6"
               size="sm"
@@ -140,7 +143,7 @@ export default function YoutubePlaylistsPage() {
                 setItems(data.items || []);
               }}
             >
-              Add
+              <T k="common.add" />
             </Button>
           </div>
           <ol className="space-y-2">
@@ -162,7 +165,7 @@ export default function YoutubePlaylistsPage() {
                       setItems(data.items || []);
                     }}
                   >
-                    Up
+                    <T k="ui.workspacesWorkspaceIdSettings.up" />
                   </Button>
                   <Button
                     size="sm"
@@ -177,7 +180,7 @@ export default function YoutubePlaylistsPage() {
                       setItems(data.items || []);
                     }}
                   >
-                    Down
+                    <T k="ui.youtubePlaylists.down" />
                   </Button>
                   <Button
                     size="sm"
@@ -188,7 +191,7 @@ export default function YoutubePlaylistsPage() {
                       setItems(data.items || []);
                     }}
                   >
-                    Remove
+                    <T k="common.remove" />
                   </Button>
                 </span>
               </li>

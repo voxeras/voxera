@@ -4,6 +4,7 @@ import { enqueueAutomations } from '../automations/automation-runner';
 import { getInboxSettings, sendAutomatedReply } from './automated-reply';
 import { logger } from '../../common/utils/logger';
 import { isPublicComment, isWithinBusinessHours, slaMinutes } from './rules';
+import { handleChatbot } from './chatbot.service';
 
 const AWAY_REPEAT_MS = 12 * 3_600_000;
 /**
@@ -24,6 +25,13 @@ export async function onIncomingMessage(input: { organizationId: string; workspa
     conv.slaBreachedAt = null;
     await SocialConversationModel.updateOne({ _id: conv._id }, { slaDueAt: conv.slaDueAt, slaBreachedAt: null });
   }
+
+  // A chatbot flow answers first; when it handles the message, no away message or rule also replies.
+  const handledByBot = await handleChatbot(input).catch((err) => {
+    logger.warn({ err, conversationId: input.conversationId }, 'Chatbot failed; falling back to rules');
+    return false;
+  });
+  if (handledByBot) return;
 
   const away =
     settings.away.enabled &&

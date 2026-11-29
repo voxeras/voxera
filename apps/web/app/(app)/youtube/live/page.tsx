@@ -1,11 +1,14 @@
 'use client';
 
+import { T } from '@/components/i18n/t';
+import { useI18n } from '@/lib/i18n/provider';
 import * as React from 'react';
 import { useYoutubeStudio } from '../../../../components/youtube/studio-context';
 import { youtubeApi } from '../../../../lib/api/youtube';
 import { Button, Input, Textarea, Spinner } from '@voxera/ui';
 
 export default function YoutubeLivePage() {
+  const { t } = useI18n();
   const { accountId } = useYoutubeStudio();
   const [broadcasts, setBroadcasts] = React.useState<any[]>([]);
   const [title, setTitle] = React.useState('');
@@ -60,9 +63,9 @@ export default function YoutubeLivePage() {
       {error ? <p className="text-sm text-red-600">{error}</p> : null}
       {loading ? <Spinner /> : null}
       <div className="grid gap-3 sm:grid-cols-2">
-        <Input label="Broadcast title" value={title} onChange={(event) => setTitle(event.target.value)} />
-        <Input label="Start time" type="datetime-local" value={start} onChange={(event) => setStart(event.target.value)} />
-        <Textarea label="Description" value={description} onChange={(event) => setDescription(event.target.value)} />
+        <Input label={t('ui.youtubeLive.broadcastTitle')} value={title} onChange={(event) => setTitle(event.target.value)} />
+        <Input label={t('ui.youtubeLive.startTime')} type="datetime-local" value={start} onChange={(event) => setStart(event.target.value)} />
+        <Textarea label={t('ui.pinterest.description')} value={description} onChange={(event) => setDescription(event.target.value)} />
       </div>
       <Button
         disabled={!title || !start}
@@ -81,7 +84,7 @@ export default function YoutubeLivePage() {
           }
         }}
       >
-        Create broadcast and stream
+        <T k="ui.youtubeLive.createBroadcastAndStream" />
       </Button>
       {ingest ? (
         <div className="rounded-2xl border border-slate-200 p-4 text-sm dark:border-slate-800">
@@ -118,10 +121,10 @@ export default function YoutubeLivePage() {
                   }
                 }}
               >
-                Open chat
+                <T k="ui.youtubeLive.openChat" />
               </Button>
               <Button size="sm" variant="danger" onClick={() => youtubeApi.deleteBroadcast(accountId, broadcast.id).then(load)}>
-                Delete
+                <T k="common.delete" />
               </Button>
             </div>
           </li>
@@ -139,13 +142,13 @@ export default function YoutubeLivePage() {
                   className="ml-2 text-xs text-red-600"
                   onClick={() => youtubeApi.deleteChatMessage(accountId, message.id).then(() => refreshChat())}
                 >
-                  delete
+                  <T k="ui.youtubeLive.delete" />
                 </button>
               </p>
             ))}
           </div>
           <div className="flex gap-2">
-            <Input value={chatText} onChange={(event) => setChatText(event.target.value)} placeholder="Message" />
+            <Input value={chatText} onChange={(event) => setChatText(event.target.value)} placeholder={t('bot.text')} />
             <Button
               onClick={() =>
                 youtubeApi.sendChat(accountId, chatId, chatText).then(() => {
@@ -154,16 +157,16 @@ export default function YoutubeLivePage() {
                 })
               }
             >
-              Send
+              <T k="ui.googleBusiness.send" />
             </Button>
           </div>
           <div className="flex gap-2">
-            <Input label="Channel id" value={channelId} onChange={(event) => setChannelId(event.target.value)} />
+            <Input label={t('ui.youtubeLive.channelId')} value={channelId} onChange={(event) => setChannelId(event.target.value)} />
             <Button className="mt-6" size="sm" variant="danger" onClick={() => youtubeApi.banUser(accountId, chatId, channelId).then(() => refreshChat())}>
-              Ban
+              <T k="ui.youtubeLive.ban" />
             </Button>
             <Button className="mt-6" size="sm" onClick={() => youtubeApi.addModerator(accountId, chatId, channelId).then(() => refreshChat())}>
-              Moderate
+              <T k="ui.youtubeLive.moderate" />
             </Button>
           </div>
           <p className="text-xs text-slate-500">Bans: {bans.length} · Moderators: {moderators.length}</p>
@@ -188,7 +191,7 @@ export default function YoutubeLivePage() {
       ) : null}
       {superChats.length ? (
         <div>
-          <h2 className="font-semibold">Super Chats</h2>
+          <h2 className="font-semibold"><T k="ui.youtubeLive.superChats" /></h2>
           <ul className="mt-2 space-y-1 text-sm">
             {superChats.map((event) => (
               <li key={event.id}>

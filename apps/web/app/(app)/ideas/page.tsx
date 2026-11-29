@@ -1,5 +1,7 @@
 'use client';
 
+import { T } from '@/components/i18n/t';
+import { useI18n } from '@/lib/i18n/provider';
 import * as React from 'react';
 import Link from 'next/link';
 import { Button, EmptyState, Input, Spinner } from '@voxera/ui';
@@ -13,6 +15,7 @@ interface IdeaDraft {
 }
 
 export default function IdeasPage() {
+  const { t } = useI18n();
   const [drafts, setDrafts] = React.useState<IdeaDraft[]>([]);
   const [prompt, setPrompt] = React.useState('');
   const [generated, setGenerated] = React.useState('');
@@ -35,9 +38,9 @@ export default function IdeasPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-semibold tracking-tight text-slate-900 dark:text-white">Ideas</h1>
+        <h1 className="text-2xl font-semibold tracking-tight text-slate-900 dark:text-white"><T k="nav.ideas" /></h1>
         <p className="mt-1 max-w-2xl text-sm text-slate-500">
-          Unused drafts from the content library, plus AI generate when a provider is configured. Empty if none.
+          <T k="ui.ideas.unusedDraftsFromTheContent" />
         </p>
       </div>
       <form
@@ -58,9 +61,9 @@ export default function IdeasPage() {
           }
         }}
       >
-        <Input label="Prompt" value={prompt} onChange={(event) => setPrompt(event.target.value)} required fullWidth />
+        <Input label={t('ui.ideas.prompt')} value={prompt} onChange={(event) => setPrompt(event.target.value)} required fullWidth />
         <Button size="sm" type="submit">
-          Generate and save
+          <T k="ui.ideas.generateAndSave" />
         </Button>
         {note ? <p className="text-xs text-slate-500">{note}</p> : null}
         {generated ? <p className="whitespace-pre-wrap text-sm text-slate-700 dark:text-slate-200">{generated}</p> : null}
@@ -70,7 +73,7 @@ export default function IdeasPage() {
           <Spinner size="md" color="primary" />
         </div>
       ) : drafts.length === 0 ? (
-        <EmptyState title="No unused drafts" description="Drafts appear here after you save content that has not published yet." />
+        <EmptyState title={t('ui.ideas.noUnusedDrafts')} description="Drafts appear here after you save content that has not published yet." />
       ) : (
         <ul className="space-y-3">
           {drafts.map((draft) => (

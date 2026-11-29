@@ -4,12 +4,13 @@ import express, { type Express } from 'express';
 import helmet from 'helmet';
 import cors from 'cors';
 import cookieParser from 'cookie-parser';
-import { consoleErrorHandler, createStaffAuthRouter, notFound, ok, requireStaff, route, type StaffAuthConfig } from '@voxera/staff-auth';
+import { consoleErrorHandler, createStaffAuthRouter, notFound, ok, requireRole, requireStaff, route, type StaffAuthConfig } from '@voxera/staff-auth';
 import type { QueueService } from './modules/queues/queue.service';
 import { queueRoutes } from './modules/queues/queue.routes';
 import type { HealthService } from './modules/health/health.service';
 import { staffRoutes } from './modules/staff/staff.routes';
 import { incidentRoutes } from './modules/incidents/incident.routes';
+import { vendorRoutes, type PublishVendorChange } from './modules/vendors/vendor.routes';
 import { logger } from './logger';
 
 export interface AdminAppDeps {
@@ -19,10 +20,15 @@ export interface AdminAppDeps {
   health: HealthService;
   /** Built admin-web to serve from this process in production (optional). */
   staticDir?: string;
+  /** Tells the customer API that vendor settings changed. */
+  publishVendorChange?: PublishVendorChange;
 }
 
-/** Who may open the engineering console. Superadmin is always allowed. */
-export const ADMIN_ROLES = ['engineer'] as const;
+/**
+ * Who may open the admin console. Superadmin is always allowed. Engineers see everything;
+ * finance only sees Vendors (budgets, contracts and bills). Sales and support use the ops console.
+ */
+export const ADMIN_ROLES = ['engineer', 'finance'] as const;
 
 export function createAdminApp(deps: AdminAppDeps): Express {
   const app = express();
@@ -43,10 +49,11 @@ export function createAdminApp(deps: AdminAppDeps): Express {
 
   const api = express.Router();
   api.use(requireStaff(deps.staffAuth, ADMIN_ROLES));
-  api.get('/health', route(async (_req, res) => ok(res, await deps.health.overview())));
-  api.use('/queues', queueRoutes(deps.queues));
-  api.use('/staff', staffRoutes());
-  api.use('/incidents', incidentRoutes());
+  api.get('/health', requireRole('engineer'), route(async (_req, res) => ok(res, await deps.health.overview())));
+  api.use('/queues', requireRole('engineer'), queueRoutes(deps.queues));
+  api.use('/staff', requireRole('engineer'), staffRoutes());
+  api.use('/incidents', requireRole('engineer'), incidentRoutes());
+  api.use('/vendors', vendorRoutes(deps.publishVendorChange));
   app.use('/api', api);
 
   if (deps.staticDir && fs.existsSync(path.join(deps.staticDir, 'index.html'))) {

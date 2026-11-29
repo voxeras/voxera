@@ -61,13 +61,13 @@ export default function RegisterPage() {
           </div>
         )}
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-          <Input label={t('auth.firstName')} placeholder="Jane" required value={firstName} onChange={(e) => setFirstName(e.target.value)} />
-          <Input label={t('auth.lastName')} placeholder="Doe" required value={lastName} onChange={(e) => setLastName(e.target.value)} />
+          <Input label={t('auth.firstName')} placeholder={t('ui.register.jane')} required value={firstName} onChange={(e) => setFirstName(e.target.value)} />
+          <Input label={t('auth.lastName')} placeholder={t('ui.register.doe')} required value={lastName} onChange={(e) => setLastName(e.target.value)} />
         </div>
         <Input
           label={t('auth.email')}
           type="email"
-          placeholder="jane@company.com"
+          placeholder={t('ui.register.janeCompanyCom')}
           required
           value={email}
           onChange={(e) => setEmail(e.target.value)}

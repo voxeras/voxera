@@ -1,5 +1,6 @@
 'use client';
 
+import { T } from '@/components/i18n/t';
 import * as React from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
@@ -677,7 +678,7 @@ export function Sidebar({ isCollapsed = false, onToggleCollapse, className }: Si
                 <button
                   type="button"
                   aria-expanded={studiosOpen}
-                  aria-label="Studios"
+                  aria-label={t('ui.layoutSidebar.studios')}
                   onClick={() => setStudiosForced(!studiosOpen)}
                   className="rounded-lg p-1.5 text-ink/40 hover:bg-canvas hover:text-ink"
                 >
@@ -691,7 +692,7 @@ export function Sidebar({ isCollapsed = false, onToggleCollapse, className }: Si
               <div className="space-y-0.5">
                 {!isCollapsed && (
                   <div className="px-8 pb-0.5 pt-1 text-[10px] font-semibold uppercase tracking-[0.14em] text-ink/40">
-                    Studios
+                    <T k="ui.layoutSidebar.studios" />
                   </div>
                 )}
                 {studios.map((studio) => (
@@ -721,7 +722,7 @@ export function Sidebar({ isCollapsed = false, onToggleCollapse, className }: Si
           {!isCollapsed && (
             <div className="flex items-center gap-1.5">
               <span className="text-sm font-semibold tracking-tight text-ink">
-                Voxera
+                {'Voxera'}
               </span>
               {entitlements && (
                 <span className="rounded-full bg-indigo-500/10 border border-indigo-500/20 px-1.5 py-0.2 text-[9px] font-extrabold uppercase tracking-wider text-indigo-600 dark:text-indigo-400">

@@ -40,4 +40,10 @@ export const listeningApi = {
   async sendToInbox(matchId: string): Promise<{ conversationId: string }> {
     return apiClient.post(`/api/v1/listening/mentions/${matchId}/inbox`);
   },
+
+  /** Hides a mention and tells the data vendor's quality score it missed. */
+  async markNotRelevant(matchId: string, undo = false): Promise<{ irrelevant: boolean }> {
+    const path = `/api/v1/listening/mentions/${matchId}/not-relevant`;
+    return undo ? apiClient.delete(path) : apiClient.post(path);
+  },
 };

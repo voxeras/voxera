@@ -1,5 +1,6 @@
 'use client';
 
+import { T } from '@/components/i18n/t';
 import * as React from 'react';
 import { ChartContainer, LineChart, BarChart, AreaChart, DonutChart } from '@voxera/ui';
 import type { ReportBlock } from '../../types/report.types';
@@ -8,7 +9,7 @@ export function ChartBlock({ block }: { block: ReportBlock }) {
   const chartType = block.config.chartType || 'line';
   const chartData = block.config.chartData;
   const empty = (
-    <p className="py-10 text-center text-sm text-slate-500">This chart has no values from the API. Empty stays empty.</p>
+    <p className="py-10 text-center text-sm text-slate-500"><T k="ui.blocksChartBlock.thisChartHasNoValues" /></p>
   );
 
   return (

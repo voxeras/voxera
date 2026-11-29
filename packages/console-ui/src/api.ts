@@ -71,6 +71,25 @@ export const api = {
   patch: <T>(path: string, body: unknown) => request<T>('PATCH', path, body),
   put: <T>(path: string, body: unknown) => request<T>('PUT', path, body),
   delete: <T>(path: string) => request<T>('DELETE', path),
+  /** GETs a file (CSV, PDF) with the session's token and saves it under `filename`. */
+  async download(path: string, filename: string, retried = false): Promise<void> {
+    let res: Response;
+    try {
+      res = await fetch(path, { credentials: 'same-origin', headers: accessToken ? { Authorization: `Bearer ${accessToken}` } : {} });
+    } catch {
+      throw new ConsoleApiError(0, 'NETWORK', 'Could not reach the server. Check your connection and try again.');
+    }
+    if (res.status === 401 && !retried && (await refreshSession())) return api.download(path, filename, true);
+    if (!res.ok) await parse(res, false);
+    const url = URL.createObjectURL(await res.blob());
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  },
 };
 
 export function qs(params: Record<string, string | number | undefined | null>): string {

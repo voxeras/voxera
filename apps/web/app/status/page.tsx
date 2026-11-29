@@ -1,7 +1,9 @@
 'use client';
 
+import { T } from '@/components/i18n/t';
 import * as React from 'react';
 import Link from 'next/link';
+import { fmt } from '../../lib/i18n/format';
 
 const API_ORIGIN = (process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000').replace(/\/+$/, '');
 
@@ -52,18 +54,18 @@ export default function StatusPage() {
         <div className="mx-auto flex max-w-3xl items-center justify-between px-6 py-4">
           <Link href="/" className="flex items-center gap-2 font-bold">
             <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-indigo-600 text-xs font-black text-white">V</span>
-            Voxera status
+            <T k="ui.status.voxeraStatus" />
           </Link>
-          {data && <span className="text-xs text-slate-500">Updated {new Date(data.updatedAt).toLocaleTimeString()}</span>}
+          {data && <span className="text-xs text-slate-500">Updated {fmt.time(data.updatedAt)}</span>}
         </div>
       </header>
       <main className="mx-auto max-w-3xl space-y-8 px-6 py-10">
         {error && !data ? (
           <div role="alert" className="rounded-2xl bg-red-600 p-5 font-semibold text-white">
-            We couldn’t reach our status service. If Voxera isn’t working for you, we’re likely aware and working on it.
+            <T k="ui.status.weCouldnTReachOur" />
           </div>
         ) : !data ? (
-          <p className="text-sm text-slate-500">Checking status…</p>
+          <p className="text-sm text-slate-500"><T k="ui.status.checkingStatus" /></p>
         ) : (
           <>
             <div className={`rounded-2xl p-5 text-lg font-semibold text-white ${BANNER[data.overall].cls}`}>{BANNER[data.overall].text}</div>
@@ -74,7 +76,7 @@ export default function StatusPage() {
                 <ol className="mt-3 space-y-2 text-sm">
                   {[...i.updates].reverse().map((u, n) => (
                     <li key={n}>
-                      <span className="font-semibold capitalize">{u.status}</span> · <span className="text-slate-500">{new Date(u.at).toLocaleString()}</span>
+                      <span className="font-semibold capitalize">{u.status}</span> · <span className="text-slate-500">{fmt.dateTime(u.at)}</span>
                       <p>{u.body}</p>
                     </li>
                   ))}
@@ -104,23 +106,23 @@ export default function StatusPage() {
                   <div className="flex justify-between text-xs text-slate-500">
                     <span>90 days ago</span>
                     <span>{c.uptime90d !== null ? `${c.uptime90d}% uptime (target ${data.target}%)` : 'Collecting data'}</span>
-                    <span>Today</span>
+                    <span><T k="ui.status.today" /></span>
                   </div>
                 </div>
               ))}
             </section>
 
             <section>
-              <h2 className="mb-3 font-semibold">Past incidents (14 days)</h2>
+              <h2 className="mb-3 font-semibold"><T k="ui.status.pastIncidents14Days" /></h2>
               {past.length === 0 ? (
-                <p className="text-sm text-slate-500">No incidents reported.</p>
+                <p className="text-sm text-slate-500"><T k="ui.status.noIncidentsReported" /></p>
               ) : (
                 <ul className="space-y-3">
                   {past.map((i) => (
                     <li key={i.id} className="rounded-2xl border border-slate-200 bg-white p-4 text-sm dark:border-slate-800 dark:bg-slate-900">
                       <p className="font-semibold">{i.title}</p>
                       <p className="text-slate-500">
-                        {new Date(i.startedAt).toLocaleString()} – {i.resolvedAt ? new Date(i.resolvedAt).toLocaleString() : 'ongoing'}
+                        {fmt.dateTime(i.startedAt)} – {i.resolvedAt ? fmt.dateTime(i.resolvedAt) : 'ongoing'}
                       </p>
                       <p className="mt-1">{i.updates[i.updates.length - 1]?.body}</p>
                     </li>

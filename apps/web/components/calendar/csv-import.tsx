@@ -1,5 +1,6 @@
 'use client';
 
+import { T } from '@/components/i18n/t';
 import * as React from 'react';
 import { Button } from '@voxera/ui';
 import { publishingApi } from '../../lib/api/publishing';
@@ -97,9 +98,9 @@ export function CsvImport() {
     <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs dark:border-slate-800 dark:bg-slate-900">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h2 className="text-sm font-semibold text-slate-900 dark:text-white">Spreadsheet</h2>
+          <h2 className="text-sm font-semibold text-slate-900 dark:text-white"><T k="ui.calendarCsvImport.spreadsheet" /></h2>
           <p className="mt-1 text-xs text-slate-500">
-            Columns: text, date, time, timezone, accountId. Up to 50 posts.
+            <T k="ui.calendarCsvImport.columnsTextDateTimeTimezone" />
           </p>
         </div>
         <div>
@@ -116,7 +117,7 @@ export function CsvImport() {
             }}
           />
           <Button size="sm" variant="outline" type="button" isLoading={busy} onClick={() => fileRef.current?.click()}>
-            Upload CSV
+            <T k="ui.calendarCsvImport.uploadCsv" />
           </Button>
         </div>
       </div>

@@ -1,10 +1,13 @@
 'use client';
 
+import { T } from '@/components/i18n/t';
+import { useI18n } from '@/lib/i18n/provider';
 import * as React from 'react';
 import { useContentVersions, useRestoreContentVersion } from '../../lib/query/hooks/use-content';
 import { Drawer, Button, Spinner, Badge } from '@voxera/ui';
 import { EMPTY_LIST } from '@/lib/query/empty';
 import { notify } from '@/lib/feedback/notify';
+import { fmt } from '../../lib/i18n/format';
 
 export interface VersionHistoryDrawerProps {
   isOpen: boolean;
@@ -17,6 +20,7 @@ export function VersionHistoryDrawer({
   onClose,
   contentId,
 }: VersionHistoryDrawerProps) {
+  const { t } = useI18n();
   const { data: versions = EMPTY_LIST, isLoading } = useContentVersions(contentId);
   const restoreMutation = useRestoreContentVersion();
   const [restoringVersion, setRestoringVersion] = React.useState<number | null>(null);
@@ -38,10 +42,10 @@ export function VersionHistoryDrawer({
   };
 
   return (
-    <Drawer isOpen={isOpen} onClose={onClose} title="Version Snapshot History" size="md">
+    <Drawer isOpen={isOpen} onClose={onClose} title={t('ui.versionHistoryDrawer.versionSnapshotHistory')} size="md">
       <div className="space-y-4">
         <p className="mt-1 max-w-2xl text-sm text-slate-500 dark:text-slate-400">
-          Every edit creates an immutable version snapshot. You can roll back to any prior version.
+          <T k="ui.versionHistoryDrawer.everyEditCreatesAnImmutable" />
         </p>
 
         {isLoading ? (
@@ -50,7 +54,7 @@ export function VersionHistoryDrawer({
           </div>
         ) : versions.length === 0 ? (
           <div className="py-8 text-center text-xs text-slate-400">
-            No version history recorded yet.
+            <T k="ui.versionHistoryDrawer.noVersionHistoryRecordedYet" />
           </div>
         ) : (
           <div className="divide-y divide-slate-100 dark:divide-slate-800">
@@ -64,10 +68,10 @@ export function VersionHistoryDrawer({
                       <span className="text-xs font-bold text-slate-900 dark:text-white">
                         Version v{ver.version}
                       </span>
-                      {isLatest && <Badge variant="primary" size="sm">Current</Badge>}
+                      {isLatest && <Badge variant="primary" size="sm"><T k="ui.versionHistoryDrawer.current" /></Badge>}
                     </div>
                     <span className="text-[11px] text-slate-400">
-                      {new Date(ver.createdAt).toLocaleString()}
+                      {fmt.dateTime(ver.createdAt)}
                     </span>
                   </div>
 

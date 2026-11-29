@@ -1,5 +1,6 @@
 'use client';
 
+import { T } from '@/components/i18n/t';
 import * as React from 'react';
 import { Button } from '@voxera/ui';
 import { useTenantStore } from '../../lib/tenant/tenant-store';
@@ -40,14 +41,14 @@ export function QueuePanel() {
   return (
     <section className="space-y-4 rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
       <div>
-        <h2 className="text-sm font-semibold text-slate-900 dark:text-white">Queue</h2>
+        <h2 className="text-sm font-semibold text-slate-900 dark:text-white"><T k="ui.calendarQueuePanel.queue" /></h2>
         <p className="mt-1 text-xs text-slate-500">
-          A slot whose time has passed takes the oldest evergreen post. A recurring post is scheduled again after it goes live.
+          <T k="ui.calendarQueuePanel.aSlotWhoseTimeHas" />
         </p>
       </div>
       <div className="flex flex-wrap items-end gap-2">
         <label className="text-xs text-slate-500">
-          Day
+          <T k="ui.calendarQueuePanel.day" />
           <select
             value={weekday}
             onChange={(event) => setWeekday(Number(event.target.value))}
@@ -61,7 +62,7 @@ export function QueuePanel() {
           </select>
         </label>
         <label className="text-xs text-slate-500">
-          Time
+          <T k="ui.calendarQueuePanel.time" />
           <input
             type="time"
             value={time}
@@ -78,7 +79,7 @@ export function QueuePanel() {
             setSlots((current) => [...current, { weekday, time }]);
           }}
         >
-          Add slot
+          <T k="ui.calendarQueuePanel.addSlot" />
         </Button>
         <Button
           size="sm"
@@ -94,11 +95,11 @@ export function QueuePanel() {
             }
           }}
         >
-          Save slots
+          <T k="ui.calendarQueuePanel.saveSlots" />
         </Button>
       </div>
       <ul className="flex flex-wrap gap-2 text-xs text-slate-600 dark:text-slate-300">
-        {slots.length === 0 ? <li>No slots yet.</li> : null}
+        {slots.length === 0 ? <li><T k="ui.calendarQueuePanel.noSlotsYet" /></li> : null}
         {slots.map((slot, index) => (
           <li key={`${slot.weekday}-${slot.time}-${index}`} className="rounded-lg border border-slate-200 px-2 py-1 dark:border-slate-700">
             {DAYS[slot.weekday]} {slot.time}
@@ -121,16 +122,16 @@ export function QueuePanel() {
               className="ml-2 text-slate-400"
               onClick={() => setSlots((current) => current.filter((_, item) => item !== index))}
             >
-              Remove
+              <T k="common.remove" />
             </button>
           </li>
         ))}
       </ul>
       <div className="space-y-2 border-t border-slate-200 pt-3 dark:border-slate-800">
-        <p className="text-xs text-slate-500">A new feed item becomes an evergreen post for the next open slot.</p>
+        <p className="text-xs text-slate-500"><T k="ui.calendarQueuePanel.aNewFeedItemBecomes" /></p>
         <div className="flex flex-wrap items-end gap-2">
           <label className="text-xs text-slate-500">
-            Feed URL
+            <T k="ui.calendarQueuePanel.feedUrl" />
             <input
               value={feedUrl}
               onChange={(event) => setFeedUrl(event.target.value)}
@@ -139,13 +140,13 @@ export function QueuePanel() {
             />
           </label>
           <label className="text-xs text-slate-500">
-            Account
+            <T k="common.account" />
             <select
               value={feedAccountId}
               onChange={(event) => setFeedAccountId(event.target.value)}
               className="mt-1 block rounded-lg border border-slate-200 bg-transparent px-2 py-1.5 text-sm dark:border-slate-700"
             >
-              <option value="">Choose an account</option>
+              <option value=""><T k="ui.calendarQueuePanel.chooseAnAccount" /></option>
               {connections.map((connection) => (
                 <option key={connection.account._id} value={connection.account._id}>
                   {connection.account.displayName || connection.account.username || connection.account.provider}
@@ -167,11 +168,11 @@ export function QueuePanel() {
               setFeedUrl('');
             }}
           >
-            Add feed
+            <T k="ui.calendarQueuePanel.addFeed" />
           </Button>
         </div>
         <ul className="space-y-1 text-xs text-slate-600 dark:text-slate-300">
-          {feeds.length === 0 ? <li>No feeds yet.</li> : null}
+          {feeds.length === 0 ? <li><T k="ui.calendarQueuePanel.noFeedsYet" /></li> : null}
           {feeds.map((feed, index) => (
             <li key={`${feed.url}-${index}`} className="flex items-center justify-between gap-2">
               <span className="truncate">{feed.paused ? `${feed.url} · paused` : feed.url}</span>
@@ -190,7 +191,7 @@ export function QueuePanel() {
                   {feed.paused ? 'Resume' : 'Pause'}
                 </button>
                 <button type="button" className="text-slate-400" onClick={() => setFeeds((current) => current.filter((_, item) => item !== index))}>
-                  Remove
+                  <T k="common.remove" />
                 </button>
               </span>
             </li>
@@ -198,7 +199,7 @@ export function QueuePanel() {
         </ul>
       </div>
       <ul className="space-y-2">
-        {waiting.length === 0 ? <li className="text-xs text-slate-500">No unscheduled posts are waiting.</li> : null}
+        {waiting.length === 0 ? <li className="text-xs text-slate-500"><T k="ui.calendarQueuePanel.noUnscheduledPostsAreWaiting" /></li> : null}
         {waiting.slice(0, 8).map((item) => (
           <li key={item._id} className="flex flex-wrap items-center justify-between gap-2 text-sm">
             <span className="text-slate-700 dark:text-slate-200">{item.content?.text?.slice(0, 80) || item.provider}</span>
@@ -218,7 +219,7 @@ export function QueuePanel() {
                   }
                 }}
               >
-                Send for review
+                <T k="ui.calendarQueuePanel.sendForReview" />
               </Button>
               <Button
                 size="sm"
@@ -237,7 +238,7 @@ export function QueuePanel() {
                     .catch((err) => setMessage(err.message || 'The post could not be copied.'))
                 }
               >
-                Copy
+                <T k="ui.influencers.copy" />
               </Button>
               <Button
                 size="sm"
@@ -250,7 +251,7 @@ export function QueuePanel() {
                     .catch((err) => setMessage(err.message || 'Could not mark this post.'))
                 }
               >
-                Evergreen
+                <T k="ui.calendarQueuePanel.evergreen" />
               </Button>
               <Button
                 size="sm"
@@ -263,7 +264,7 @@ export function QueuePanel() {
                     .catch((err) => setMessage(err.message || 'Could not mark this post.'))
                 }
               >
-                Every 7 days
+                <T k="ui.calendarQueuePanel.every7Days" />
               </Button>
             </span>
           </li>

@@ -1,5 +1,6 @@
 'use client';
 
+import { T } from '@/components/i18n/t';
 import * as React from 'react';
 import Link from 'next/link';
 import { Avatar, Badge, Button } from '@voxera/ui';
@@ -48,7 +49,7 @@ export function OrganizationCard({
 
           {isActive && (
             <Badge variant="primary" size="sm">
-              Active Org
+              <T k="ui.organizationsOrganizationCard.activeOrg" />
             </Badge>
           )}
         </div>
@@ -59,13 +60,13 @@ export function OrganizationCard({
             <span className="block font-bold text-slate-900 dark:text-white">
               {workspaceCount}
             </span>
-            <span className="text-[11px] text-slate-400">Workspaces</span>
+            <span className="text-[11px] text-slate-400"><T k="cmd.workspaces" /></span>
           </div>
           <div>
             <span className="block font-bold text-slate-900 dark:text-white">
               {memberCount}
             </span>
-            <span className="text-[11px] text-slate-400">Members</span>
+            <span className="text-[11px] text-slate-400"><T k="ui.organizationsOrganizationCard.members" /></span>
           </div>
         </div>
       </div>
@@ -74,7 +75,7 @@ export function OrganizationCard({
       <div className="mt-5 flex items-center gap-2 border-t border-slate-100 pt-3 dark:border-slate-800">
         {!isActive && onSelect && (
           <Button variant="default" size="sm" onClick={onSelect} className="flex-1 text-xs">
-            Switch to Org
+            <T k="ui.organizationsOrganizationCard.switchToOrg" />
           </Button>
         )}
         <Link
@@ -82,7 +83,7 @@ export function OrganizationCard({
           className={!isActive && onSelect ? 'flex-1' : 'w-full'}
         >
           <Button variant="outline" size="sm" className="w-full text-xs">
-            Manage Org
+            <T k="ui.organizationsOrganizationCard.manageOrg" />
           </Button>
         </Link>
       </div>

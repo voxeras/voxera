@@ -1,5 +1,7 @@
 'use client';
 
+import { T } from '@/components/i18n/t';
+import { useI18n } from '@/lib/i18n/provider';
 import * as React from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { useCalendarEvents } from '../../lib/query/hooks/use-calendar';
@@ -50,6 +52,7 @@ function zonedDateTime(timeZone: string, year: number, month: number, day: numbe
 export type CalendarViewMode = 'month' | 'week' | 'day' | 'agenda';
 
 export function CalendarView() {
+  const { t } = useI18n();
   const queryClient = useQueryClient();
   const [currentDate, setCurrentDate] = React.useState(new Date());
   const [dragNote, setDragNote] = React.useState<string | null>(null);
@@ -193,13 +196,13 @@ export function CalendarView() {
             {monthName}
           </h2>
           <div className="flex items-center gap-1 rounded-lg border border-slate-200 bg-slate-50 p-0.5 dark:border-slate-800 dark:bg-slate-800">
-            <Button variant="ghost" size="sm" onClick={() => navigateDate('prev')} aria-label="Previous">
+            <Button variant="ghost" size="sm" onClick={() => navigateDate('prev')} aria-label={t('common.previous')}>
               ←
             </Button>
             <Button variant="ghost" size="sm" onClick={() => navigateDate('today')}>
-              Today
+              <T k="ui.status.today" />
             </Button>
-            <Button variant="ghost" size="sm" onClick={() => navigateDate('next')} aria-label="Next">
+            <Button variant="ghost" size="sm" onClick={() => navigateDate('next')} aria-label={t('common.next')}>
               →
             </Button>
           </div>
@@ -366,7 +369,7 @@ export function CalendarView() {
         <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs dark:border-slate-800 dark:bg-slate-900">
           {calendarData.length === 0 ? (
             <EmptyState
-              title="No events in this period"
+              title={t('ui.calendarCalendarView.noEventsInThisPeriod')}
               description="Schedule posts from the Composer to view them on the interactive calendar."
             />
           ) : (

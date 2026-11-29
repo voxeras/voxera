@@ -1,5 +1,7 @@
 'use client';
 
+import { T } from '@/components/i18n/t';
+import { useI18n } from '@/lib/i18n/provider';
 import * as React from 'react';
 import { MetricBlock } from './blocks/metric-block';
 import { ChartBlock } from './blocks/chart-block';
@@ -21,14 +23,15 @@ export function ReportCanvas({
   onAddBlock,
   isEditable = false,
 }: ReportCanvasProps) {
+  const { t } = useI18n();
   if (sections.length === 0) {
     return (
       <div className="rounded-2xl border-2 border-dashed border-slate-200 p-12 text-center dark:border-slate-800">
         <h3 className="text-sm font-bold text-slate-900 dark:text-white">
-          Report Canvas Empty
+          <T k="ui.componentsReportCanvas.reportCanvasEmpty" />
         </h3>
         <p className="text-xs text-slate-400 mt-1 max-w-sm mx-auto">
-          Add blocks from the sidebar palette or select a pre-built executive template to start designing your report.
+          <T k="ui.componentsReportCanvas.addBlocksFromTheSidebar" />
         </p>
       </div>
     );
@@ -77,7 +80,7 @@ export function ReportCanvas({
                   <button
                     onClick={() => onRemoveBlock(section.id, block.id)}
                     className="absolute -top-2 -right-2 z-10 hidden group-hover:flex h-6 w-6 items-center justify-center rounded-full bg-rose-600 text-white text-[10px] font-bold shadow-md"
-                    title="Remove Block"
+                    title={t('ui.componentsReportCanvas.removeBlock')}
                   >
                     ✕
                   </button>

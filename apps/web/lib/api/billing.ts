@@ -89,8 +89,26 @@ export interface OrganizationEntitlements {
   planName: string;
   status: string;
   features: PlanFeature[];
+  addons?: string[];
   limits: { workspaces: number; socialAccounts: number; members: number; aiCredits: number; storageMb: number };
 }
+
+export interface BillingAddon {
+  slug: string;
+  name: string;
+  description: string;
+  unlocks: string[];
+  price: { currency: string; symbol: string; monthly: number; yearly: number };
+  minimumPlan: PlanSlug;
+  available: boolean;
+  active: boolean;
+  cancelAtPeriodEnd: boolean;
+  paidThrough: string | null;
+}
+
+export type AddonPurchase =
+  | { status: 'active'; gateway: string }
+  | { status: 'pending_payment'; gateway: 'razorpay'; razorpayOrderId: string; keyId: string; amount: number; currency: string; name: string };
 
 export const billingApi = {
   async getPlans(country: string = 'US', currency?: string): Promise<PlanCatalogResponse> {
@@ -155,4 +173,10 @@ export const billingApi = {
   async resumeSubscription(): Promise<{ success: boolean; message: string }> {
     return apiClient.post<{ success: boolean; message: string }>('/api/v1/billing/resume', {});
   },
+
+  addons: () => apiClient.get<{ plan: PlanSlug; provider: string | null; addons: BillingAddon[] }>('/api/v1/billing/addons'),
+  buyAddon: (slug: string) => apiClient.post<AddonPurchase>(`/api/v1/billing/addons/${encodeURIComponent(slug)}`, {}),
+  confirmAddonRazorpay: (payment: { razorpay_order_id: string; razorpay_payment_id: string; razorpay_signature: string }) =>
+    apiClient.post<{ status: 'active' }>('/api/v1/billing/addons/verify-razorpay', payment),
+  cancelAddon: (slug: string) => apiClient.delete<{ canceled: boolean; until: string | null }>(`/api/v1/billing/addons/${encodeURIComponent(slug)}`),
 };

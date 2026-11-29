@@ -18,7 +18,7 @@ export default function CalendarPage() {
             <T k="pages.calendar" />
           </h1>
           <p className="mt-1 max-w-2xl text-sm text-slate-500 dark:text-slate-400">
-            Interactive multi-channel timeline and schedule organizer.
+            <T k="ui.calendar.interactiveMultiChannelTimelineAnd" />
           </p>
         </div>
 

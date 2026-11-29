@@ -1,5 +1,7 @@
 'use client';
 
+import { T } from '@/components/i18n/t';
+import { useI18n } from '@/lib/i18n/provider';
 import * as React from 'react';
 import { Drawer, Button, Textarea, Spinner } from '@voxera/ui';
 import { apiClient } from '../../../lib/api/client';
@@ -13,6 +15,7 @@ export interface AiAssistantDrawerProps {
 }
 
 export function AiAssistantDrawer({ isOpen, onClose, onInsert }: AiAssistantDrawerProps) {
+  const { t } = useI18n();
   const [prompt, setPrompt] = React.useState('');
   const [messages, setMessages] = React.useState<
     { role: 'user' | 'assistant'; text: string }[]
@@ -60,7 +63,7 @@ export function AiAssistantDrawer({ isOpen, onClose, onInsert }: AiAssistantDraw
   const latest = [...messages].reverse().find((message) => message.role === 'assistant');
 
   return (
-    <Drawer isOpen={isOpen} onClose={onClose} position="right" title="Voxera AI Strategist">
+    <Drawer isOpen={isOpen} onClose={onClose} position="right" title={t('ui.aiAssistantDrawer.voxeraAiStrategist')}>
       <div className="flex flex-col h-[calc(100vh-140px)] justify-between space-y-4">
         <div className="flex-1 overflow-y-auto space-y-3 pr-1">
           {messages.map((m, idx) => (
@@ -82,14 +85,14 @@ export function AiAssistantDrawer({ isOpen, onClose, onInsert }: AiAssistantDraw
           {isLoading && (
             <div className="flex items-center gap-2 p-3 text-xs text-slate-400">
               <Spinner size="sm" color="primary" />
-              <span>Writing from your recent posts...</span>
+              <span><T k="ui.aiAssistantDrawer.writingFromYourRecentPosts" /></span>
             </div>
           )}
         </div>
 
         <form onSubmit={handleSend} className="space-y-2 border-t border-slate-100 pt-3 dark:border-slate-800">
           <Textarea
-            placeholder="Ask for a caption, a hook, or a week of posts..."
+            placeholder={t('ui.aiAssistantDrawer.askForACaptionA')}
             rows={2}
             value={prompt}
             onChange={(e) => setPrompt(e.target.value)}
@@ -105,11 +108,11 @@ export function AiAssistantDrawer({ isOpen, onClose, onInsert }: AiAssistantDraw
                   onClose();
                 }}
               >
-                Insert into Compose
+                <T k="ui.aiAssistantDrawer.insertIntoCompose" />
               </Button>
             ) : null}
             <Button variant="default" size="sm" type="submit" disabled={!prompt.trim() || isLoading}>
-              Ask Assistant
+              <T k="ui.aiAssistantDrawer.askAssistant" />
             </Button>
           </div>
         </form>

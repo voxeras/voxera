@@ -17,7 +17,7 @@ export const createContentItemSchema = z.object({
   labels: z.array(z.string().trim()).default([]),
   tags: z.array(z.string().trim()).default([]),
   notes: z.string().max(2000).nullable().optional(),
-  metadata: z.record(z.unknown()).default({}),
+  metadata: z.record(z.string(), z.unknown()).default({}),
 });
 
 export const updateContentItemSchema = z.object({
@@ -27,7 +27,7 @@ export const updateContentItemSchema = z.object({
   labels: z.array(z.string().trim()).optional(),
   tags: z.array(z.string().trim()).optional(),
   notes: z.string().max(2000).nullable().optional(),
-  metadata: z.record(z.unknown()).optional(),
+  metadata: z.record(z.string(), z.unknown()).optional(),
   changeReason: z.string().max(500).optional(),
 });
 

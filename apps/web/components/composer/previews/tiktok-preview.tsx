@@ -1,5 +1,6 @@
 'use client';
 
+import { T } from '@/components/i18n/t';
 import * as React from 'react';
 
 export interface TikTokPreviewProps {
@@ -30,16 +31,16 @@ export function TikTokPreview({
               <path d="M19.59 6.69a4.83 4.83 0 0 1-3.77-4.25V2h-3.45v13.67a2.89 2.89 0 0 1-5.2 1.74 2.89 2.89 0 0 1 2.31-4.64c.298-.002.595.042.88.13V9.4a6.33 6.33 0 0 0-1-.08A6.34 6.34 0 0 0 3 15.66a6.34 6.34 0 0 0 10.86 4.43c.857-.84 1.408-1.93 1.56-3.11V8.71a8.29 8.29 0 0 0 4.17 1.43v-3.45z" />
             </svg>
           </div>
-          <span className="mt-3 text-xs font-bold text-white/90">TikTok preview</span>
-          <span className="text-[11px] text-white/60">Attach media for full visual preview</span>
+          <span className="mt-3 text-xs font-bold text-white/90"><T k="ui.previewsTiktokPreview.tiktokPreview" /></span>
+          <span className="text-[11px] text-white/60"><T k="ui.previewsTiktokPreview.attachMediaForFullVisual" /></span>
         </div>
       )}
 
       {/* Top Header */}
       <div className="absolute top-4 left-0 right-0 flex items-center justify-center gap-4 text-xs font-bold text-white/80 drop-shadow-md">
-        <span className="cursor-pointer">Following</span>
+        <span className="cursor-pointer"><T k="ui.previewsTiktokPreview.following" /></span>
         <span>|</span>
-        <span className="font-extrabold text-white underline underline-offset-4">For You</span>
+        <span className="font-extrabold text-white underline underline-offset-4"><T k="ui.previewsTiktokPreview.forYou" /></span>
       </div>
 
       {/* Right-Side Action Rail */}

@@ -1,15 +1,50 @@
 import { ReviewModel, type IReviewDocument } from '@voxera/db/models/review.model';
 import { SocialProviderAccountModel } from '@voxera/db/models/social-provider-account.model';
 import { SocialAccountConnectionModel } from '@voxera/db/models/social-account-connection.model';
-import { BadRequestError, NotFoundError } from '../../common/errors';
+import { BadRequestError, ForbiddenError, NotFoundError } from '../../common/errors';
 import { loadDecryptedCredentials } from '../social/social-credentials.helper';
 import { notifyWorkspaceMembers } from '../notifications/workspace-notify';
 import { AiService } from '../ai/ai.service';
 import { parseSuggestions } from '../inbox/reply-suggestions';
 import { logger } from '../../common/utils/logger';
-import { fetchReviews, postReply } from './review-sources';
+import jwt from 'jsonwebtoken';
+import { ReviewSourceModel, type IReviewSourceDocument } from '@voxera/db/models/review-source.model';
+import { encryptionService } from '../../common/services/encryption.service';
+import { config } from '../../config/index';
+import { getPublicBranding, brandColor } from '../organizations/branding.service';
+import { buildReviewReport, renderReviewReportPdf } from './review-report';
+import { assertVendorAvailable, meteredCall, recordVendorOutcome, vendorState, VENDOR_UNAVAILABLE_MESSAGE } from '../../common/vendors';
+import { entitlementService } from '../billing/entitlement.service';
+import { fetchReviews, postReply, type FetchedReview } from './review-sources';
+import {
+  YELP_MAX_AGE_MS,
+  fetchTrustpilotReviews,
+  fetchYelpBusiness,
+  fetchYelpReviews,
+  findTrustpilotBusinessUnit,
+  replyTrustpilot,
+  trustpilotAuthorizeUrl,
+  trustpilotConfig,
+  trustpilotExchangeCode,
+  trustpilotRefresh,
+  yelpApiKey,
+  type TrustpilotTokens,
+} from './review-sites';
 
-export const REVIEW_PROVIDERS = ['google_business', 'facebook'] as const;
+export const REVIEW_PROVIDERS = ['google_business', 'facebook', 'trustpilot', 'yelp'] as const;
+/** Providers synced through a connected social account; the rest are ReviewSources. */
+const SOCIAL_REVIEW_PROVIDERS = ['google_business', 'facebook'];
+const TP_STATE_AUDIENCE = 'voxera-trustpilot-oauth';
+
+function decryptJson<T>(encrypted: string | null): T | null {
+  if (!encrypted) return null;
+  try {
+    return JSON.parse(encryptionService.decrypt(JSON.parse(encrypted))) as T;
+  } catch {
+    return null;
+  }
+}
+const encryptJson = (value: unknown) => JSON.stringify(encryptionService.encrypt(JSON.stringify(value)));
 
 /** Only reviews this recent trigger an alert, so connecting a location doesn't alert on its whole history. */
 export const ALERT_WINDOW_MS = 3 * 86_400_000;
@@ -32,8 +67,11 @@ export function buildReviewReplyPrompt(input: { business: string; rating: string
 }
 
 async function workspaceAccountIds(organizationId: string, workspaceId: string) {
-  const links = await SocialAccountConnectionModel.find({ organizationId, workspaceId }).select('socialProviderAccountId').lean();
-  return links.map((l) => l.socialProviderAccountId);
+  const [links, sources] = await Promise.all([
+    SocialAccountConnectionModel.find({ organizationId, workspaceId }).select('socialProviderAccountId').lean(),
+    ReviewSourceModel.find({ organizationId, workspaceId, deletedAt: null }).select('_id').lean(),
+  ]);
+  return [...links.map((l) => l.socialProviderAccountId), ...sources.map((x) => String(x._id))];
 }
 
 export class ReviewService {
@@ -43,14 +81,17 @@ export class ReviewService {
     const credentials = await loadDecryptedCredentials(accountId, account.organizationId);
     if (!credentials?.accessToken) return { fetched: 0, created: 0 };
     const fetched = await fetchReviews(account.provider, account.providerAccountId, credentials.accessToken);
+    return this.store({ id: accountId, organizationId: account.organizationId, provider: account.provider, name: account.displayName || 'your location' }, fetched);
+  }
 
+  private async store(owner: { id: string; organizationId: string; provider: string; name: string; workspaceId?: string }, fetched: Array<FetchedReview & { url?: string | null }>) {
     let created = 0;
     for (const r of fetched) {
-      const existing = await ReviewModel.findOne({ socialProviderAccountId: accountId, providerReviewId: r.providerReviewId });
+      const existing = await ReviewModel.findOne({ socialProviderAccountId: owner.id, providerReviewId: r.providerReviewId });
       const base = {
-        organizationId: account.organizationId,
-        socialProviderAccountId: accountId,
-        provider: account.provider,
+        organizationId: owner.organizationId,
+        socialProviderAccountId: owner.id,
+        provider: owner.provider,
         rating: r.rating,
         recommendation: r.recommendation,
         text: r.text,
@@ -58,11 +99,13 @@ export class ReviewService {
         authorAvatarUrl: r.authorAvatarUrl,
         reviewedAt: r.reviewedAt,
         replyTarget: r.replyTarget,
+        url: r.url ?? null,
       };
       if (existing) {
         // Keep our record of who replied in Voxera; otherwise trust the platform's reply.
         const reply = existing.reply?.source === 'voxera' ? existing.reply : r.platformReply ? { ...r.platformReply, byUserId: null, source: 'platform' as const } : null;
-        await ReviewModel.updateOne({ _id: existing._id }, { ...base, reply });
+        // updatedAt moves on every sync; Yelp purging relies on it.
+        await ReviewModel.updateOne({ _id: existing._id }, { $set: { ...base, reply, updatedAt: new Date() } });
         continue;
       }
       const doc = await ReviewModel.create({
@@ -72,13 +115,150 @@ export class ReviewService {
       });
       created++;
       const recent = Date.now() - new Date(doc.reviewedAt).getTime() <= ALERT_WINDOW_MS;
-      if (recent && isLowRating(doc) && !doc.reply) await this.alert(doc, account.displayName || 'your location');
+      if (recent && isLowRating(doc) && !doc.reply) await this.alert(doc, owner.name, owner.workspaceId);
     }
     return { fetched: fetched.length, created };
   }
 
-  private async alert(review: IReviewDocument, accountName: string) {
-    const links = await SocialAccountConnectionModel.find({ organizationId: review.organizationId, socialProviderAccountId: review.socialProviderAccountId }).lean();
+  // ---- Trustpilot and Yelp sources ----
+
+  /** A valid Trustpilot access token, refreshed and saved when it is about to expire. */
+  private async trustpilotToken(source: IReviewSourceDocument, force = false) {
+    const cfg = await trustpilotConfig();
+    const tokens = decryptJson<TrustpilotTokens>(source.credentialsEncrypted);
+    if (!cfg || !tokens?.refreshToken) throw new Error('Connect Trustpilot again.');
+    if (!force && tokens.expiresAt - Date.now() > 60_000) return tokens.accessToken;
+    try {
+      const next = await trustpilotRefresh(cfg, tokens.refreshToken);
+      await ReviewSourceModel.updateOne({ _id: source._id }, { $set: { credentialsEncrypted: encryptJson({ ...next, refreshToken: next.refreshToken || tokens.refreshToken }), status: 'active' } });
+      return next.accessToken;
+    } catch (err) {
+      await ReviewSourceModel.updateOne({ _id: source._id }, { $set: { status: 'needs_reconnect', lastError: 'Trustpilot sign-in expired. Connect Trustpilot again.' } });
+      throw err;
+    }
+  }
+
+  async syncSource(source: IReviewSourceDocument) {
+    const owner = { id: String(source._id), organizationId: source.organizationId, provider: source.provider, name: source.name, workspaceId: source.workspaceId };
+    try {
+      let fetched: Array<FetchedReview & { url?: string | null }>;
+      // Admins can switch Trustpilot or Yelp off (or limit them to some organizations) in the console.
+      const state = await vendorState(source.provider, { organizationId: source.organizationId });
+      if (!state.active) throw new Error(VENDOR_UNAVAILABLE_MESSAGE[state.reason] || 'This review site is temporarily unavailable.');
+      if (source.provider === 'trustpilot') {
+        fetched = await meteredCall('trustpilot', source.organizationId, async () => {
+          try {
+            return await fetchTrustpilotReviews(source.externalId, await this.trustpilotToken(source));
+          } catch (err) {
+            if ((err as { status?: number }).status !== 401) throw err;
+            return fetchTrustpilotReviews(source.externalId, await this.trustpilotToken(source, true));
+          }
+        }, () => ({ call: 1 }));
+      } else {
+        const key = await yelpApiKey();
+        if (!key) throw new Error('Yelp isn’t set up on this server (YELP_API_KEY).');
+        // Yelp is a paid add-on: its allowance only exists while the organization has it.
+        await assertVendorAvailable('yelp', source.organizationId, { call: 1 });
+        fetched = await meteredCall('yelp', source.organizationId, () => fetchYelpReviews(source.externalId, key), () => ({ call: 1 }));
+      }
+      const result = await this.store(owner, fetched);
+      if (source.provider === 'yelp' && result.fetched) await recordVendorOutcome('yelp', source.organizationId, 'review_synced', result.fetched);
+      await ReviewSourceModel.updateOne({ _id: source._id }, { $set: { lastSyncedAt: new Date(), lastError: null } });
+      return result;
+    } catch (err) {
+      await ReviewSourceModel.updateOne({ _id: source._id }, { $set: { lastError: err instanceof Error ? err.message : String(err) } });
+      throw err;
+    } finally {
+      if (source.provider === 'yelp') await this.purgeStaleYelp(String(source._id));
+    }
+  }
+
+  /** Yelp content may only be cached for 24 hours; drop excerpts that weren't refreshed. */
+  async purgeStaleYelp(sourceId?: string) {
+    const cutoff = new Date(Date.now() - YELP_MAX_AGE_MS);
+    const r = await ReviewModel.deleteMany({ provider: 'yelp', ...(sourceId ? { socialProviderAccountId: sourceId } : {}), updatedAt: { $lt: cutoff } });
+    return r.deletedCount || 0;
+  }
+
+  async listSources(organizationId: string, workspaceId: string) {
+    const rows = await ReviewSourceModel.find({ organizationId, workspaceId, deletedAt: null }).sort({ createdAt: 1 }).lean();
+    return {
+      sources: rows.map((r) => ({ id: String(r._id), provider: r.provider, name: r.name, url: r.url, status: r.status, lastSyncedAt: r.lastSyncedAt, lastError: r.lastError })),
+      available: { trustpilot: Boolean(await trustpilotConfig()), yelp: Boolean(await yelpApiKey()) },
+      yelpAddon: (await entitlementService.getEntitlement(organizationId)).addons.includes('yelp_reviews'),
+    };
+  }
+
+  /** Step 1 of connecting Trustpilot: find the business by domain, then send the user to sign in. */
+  async trustpilotConnectUrl(organizationId: string, workspaceId: string, userId: string, domain: string) {
+    const cfg = await trustpilotConfig();
+    if (!cfg) throw new BadRequestError('Trustpilot isn’t set up on this Voxera server yet (TRUSTPILOT_API_KEY / TRUSTPILOT_API_SECRET).');
+    const clean = domain.trim().toLowerCase().replace(/^https?:\/\//, '').replace(/^www\./, '').replace(/\/.*$/, '');
+    if (!/^[a-z0-9.-]+\.[a-z]{2,}$/.test(clean)) throw new BadRequestError('Enter the website domain your Trustpilot page uses, e.g. acme.com');
+    const unit = await findTrustpilotBusinessUnit(cfg, clean).catch((err: Error) => {
+      throw new BadRequestError(err.message);
+    });
+    const state = jwt.sign({ organizationId, workspaceId, userId, unit }, config.jwtSecret, { audience: TP_STATE_AUDIENCE, expiresIn: '10m' });
+    return { url: trustpilotAuthorizeUrl(cfg, state), business: unit.name };
+  }
+
+  /** Trustpilot redirects back here: verify our state, swap the code, save the source, sync once. */
+  async completeTrustpilotConnect(code: string, state: string) {
+    const cfg = await trustpilotConfig();
+    if (!cfg) throw new BadRequestError('Trustpilot isn’t set up on this server.');
+    let ctx: { organizationId: string; workspaceId: string; userId: string; unit: { id: string; name: string; url: string } };
+    try {
+      ctx = jwt.verify(state, config.jwtSecret, { audience: TP_STATE_AUDIENCE }) as typeof ctx;
+    } catch {
+      throw new BadRequestError('This Trustpilot sign-in link expired. Start again from Reviews.');
+    }
+    const tokens = await trustpilotExchangeCode(cfg, code);
+    const source = await ReviewSourceModel.findOneAndUpdate(
+      { workspaceId: ctx.workspaceId, provider: 'trustpilot', externalId: ctx.unit.id },
+      {
+        $set: { organizationId: ctx.organizationId, name: ctx.unit.name, url: ctx.unit.url, credentialsEncrypted: encryptJson(tokens), status: 'active', lastError: null, deletedAt: null },
+        $setOnInsert: { createdBy: ctx.userId },
+      },
+      { upsert: true, new: true }
+    );
+    await this.syncSource(source).catch(() => undefined);
+    return ctx;
+  }
+
+  async addYelpSource(organizationId: string, workspaceId: string, userId: string, businessId: string) {
+    const { addons } = await entitlementService.getEntitlement(organizationId);
+    if (!addons.includes('yelp_reviews')) {
+      throw new ForbiddenError('Yelp reviews is an add-on. Add it in Settings → Billing, then connect your Yelp page.', { addon: 'yelp_reviews' }, 'plan_feature');
+    }
+    const key = await yelpApiKey();
+    if (!key) throw new BadRequestError('Yelp isn’t set up on this Voxera server yet (YELP_API_KEY).');
+    const id = businessId.trim().replace(/^https?:\/\/(www\.)?yelp\.[a-z.]+\/biz\//, '').replace(/[?#/].*$/, '');
+    if (!id) throw new BadRequestError('Paste the Yelp business link or id');
+    const business = await fetchYelpBusiness(id, key).catch((err: Error) => {
+      throw new BadRequestError(err.message);
+    });
+    const source = await ReviewSourceModel.findOneAndUpdate(
+      { workspaceId, provider: 'yelp', externalId: business.id },
+      { $set: { organizationId, name: business.name, url: business.url, status: 'active', lastError: null, deletedAt: null }, $setOnInsert: { createdBy: userId } },
+      { upsert: true, new: true }
+    );
+    await this.syncSource(source).catch(() => undefined);
+    return { id: String(source._id), name: source.name };
+  }
+
+  /** Disconnects a source and removes its reviews. */
+  async removeSource(organizationId: string, workspaceId: string, sourceId: string) {
+    const source = await ReviewSourceModel.findOne({ _id: sourceId, organizationId, workspaceId, deletedAt: null });
+    if (!source) throw new NotFoundError('Review source not found');
+    await ReviewModel.deleteMany({ organizationId, socialProviderAccountId: String(source._id) });
+    await ReviewSourceModel.deleteOne({ _id: source._id });
+    return { removed: true };
+  }
+
+  private async alert(review: IReviewDocument, accountName: string, workspaceId?: string) {
+    const links = workspaceId
+      ? [{ workspaceId }]
+      : await SocialAccountConnectionModel.find({ organizationId: review.organizationId, socialProviderAccountId: review.socialProviderAccountId }).lean();
     const what = review.rating !== null ? `${review.rating}-star review` : 'negative recommendation';
     await Promise.all(
       links.map((link) =>
@@ -100,7 +280,7 @@ export class ReviewService {
   async syncAll(organizationId?: string) {
     const accounts = await SocialProviderAccountModel.find({
       ...(organizationId ? { organizationId } : {}),
-      provider: { $in: REVIEW_PROVIDERS },
+      provider: { $in: SOCIAL_REVIEW_PROVIDERS },
       status: 'active',
       deletedAt: null,
     }).limit(200);
@@ -115,6 +295,19 @@ export class ReviewService {
         logger.warn({ err, accountId: String(account._id), provider: account.provider }, 'Review sync failed');
       }
     }
+    const sources = await ReviewSourceModel.find({ ...(organizationId ? { organizationId } : {}), status: 'active', deletedAt: null }).limit(200);
+    for (const source of sources) {
+      try {
+        const r = await this.syncSource(source);
+        summary.accounts++;
+        summary.created += r.created;
+      } catch (err) {
+        summary.failed++;
+        logger.warn({ err, sourceId: String(source._id), provider: source.provider }, 'Review source sync failed');
+      }
+    }
+    // Also covers Yelp sources that are disconnected or failing.
+    await this.purgeStaleYelp().catch(() => undefined);
     return summary;
   }
 
@@ -127,9 +320,17 @@ export class ReviewService {
     const [rows, total, accounts] = await Promise.all([
       ReviewModel.find(query).sort({ reviewedAt: -1 }).skip((filters.page - 1) * filters.limit).limit(filters.limit).lean(),
       ReviewModel.countDocuments(query),
-      SocialProviderAccountModel.find({ _id: { $in: accountIds }, provider: { $in: REVIEW_PROVIDERS }, deletedAt: null }).select('provider displayName profilePictureUrl').lean(),
+      SocialProviderAccountModel.find({ _id: { $in: accountIds.filter((id) => /^[0-9a-f]{24}$/i.test(id)) }, provider: { $in: SOCIAL_REVIEW_PROVIDERS }, deletedAt: null }).select('provider displayName profilePictureUrl').lean(),
     ]);
-    return { rows, total, accounts: accounts.map((a) => ({ id: String(a._id), provider: a.provider, name: a.displayName, avatar: a.profilePictureUrl })) };
+    const sources = await ReviewSourceModel.find({ organizationId, workspaceId, deletedAt: null }).select('provider name').lean();
+    return {
+      rows,
+      total,
+      accounts: [
+        ...accounts.map((a) => ({ id: String(a._id), provider: a.provider, name: a.displayName, avatar: a.profilePictureUrl })),
+        ...sources.map((x) => ({ id: String(x._id), provider: x.provider, name: x.name, avatar: null })),
+      ],
+    };
   }
 
   /** Average rating, distribution, recommendation rate, response rate and response time. */
@@ -160,6 +361,38 @@ export class ReviewService {
     };
   }
 
+  /** Data for the review report, from reviews in the last `sinceDays` days. */
+  async report(organizationId: string, workspaceId: string, sinceDays = 90) {
+    const accountIds = await workspaceAccountIds(organizationId, workspaceId);
+    const since = new Date(Date.now() - sinceDays * 86_400_000);
+    const [reviews, accounts, sources] = await Promise.all([
+      ReviewModel.find({ organizationId, socialProviderAccountId: { $in: accountIds }, reviewedAt: { $gte: since } })
+        .select('provider socialProviderAccountId rating recommendation text reviewedAt reply')
+        .limit(20_000)
+        .lean(),
+      SocialProviderAccountModel.find({ _id: { $in: accountIds.filter((id) => /^[0-9a-f]{24}$/i.test(id)) } }).select('displayName').lean(),
+      ReviewSourceModel.find({ organizationId, workspaceId }).select('name').lean(),
+    ]);
+    const names = new Map<string, string>([
+      ...accounts.map((a) => [String(a._id), a.displayName || 'Account'] as [string, string]),
+      ...sources.map((x) => [String(x._id), x.name] as [string, string]),
+    ]);
+    return buildReviewReport({
+      reviews: reviews.map((r) => ({ ...r, source: names.get(r.socialProviderAccountId) || 'Account' })) as never,
+    });
+  }
+
+  async reportPdf(organizationId: string, workspaceId: string, sinceDays = 90) {
+    const report = await this.report(organizationId, workspaceId, sinceDays);
+    const branding = await getPublicBranding(organizationId);
+    return renderReviewReportPdf(report, {
+      title: `${branding.name || 'Review'} review report`,
+      periodLabel: `Last ${sinceDays} days`,
+      accentColor: brandColor(branding),
+      poweredBy: branding.showPoweredBy,
+    });
+  }
+
   private async load(organizationId: string, workspaceId: string, reviewId: string) {
     const review = await ReviewModel.findOne({ _id: reviewId, organizationId });
     if (!review) throw new NotFoundError('Review not found');
@@ -173,10 +406,23 @@ export class ReviewService {
     if (!clean) throw new BadRequestError('Write a reply first');
     if (clean.length > 4000) throw new BadRequestError('Replies must be under 4,000 characters');
     const review = await this.load(organizationId, workspaceId, reviewId);
-    const credentials = await loadDecryptedCredentials(review.socialProviderAccountId, organizationId);
-    if (!credentials?.accessToken) throw new BadRequestError('This account needs to be reconnected before you can reply.');
+    if (review.provider === 'yelp') throw new BadRequestError('Yelp doesn’t allow replies through its API. Reply on Yelp.');
     try {
-      await postReply(review.provider, review.replyTarget, credentials.accessToken, clean);
+      if (review.provider === 'trustpilot') {
+        const source = await ReviewSourceModel.findOne({ _id: review.socialProviderAccountId, organizationId, deletedAt: null });
+        if (!source) throw new Error('This Trustpilot page is no longer connected.');
+        try {
+          await replyTrustpilot(review.replyTarget, await this.trustpilotToken(source), clean);
+        } catch (err) {
+          if ((err as { status?: number }).status !== 401) throw err;
+          await replyTrustpilot(review.replyTarget, await this.trustpilotToken(source, true), clean);
+        }
+        await recordVendorOutcome('trustpilot', organizationId, 'reply_sent');
+      } else {
+        const credentials = await loadDecryptedCredentials(review.socialProviderAccountId, organizationId);
+        if (!credentials?.accessToken) throw new Error('This account needs to be reconnected before you can reply.');
+        await postReply(review.provider, review.replyTarget, credentials.accessToken, clean);
+      }
     } catch (err) {
       throw new BadRequestError(err instanceof Error ? err.message : 'The network rejected the reply');
     }
@@ -187,7 +433,9 @@ export class ReviewService {
 
   async suggestReplies(organizationId: string, workspaceId: string, userId: string, reviewId: string) {
     const review = await this.load(organizationId, workspaceId, reviewId);
-    const account = await SocialProviderAccountModel.findById(review.socialProviderAccountId).select('displayName').lean();
+    const account = SOCIAL_REVIEW_PROVIDERS.includes(review.provider)
+      ? await SocialProviderAccountModel.findById(review.socialProviderAccountId).select('displayName').lean()
+      : await ReviewSourceModel.findById(review.socialProviderAccountId).select('name').lean().then((x) => (x ? { displayName: x.name } : null));
     const rating = review.rating !== null ? `${review.rating} of 5 stars` : review.recommendation === 'negative' ? 'does not recommend' : 'recommends';
     const prompt = buildReviewReplyPrompt({ business: account?.displayName || 'the business', rating, review: review.text });
     const result = await new AiService().generate(organizationId, userId, prompt, { maxTokens: 900, temperature: 0.6 });

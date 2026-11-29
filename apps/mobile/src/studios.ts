@@ -1,5 +1,7 @@
+import type { MessageKey } from './i18n';
+
 export interface StudioAction {
-  label: string;
+  label: MessageKey;
   path: string;
   body?: Record<string, unknown>;
 }
@@ -38,8 +40,8 @@ export const STUDIOS: StudioDef[] = [
     label: 'Bluesky',
     listPath: 'posts',
     actions: (item) => [
-      { label: 'Like', path: 'react', body: { action: 'like', uri: item.uri, cid: item.cid } },
-      { label: 'Repost', path: 'react', body: { action: 'repost', uri: item.uri, cid: item.cid } },
+      { label: 'studio.action.like', path: 'react', body: { action: 'like', uri: item.uri, cid: item.cid } },
+      { label: 'studio.action.repost', path: 'react', body: { action: 'repost', uri: item.uri, cid: item.cid } },
     ],
   },
   {
@@ -50,16 +52,16 @@ export const STUDIOS: StudioDef[] = [
       const moderated: string[] = capabilities?.moderated || [];
       const canModerate = moderated.includes(String(item.subreddit || '').toLowerCase());
       const actions: StudioAction[] = [
-        { label: 'Upvote', path: `posts/${encoded(item.id)}/vote`, body: { dir: 1 } },
-        { label: 'Downvote', path: `posts/${encoded(item.id)}/vote`, body: { dir: -1 } },
+        { label: 'studio.action.upvote', path: `posts/${encoded(item.id)}/vote`, body: { dir: 1 } },
+        { label: 'studio.action.downvote', path: `posts/${encoded(item.id)}/vote`, body: { dir: -1 } },
       ];
       if (canModerate) {
         actions.push(
-          { label: 'Approve', path: 'moderate', body: { action: 'approve', id: item.id } },
-          { label: 'Remove', path: 'moderate', body: { action: 'remove', id: item.id } },
-          { label: 'Distinguish', path: 'moderate', body: { action: 'distinguish', id: item.id } },
-          { label: 'Sticky', path: 'moderate', body: { action: 'sticky', id: item.id } },
-          { label: 'Lock', path: 'moderate', body: { action: 'lock', id: item.id } }
+          { label: 'studio.action.approve', path: 'moderate', body: { action: 'approve', id: item.id } },
+          { label: 'studio.action.remove', path: 'moderate', body: { action: 'remove', id: item.id } },
+          { label: 'studio.action.distinguish', path: 'moderate', body: { action: 'distinguish', id: item.id } },
+          { label: 'studio.action.sticky', path: 'moderate', body: { action: 'sticky', id: item.id } },
+          { label: 'studio.action.lock', path: 'moderate', body: { action: 'lock', id: item.id } }
         );
       }
       return actions;
@@ -71,9 +73,9 @@ export const STUDIOS: StudioDef[] = [
     label: 'Mastodon',
     listPath: 'posts',
     actions: (item) => [
-      { label: 'Boost', path: `posts/${encoded(item.id)}/interact`, body: { action: 'reblog' } },
-      { label: 'Favourite', path: `posts/${encoded(item.id)}/interact`, body: { action: 'favourite' } },
-      { label: 'Bookmark', path: `posts/${encoded(item.id)}/interact`, body: { action: 'bookmark' } },
+      { label: 'studio.action.boost', path: `posts/${encoded(item.id)}/interact`, body: { action: 'reblog' } },
+      { label: 'studio.action.favourite', path: `posts/${encoded(item.id)}/interact`, body: { action: 'favourite' } },
+      { label: 'studio.action.bookmark', path: `posts/${encoded(item.id)}/interact`, body: { action: 'bookmark' } },
     ],
   },
   { id: 'whatsapp', label: 'WhatsApp', listPath: 'conversations', templates: true },
@@ -81,14 +83,14 @@ export const STUDIOS: StudioDef[] = [
     id: 'telegram',
     label: 'Telegram',
     listPath: 'posts',
-    actions: (item) => [{ label: 'Pin', path: `posts/${encoded(item.id)}/pin`, body: {} }],
+    actions: (item) => [{ label: 'studio.action.pin', path: `posts/${encoded(item.id)}/pin`, body: {} }],
   },
 ];
 
 export const YOUTUBE_SECTIONS = [
-  { id: 'analytics', label: 'Analytics' },
-  { id: 'comments', label: 'Comments' },
-  { id: 'playlists', label: 'Playlists' },
-  { id: 'captions', label: 'Captions' },
-  { id: 'broadcasts', label: 'Live' },
+  { id: 'analytics', label: 'studio.section.analytics' as MessageKey },
+  { id: 'comments', label: 'studio.section.comments' as MessageKey },
+  { id: 'playlists', label: 'studio.section.playlists' as MessageKey },
+  { id: 'captions', label: 'studio.section.captions' as MessageKey },
+  { id: 'broadcasts', label: 'studio.section.live' as MessageKey },
 ];

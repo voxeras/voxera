@@ -1,5 +1,7 @@
 'use client';
 
+import { T } from '@/components/i18n/t';
+import { useI18n } from '@/lib/i18n/provider';
 import * as React from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { useWorkspace, useWorkspaceMembers, useDeleteWorkspace } from '../../../../lib/query/hooks/use-workspaces';
@@ -13,6 +15,7 @@ import { ApiClientError } from '@/lib/api/errors';
 import { notify } from '@/lib/feedback/notify';
 
 export default function WorkspaceDetailPage() {
+  const { t } = useI18n();
   const params = useParams();
   const router = useRouter();
   const workspaceId = params.workspaceId as string;
@@ -38,9 +41,9 @@ export default function WorkspaceDetailPage() {
   if (!workspace) {
     return (
       <div className="rounded-2xl border border-slate-200 bg-white p-8 text-center dark:border-slate-800 dark:bg-slate-900">
-        <h2 className="text-lg font-semibold tracking-tight text-slate-900 dark:text-white">Workspace Not Found</h2>
+        <h2 className="text-lg font-semibold tracking-tight text-slate-900 dark:text-white"><T k="ui.workspacesWorkspaceId.workspaceNotFound" /></h2>
         <Button variant="outline" size="sm" className="mt-4" onClick={() => router.push('/workspaces')}>
-          Return to Workspaces
+          <T k="ui.workspacesWorkspaceId.returnToWorkspaces" />
         </Button>
       </div>
     );
@@ -81,7 +84,7 @@ export default function WorkspaceDetailPage() {
           size="sm"
           onClick={() => router.push(`/workspaces/${workspaceId}/settings`)}
         >
-          Workspace Settings
+          <T k="ui.workspacesWorkspaceId.workspaceSettings" />
         </Button>
       </div>
 
@@ -97,13 +100,13 @@ export default function WorkspaceDetailPage() {
             onClick={() => router.push('/workspaces')}
             className="text-xs"
           >
-            Manage Channels
+            <T k="ui.inbox.manageChannels" />
           </Button>
         </div>
 
         {connections.length === 0 ? (
           <EmptyState
-            title="No connected social accounts"
+            title={t('ui.workspacesWorkspaceId.noConnectedSocialAccounts')}
             description="Attach brand accounts to this workspace to schedule and publish."
           />
         ) : (
@@ -126,7 +129,7 @@ export default function WorkspaceDetailPage() {
             <Spinner size="md" color="primary" />
           </div>
         ) : members.length === 0 ? (
-          <p className="text-xs text-slate-400">No members assigned directly to this workspace.</p>
+          <p className="text-xs text-slate-400"><T k="ui.workspacesWorkspaceId.noMembersAssignedDirectlyTo" /></p>
         ) : (
           <div className="divide-y divide-slate-100 rounded-2xl border border-slate-200 bg-white dark:divide-slate-800 dark:border-slate-800 dark:bg-slate-900">
             {members.map((m: any) => (
@@ -145,7 +148,7 @@ export default function WorkspaceDetailPage() {
 
       {/* Danger Zone */}
       <DangerZone
-        title="Delete Workspace"
+        title={t('ui.workspacesWorkspaceId.deleteWorkspace')}
         description={`Permanently delete "${workspace.name}" and all internal workspace configurations. This will not delete historical analytics.`}
         actionLabel="Delete Workspace"
         confirmTextRequired={workspace.name}

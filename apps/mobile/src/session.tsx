@@ -4,7 +4,7 @@ import { apiClient, getApiClient, loadApiBase, setUnauthorizedHandler } from './
 import { desk, rows } from './services/desk';
 import { tokenStorage, WorkspaceChoice } from './services/keychain';
 import { unregisterPush } from './services/push';
-import { applyLocale, applyTheme } from './ui';
+import { applyLocale, applyTheme, t } from './ui';
 
 interface SessionValue {
   ready: boolean;
@@ -39,9 +39,9 @@ async function loadChoices(): Promise<WorkspaceChoice[]> {
       if (!workspaceId) continue;
       choices.push({
         orgId,
-        orgName: organization.name || 'Organization',
+        orgName: organization.name || t('common.organization'),
         workspaceId,
-        workspaceName: space.name || 'Workspace',
+        workspaceName: space.name || t('common.workspace'),
       });
     }
   }
@@ -98,7 +98,7 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
     } else {
       setChoices(next);
       setWorkspace(null);
-      if (next.length === 0) setError('This account has no workspace yet.');
+      if (next.length === 0) setError(t('auth.noWorkspace'));
     }
   };
 
@@ -167,7 +167,7 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
         body: JSON.stringify(input),
       }
     );
-    if (!data.accessToken) throw new Error('Registration did not return a session.');
+    if (!data.accessToken) throw new Error(t('auth.noSession'));
     await tokenStorage.setAccessToken(data.accessToken);
     if (data.refreshToken) await tokenStorage.setRefreshToken(data.refreshToken);
     await afterAuth();
@@ -182,7 +182,7 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
   };
 
   const completeWithTokens = async (access: string, refresh?: string) => {
-    if (!access) throw new Error('SSO did not return a session.');
+    if (!access) throw new Error(t('auth.ssoNoSession'));
     setError(null);
     await tokenStorage.setAccessToken(access);
     if (refresh) await tokenStorage.setRefreshToken(refresh);

@@ -6,7 +6,11 @@ import { encryptionService } from '../../common/services/encryption.service';
 import { BadRequestError, NotFoundError } from '../../common/errors';
 import { config } from '../../config/index';
 import { decryptIntegrationSecret } from '../integrations/integrations.service';
-import { ZendeskClient, parseZendeskCredentials } from './zendesk.client';
+import crypto from 'crypto';
+import { ZendeskClient, parseZendeskCredentials, verifyZendeskSignature } from './zendesk.client';
+import { FreshdeskClient, FRESHDESK_RESOLVED, FRESHDESK_STATUS, parseFreshdeskCredentials } from './freshdesk.client';
+import { HubSpotClient } from './hubspot.client';
+import { logger } from '../../common/utils/logger';
 import { SalesforceClient, salesforceAuthorizeUrl, salesforceExchangeCode, type SalesforceOAuthConfig, type SalesforceTokens } from './salesforce.client';
 
 export function salesforceConfig(): SalesforceOAuthConfig | null {
@@ -61,7 +65,7 @@ export class CrmService {
     return { conversation, transcript };
   }
 
-  private async saveLink(conversation: { _id: unknown; metadata?: Record<string, unknown> }, key: 'zendesk' | 'salesforce', value: Record<string, unknown>) {
+  private async saveLink(conversation: { _id: unknown; metadata?: Record<string, unknown> }, key: 'zendesk' | 'salesforce' | 'freshdesk' | 'hubspot', value: Record<string, unknown>) {
     const crm = { ...(((conversation.metadata || {}) as Record<string, any>).crm || {}), [key]: value };
     await SocialConversationModel.updateOne({ _id: conversation._id }, { $set: { 'metadata.crm': crm } });
     return crm;
@@ -71,14 +75,17 @@ export class CrmService {
   async status(organizationId: string, workspaceId: string, conversationId: string) {
     const conversation = await SocialConversationModel.findOne({ _id: conversationId, organizationId, workspaceId, deletedAt: null }).lean();
     if (!conversation) throw new NotFoundError('Conversation not found');
-    const [zendesk, salesforce] = await Promise.all([
+    const [zendesk, salesforce, freshdesk, hubspot] = await Promise.all([
       this.connection(organizationId, workspaceId, 'int-zendesk'),
       this.connection(organizationId, workspaceId, 'int-salesforce'),
+      this.connection(organizationId, workspaceId, 'int-freshdesk'),
+      this.connection(organizationId, workspaceId, 'int-hubspot'),
     ]);
     const links = ((conversation.metadata || {}) as Record<string, any>).crm || {};
     let zendeskTicket = links.zendesk || null;
-    if (zendesk && zendeskTicket?.ticketId) {
-      // Read the live status so the inbox reflects what the support team did in Zendesk.
+    // With two-way sync on, Zendesk pushes status changes to us; otherwise read it live.
+    const zendeskSynced = Boolean((zendesk?.config as Record<string, any> | undefined)?.zendeskSync?.webhookId);
+    if (zendesk && zendeskTicket?.ticketId && !zendeskSynced) {
       try {
         const t = await new ZendeskClient(parseZendeskCredentials(decryptIntegrationSecret(zendesk.credentialsEncrypted!))).getTicket(zendeskTicket.ticketId);
         zendeskTicket = { ...zendeskTicket, status: t.status, updatedAt: t.updated_at };
@@ -86,9 +93,20 @@ export class CrmService {
         zendeskTicket = { ...zendeskTicket, status: 'unknown' };
       }
     }
+    let freshdeskTicket = links.freshdesk || null;
+    if (freshdesk && freshdeskTicket?.ticketId) {
+      try {
+        const t = await new FreshdeskClient(parseFreshdeskCredentials(decryptIntegrationSecret(freshdesk.credentialsEncrypted!))).getTicket(freshdeskTicket.ticketId);
+        freshdeskTicket = { ...freshdeskTicket, status: FRESHDESK_STATUS[t.status] || 'unknown', updatedAt: t.updated_at };
+      } catch {
+        freshdeskTicket = { ...freshdeskTicket, status: 'unknown' };
+      }
+    }
     return {
-      zendesk: { connected: !!zendesk, ticket: zendeskTicket },
+      zendesk: { connected: !!zendesk, twoWaySync: zendeskSynced, ticket: zendeskTicket },
+      freshdesk: { connected: !!freshdesk, ticket: freshdeskTicket },
       salesforce: { connected: !!salesforce, lead: links.salesforce || null },
+      hubspot: { connected: !!hubspot, deal: links.hubspot || null },
     };
   }
 
@@ -198,6 +216,208 @@ export class CrmService {
     await this.saveLink(conversation, 'salesforce', link);
     return { taskId, ...link };
   }
+
+  // ---- Freshdesk ----
+
+  async createFreshdeskTicket(organizationId: string, workspaceId: string, conversationId: string, input: { subject?: string; priority?: string }) {
+    const c = await this.connection(organizationId, workspaceId, 'int-freshdesk');
+    if (!c) throw new BadRequestError('Connect Freshdesk in Integrations first.');
+    const { conversation, transcript } = await this.conversationWithTranscript(organizationId, workspaceId, conversationId);
+    const existing = ((conversation.metadata || {}) as Record<string, any>).crm?.freshdesk;
+    if (existing?.ticketId) throw new BadRequestError(`This conversation already has Freshdesk ticket #${existing.ticketId}.`);
+    const client = new FreshdeskClient(parseFreshdeskCredentials(decryptIntegrationSecret(c.credentialsEncrypted!)));
+    const priorities: Record<string, number> = { low: 1, normal: 2, high: 3, urgent: 4 };
+    const ticket = await client.createTicket({
+      subject: input.subject?.trim() || `${conversation.provider}: ${conversation.customer?.name || 'Customer'} — ${String(conversation.lastMessageText || '').slice(0, 60)}`,
+      description: transcript,
+      name: conversation.customer?.name || 'Social customer',
+      email: conversation.customer?.email || undefined,
+      externalRequesterId: `voxera:${conversation.provider}:${conversation.customer?.id || conversationId}`,
+      tags: ['voxera', `voxera_${conversation.provider}`],
+      priority: priorities[input.priority || 'normal'],
+    });
+    const link = { ticketId: ticket.id, url: client.ticketUrl(ticket.id), status: FRESHDESK_STATUS[ticket.status] || 'open', createdAt: new Date().toISOString() };
+    await this.saveLink(conversation, 'freshdesk', link);
+    return link;
+  }
+
+  // ---- HubSpot deals and timeline ----
+
+  private async hubspotClient(organizationId: string, workspaceId: string) {
+    const c = await this.connection(organizationId, workspaceId, 'int-hubspot');
+    if (!c) throw new BadRequestError('Connect HubSpot in Integrations first.');
+    return new HubSpotClient(decryptIntegrationSecret(c.credentialsEncrypted!));
+  }
+
+  /** Finds or creates the contact, creates a deal on it, and puts the transcript on the timeline. */
+  async createHubSpotDeal(organizationId: string, workspaceId: string, conversationId: string, input: { name?: string; amount?: number; email?: string }) {
+    const { conversation, transcript } = await this.conversationWithTranscript(organizationId, workspaceId, conversationId);
+    const existing = ((conversation.metadata || {}) as Record<string, any>).crm?.hubspot;
+    if (existing?.dealId) throw new BadRequestError('This conversation already has a HubSpot deal. Log the conversation to its timeline instead.');
+    const client = await this.hubspotClient(organizationId, workspaceId);
+    const fullName = (conversation.customer?.name || '').trim();
+    const [first, ...rest] = fullName.split(/\s+/);
+    const contactId = await client.findOrCreateContact({
+      email: input.email || conversation.customer?.email || undefined,
+      firstName: first || conversation.customer?.handle || 'Social',
+      lastName: rest.join(' ') || undefined,
+    });
+    const dealId = await client.createDeal({
+      name: input.name?.trim() || `${conversation.customer?.name || conversation.customer?.handle || 'Social lead'} (${conversation.provider})`,
+      contactId,
+      description: transcript,
+      amount: input.amount,
+    });
+    await client.createNote({ body: transcript, contactId, dealId });
+    const portalId = await client.portalId().catch(() => null);
+    const now = new Date().toISOString();
+    const link = {
+      dealId,
+      contactId,
+      url: portalId ? client.recordUrl(portalId, 'deal', dealId) : null,
+      createdAt: now,
+      lastNoteAt: now,
+    };
+    await this.saveLink(conversation, 'hubspot', link);
+    return link;
+  }
+
+  async logHubSpotNote(organizationId: string, workspaceId: string, conversationId: string, note?: string) {
+    const { conversation, transcript } = await this.conversationWithTranscript(organizationId, workspaceId, conversationId);
+    const existing = ((conversation.metadata || {}) as Record<string, any>).crm?.hubspot;
+    if (!existing?.contactId) throw new BadRequestError('Create a HubSpot deal for this conversation first.');
+    const client = await this.hubspotClient(organizationId, workspaceId);
+    const noteId = await client.createNote({ body: note?.trim() ? `${note.trim()}\n\n${transcript}` : transcript, contactId: existing.contactId, dealId: existing.dealId });
+    const link = { ...existing, lastNoteAt: new Date().toISOString() };
+    await this.saveLink(conversation, 'hubspot', link);
+    return { noteId, ...link };
+  }
+
+  // ---- Zendesk two-way sync ----
+
+  /** Public HTTPS address Zendesk can reach, or null on a local server. */
+  private publicApiUrl() {
+    const api = (process.env.API_URL || process.env.RENDER_EXTERNAL_URL || '').replace(/\/+$/, '');
+    return /^https:\/\//.test(api) && !/localhost|127\.0\.0\.1/.test(api) ? api : null;
+  }
+
+  /** Creates the webhook and trigger in Zendesk. Re-running replaces the old pair. */
+  async enableZendeskSync(organizationId: string, workspaceId: string) {
+    const c = await this.connection(organizationId, workspaceId, 'int-zendesk');
+    if (!c) throw new BadRequestError('Connect Zendesk in Integrations first.');
+    const api = this.publicApiUrl();
+    if (!api) throw new BadRequestError('Two-way sync needs a public HTTPS API address (API_URL) that Zendesk can reach.');
+    const client = new ZendeskClient(parseZendeskCredentials(decryptIntegrationSecret(c.credentialsEncrypted!)));
+    const previous = ((c.config || {}) as Record<string, any>).zendeskSync;
+    if (previous?.webhookId) await client.removeSync(previous.webhookId, previous.triggerId);
+    const sync = await client.setupSync(`${api}/api/v1/crm/zendesk/webhook/${c._id}`);
+    const stored = {
+      webhookId: sync.webhookId,
+      triggerId: sync.triggerId,
+      secretEncrypted: JSON.stringify(encryptionService.encrypt(sync.signingSecret)),
+      enabledAt: new Date().toISOString(),
+    };
+    await IntegrationModel.updateOne({ _id: c._id }, { $set: { 'config.zendeskSync': stored } });
+    return { enabled: true, enabledAt: stored.enabledAt };
+  }
+
+  async disableZendeskSync(organizationId: string, workspaceId: string) {
+    const c = await this.connection(organizationId, workspaceId, 'int-zendesk');
+    if (!c) return { enabled: false };
+    const previous = ((c.config || {}) as Record<string, any>).zendeskSync;
+    if (previous?.webhookId) {
+      const client = new ZendeskClient(parseZendeskCredentials(decryptIntegrationSecret(c.credentialsEncrypted!)));
+      await client.removeSync(previous.webhookId, previous.triggerId);
+    }
+    await IntegrationModel.updateOne({ _id: c._id }, { $unset: { 'config.zendeskSync': '' } });
+    return { enabled: false };
+  }
+
+  /**
+   * Zendesk calls this when a Voxera ticket changes. We check the signature, update the status on
+   * the conversation, and add new public replies as internal notes so the social team sees them.
+   */
+  async handleZendeskWebhook(connectionId: string, headers: { signature?: string; timestamp?: string }, rawBody: Buffer | string | undefined, body: Record<string, unknown>) {
+    const c = await IntegrationModel.findOne({ _id: connectionId, integrationId: 'int-zendesk', deletedAt: null }).catch(() => null);
+    const sync = ((c?.config || {}) as Record<string, any>).zendeskSync;
+    if (!c || !sync?.secretEncrypted) return { accepted: false, reason: 'unknown' as const };
+    const secret = decryptIntegrationSecret(sync.secretEncrypted);
+    if (!verifyZendeskSignature(secret, headers.timestamp, rawBody, headers.signature)) return { accepted: false, reason: 'signature' as const };
+    // Reject replays older than 10 minutes.
+    const ts = Date.parse(String(headers.timestamp));
+    if (Number.isFinite(ts) && Math.abs(Date.now() - ts) > 10 * 60_000) return { accepted: false, reason: 'stale' as const };
+
+    const externalId = String(body.external_id || '');
+    const conversationId = externalId.startsWith('voxera:') ? externalId.slice('voxera:'.length) : '';
+    if (!conversationId) return { accepted: true, updated: false };
+    const conversation = await SocialConversationModel.findOne({ _id: conversationId, organizationId: c.organizationId, workspaceId: c.workspaceId, deletedAt: null }).catch(() => null);
+    const link = ((conversation?.metadata || {}) as Record<string, any>).crm?.zendesk;
+    if (!conversation || !link?.ticketId || String(link.ticketId) !== String(body.ticket_id)) return { accepted: true, updated: false };
+
+    const status = String(body.status || '').trim().toLowerCase().replace(/\s+/g, '_');
+    const comment = String(body.comment || '').trim();
+    const commentHash = comment ? crypto.createHash('sha256').update(comment).digest('hex').slice(0, 16) : null;
+    const isNewComment = Boolean(commentHash && commentHash !== link.lastCommentHash && !comment.includes('[Voxera]'));
+    const next = { ...link, ...(status ? { status: status === 'on-hold' || status === 'on_hold' ? 'hold' : status } : {}), updatedAt: new Date().toISOString(), ...(isNewComment ? { lastCommentHash: commentHash } : {}) };
+    await this.saveLink(conversation, 'zendesk', next);
+    if (isNewComment) {
+      await SocialMessageModel.updateOne(
+        { organizationId: c.organizationId, provider: conversation.provider, providerMessageId: `zendesk:${link.ticketId}:${commentHash}` },
+        {
+          $setOnInsert: {
+            workspaceId: c.workspaceId,
+            conversationId,
+            direction: 'outgoing',
+            author: { id: 'zendesk', name: 'Zendesk', isAgent: true },
+            content: `Zendesk ticket #${link.ticketId}:\n${comment.slice(0, 4000)}`,
+            isInternalNote: true,
+            sentAt: new Date(),
+            deliveryStatus: 'delivered',
+          },
+        },
+        { upsert: true }
+      );
+    }
+    return { accepted: true, updated: true };
+  }
+
+  /** When a conversation is resolved in Voxera, solve its linked helpdesk tickets too. */
+  async onConversationResolved(organizationId: string, workspaceId: string, conversationId: string) {
+    const conversation = await SocialConversationModel.findOne({ _id: conversationId, organizationId, workspaceId, deletedAt: null }).lean();
+    const links = ((conversation?.metadata || {}) as Record<string, any>).crm || {};
+    const tasks: Promise<unknown>[] = [];
+    if (links.zendesk?.ticketId && !['solved', 'closed'].includes(links.zendesk.status)) {
+      tasks.push(
+        (async () => {
+          const c = await this.connection(organizationId, workspaceId, 'int-zendesk');
+          if (!c) return;
+          await new ZendeskClient(parseZendeskCredentials(decryptIntegrationSecret(c.credentialsEncrypted!))).updateTicket(links.zendesk.ticketId, {
+            status: 'solved',
+            privateComment: '[Voxera] The social conversation was resolved in Voxera.',
+          });
+          await SocialConversationModel.updateOne({ _id: conversationId }, { $set: { 'metadata.crm.zendesk.status': 'solved' } });
+        })()
+      );
+    }
+    if (links.freshdesk?.ticketId && !['resolved', 'closed'].includes(links.freshdesk.status)) {
+      tasks.push(
+        (async () => {
+          const c = await this.connection(organizationId, workspaceId, 'int-freshdesk');
+          if (!c) return;
+          const client = new FreshdeskClient(parseFreshdeskCredentials(decryptIntegrationSecret(c.credentialsEncrypted!)));
+          await client.addNote(links.freshdesk.ticketId, '[Voxera] The social conversation was resolved in Voxera.');
+          await client.setStatus(links.freshdesk.ticketId, FRESHDESK_RESOLVED);
+          await SocialConversationModel.updateOne({ _id: conversationId }, { $set: { 'metadata.crm.freshdesk.status': 'resolved' } });
+        })()
+      );
+    }
+    const results = await Promise.allSettled(tasks);
+    for (const r of results) {
+      if (r.status === 'rejected') logger.warn({ err: r.reason, conversationId }, 'Could not solve the linked helpdesk ticket');
+    }
+    return { solved: results.filter((r) => r.status === 'fulfilled').length };
+  }
 }
+
 
 export const crmService = new CrmService();

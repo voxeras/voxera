@@ -8,6 +8,8 @@ import { BadRequestError, NotFoundError } from '../../common/errors';
 import { InfluencerModel } from '@voxera/db/models/influencer.model';
 import { InfluencerCollaborationModel } from '@voxera/db/models/influencer-collaboration.model';
 import { COLLAB_STATUSES, INFLUENCER_STAGES, influencerService } from './influencer.service';
+import { discoveryService } from './discovery/discovery.service';
+import { CREATOR_NETWORKS } from './discovery/types';
 
 const router: Router = Router();
 router.use(authenticate);
@@ -63,6 +65,48 @@ router.get('/report', read, handle(async (req) => {
   return influencerService.report(organizationId, workspaceId);
 }));
 
+// ---- Discovery (creator data vendor) ----
+
+const network = z.enum(CREATOR_NETWORKS as [string, ...string[]]).transform((v) => v as (typeof CREATOR_NETWORKS)[number]);
+const ids = z.array(z.number().int().positive()).max(10).optional();
+const searchSchema = z.object({
+  network,
+  keywords: z.string().trim().max(200).optional(),
+  followersMin: z.number().int().min(0).max(1_000_000_000).optional(),
+  followersMax: z.number().int().min(0).max(1_000_000_000).optional(),
+  engagementRateMin: z.number().min(0).max(1).optional(),
+  creatorLocationIds: ids,
+  audienceLocationIds: ids,
+  language: z.string().length(2).toLowerCase().optional(),
+  credibilityMin: z.number().min(0).max(1).optional(),
+  page: z.number().int().min(1).max(50).default(1),
+});
+const externalId = z.string().trim().min(1).max(100).regex(/^[\w.-]+$/, 'Invalid creator id');
+
+router.get('/discover/status', read, handle(async (req) => discoveryService.status(scope(req).organizationId)));
+
+router.post('/discover/search', read, handle(async (req) => {
+  const filters = searchSchema.parse(req.body || {});
+  if (filters.followersMin != null && filters.followersMax != null && filters.followersMin > filters.followersMax) throw new BadRequestError('Minimum followers is above the maximum');
+  return discoveryService.search(scope(req).organizationId, filters);
+}));
+
+router.get('/discover/locations', read, handle(async (req) => {
+  const q = z.object({ network, q: z.string().trim().max(60) }).parse(req.query);
+  return discoveryService.locations(scope(req).organizationId, q.network, q.q);
+}));
+
+router.get('/discover/profile/:network/:externalId', read, handle(async (req) => {
+  return discoveryService.profile(scope(req).organizationId, network.parse(req.params.network), externalId.parse(req.params.externalId));
+}));
+
+router.post('/discover/add', ...write, handle(async (req) => {
+  const { organizationId, workspaceId } = scope(req);
+  const body = z.object({ network, externalId }).parse(req.body || {});
+  const result = await discoveryService.add(organizationId, workspaceId, req.user!.id, body.network, body.externalId);
+  return { influencer: result.influencer, created: result.created };
+}, 201));
+
 router.post('/', ...write, handle(async (req) => {
   const { organizationId, workspaceId } = scope(req);
   return InfluencerModel.create({ ...influencerSchema.parse(req.body), organizationId, workspaceId, ownerUserId: req.user!.id });
@@ -88,7 +132,9 @@ router.delete('/:id', ...write, handle(async (req) => {
 
 router.get('/:id/collaborations', read, handle(async (req) => {
   const { organizationId, workspaceId } = scope(req);
-  const collabs = await InfluencerCollaborationModel.find({ workspaceId, influencerId: objectId.parse(req.params.id) }).sort({ createdAt: -1 }).lean();
+  const influencerId = objectId.parse(req.params.id);
+  if (!(await InfluencerModel.exists({ _id: influencerId, workspaceId }))) throw new NotFoundError('Influencer not found');
+  const collabs = await InfluencerCollaborationModel.find({ workspaceId, influencerId }).sort({ createdAt: -1 }).lean();
   const { results, ga4Connected } = await influencerService.results(organizationId, workspaceId, collabs);
   return { ga4Connected, collaborations: collabs.map((c) => ({ ...c, results: results.get(String(c._id)) })) };
 }));

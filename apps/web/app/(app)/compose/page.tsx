@@ -18,6 +18,7 @@ import { mediaApi, type MediaAssetRecord } from '../../../lib/api/media';
 import { normalizeProvider, providerLabel } from '../../../components/composer/provider-meta';
 import { YoutubePublishOptions, type YoutubePublishOptionsValue } from '../../../components/composer/youtube-publish-options';
 import { ImageEditor } from '../../../components/media/image-editor';
+import { VideoEditor, type VideoCover } from '../../../components/media/video-editor';
 import { AiImageGenerator } from '../../../components/media/ai-image-generator';
 import { useBrandKit } from '../../../lib/query/hooks/use-organizations';
 import { NetworkPublishOptions, type NetworkPublishOptionsValue } from '../../../components/composer/network-publish-options';
@@ -41,6 +42,7 @@ import { useContentList } from '../../../lib/query/hooks/use-content';
 import { useTenantStore } from '../../../lib/tenant/tenant-store';
 import { EMPTY_LIST } from '@/lib/query/empty';
 import { notify } from '@/lib/feedback/notify';
+import { useI18n } from '../../../lib/i18n/provider';
 
 function campaignSlug(name?: string) {
   const slug = (name || '')
@@ -85,6 +87,7 @@ function captionWithShortLink(caption: string, link: string, shortUrl: string) {
 }
 
 export default function ComposePage() {
+  const { t } = useI18n();
   const router = useRouter();
   const queryClient = useQueryClient();
   const { data: orgAccounts = EMPTY_LIST, isLoading: loadingOrgAccounts } = useSocialAccounts();
@@ -114,6 +117,7 @@ export default function ComposePage() {
   const workspaceId = useTenantStore((state) => state.activeWorkspace?._id || '');
   const { data: templates = EMPTY_LIST } = useContentList({ contentType: 'template', limit: 50 });
   const [attachedMedia, setAttachedMedia] = React.useState<MediaAssetRecord[]>([]);
+  const [videoCover, setVideoCover] = React.useState<VideoCover | null>(null);
   const [editingMedia, setEditingMedia] = React.useState<MediaAssetRecord | null>(null);
   const [generatingImage, setGeneratingImage] = React.useState(false);
   const brandKit = useBrandKit();
@@ -374,10 +378,19 @@ export default function ComposePage() {
             ? captionWithShortLink(overrideText || text, linkUrl, trackedLink)
             : captionWithTrackedLink(overrideText || text, linkUrl, campaignName);
           const story = postAsStory && (provider === 'instagram' || provider === 'facebook');
+          // The cover only applies while the video it was picked for is still attached.
+          const cover = videoCover && attachedMedia.some((a) => a._id === videoCover.videoAssetId) ? videoCover : null;
+          const coverOptions =
+            cover && (provider === 'instagram' || provider === 'tiktok')
+              ? { coverTimeMs: cover.timeMs }
+              : cover?.imageUrl && provider === 'youtube'
+                ? { coverImageUrl: cover.imageUrl }
+                : {};
           const providerOptions =
             provider === 'youtube'
               ? {
                   ...(variants.youtube?.providerSpecific || {}),
+                  ...coverOptions,
                   title: title || undefined,
                   privacyStatus: youtubeOptions.privacyStatus,
                   categoryId: youtubeOptions.categoryId || undefined,
@@ -393,6 +406,7 @@ export default function ComposePage() {
                     ? { productTags: [{ product_id: shopifyProductId }] }
                     : {}),
                   ...(provider === 'tiktok' ? tiktokProviderOptions(tiktokOptions) : {}),
+                  ...coverOptions,
                   ...(provider === 'reddit'
                     ? { subreddit: networkOptions.subreddit, title: networkOptions.title || title }
                     : {}),
@@ -507,13 +521,13 @@ export default function ComposePage() {
       <div className="flex h-full flex-col items-center justify-center bg-white p-6 dark:bg-slate-950">
         <div className="max-w-md space-y-4 text-center">
           <h2 className="text-2xl font-semibold tracking-tight text-slate-900 dark:text-white">
-            Select social networks
+            <T k="compose.selectNetworks" />
           </h2>
           <p className="text-sm text-slate-500 dark:text-slate-400">
-            Connect at least one account to compose, preview, and schedule posts.
+            <T k="compose.connectFirst" />
           </p>
           <Button size="md" onClick={() => router.push('/social')}>
-            Connect accounts
+            <T k="compose.connectAccounts" />
           </Button>
         </div>
       </div>
@@ -525,17 +539,17 @@ export default function ComposePage() {
       <header className="flex shrink-0 items-center justify-between gap-3 border-b border-slate-200 px-4 py-3 dark:border-slate-800 sm:px-5">
         <div>
           <h1 className="text-lg font-semibold tracking-tight text-slate-900 dark:text-white"><T k="pages.compose" /></h1>
-          <p className="text-xs text-slate-500">Write once, tailor per network, then post or schedule.</p>
+          <p className="text-xs text-slate-500"><T k="compose.subtitle" /></p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <Button variant="ghost" size="sm" isLoading={aiBusy === 'hashtags'} disabled={!editorText.trim() || Boolean(aiBusy)} onClick={() => runCaptionAi('hashtags')}>
-            Hashtags
+            <T k="compose.hashtags" />
           </Button>
           <Button variant="ghost" size="sm" isLoading={aiBusy === 'rewrite'} disabled={!editorText.trim() || Boolean(aiBusy)} onClick={() => runCaptionAi('rewrite')}>
-            Rewrite
+            <T k="compose.rewrite" />
           </Button>
           <Button variant="ghost" size="sm" onClick={() => setAiOpen(true)}>
-            Ask AI
+            <T k="compose.askAi" />
           </Button>
           <Button
             variant="ghost"
@@ -556,10 +570,10 @@ export default function ComposePage() {
                 .catch((err) => setAiNote(planUpgradeMessage(err, 'The template was not saved.')));
             }}
           >
-            Save as template
+            <T k="compose.saveTemplate" />
           </Button>
           <Button variant="ghost" size="sm" disabled={isSubmitting} onClick={() => handleSaveAndDispatch('draft')}>
-            Save draft
+            <T k="compose.saveDraft" />
           </Button>
           <Button
             variant="outline"
@@ -567,7 +581,7 @@ export default function ComposePage() {
             disabled={isSubmitting || selectedAccountIds.length === 0}
             onClick={() => setIsScheduleModalOpen(true)}
           >
-            Schedule
+            <T k="compose.schedule" />
           </Button>
           <Button
             size="sm"
@@ -575,7 +589,7 @@ export default function ComposePage() {
             disabled={selectedAccountIds.length === 0}
             onClick={() => handleSaveAndDispatch('publish_now')}
           >
-            Post now
+            <T k="compose.postNow" />
           </Button>
         </div>
       </header>
@@ -594,7 +608,7 @@ export default function ComposePage() {
           {selectedProviders.length > 0 ? (
             <div className="mb-4 flex gap-1 overflow-x-auto">
               <TabChip active={composeTab === 'all'} onClick={() => setComposeTab('all')}>
-                All networks
+                <T k="common.allNetworks" />
               </TabChip>
               {selectedProviders.map((provider) => (
                 <TabChip
@@ -612,13 +626,13 @@ export default function ComposePage() {
             </div>
           ) : (
             <div className="mb-4 rounded-xl border border-dashed border-slate-200 px-4 py-3 text-sm text-slate-500 dark:border-slate-800">
-              Choose accounts above to customize copy per network.
+              <T k="compose.chooseAccountsFirst" />
             </div>
           )}
 
           {templates.length > 0 ? (
             <label className="mb-3 block text-xs text-slate-500">
-              Template
+              <T k="compose.template" />
               <select
                 defaultValue=""
                 onChange={(event) => {
@@ -631,7 +645,7 @@ export default function ComposePage() {
                 }}
                 className="mt-1 block w-full max-w-xs rounded-lg border border-slate-200 bg-transparent px-2 py-1.5 text-sm dark:border-slate-700"
               >
-                <option value="">Load a template</option>
+                <option value=""><T k="compose.loadTemplate" /></option>
                 {templates.map((template) => (
                   <option key={template._id} value={template._id}>
                     {template.title}
@@ -643,11 +657,11 @@ export default function ComposePage() {
 
           <div className="mb-3 flex flex-wrap items-end gap-2">
             <label className="text-xs text-slate-500">
-              Hashtag group
+              <T k="compose.hashtagGroup" />
               <input
                 value={groupName}
                 onChange={(event) => setGroupName(event.target.value)}
-                placeholder="Name"
+                placeholder={t('compose.namePlaceholder')}
                 className="mt-1 block w-40 rounded-lg border border-slate-200 bg-transparent px-2 py-1.5 text-sm dark:border-slate-700"
               />
             </label>
@@ -679,7 +693,7 @@ export default function ComposePage() {
                   .catch((err) => setAiNote(planUpgradeMessage(err, 'The hashtag group was not saved.')));
               }}
             >
-              Save group
+              <T k="compose.saveGroup" />
             </Button>
             {hashtagGroups.length > 0 ? (
               <select
@@ -693,7 +707,7 @@ export default function ComposePage() {
                 }}
                 className="rounded-lg border border-slate-200 bg-transparent px-2 py-1.5 text-sm dark:border-slate-700"
               >
-                <option value="">Insert group</option>
+                <option value=""><T k="compose.insertGroup" /></option>
                 {hashtagGroups.map((group) => (
                   <option key={group.name} value={group.name}>
                     {group.name}
@@ -705,13 +719,13 @@ export default function ComposePage() {
 
           {campaigns.length > 0 ? (
             <label className="mb-3 block text-xs text-slate-500">
-              Campaign
+              <T k="compose.campaign" />
               <select
                 value={campaignId}
                 onChange={(event) => setCampaignId(event.target.value)}
                 className="mt-1 block w-full max-w-xs rounded-lg border border-slate-200 bg-transparent px-2 py-1.5 text-sm dark:border-slate-700"
               >
-                <option value="">No campaign</option>
+                <option value=""><T k="compose.noCampaign" /></option>
                 {campaigns.map((campaign) => (
                   <option key={campaign.id} value={campaign.id}>
                     {campaign.name}
@@ -724,7 +738,7 @@ export default function ComposePage() {
           {attachedMedia.some((asset) => asset.mediaType === 'image') ? (
             <div className="mb-3 space-y-2">
               <p className="text-xs text-slate-500">
-                Image descriptions are sent with Facebook and Instagram image posts. Videos and other networks keep the text on the file.
+                <T k="compose.altTextHint" />
               </p>
               {attachedMedia
                 .filter((asset) => asset.mediaType === 'image')
@@ -734,7 +748,7 @@ export default function ComposePage() {
                     <input
                       value={asset.metadata?.altText || ''}
                       maxLength={300}
-                      placeholder="Description, up to 300 characters"
+                      placeholder={t('compose.altPlaceholder')}
                       onChange={(event) => {
                         const altText = event.target.value;
                         setAttachedMedia((current) =>
@@ -772,26 +786,26 @@ export default function ComposePage() {
           <div className="mt-4 space-y-3 rounded-xl border border-slate-200 p-3 dark:border-slate-800">
             <label className="flex items-center gap-2 text-sm text-slate-700 dark:text-slate-200">
               <input type="checkbox" checked={postAsStory} onChange={(event) => setPostAsStory(event.target.checked)} />
-              Publish as an Instagram or Facebook Story
+              <T k="compose.asStory" />
             </label>
             <label className="block text-xs font-semibold uppercase tracking-wider text-slate-500">
-              Instagram first comment
+              <T k="compose.firstComment" />
               <textarea
                 value={firstComment}
                 onChange={(event) => setFirstComment(event.target.value)}
                 rows={2}
-                placeholder="Posted after the Instagram media is live"
+                placeholder={t('compose.firstCommentPlaceholder')}
                 className="mt-1 w-full rounded-lg border border-slate-200 bg-transparent px-3 py-2 text-sm font-normal normal-case tracking-normal text-slate-900 dark:border-slate-700 dark:text-white"
               />
             </label>
             <label className="block text-xs font-semibold uppercase tracking-wider text-slate-500">
-              Instagram shopping tag
+              <T k="compose.shoppingTag" />
               <select
                 value={shopifyProductId}
                 onChange={(event) => setShopifyProductId(event.target.value)}
                 className="mt-1 w-full rounded-lg border border-slate-200 bg-transparent px-3 py-2 text-sm font-normal normal-case tracking-normal dark:border-slate-700"
               >
-                <option value="">None</option>
+                <option value=""><T k="common.none" /></option>
                 {shopifyProducts.map((product) => (
                   <option key={product.id} value={product.id}>
                     {product.title}
@@ -815,7 +829,17 @@ export default function ComposePage() {
               }}
             />
           ) : null}
-          {editingMedia ? (
+          {editingMedia?.mediaType === 'video' ? (
+            <VideoEditor
+              asset={editingMedia}
+              onClose={() => setEditingMedia(null)}
+              onSaved={({ asset, cover }) => {
+                setAttachedMedia((prev) => prev.map((a) => (a._id === editingMedia._id ? asset : a)));
+                setVideoCover(cover);
+                setEditingMedia(null);
+              }}
+            />
+          ) : editingMedia ? (
             <ImageEditor
               asset={editingMedia}
               brandKit={brandKit}
@@ -847,12 +871,12 @@ export default function ComposePage() {
         <aside className="hidden min-h-0 overflow-y-auto lg:block">
           {selectedAccounts.length === 0 ? (
             <div className="flex h-full flex-col items-center justify-center bg-[#eef0f4] p-6 text-center dark:bg-slate-900">
-              <p className="text-sm font-medium text-slate-700 dark:text-slate-200">Preview</p>
+              <p className="text-sm font-medium text-slate-700 dark:text-slate-200"><T k="compose.preview" /></p>
               <p className="mt-1 max-w-xs text-xs text-slate-500">
-                Select a social account to see a live preview of this post.
+                <T k="compose.previewEmpty" />
               </p>
               <Link href="/social" className="mt-4 text-xs font-semibold text-indigo-600 hover:text-indigo-500">
-                Manage accounts
+                <T k="compose.manageAccounts" />
               </Link>
             </div>
           ) : (

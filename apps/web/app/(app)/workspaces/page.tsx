@@ -1,5 +1,6 @@
 'use client';
 
+import { useI18n } from '@/lib/i18n/provider';
 import { T } from '../../../components/i18n/t';
 
 import * as React from 'react';
@@ -13,6 +14,7 @@ import { EMPTY_LIST } from '@/lib/query/empty';
 import { QueryErrorState } from '@/components/feedback/query-error-state';
 
 export default function WorkspacesPage() {
+  const { t } = useI18n();
   const { data: workspaces = EMPTY_LIST, isLoading, isError: loadFailed, error: loadError, refetch: retryLoad } = useWorkspaces();
   const { activeWorkspace, setActiveWorkspace } = useTenantStore();
   const [isCreateModalOpen, setIsCreateModalOpen] = React.useState(false);
@@ -27,7 +29,7 @@ export default function WorkspacesPage() {
             <T k="pages.workspaces" />
           </h1>
           <p className="mt-1 max-w-2xl text-sm text-slate-500 dark:text-slate-400">
-            Workspaces organize campaigns, channels, and members for distinct brands or teams.
+            <T k="ui.workspaces.workspacesOrganizeCampaignsChannelsAnd" />
           </p>
         </div>
 
@@ -51,7 +53,7 @@ export default function WorkspacesPage() {
         </div>
       ) : workspaces.length === 0 ? (
         <EmptyState
-          title="No workspaces found"
+          title={t('ui.workspaces.noWorkspacesFound')}
           description={
             full.workspaces
               ? 'Your plan is at its workspace limit. Upgrade to add another.'

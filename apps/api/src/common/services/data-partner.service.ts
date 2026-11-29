@@ -1,4 +1,5 @@
-import { config, dataPartnerReady } from '../../config/index';
+import { dataPartnerReady } from '../../config/index';
+import { noteVendorResult, recordVendorUsage, vendorKeys, vendorState, VENDOR_UNAVAILABLE_MESSAGE } from '../vendors';
 
 export const DATA_PARTNER_KINDS = [
   'listening',
@@ -55,16 +56,28 @@ export async function queryDataPartner(input: {
   kind: DataPartnerKind;
   query?: string;
   providers?: string[];
+  organizationId?: string | null;
 }): Promise<DataPartnerResult> {
-  if (!dataPartnerReady() || !config.dataPartner.url || !config.dataPartner.key) {
+  // Keys can be set in the admin console (Vendors) or by environment variables.
+  const keys = await vendorKeys('data_partner');
+  if (!keys.url || !keys.key) {
     return { rows: [], note: dataPartnerNote(input.kind) };
   }
+  const state = await vendorState('data_partner', { organizationId: input.organizationId });
+  if (!state.active) {
+    return { rows: [], note: VENDOR_UNAVAILABLE_MESSAGE[state.reason] || 'Listening data is temporarily unavailable.' };
+  }
 
+  const started = Date.now();
+  const finish = async (ok: boolean, results: number) => {
+    noteVendorResult('data_partner', ok);
+    await recordVendorUsage('data_partner', input.organizationId, { units: ok ? { call: 1, result: results } : {}, ok, latencyMs: Date.now() - started });
+  };
   try {
-    const response = await fetch(config.dataPartner.url, {
+    const response = await fetch(keys.url, {
       method: 'POST',
       headers: {
-        Authorization: `Bearer ${config.dataPartner.key}`,
+        Authorization: `Bearer ${keys.key}`,
         'Content-Type': 'application/json',
       },
       body: JSON.stringify({
@@ -75,6 +88,7 @@ export async function queryDataPartner(input: {
       signal: AbortSignal.timeout(TIMEOUT_MS),
     });
     if (!response.ok) {
+      await finish(response.status < 500 && response.status !== 429, 0);
       return {
         rows: [],
         note: `The data partner returned ${response.status}. ${dataPartnerNote(input.kind)}`,
@@ -82,11 +96,14 @@ export async function queryDataPartner(input: {
     }
     const body = (await response.json()) as { rows?: DataPartnerRow[]; items?: DataPartnerRow[] };
     const rows = Array.isArray(body.rows) ? body.rows : Array.isArray(body.items) ? body.items : [];
+    const kept = rows.filter((row) => row && (row.id || row.text || row.url));
+    await finish(true, kept.length);
     return {
-      rows: rows.filter((row) => row && (row.id || row.text || row.url)),
+      rows: kept,
       note: rows.length === 0 ? 'The data partner returned no rows.' : null,
     };
   } catch {
+    await finish(false, 0);
     return { rows: [], note: 'The data partner did not respond.' };
   }
 }

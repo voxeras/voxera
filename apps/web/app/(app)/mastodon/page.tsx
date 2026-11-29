@@ -1,5 +1,6 @@
 'use client';
 
+import { T } from '@/components/i18n/t';
 import { PostStudio } from '../../../components/studio/post-studio';
 import { StudioShell, useStudio } from '../../../components/studio/studio-shell';
 import { studioApi } from '../../../lib/api/studios';
@@ -20,9 +21,9 @@ function MastodonPosts() {
       replyTo="post"
       itemActions={(item) => (
         <>
-          <Button size="sm" variant="outline" onClick={() => interact(item.id, 'reblog')}>Boost</Button>
-          <Button size="sm" variant="outline" onClick={() => interact(item.id, 'favourite')}>Favourite</Button>
-          <Button size="sm" variant="outline" onClick={() => interact(item.id, 'bookmark')}>Bookmark</Button>
+          <Button size="sm" variant="outline" onClick={() => interact(item.id, 'reblog')}><T k="ui.mastodon.boost" /></Button>
+          <Button size="sm" variant="outline" onClick={() => interact(item.id, 'favourite')}><T k="ui.mastodon.favourite" /></Button>
+          <Button size="sm" variant="outline" onClick={() => interact(item.id, 'bookmark')}><T k="ui.mastodon.bookmark" /></Button>
         </>
       )}
     />

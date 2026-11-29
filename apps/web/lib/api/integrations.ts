@@ -10,6 +10,7 @@ export interface ThirdPartyIntegration {
   hasDestination: boolean;
   lastDeliveryAt?: string | null;
   lastDeliveryError?: string | null;
+  twoWaySync?: boolean;
   events?: string[];
   logoUrl?: string;
 }

@@ -1,5 +1,6 @@
 'use client';
 
+import { T } from '@/components/i18n/t';
 import * as React from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { Button } from '@voxera/ui';
@@ -61,31 +62,31 @@ export function BrandKitSettings({ organization }: { organization: Organization 
   return (
     <form onSubmit={save} className="space-y-5 rounded-2xl border border-slate-200 bg-white p-6 shadow-xs dark:border-slate-800 dark:bg-slate-900">
       <div>
-        <h2 className="text-base font-semibold text-ink">Brand kit</h2>
-        <p className="mt-1 text-sm text-ink/60">Your logo, colors and fonts, ready to use in the image editor.</p>
+        <h2 className="text-base font-semibold text-ink"><T k="ui.brandKitSettings.brandKit" /></h2>
+        <p className="mt-1 text-sm text-ink/60"><T k="ui.brandKitSettings.yourLogoColorsAndFonts" /></p>
       </div>
 
       <div className="space-y-2">
-        <p className="text-sm font-medium">Logo</p>
+        <p className="text-sm font-medium"><T k="ui.mediaImageEditor.logo" /></p>
         <div className="flex items-center gap-4">
           <div className="flex h-16 w-28 items-center justify-center rounded-xl border border-dashed border-slate-300 bg-[repeating-conic-gradient(#e2e8f0_0%_25%,#f8fafc_0%_50%)] bg-[length:12px_12px] dark:border-slate-700">
-            {logo ? <img src={logo} alt="Brand logo" className="max-h-14 max-w-24 object-contain" /> : <span className="text-xs text-slate-400">No logo</span>}
+            {logo ? <img src={logo} alt="Brand logo" className="max-h-14 max-w-24 object-contain" /> : <span className="text-xs text-slate-400"><T k="ui.brandKitSettings.noLogo" /></span>}
           </div>
           <label className="cursor-pointer rounded-xl border border-line px-3 py-1.5 text-sm font-semibold hover:bg-canvas">
-            Upload
+            <T k="ui.brandKitSettings.upload" />
             <input type="file" accept="image/png,image/jpeg,image/webp" className="sr-only" onChange={(e) => onLogo(e.target.files?.[0])} />
           </label>
           {logo && (
             <button type="button" className="text-sm text-slate-500 hover:text-red-600" onClick={() => setLogo(null)}>
-              Remove
+              <T k="common.remove" />
             </button>
           )}
         </div>
-        <p className="text-xs text-slate-500">PNG, JPEG or WebP, up to 300 KB.</p>
+        <p className="text-xs text-slate-500"><T k="ui.brandKitSettings.pngJpegOrWebpUp" /></p>
       </div>
 
       <div className="space-y-2">
-        <p className="text-sm font-medium">Colors</p>
+        <p className="text-sm font-medium"><T k="ui.brandKitSettings.colors" /></p>
         <div className="flex flex-wrap items-center gap-2">
           {colors.map((c, i) => (
             <span key={i} className="flex items-center gap-1 rounded-full border border-line py-0.5 pl-0.5 pr-2">
@@ -133,7 +134,7 @@ export function BrandKitSettings({ organization }: { organization: Organization 
       </div>
 
       <Button type="submit" isLoading={saving}>
-        Save brand kit
+        <T k="ui.brandKitSettings.saveBrandKit" />
       </Button>
     </form>
   );

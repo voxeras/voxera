@@ -14,7 +14,11 @@ import { runAutomations } from '../automations/automation-runner';
 import { processPrivacyExport } from '../privacy/privacy-export.service';
 import { runDueDeletions } from '../privacy/deletion-runner';
 import { reviewService } from '../reviews/review.service';
+import { adsService } from '../ads/ads.service';
+import { videoEditService } from '../media/video-edit.service';
+import { vendorTick } from '../../common/vendors/maintenance';
 import { checkSlaBreaches } from '../inbox-automation/inbox-automation.service';
+import { checkChatbotTimeouts } from '../inbox-automation/chatbot.service';
 import { runWeeklyDigests } from '../listening/listening-insights';
 import { remindDueConversations } from '../inbox/due-reminder';
 import { fillQueueSlots } from '../publishing/queue.service';
@@ -98,7 +102,55 @@ router.post('/listening/weekly-digests', async (_req: Request, res: Response, ne
 // Alerts on conversations past their reply-time target.
 router.post('/inbox/sla-check', async (_req: Request, res: Response, next: NextFunction) => {
   try {
-    res.json({ success: true, data: await checkSlaBreaches() });
+    const [sla, chatbots] = await Promise.all([checkSlaBreaches(), checkChatbotTimeouts()]);
+    res.json({ success: true, data: { ...sla, chatbotHandoffs: chatbots.handed } });
+  } catch (error) {
+    next(error);
+  }
+});
+
+// Vendors: scheduled on/off switches every minute; budget alerts and scores every 15 minutes.
+router.post('/vendors/tick', async (_req: Request, res: Response, next: NextFunction) => {
+  try {
+    res.json({ success: true, data: await vendorTick() });
+  } catch (error) {
+    next(error);
+  }
+});
+
+// Video trims: the worker claims one job at a time and reports back.
+router.post('/media/video-edits/claim', async (_req: Request, res: Response, next: NextFunction) => {
+  try {
+    res.json({ success: true, data: await videoEditService.claim() });
+  } catch (error) {
+    next(error);
+  }
+});
+
+router.post('/media/video-edits/:id/complete', async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const b = (req.body || {}) as Record<string, unknown>;
+    res.json({
+      success: true,
+      data: await videoEditService.complete(String(req.params.id), {
+        ok: b.ok === true,
+        sizeBytes: Number(b.sizeBytes) || undefined,
+        durationMs: Number(b.durationMs) || undefined,
+        width: Number(b.width) || undefined,
+        height: Number(b.height) || undefined,
+        checksum: typeof b.checksum === 'string' ? b.checksum.slice(0, 128) : undefined,
+        error: typeof b.error === 'string' ? b.error : undefined,
+      }),
+    });
+  } catch (error) {
+    next(error);
+  }
+});
+
+// Refreshes spend and results for running and recent ad campaigns.
+router.post('/ads/sync-insights', async (_req: Request, res: Response, next: NextFunction) => {
+  try {
+    res.json({ success: true, data: await adsService.syncAllInsights() });
   } catch (error) {
     next(error);
   }

@@ -1,5 +1,6 @@
 'use client';
 
+import { useI18n } from '@/lib/i18n/provider';
 import * as React from 'react';
 import { Select } from '@voxera/ui';
 import type { TriggerType } from '../types/automation.types';
@@ -11,6 +12,7 @@ export function TriggerSelector({
   value: TriggerType;
   onChange: (val: TriggerType) => void;
 }) {
+  const { t } = useI18n();
   const options = [
     { value: 'inbox.message_received', label: 'Inbox message received' },
     { value: 'listening.alert_triggered', label: 'Listening alert' },
@@ -23,7 +25,7 @@ export function TriggerSelector({
 
   return (
     <Select
-      label="When this event occurs:"
+      label={t('ui.componentsTriggerSelector.whenThisEventOccurs')}
       value={value}
       onChange={(e: any) => onChange(e.target.value as TriggerType)}
       options={options}

@@ -1,5 +1,6 @@
 'use client';
 
+import { useI18n } from '@/lib/i18n/provider';
 import { T } from '../../../components/i18n/t';
 
 import * as React from 'react';
@@ -10,6 +11,7 @@ import { EMPTY_LIST } from '@/lib/query/empty';
 import { QueryErrorState } from '@/components/feedback/query-error-state';
 
 export default function SearchPage() {
+  const { t } = useI18n();
   const [query, setQuery] = React.useState('');
   const [category, setCategory] = React.useState('all');
 
@@ -34,14 +36,14 @@ export default function SearchPage() {
           <T k="pages.search" />
         </h1>
         <p className="mt-1 max-w-2xl text-sm text-slate-500 dark:text-slate-400">
-          Search across posts, media, publications, conversations, reports, automations, and immutable audit trails with faceted filters.
+          <T k="ui.search.searchAcrossPostsMediaPublications" />
         </p>
       </div>
 
       {/* Main Search Input */}
       <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs dark:border-slate-800 dark:bg-slate-900 space-y-4">
         <SearchInput
-          placeholder="Search keywords, titles, tags, file names, or people..."
+          placeholder={t('ui.search.searchKeywordsTitlesTagsFile')}
           value={query}
           onChange={(val) => setQuery(val)}
           onClear={() => setQuery('')}
@@ -63,12 +65,12 @@ export default function SearchPage() {
         ) : query.trim().length < 2 ? (
           <div className="rounded-2xl border border-slate-200 bg-white p-8 text-center dark:border-slate-800 dark:bg-slate-900">
             <p className="text-xs text-slate-400">
-              Type at least 2 characters to search across your workspace.
+              <T k="ui.search.typeAtLeast2Characters" />
             </p>
           </div>
         ) : results.length === 0 ? (
           <EmptyState
-            title="No Results Found"
+            title={t('ui.search.noResultsFound')}
             description={`No items matching "${query}" were found under the selected category.`}
           />
         ) : (

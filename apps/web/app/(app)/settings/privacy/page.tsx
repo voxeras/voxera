@@ -1,5 +1,7 @@
 'use client';
 
+import { T } from '@/components/i18n/t';
+import { useI18n } from '@/lib/i18n/provider';
 import * as React from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -12,6 +14,7 @@ import { usePermission } from '../../../../lib/permissions/use-permission';
 import { useAuthStore } from '../../../../lib/auth/auth-store';
 import { confirmAction, notify } from '../../../../lib/feedback/notify';
 import { QueryErrorState } from '../../../../components/feedback/query-error-state';
+import { fmt } from '../../../../lib/i18n/format';
 
 function Section({ title, children, danger }: { title: string; children: React.ReactNode; danger?: boolean }) {
   return (
@@ -25,6 +28,7 @@ function Section({ title, children, danger }: { title: string; children: React.R
 const errorText = (err: unknown) => (err instanceof Error && err.message ? err.message : 'Something went wrong. Please try again.');
 
 function ExportSection() {
+  const { t } = useI18n();
   const [exportId, setExportId] = React.useState<string | null>(null);
   const request = useMutation({
     mutationFn: privacyApi.requestExport,
@@ -45,29 +49,30 @@ function ExportSection() {
   });
   const current = status.data;
   return (
-    <Section title="Download your data">
-      <p>Get a copy of your profile, organization memberships and the content you created, as a ZIP of JSON files.</p>
+    <Section title={t('ui.settingsPrivacy.downloadYourData')}>
+      <p><T k="ui.settingsPrivacy.getACopyOfYour" /></p>
       {current?.status === 'completed' && current.downloadUrl ? (
         <p>
           Your export is ready.{' '}
           <a className="font-semibold text-indigo-600 underline" href={current.downloadUrl}>
-            Download
+            <T k="ui.settingsCompliance.download" />
           </a>
-          {current.expiresAt && <span className="text-slate-500"> (link expires {new Date(current.expiresAt).toLocaleString()})</span>}
+          {current.expiresAt && <span className="text-slate-500"> (link expires {fmt.dateTime(current.expiresAt)})</span>}
         </p>
       ) : current?.status === 'failed' ? (
-        <p className="text-red-600">The export failed. Please try again.</p>
+        <p className="text-red-600"><T k="ui.settingsPrivacy.theExportFailedPleaseTry" /></p>
       ) : exportId ? (
-        <p className="text-slate-500">Preparing your export…</p>
+        <p className="text-slate-500"><T k="ui.settingsPrivacy.preparingYourExport" /></p>
       ) : null}
       <Button variant="outline" size="sm" isLoading={request.isPending} onClick={() => request.mutate()}>
-        Request export
+        <T k="ui.settingsPrivacy.requestExport" />
       </Button>
     </Section>
   );
 }
 
 function DeleteAccountSection() {
+  const { t } = useI18n();
   const client = useQueryClient();
   const pending = useQuery({ queryKey: ['privacy-deletion'], queryFn: privacyApi.getPendingDeletion });
   const refresh = () => client.invalidateQueries({ queryKey: ['privacy-deletion'] });
@@ -91,23 +96,21 @@ function DeleteAccountSection() {
   if (pending.isError) return <QueryErrorState error={pending.error} what="your deletion status" onRetry={() => pending.refetch()} />;
   const request_ = pending.data;
   return (
-    <Section title="Delete your account" danger>
+    <Section title={t('ui.settingsPrivacy.deleteYourAccount')} danger>
       {request_ ? (
         <>
           <p className="font-medium text-red-700 dark:text-red-400">
-            Your account will be deleted on {new Date(request_.gracePeriodEndsAt).toLocaleDateString(undefined, { dateStyle: 'long' })}.
+            Your account will be deleted on {fmt.date(request_.gracePeriodEndsAt, 'long')}.
           </p>
-          <p>Until then you can keep using Voxera and cancel at any time.</p>
+          <p><T k="ui.settingsPrivacy.untilThenYouCanKeep" /></p>
           <Button variant="outline" size="sm" isLoading={cancel.isPending} onClick={() => cancel.mutate(request_.requestId)}>
-            Cancel deletion
+            <T k="ui.settingsPrivacy.cancelDeletion" />
           </Button>
         </>
       ) : (
         <>
           <p>
-            After a 30-day grace period we anonymize your profile, sign you out everywhere and remove you from every organization.
-            If you’re the only owner of an organization with other members, ownership passes to one of its admins; if you’re its
-            only member, the organization is deleted too.
+            <T k="ui.settingsPrivacy.afterA30DayGrace" />
           </p>
           <Button
             variant="danger"
@@ -123,7 +126,7 @@ function DeleteAccountSection() {
               if (ok) request.mutate();
             }}
           >
-            Delete my account
+            <T k="ui.settingsPrivacy.deleteMyAccount" />
           </Button>
         </>
       )}
@@ -132,6 +135,7 @@ function DeleteAccountSection() {
 }
 
 function DeleteOrganizationSection() {
+  const { t } = useI18n();
   const router = useRouter();
   const org = useTenantStore((s) => s.activeOrganization);
   const resetTenant = useTenantStore((s) => s.resetTenantState);
@@ -151,21 +155,19 @@ function DeleteOrganizationSection() {
   return (
     <Section title={`Delete ${org.name}`} danger>
       <p>
-        Everyone loses access straight away. After 30 days we permanently delete its workspaces, posts, media, connected social
-        accounts, inbox and analytics. Billing records are kept as the law requires. Contact support within the 30 days if you
-        change your mind.
+        <T k="ui.settingsPrivacy.everyoneLosesAccessStraightAway" />
       </p>
       <label className="block space-y-1.5">
-        <span className="text-xs font-semibold">Type the organization name to confirm</span>
+        <span className="text-xs font-semibold"><T k="ui.settingsPrivacy.typeTheOrganizationNameTo" /></span>
         <input
           value={typed}
           onChange={(e) => setTyped(e.target.value)}
           className="w-full max-w-sm rounded-xl border border-line bg-white px-3 py-2 text-sm dark:bg-slate-900"
-          aria-label="Organization name"
+          aria-label={t('ui.settingsPrivacy.organizationName')}
         />
       </label>
       <Button variant="danger" size="sm" disabled={typed !== org.name} isLoading={remove.isPending} onClick={() => remove.mutate()}>
-        Delete organization
+        <T k="ui.settingsPrivacy.deleteOrganization" />
       </Button>
     </Section>
   );
@@ -178,7 +180,7 @@ export default function PrivacySettingsPage() {
       <p className="text-sm text-slate-500">
         Signed in as {user?.email}. Read how we handle data in our{' '}
         <Link href="/privacy" className="font-medium text-indigo-600 underline">
-          Privacy Policy
+          <T k="legal.privacy" />
         </Link>
         .
       </p>

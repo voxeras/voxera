@@ -1,13 +1,17 @@
 'use client';
 
+import { T } from '@/components/i18n/t';
+import { useI18n } from '@/lib/i18n/provider';
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { Button, Input, Badge } from '@voxera/ui';
 import { governanceApi } from '@/lib/api/governance';
 import { LegalHold } from '@voxera/types';
 import { confirmAction, notify } from '@/lib/feedback/notify';
+import { fmt } from '../../../../lib/i18n/format';
 
 export default function LegalHoldsPage() {
+  const { t } = useI18n();
   const [holds, setHolds] = useState<LegalHold[]>([]);
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
@@ -73,9 +77,9 @@ export default function LegalHoldsPage() {
               &larr; Compliance Center
             </Link>
           </div>
-          <h1 className="text-2xl font-semibold tracking-tight text-slate-900 dark:text-white mt-2">Legal Holds & Preservation</h1>
+          <h1 className="text-2xl font-semibold tracking-tight text-slate-900 dark:text-white mt-2"><T k="ui.settingsLegalHolds.legalHoldsPreservation" /></h1>
           <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">
-            Create legal preservation holds that strictly override automatic data retention purges during litigation or regulatory inquiries.
+            <T k="ui.settingsLegalHolds.createLegalPreservationHoldsThat" />
           </p>
         </div>
         <Button variant="primary" onClick={() => setShowModal(true)}>
@@ -87,39 +91,39 @@ export default function LegalHoldsPage() {
       {showModal && (
         <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-6 space-y-4">
           <div className="flex justify-between items-center">
-            <h2 className="text-base font-semibold text-slate-900 dark:text-white">Create New Preservation Hold</h2>
-            <button onClick={() => setShowModal(false)} className="text-xs text-slate-400 hover:text-slate-600">Cancel</button>
+            <h2 className="text-base font-semibold text-slate-900 dark:text-white"><T k="ui.settingsLegalHolds.createNewPreservationHold" /></h2>
+            <button onClick={() => setShowModal(false)} className="text-xs text-slate-400 hover:text-slate-600"><T k="feedback.cancel" /></button>
           </div>
           <form onSubmit={handleCreate} className="space-y-4">
             <Input
-              label="Hold Name / Matter Identifier"
+              label={t('ui.settingsLegalHolds.holdNameMatterIdentifier')}
               value={name}
               onChange={(e) => setName(e.target.value)}
-              placeholder="e.g. SEC Inquiry 2026-Q3 / Matter #8821"
+              placeholder={t('ui.settingsLegalHolds.eGSecInquiry2026')}
               fullWidth
             />
             <div>
               <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">
-                Description & Purpose
+                <T k="ui.settingsLegalHolds.descriptionPurpose" />
               </label>
               <textarea
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
-                placeholder="Preserve all customer communications and media assets during review period."
+                placeholder={t('ui.settingsLegalHolds.preserveAllCustomerCommunicationsAnd')}
                 rows={2}
                 className="w-full text-sm rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 p-2.5 text-slate-900 dark:text-white"
               />
             </div>
             <Input
-              label="Preserved Resource Types (Comma-separated)"
+              label={t('ui.settingsLegalHolds.preservedResourceTypesCommaSeparated')}
               value={dataTypesStr}
               onChange={(e) => setDataTypesStr(e.target.value)}
-              placeholder="publications, conversations, media, audit_logs"
+              placeholder={t('ui.settingsLegalHolds.publicationsConversationsMediaAuditLogs')}
               fullWidth
             />
             <div className="flex justify-end gap-2 pt-2">
-              <Button variant="outline" type="button" onClick={() => setShowModal(false)}>Cancel</Button>
-              <Button variant="primary" type="submit" isLoading={loading}>Activate Hold</Button>
+              <Button variant="outline" type="button" onClick={() => setShowModal(false)}><T k="feedback.cancel" /></Button>
+              <Button variant="primary" type="submit" isLoading={loading}><T k="ui.settingsLegalHolds.activateHold" /></Button>
             </div>
           </form>
         </div>
@@ -130,18 +134,18 @@ export default function LegalHoldsPage() {
         <table className="w-full text-left text-sm">
           <thead className="bg-slate-50 dark:bg-slate-800/50 border-b border-slate-200 dark:border-slate-800 text-slate-500">
             <tr>
-              <th className="p-4 font-medium">Matter / Hold Name</th>
-              <th className="p-4 font-medium">Status</th>
-              <th className="p-4 font-medium">Scope</th>
-              <th className="p-4 font-medium">Created</th>
-              <th className="p-4 font-medium text-right">Actions</th>
+              <th className="p-4 font-medium"><T k="ui.settingsLegalHolds.matterHoldName" /></th>
+              <th className="p-4 font-medium"><T k="int.status" /></th>
+              <th className="p-4 font-medium"><T k="ui.settingsLegalHolds.scope" /></th>
+              <th className="p-4 font-medium"><T k="ui.settingsEnterpriseScim.created" /></th>
+              <th className="p-4 font-medium text-right"><T k="cmd.actions" /></th>
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-200 dark:divide-slate-800">
             {holds.length === 0 ? (
               <tr>
                 <td colSpan={5} className="p-8 text-center text-slate-500">
-                  No active legal holds found.
+                  <T k="ui.settingsLegalHolds.noActiveLegalHoldsFound" />
                 </td>
               </tr>
             ) : (
@@ -159,14 +163,14 @@ export default function LegalHoldsPage() {
                   <td className="p-4 text-xs font-mono text-slate-600 dark:text-slate-400">
                     {h.scope?.dataTypes?.join(', ') || 'All Data'}
                   </td>
-                  <td className="p-4 text-xs text-slate-500">{new Date(h.createdAt).toLocaleDateString()}</td>
+                  <td className="p-4 text-xs text-slate-500">{fmt.date(h.createdAt)}</td>
                   <td className="p-4 text-right">
                     {h.status === 'active' ? (
                       <Button size="sm" variant="ghost" onClick={() => handleRelease(h._id)}>
-                        Release Hold
+                        <T k="ui.settingsLegalHolds.releaseHold" />
                       </Button>
                     ) : (
-                      <span className="text-xs text-slate-400">Released {h.releasedAt ? new Date(h.releasedAt).toLocaleDateString() : ''}</span>
+                      <span className="text-xs text-slate-400">Released {h.releasedAt ? fmt.date(h.releasedAt) : ''}</span>
                     )}
                   </td>
                 </tr>

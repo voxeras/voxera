@@ -1,11 +1,14 @@
 'use client';
 
+import { T } from '@/components/i18n/t';
+import { useI18n } from '@/lib/i18n/provider';
 import * as React from 'react';
 import { useYoutubeStudio } from '../../../../components/youtube/studio-context';
 import { fileToBase64, youtubeApi } from '../../../../lib/api/youtube';
 import { Button, Input, Select, Textarea, Spinner } from '@voxera/ui';
 
 export default function YoutubeCustomizationPage() {
+  const { t } = useI18n();
   const { accountId } = useYoutubeStudio();
   const [branding, setBranding] = React.useState<any>(null);
   const [sections, setSections] = React.useState<any[]>([]);
@@ -37,31 +40,31 @@ export default function YoutubeCustomizationPage() {
   return (
     <div className="grid gap-6 lg:grid-cols-2">
       <div className="space-y-3">
-        <h2 className="font-semibold text-slate-900 dark:text-white">Branding</h2>
+        <h2 className="font-semibold text-slate-900 dark:text-white"><T k="ui.youtubeCustomization.branding" /></h2>
         {error ? <p className="text-sm text-red-600">{error}</p> : null}
         <Textarea
-          label="Description"
+          label={t('ui.pinterest.description')}
           rows={5}
           value={branding?.description || ''}
           onChange={(event) => setBranding({ ...branding, description: event.target.value })}
         />
         <Input
-          label="Keywords"
+          label={t('ui.youtubeCustomization.keywords')}
           value={branding?.keywords || ''}
           onChange={(event) => setBranding({ ...branding, keywords: event.target.value })}
         />
         <Input
-          label="Country"
+          label={t('adsPage.country')}
           value={branding?.country || ''}
           onChange={(event) => setBranding({ ...branding, country: event.target.value })}
         />
         <Input
-          label="Unsubscribed trailer video id"
+          label={t('ui.youtubeCustomization.unsubscribedTrailerVideoId')}
           value={branding?.unsubscribedTrailer || ''}
           onChange={(event) => setBranding({ ...branding, unsubscribedTrailer: event.target.value })}
         />
         <Select
-          label="Default comment moderation"
+          label={t('ui.youtubeCustomization.defaultCommentModeration')}
           value={String(branding?.moderateComments ?? '')}
           options={[
             { value: '', label: 'Unchanged' },
@@ -85,10 +88,10 @@ export default function YoutubeCustomizationPage() {
             }
           }}
         >
-          Save branding
+          <T k="ui.youtubeCustomization.saveBranding" />
         </Button>
         <label className="block text-xs font-semibold uppercase tracking-wider text-slate-500">
-          Channel banner
+          <T k="ui.youtubeCustomization.channelBanner" />
           <input
             className="mt-1 block text-sm"
             type="file"
@@ -105,7 +108,7 @@ export default function YoutubeCustomizationPage() {
           />
         </label>
         <label className="block text-xs font-semibold uppercase tracking-wider text-slate-500">
-          Watermark
+          <T k="ui.youtubeCustomization.watermark" />
           <input
             className="mt-1 block text-sm"
             type="file"
@@ -122,11 +125,11 @@ export default function YoutubeCustomizationPage() {
           />
         </label>
         <Button variant="outline" onClick={() => youtubeApi.unsetWatermark(accountId).catch((err: Error) => setError(err.message))}>
-          Remove watermark
+          <T k="ui.youtubeCustomization.removeWatermark" />
         </Button>
       </div>
       <div className="space-y-3">
-        <h2 className="font-semibold text-slate-900 dark:text-white">Channel sections</h2>
+        <h2 className="font-semibold text-slate-900 dark:text-white"><T k="ui.youtubeCustomization.channelSections" /></h2>
         <ul className="space-y-2">
           {sections.map((section) => (
             <li key={section.id} className="flex items-center justify-between rounded-xl border border-slate-200 px-3 py-2 text-sm dark:border-slate-800">
@@ -134,13 +137,13 @@ export default function YoutubeCustomizationPage() {
                 {section.title || section.type} · {section.type}
               </span>
               <Button size="sm" variant="danger" onClick={() => youtubeApi.deleteSection(accountId, section.id).then(load)}>
-                Delete
+                <T k="common.delete" />
               </Button>
             </li>
           ))}
         </ul>
         <Select
-          label="Section type"
+          label={t('ui.youtubeCustomization.sectionType')}
           value={sectionType}
           options={[
             { value: 'recentUploads', label: 'Recent uploads' },
@@ -151,8 +154,8 @@ export default function YoutubeCustomizationPage() {
           ]}
           onChange={(event) => setSectionType(event.target.value)}
         />
-        <Input label="Title" value={sectionTitle} onChange={(event) => setSectionTitle(event.target.value)} />
-        <Input label="Playlist id" value={playlistId} onChange={(event) => setPlaylistId(event.target.value)} />
+        <Input label={t('ui.advocacy.title')} value={sectionTitle} onChange={(event) => setSectionTitle(event.target.value)} />
+        <Input label={t('ui.youtubeCustomization.playlistId')} value={playlistId} onChange={(event) => setPlaylistId(event.target.value)} />
         <Button
           onClick={async () => {
             try {
@@ -168,7 +171,7 @@ export default function YoutubeCustomizationPage() {
             }
           }}
         >
-          Add section
+          <T k="ui.youtubeCustomization.addSection" />
         </Button>
       </div>
     </div>

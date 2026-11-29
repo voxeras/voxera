@@ -38,7 +38,7 @@ export function consoleErrorHandler(log: Log) {
       return;
     }
     if (err instanceof ZodError) {
-      res.status(400).json({ success: false, error: { code: 'VALIDATION_ERROR', message: 'Invalid input', details: err.errors } });
+      res.status(400).json({ success: false, error: { code: 'VALIDATION_ERROR', message: 'Invalid input', details: err.issues } });
       return;
     }
     log.error({ err, path: req.path }, 'Unhandled console error');

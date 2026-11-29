@@ -1,8 +1,12 @@
 'use client';
 
+import { T } from '@/components/i18n/t';
 import * as React from 'react';
 import { Button } from '@voxera/ui';
 import { adsApi, type AdAccountRecord, type AdCampaignRecord } from '../../lib/api/ads';
+import { useI18n } from '../../lib/i18n/provider';
+
+const SENIORITIES = [3, 4, 5, 6, 7, 8, 10];
 
 const ADS_PROVIDER: Record<string, string> = {
   twitter: 'x',
@@ -18,11 +22,14 @@ export function PromotePanel({
   provider: string;
   sourceId: string;
   sourceLabel?: string;
-  /** When set (published Facebook/Instagram posts), uses Boost: end date, audience and spend approval. */
+  /** When set (published Facebook, Instagram or LinkedIn Page posts), uses Boost: end date, audience and spend approval. */
   publicationId?: string;
 }) {
   const adsProvider = ADS_PROVIDER[provider] || provider;
-  const isBoost = Boolean(publicationId) && (adsProvider === 'facebook' || adsProvider === 'instagram');
+  const { t } = useI18n();
+  const isLinkedIn = adsProvider === 'linkedin';
+  const isBoost = Boolean(publicationId) && (adsProvider === 'facebook' || adsProvider === 'instagram' || isLinkedIn);
+  const [seniorities, setSeniorities] = React.useState<number[]>([]);
   const [days, setDays] = React.useState('7');
   const [country, setCountry] = React.useState('IN');
   const [ageMin, setAgeMin] = React.useState('');
@@ -54,7 +61,7 @@ export function PromotePanel({
   }, [open, load]);
 
   if (adsProvider === 'threads') {
-    return <p className="text-xs text-slate-500">Threads does not accept an ad from a normal app.</p>;
+    return <p className="text-xs text-slate-500"><T k="ui.adsPromotePanel.threadsDoesNotAcceptAn" /></p>;
   }
 
   return (
@@ -65,16 +72,16 @@ export function PromotePanel({
       {open ? (
         <div className="space-y-2 rounded-xl border border-slate-200 p-3 dark:border-slate-700">
           <p className="text-xs text-slate-500">
-            This uses a saved ads account, not the posting login. A new campaign stays paused until you turn it on.
+            <T k="ui.adsPromotePanel.thisUsesASavedAds" />
           </p>
           {!sourceId ? (
-            <p className="text-xs text-slate-500">This post has no network id yet, so a campaign cannot be created for it.</p>
+            <p className="text-xs text-slate-500"><T k="ui.adsPromotePanel.thisPostHasNoNetwork" /></p>
           ) : accounts.length === 0 ? (
-            <p className="text-xs text-slate-500">Save an ads account on the Ads page before promoting this.</p>
+            <p className="text-xs text-slate-500"><T k="ui.adsPromotePanel.saveAnAdsAccountOn" /></p>
           ) : (
             <div className="flex flex-wrap items-end gap-2">
               <label className="text-xs text-slate-500">
-                Ads account
+                <T k="adsPage.account" />
                 <select
                   value={accountId}
                   onChange={(event) => setAccountId(event.target.value)}
@@ -88,7 +95,7 @@ export function PromotePanel({
                 </select>
               </label>
               <label className="text-xs text-slate-500">
-                Name
+                <T k="adsPage.name" />
                 <input
                   value={name}
                   onChange={(event) => setName(event.target.value)}
@@ -98,25 +105,39 @@ export function PromotePanel({
               {isBoost ? (
                 <>
                   <label className="text-xs text-slate-500">
-                    Days
+                    <T k="ui.adsPromotePanel.days" />
                     <input type="number" min="1" max="90" value={days} onChange={(e) => setDays(e.target.value)} className="mt-1 block w-16 rounded-lg border border-slate-200 bg-transparent px-2 py-1.5 text-sm dark:border-slate-700" />
                   </label>
                   <label className="text-xs text-slate-500">
-                    Country
+                    <T k="adsPage.country" />
                     <input maxLength={2} value={country} onChange={(e) => setCountry(e.target.value.toUpperCase())} className="mt-1 block w-14 rounded-lg border border-slate-200 bg-transparent px-2 py-1.5 text-sm dark:border-slate-700" />
                   </label>
+                  {isLinkedIn ? (
+                    <fieldset className="text-xs text-slate-500">
+                      <legend>{t('ads.seniority')}</legend>
+                      <span className="mt-1 flex flex-wrap gap-2">
+                        {SENIORITIES.map((n) => (
+                          <label key={n} className="flex items-center gap-1 text-slate-700 dark:text-slate-200">
+                            <input type="checkbox" checked={seniorities.includes(n)} onChange={(e) => setSeniorities((cur) => (e.target.checked ? [...cur, n] : cur.filter((x) => x !== n)))} />
+                            {t(`ads.seniority.${n}`)}
+                          </label>
+                        ))}
+                      </span>
+                    </fieldset>
+                  ) : (
                   <label className="text-xs text-slate-500">
-                    Ages
-                    <span className="mt-1 flex items-center gap-1">
-                      <input type="number" min="18" max="65" placeholder="18" value={ageMin} onChange={(e) => setAgeMin(e.target.value)} className="block w-14 rounded-lg border border-slate-200 bg-transparent px-2 py-1.5 text-sm dark:border-slate-700" />
-                      –
-                      <input type="number" min="18" max="65" placeholder="65" value={ageMax} onChange={(e) => setAgeMax(e.target.value)} className="block w-14 rounded-lg border border-slate-200 bg-transparent px-2 py-1.5 text-sm dark:border-slate-700" />
-                    </span>
-                  </label>
+                      <T k="ui.adsPromotePanel.ages" />
+                      <span className="mt-1 flex items-center gap-1">
+                        <input type="number" min="18" max="65" placeholder="18" value={ageMin} onChange={(e) => setAgeMin(e.target.value)} className="block w-14 rounded-lg border border-slate-200 bg-transparent px-2 py-1.5 text-sm dark:border-slate-700" />
+                        –
+                        <input type="number" min="18" max="65" placeholder="65" value={ageMax} onChange={(e) => setAgeMax(e.target.value)} className="block w-14 rounded-lg border border-slate-200 bg-transparent px-2 py-1.5 text-sm dark:border-slate-700" />
+                      </span>
+                    </label>
+                  )}
                 </>
               ) : null}
               <label className="text-xs text-slate-500">
-                Daily budget
+                <T k="adsPage.dailyBudget" />
                 <input
                   type="number"
                   min="1"
@@ -139,8 +160,9 @@ export function PromotePanel({
                           dailyBudget: Number(budget),
                           days: Number(days),
                           country,
-                          ...(ageMin ? { ageMin: Number(ageMin) } : {}),
-                          ...(ageMax ? { ageMax: Number(ageMax) } : {}),
+                          ...(ageMin && !isLinkedIn ? { ageMin: Number(ageMin) } : {}),
+                          ...(ageMax && !isLinkedIn ? { ageMax: Number(ageMax) } : {}),
+                          ...(isLinkedIn && seniorities.length ? { seniorities } : {}),
                         })
                       : await adsApi.createCampaign({
                           adAccountId: accountId,
@@ -167,7 +189,7 @@ export function PromotePanel({
                   {campaign.note ? ` · ${campaign.note}` : ''}
                 </span>
                 {campaign.needsApproval ? (
-                  <span className="rounded-full bg-amber-50 px-2 py-0.5 font-semibold text-amber-800">Needs approval</span>
+                  <span className="rounded-full bg-amber-50 px-2 py-0.5 font-semibold text-amber-800"><T k="ui.adsPromotePanel.needsApproval" /></span>
                 ) : campaign.status === 'paused' ? (
                   <Button
                     size="sm"
@@ -183,7 +205,7 @@ export function PromotePanel({
                       }
                     }}
                   >
-                    Turn on
+                    <T k="ui.adsPromotePanel.turnOn" />
                   </Button>
                 ) : campaign.status === 'on' ? (
                   <Button
@@ -200,7 +222,7 @@ export function PromotePanel({
                       }
                     }}
                   >
-                    Turn off
+                    <T k="ui.adsPromotePanel.turnOff" />
                   </Button>
                 ) : null}
               </li>

@@ -5,7 +5,7 @@ export const reportBlockSchema = z.object({
   id: z.string(),
   type: z.enum(['metric', 'chart', 'table', 'text']),
   title: z.string().min(1),
-  config: z.record(z.unknown()).optional().default({}),
+  config: z.record(z.string(), z.unknown()).optional().default({}),
 });
 
 export const reportSectionSchema = z.object({

@@ -1,5 +1,6 @@
 'use client';
 
+import { useI18n } from '@/lib/i18n/provider';
 import * as React from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Button } from '@voxera/ui';
@@ -7,6 +8,9 @@ import { COLLAB_STATUSES, INFLUENCER_STAGES, influencersApi, type Collaboration,
 import { confirmAction, notify } from '../../../lib/feedback/notify';
 import { QueryErrorState } from '../../../components/feedback/query-error-state';
 import { useHasPermission } from '../../../lib/permissions/use-permission';
+import { fmt } from '../../../lib/i18n/format';
+import { DiscoverCreators } from '../../../features/influencers/discover';
+import { T } from '../../../components/i18n/t';
 
 const errorText = (err: unknown) => (err instanceof Error && err.message ? err.message : 'Something went wrong. Please try again.');
 const field = 'w-full rounded-lg border border-line bg-white px-2.5 py-1.5 text-sm dark:bg-slate-900';
@@ -27,6 +31,7 @@ function Pill({ value }: { value: string }) {
 }
 
 function CreatorForm({ initial, onDone }: { initial?: Influencer; onDone: () => void }) {
+  const { t } = useI18n();
   const client = useQueryClient();
   const [f, setF] = React.useState({
     name: initial?.name || '',
@@ -67,35 +72,35 @@ function CreatorForm({ initial, onDone }: { initial?: Influencer; onDone: () => 
         save.mutate();
       }}
     >
-      <input className={field} required placeholder="Name" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} aria-label="Name" />
+      <input className={field} required placeholder={t('adsPage.name')} value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} aria-label={t('adsPage.name')} />
       <div className="grid grid-cols-3 gap-2">
-        <select className={field} value={f.provider} onChange={(e) => setF({ ...f, provider: e.target.value })} aria-label="Network">
+        <select className={field} value={f.provider} onChange={(e) => setF({ ...f, provider: e.target.value })} aria-label={t('ads.network')}>
           {['instagram', 'tiktok', 'youtube', 'x', 'linkedin', 'facebook', 'threads', 'pinterest'].map((p) => (
             <option key={p}>{p}</option>
           ))}
         </select>
-        <input className={field} placeholder="@handle" value={f.handle} onChange={(e) => setF({ ...f, handle: e.target.value })} aria-label="Handle" />
-        <input className={field} type="number" min={0} placeholder="Followers" value={f.followers} onChange={(e) => setF({ ...f, followers: e.target.value })} aria-label="Followers" />
+        <input className={field} placeholder={t('ui.influencers.handle')} value={f.handle} onChange={(e) => setF({ ...f, handle: e.target.value })} aria-label={t('ui.influencers.handle2')} />
+        <input className={field} type="number" min={0} placeholder={t('disc.colFollowers')} value={f.followers} onChange={(e) => setF({ ...f, followers: e.target.value })} aria-label={t('disc.colFollowers')} />
       </div>
       <div className="grid grid-cols-2 gap-2">
-        <input className={field} type="email" placeholder="Email" value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} aria-label="Email" />
-        <input className={field} maxLength={2} placeholder="Country (IN)" value={f.country} onChange={(e) => setF({ ...f, country: e.target.value })} aria-label="Country" />
+        <input className={field} type="email" placeholder={t('auth.email')} value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} aria-label={t('auth.email')} />
+        <input className={field} maxLength={2} placeholder={t('ui.influencers.countryIn')} value={f.country} onChange={(e) => setF({ ...f, country: e.target.value })} aria-label={t('adsPage.country')} />
       </div>
-      <input className={field} placeholder="Niches, comma separated (fashion, food)" value={f.niches} onChange={(e) => setF({ ...f, niches: e.target.value })} aria-label="Niches" />
-      <select className={field} value={f.stage} onChange={(e) => setF({ ...f, stage: e.target.value as Influencer['stage'] })} aria-label="Stage">
+      <input className={field} placeholder={t('ui.influencers.nichesCommaSeparatedFashionFood')} value={f.niches} onChange={(e) => setF({ ...f, niches: e.target.value })} aria-label={t('ui.influencers.niches')} />
+      <select className={field} value={f.stage} onChange={(e) => setF({ ...f, stage: e.target.value as Influencer['stage'] })} aria-label={t('ui.inboxContacts.stage')}>
         {INFLUENCER_STAGES.map((s) => (
           <option key={s} value={s}>
             {label(s)}
           </option>
         ))}
       </select>
-      <textarea className={field} rows={3} placeholder="Notes" value={f.notes} onChange={(e) => setF({ ...f, notes: e.target.value })} aria-label="Notes" />
+      <textarea className={field} rows={3} placeholder={t('ui.contentContentId.notes')} value={f.notes} onChange={(e) => setF({ ...f, notes: e.target.value })} aria-label={t('ui.contentContentId.notes')} />
       <div className="flex gap-2">
         <Button type="submit" size="sm" isLoading={save.isPending}>
           {initial ? 'Save' : 'Add creator'}
         </Button>
         <Button type="button" size="sm" variant="ghost" onClick={onDone}>
-          Cancel
+          <T k="feedback.cancel" />
         </Button>
       </div>
     </form>
@@ -103,6 +108,7 @@ function CreatorForm({ initial, onDone }: { initial?: Influencer; onDone: () => 
 }
 
 function CollaborationForm({ influencer, onDone }: { influencer: Influencer; onDone: () => void }) {
+  const { t } = useI18n();
   const client = useQueryClient();
   const [f, setF] = React.useState({ title: '', campaignName: '', deliverables: '', guidelines: '', dueDate: '', fee: '', currency: influencer.rate?.currency || 'USD', destinationUrl: 'https://', promoCode: '' });
   const save = useMutation({
@@ -132,25 +138,25 @@ function CollaborationForm({ influencer, onDone }: { influencer: Influencer; onD
         save.mutate();
       }}
     >
-      <p className="text-sm font-semibold">New collaboration</p>
-      <input className={field} required minLength={2} placeholder="Title (e.g. Summer reel)" value={f.title} onChange={(e) => setF({ ...f, title: e.target.value })} aria-label="Title" />
-      <input className={field} required minLength={2} placeholder="Campaign name (groups results)" value={f.campaignName} onChange={(e) => setF({ ...f, campaignName: e.target.value })} aria-label="Campaign" />
-      <textarea className={field} rows={2} required minLength={2} placeholder="Deliverables (1 reel + 3 stories)" value={f.deliverables} onChange={(e) => setF({ ...f, deliverables: e.target.value })} aria-label="Deliverables" />
-      <textarea className={field} rows={3} placeholder="Brief and guidelines (key messages, do’s and don’ts, disclosure #ad)" value={f.guidelines} onChange={(e) => setF({ ...f, guidelines: e.target.value })} aria-label="Guidelines" />
+      <p className="text-sm font-semibold"><T k="ui.influencers.newCollaboration" /></p>
+      <input className={field} required minLength={2} placeholder={t('ui.influencers.titleEGSummerReel')} value={f.title} onChange={(e) => setF({ ...f, title: e.target.value })} aria-label={t('ui.advocacy.title')} />
+      <input className={field} required minLength={2} placeholder={t('ui.influencers.campaignNameGroupsResults')} value={f.campaignName} onChange={(e) => setF({ ...f, campaignName: e.target.value })} aria-label={t('ads.campaign')} />
+      <textarea className={field} rows={2} required minLength={2} placeholder={t('ui.influencers.deliverables1Reel3Stories')} value={f.deliverables} onChange={(e) => setF({ ...f, deliverables: e.target.value })} aria-label={t('ui.influencers.deliverables')} />
+      <textarea className={field} rows={3} placeholder={t('ui.influencers.briefAndGuidelinesKeyMessages')} value={f.guidelines} onChange={(e) => setF({ ...f, guidelines: e.target.value })} aria-label={t('ui.influencers.guidelines')} />
       <div className="grid grid-cols-3 gap-2">
-        <input className={field} type="date" value={f.dueDate} onChange={(e) => setF({ ...f, dueDate: e.target.value })} aria-label="Due date" />
-        <input className={field} type="number" min={0} placeholder="Fee" value={f.fee} onChange={(e) => setF({ ...f, fee: e.target.value })} aria-label="Fee" />
-        <input className={field} maxLength={3} value={f.currency} onChange={(e) => setF({ ...f, currency: e.target.value.toUpperCase() })} aria-label="Currency" />
+        <input className={field} type="date" value={f.dueDate} onChange={(e) => setF({ ...f, dueDate: e.target.value })} aria-label={t('ui.influencers.dueDate')} />
+        <input className={field} type="number" min={0} placeholder={t('ui.influencers.fee')} value={f.fee} onChange={(e) => setF({ ...f, fee: e.target.value })} aria-label={t('ui.influencers.fee')} />
+        <input className={field} maxLength={3} value={f.currency} onChange={(e) => setF({ ...f, currency: e.target.value.toUpperCase() })} aria-label={t('ui.influencers.currency')} />
       </div>
-      <input className={field} type="url" required placeholder="Where should the link go?" value={f.destinationUrl} onChange={(e) => setF({ ...f, destinationUrl: e.target.value })} aria-label="Destination link" />
-      <input className={field} placeholder="Promo code (optional)" value={f.promoCode} onChange={(e) => setF({ ...f, promoCode: e.target.value })} aria-label="Promo code" />
-      <p className="text-xs text-slate-500">We create a short tracked link for this creator. Clicks count here, and GA4 adds visits, conversions and revenue if it’s connected.</p>
+      <input className={field} type="url" required placeholder={t('ui.influencers.whereShouldTheLinkGo')} value={f.destinationUrl} onChange={(e) => setF({ ...f, destinationUrl: e.target.value })} aria-label={t('ui.influencers.destinationLink')} />
+      <input className={field} placeholder={t('ui.influencers.promoCodeOptional')} value={f.promoCode} onChange={(e) => setF({ ...f, promoCode: e.target.value })} aria-label={t('ui.influencers.promoCode')} />
+      <p className="text-xs text-slate-500"><T k="ui.influencers.weCreateAShortTracked" /></p>
       <div className="flex gap-2">
         <Button type="submit" size="sm" isLoading={save.isPending}>
-          Create
+          <T k="ui.influencers.create" />
         </Button>
         <Button type="button" size="sm" variant="ghost" onClick={onDone}>
-          Cancel
+          <T k="feedback.cancel" />
         </Button>
       </div>
     </form>
@@ -158,6 +164,7 @@ function CollaborationForm({ influencer, onDone }: { influencer: Influencer; onD
 }
 
 function CollaborationRow({ c, canEdit }: { c: Collaboration; canEdit: boolean }) {
+  const { t } = useI18n();
   const client = useQueryClient();
   const update = useMutation({
     mutationFn: (body: Record<string, unknown>) => influencersApi.updateCollaboration(c._id, body),
@@ -172,10 +179,10 @@ function CollaborationRow({ c, canEdit }: { c: Collaboration; canEdit: boolean }
           <p className="font-medium">{c.title}</p>
           <p className="text-xs text-slate-500">
             {c.campaignSlug} · {c.brief.deliverables}
-            {c.brief.dueDate ? ` · due ${new Date(c.brief.dueDate).toLocaleDateString()}` : ''}
+            {c.brief.dueDate ? ` · due ${fmt.date(c.brief.dueDate)}` : ''}
           </p>
         </div>
-        <select className="rounded-lg border border-line bg-white px-2 py-1 text-xs capitalize dark:bg-slate-900" value={c.status} disabled={!canEdit} onChange={(e) => update.mutate({ status: e.target.value })} aria-label="Status">
+        <select className="rounded-lg border border-line bg-white px-2 py-1 text-xs capitalize dark:bg-slate-900" value={c.status} disabled={!canEdit} onChange={(e) => update.mutate({ status: e.target.value })} aria-label={t('int.status')}>
           {COLLAB_STATUSES.map((s) => (
             <option key={s} value={s}>
               {label(s)}
@@ -190,27 +197,27 @@ function CollaborationRow({ c, canEdit }: { c: Collaboration; canEdit: boolean }
           className="font-semibold text-indigo-600"
           onClick={() => navigator.clipboard.writeText(c.trackedUrl).then(() => notify.success('Tracked link copied.'))}
         >
-          Copy
+          <T k="ui.influencers.copy" />
         </button>
         {c.promoCode && <span className="rounded bg-emerald-50 px-1.5 py-0.5 font-mono text-emerald-700">{c.promoCode}</span>}
       </div>
       <dl className="grid grid-cols-2 gap-2 text-xs sm:grid-cols-5">
-        <div><dt className="text-slate-500">Fee</dt><dd className="font-semibold">{money(c.fee?.amount, c.fee?.currency)}</dd></div>
-        <div><dt className="text-slate-500">Clicks</dt><dd className="font-semibold">{r?.clicks ?? 0}</dd></div>
-        <div><dt className="text-slate-500">Visits (GA4)</dt><dd className="font-semibold">{r?.sessions ?? '—'}</dd></div>
-        <div><dt className="text-slate-500">Conversions</dt><dd className="font-semibold">{r?.conversions ?? '—'}</dd></div>
-        <div><dt className="text-slate-500">Revenue</dt><dd className="font-semibold">{money(r?.revenue)}</dd></div>
+        <div><dt className="text-slate-500"><T k="ui.influencers.fee" /></dt><dd className="font-semibold">{money(c.fee?.amount, c.fee?.currency)}</dd></div>
+        <div><dt className="text-slate-500"><T k="ads.clicks" /></dt><dd className="font-semibold">{r?.clicks ?? 0}</dd></div>
+        <div><dt className="text-slate-500"><T k="ui.influencers.visitsGa4" /></dt><dd className="font-semibold">{r?.sessions ?? '—'}</dd></div>
+        <div><dt className="text-slate-500"><T k="ui.analyticsWebTraffic.conversions" /></dt><dd className="font-semibold">{r?.conversions ?? '—'}</dd></div>
+        <div><dt className="text-slate-500"><T k="ui.analyticsWebTraffic.revenue" /></dt><dd className="font-semibold">{money(r?.revenue)}</dd></div>
       </dl>
       {c.promoCode && canEdit && (
         <label className="flex items-center gap-2 text-xs">
-          Promo redemptions
+          <T k="ui.influencers.promoRedemptions" />
           <input
             type="number"
             min={0}
             className="w-24 rounded-lg border border-line bg-white px-2 py-1 dark:bg-slate-900"
             defaultValue={c.promoRedemptions ?? ''}
             onBlur={(e) => e.target.value !== '' && Number(e.target.value) !== c.promoRedemptions && update.mutate({ promoRedemptions: Number(e.target.value) })}
-            aria-label="Promo redemptions"
+            aria-label={t('ui.influencers.promoRedemptions')}
           />
         </label>
       )}
@@ -219,6 +226,7 @@ function CollaborationRow({ c, canEdit }: { c: Collaboration; canEdit: boolean }
 }
 
 function CreatorDetail({ influencer, canEdit, onClose }: { influencer: Influencer; canEdit: boolean; onClose: () => void }) {
+  const { t } = useI18n();
   const client = useQueryClient();
   const [editing, setEditing] = React.useState(false);
   const [adding, setAdding] = React.useState(false);
@@ -237,10 +245,10 @@ function CreatorDetail({ influencer, canEdit, onClose }: { influencer: Influence
         <div>
           <h2 className="text-lg font-semibold">{influencer.name}</h2>
           <p className="text-sm text-slate-500">
-            {influencer.handles.map((h) => `${h.handle} on ${h.provider}${h.followers ? ` · ${h.followers.toLocaleString()} followers` : ''}`).join(' · ') || 'No handle yet'}
+            {influencer.handles.map((h) => `${h.handle} on ${h.provider}${h.followers ? ` · ${fmt.number(h.followers)} followers` : ''}`).join(' · ') || 'No handle yet'}
           </p>
         </div>
-        <button type="button" className="text-slate-400 hover:text-ink" onClick={onClose} aria-label="Close">
+        <button type="button" className="text-slate-400 hover:text-ink" onClick={onClose} aria-label={t('common.close')}>
           ✕
         </button>
       </div>
@@ -261,10 +269,10 @@ function CreatorDetail({ influencer, canEdit, onClose }: { influencer: Influence
           {canEdit && (
             <div className="flex gap-2">
               <Button size="sm" variant="outline" onClick={() => setEditing(true)}>
-                Edit
+                <T k="common.edit" />
               </Button>
               <Button size="sm" variant="ghost" className="text-red-600" onClick={async () => (await confirmAction({ message: `Delete ${influencer.name}?`, destructive: true })) && remove.mutate()}>
-                Delete
+                <T k="common.delete" />
               </Button>
             </div>
           )}
@@ -272,7 +280,7 @@ function CreatorDetail({ influencer, canEdit, onClose }: { influencer: Influence
       )}
       <div className="space-y-2">
         <div className="flex items-center justify-between">
-          <h3 className="text-sm font-semibold">Collaborations</h3>
+          <h3 className="text-sm font-semibold"><T k="ui.influencers.collaborations" /></h3>
           {canEdit && !adding && (
             <Button size="sm" variant="outline" onClick={() => setAdding(true)}>
               + New
@@ -287,11 +295,11 @@ function CreatorDetail({ influencer, canEdit, onClose }: { influencer: Influence
             {(collabs.data?.collaborations || []).map((c) => (
               <CollaborationRow key={c._id} c={c} canEdit={canEdit} />
             ))}
-            {!collabs.isLoading && !collabs.data?.collaborations.length && !adding && <li className="text-sm text-slate-500">No collaborations yet.</li>}
+            {!collabs.isLoading && !collabs.data?.collaborations.length && !adding && <li className="text-sm text-slate-500"><T k="ui.influencers.noCollaborationsYet" /></li>}
           </ul>
         )}
         {collabs.data && !collabs.data.ga4Connected && (
-          <p className="text-xs text-slate-500">Connect Google Analytics in Analytics → Web traffic to see visits, conversions and revenue per creator.</p>
+          <p className="text-xs text-slate-500"><T k="ui.influencers.connectGoogleAnalyticsInAnalytics" /></p>
         )}
       </div>
     </aside>
@@ -300,10 +308,10 @@ function CreatorDetail({ influencer, canEdit, onClose }: { influencer: Influence
 
 function Report() {
   const q = useQuery({ queryKey: ['influencers', 'report'], queryFn: influencersApi.report });
-  if (q.isLoading) return <p className="text-sm text-slate-500">Loading…</p>;
+  if (q.isLoading) return <p className="text-sm text-slate-500"><T k="auto.loading" /></p>;
   if (q.isError) return <QueryErrorState error={q.error} what="the influencer report" onRetry={() => q.refetch()} />;
   const rows = q.data!.rows;
-  if (!rows.length) return <p className="rounded-2xl border border-dashed border-line p-8 text-center text-sm text-slate-500">Results appear here once collaborations have tracked links.</p>;
+  if (!rows.length) return <p className="rounded-2xl border border-dashed border-line p-8 text-center text-sm text-slate-500"><T k="ui.influencers.resultsAppearHereOnceCollaborations" /></p>;
   return (
     <div className="overflow-x-auto rounded-2xl border border-line bg-card">
       <table className="min-w-full text-sm">
@@ -335,14 +343,15 @@ function Report() {
           ))}
         </tbody>
       </table>
-      {!q.data!.ga4Connected && <p className="p-3 text-xs text-slate-500">Revenue and ROI need Google Analytics connected. Spend is summed across currencies as entered.</p>}
+      {!q.data!.ga4Connected && <p className="p-3 text-xs text-slate-500"><T k="ui.influencers.revenueAndRoiNeedGoogle" /></p>}
     </div>
   );
 }
 
 export default function InfluencersPage() {
+  const { t: i18nT } = useI18n();
   const canEdit = useHasPermission('content:update');
-  const [tab, setTab] = React.useState<'creators' | 'report'>('creators');
+  const [tab, setTab] = React.useState<'creators' | 'discover' | 'report'>('creators');
   const [stage, setStage] = React.useState('');
   const [search, setSearch] = React.useState('');
   const [query, setQuery] = React.useState('');
@@ -355,13 +364,13 @@ export default function InfluencersPage() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight text-ink">Influencers</h1>
-          <p className="mt-1 text-sm text-slate-500">Creators you work with, their briefs, tracked links and results.</p>
+          <h1 className="text-2xl font-semibold tracking-tight text-ink"><T k="nav.influencers" /></h1>
+          <p className="mt-1 text-sm text-slate-500"><T k="ui.influencers.creatorsYouWorkWithTheir" /></p>
         </div>
         <div className="flex gap-2">
-          {(['creators', 'report'] as const).map((t) => (
+          {(['creators', 'discover', 'report'] as const).map((t) => (
             <Button key={t} size="sm" variant={tab === t ? 'primary' : 'outline'} onClick={() => setTab(t)}>
-              {t === 'creators' ? 'Creators' : 'Results'}
+              {t === 'creators' ? 'Creators' : t === 'discover' ? <T k="disc.tab" /> : 'Results'}
             </Button>
           ))}
         </div>
@@ -369,6 +378,8 @@ export default function InfluencersPage() {
 
       {tab === 'report' ? (
         <Report />
+      ) : tab === 'discover' ? (
+        <DiscoverCreators canEdit={canEdit} />
       ) : (
         <>
           <div className="flex flex-wrap items-center gap-2">
@@ -389,7 +400,7 @@ export default function InfluencersPage() {
                 setQuery(search.trim());
               }}
             >
-              <input className="rounded-lg border border-line bg-card px-3 py-1.5 text-sm" placeholder="Search name, handle, niche" value={search} onChange={(e) => setSearch(e.target.value)} aria-label="Search creators" />
+              <input className="rounded-lg border border-line bg-card px-3 py-1.5 text-sm" placeholder={i18nT('ui.influencers.searchNameHandleNiche')} value={search} onChange={(e) => setSearch(e.target.value)} aria-label={i18nT('ui.influencers.searchCreators')} />
             </form>
             {canEdit && (
               <Button size="sm" onClick={() => setAdding(true)}>
@@ -400,7 +411,7 @@ export default function InfluencersPage() {
 
           <div className={current || adding ? 'grid gap-6 xl:grid-cols-[1fr_460px]' : ''}>
             {list.isLoading ? (
-              <p className="text-sm text-slate-500">Loading…</p>
+              <p className="text-sm text-slate-500"><T k="auto.loading" /></p>
             ) : list.isError ? (
               <QueryErrorState error={list.error} what="creators" onRetry={() => list.refetch()} />
             ) : list.data!.length === 0 ? (
@@ -414,7 +425,7 @@ export default function InfluencersPage() {
                         <span className="font-medium">{i.name}</span>
                         <span className="block text-xs text-slate-500">
                           {i.handles[0] ? `${i.handles[0].handle} · ${i.handles[0].provider}` : 'No handle'}
-                          {i.handles[0]?.followers ? ` · ${i.handles[0].followers.toLocaleString()} followers` : ''}
+                          {i.handles[0]?.followers ? ` · ${fmt.number(i.handles[0].followers)} followers` : ''}
                         </span>
                       </span>
                       <Pill value={i.stage} />
@@ -425,7 +436,7 @@ export default function InfluencersPage() {
             )}
             {adding ? (
               <aside className="rounded-2xl border border-line bg-card p-5">
-                <h2 className="mb-3 text-lg font-semibold">Add creator</h2>
+                <h2 className="mb-3 text-lg font-semibold"><T k="ui.influencers.addCreator" /></h2>
                 <CreatorForm onDone={() => setAdding(false)} />
               </aside>
             ) : current ? (

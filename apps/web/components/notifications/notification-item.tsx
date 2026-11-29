@@ -4,6 +4,7 @@ import * as React from 'react';
 import Link from 'next/link';
 import { Badge } from '@voxera/ui';
 import type { AppNotification } from '../../lib/api/notifications';
+import { fmt } from '../../lib/i18n/format';
 
 export interface NotificationItemProps {
   notification: AppNotification;
@@ -56,7 +57,7 @@ export function NotificationItem({
             {title}
           </h4>
           <span className="text-[10px] text-slate-400">
-            {new Date(createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+            {fmt.time(createdAt)}
           </span>
         </div>
         <p className="text-xs text-slate-500 dark:text-slate-400 line-clamp-2">

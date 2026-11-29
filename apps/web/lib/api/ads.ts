@@ -27,9 +27,34 @@ export interface AdCampaignRecord {
   endsAt?: string | null;
   totalBudget?: number | null;
   needsApproval?: boolean;
+  results?: AdResults | null;
+}
+
+export interface AdResults {
+  impressions: number;
+  clicks: number;
+  spend: number;
+  reach?: number | null;
+  ctr: number;
+  cpc: number | null;
+  syncedAt?: string | null;
+  error?: string | null;
+}
+
+export interface AdsSummary {
+  totals: AdResults;
+  lastSyncedAt: string | null;
+  byProvider: Array<AdResults & { provider: string; campaigns: number }>;
+  accounts: Array<{ id: string; provider: string; externalAccountId: string; spend: number; approvalThreshold: number }>;
+  pendingApprovals: number;
+  campaigns: AdCampaignRecord[];
 }
 
 export const adsApi = {
+  async summary(): Promise<AdsSummary> {
+    return apiClient.get<AdsSummary>('/api/v1/ads/summary');
+  },
+
   async listAccounts(): Promise<AdAccountRecord[]> {
     return apiClient.get<AdAccountRecord[]>('/api/v1/ads/accounts');
   },
@@ -63,7 +88,7 @@ export const adsApi = {
     return apiClient.get(`/api/v1/ads/campaigns/${campaignId}/insights`);
   },
 
-  async boost(data: { publicationId: string; adAccountId: string; dailyBudget: number; days: number; country: string; ageMin?: number; ageMax?: number }): Promise<AdCampaignRecord> {
+  async boost(data: { publicationId: string; adAccountId: string; dailyBudget: number; days: number; country: string; ageMin?: number; ageMax?: number; seniorities?: number[] }): Promise<AdCampaignRecord> {
     return apiClient.post<AdCampaignRecord>('/api/v1/ads/boost', data);
   },
 

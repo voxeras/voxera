@@ -254,6 +254,8 @@ export class TikTokProviderAdapter extends BaseSocialProviderAdapter<ProviderBas
     // the TikTok controls existed, or from RSS, CSV import and advocacy) go out as private,
     // which is how they behaved before and never makes anything public without consent.
     const privacyLevel = options.privacyLevel || 'SELF_ONLY';
+    const rawCover = Number((input.providerOptions as { coverTimeMs?: unknown } | undefined)?.coverTimeMs);
+    const coverMs = Number.isFinite(rawCover) && rawCover >= 0 ? Math.round(rawCover) : null;
     if (options.brandedContent && privacyLevel === 'SELF_ONLY') {
       return publishFailure('TIKTOK_BRANDED_PRIVATE', 'Branded content can’t be posted as private. Choose another visibility.', 'validation');
     }
@@ -274,6 +276,7 @@ export class TikTokProviderAdapter extends BaseSocialProviderAdapter<ProviderBas
             disable_stitch: options.disableStitch,
             brand_content_toggle: options.brandedContent,
             brand_organic_toggle: options.yourBrand,
+            ...(coverMs !== null ? { video_cover_timestamp_ms: coverMs } : {}),
           },
           source_info: {
             source: 'PULL_FROM_URL',

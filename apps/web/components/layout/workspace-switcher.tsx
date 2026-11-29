@@ -1,3 +1,4 @@
+import { T } from '@/components/i18n/t';
 import * as React from 'react';
 import { useTenantStore } from '../../lib/tenant/tenant-store';
 import { Dropdown, type DropdownItem } from '@voxera/ui';
@@ -29,7 +30,7 @@ export function WorkspaceSwitcher({ onCreateWorkspace }: WorkspaceSwitcherProps)
           </div>
           {activeWorkspace?._id === ws._id && (
             <span className="text-[10px] uppercase font-bold text-primary-600 dark:text-primary-400">
-              Active
+              <T k="ui.layoutOrganizationSwitcher.active" />
             </span>
           )}
         </div>

@@ -1,6 +1,9 @@
+import { meteredXRead } from '../../common/vendors';
+import { ForbiddenError } from '../../common/errors';
 import { SocialProviderAccountModel } from '@voxera/db/models/social-provider-account.model';
 import { loadDecryptedCredentials } from '../social/social-credentials.helper';
 import { queryDataPartner } from '../../common/services/data-partner.service';
+import { searchWebMentions, type WebKind } from './sources';
 
 export interface PublicSearchHit {
   provider: string;
@@ -14,6 +17,8 @@ export interface PublicSearchHit {
   likes?: number;
   shares?: number;
   replies?: number;
+  /** Paid vendor that returned it (for "not relevant" feedback). */
+  vendorId?: string | null;
 }
 
 async function firstAccount(organizationId: string, providers: string[]) {
@@ -41,6 +46,9 @@ export async function searchOfficialAndPartner(input: {
   organizationId: string;
   keywords: string[];
   providers: string[];
+  /** Only web mentions newer than this (the stream's last run). */
+  since?: Date | null;
+  languages?: string[];
 }): Promise<{ hits: PublicSearchHit[]; notes: string[] }> {
   const query = input.keywords.filter(Boolean).slice(0, 5).join(' ').trim();
   const hits: PublicSearchHit[] = [];
@@ -87,16 +95,31 @@ export async function searchOfficialAndPartner(input: {
     hits.push(...tiktok.hits);
     if (tiktok.note) notes.push(tiktok.note);
   }
-  if (wants('news') || wants('web')) {
-    const news = await queryDataPartner({ kind: 'news', query, providers: ['news'] });
-    hits.push(...partnerHits(news.rows, 'news'));
-    if (news.note) notes.push(news.note);
-  }
-  for (const kind of ['blogs', 'forums'] as const) {
-    if (!wants(kind)) continue;
-    const res = await queryDataPartner({ kind, query, providers: [kind] });
-    hits.push(...partnerHits(res.rows, kind));
-    if (res.note) notes.push(res.note);
+  // News, blogs, forums and review sites: one call to the active listening vendor (Webz.io,
+  // NewsAPI.ai or the generic partner, in the order set in the admin console).
+  const webKinds = (['news', 'blogs', 'forums', 'reviews'] as WebKind[]).filter((k) => wants(k) || (k === 'news' && wants('web')));
+  if (webKinds.length) {
+    const web = await searchWebMentions({
+      organizationId: input.organizationId,
+      query,
+      kinds: webKinds,
+      since: input.since || new Date(Date.now() - 24 * 3_600_000),
+      languages: input.languages,
+    });
+    hits.push(
+      ...web.mentions.map((m) => ({
+        provider: m.kind,
+        sourceId: m.id,
+        text: m.text,
+        authorName: m.author || m.site || m.kind,
+        authorHandle: m.site || m.kind,
+        followersCount: 0,
+        url: m.url || null,
+        publishedAt: m.publishedAt,
+        vendorId: web.vendorId,
+      }))
+    );
+    notes.push(...web.notes);
   }
   // #hashtags: Instagram's hashtag search (needs an Instagram professional account and Meta approval).
   const hashtags = input.keywords.filter((k) => /^#[\p{L}\p{N}_]{2,}$/u.test(k.trim()));
@@ -106,7 +129,7 @@ export async function searchOfficialAndPartner(input: {
     if (ig.note) notes.push(ig.note);
   }
   if (wants('pinterest')) {
-    const comments = await queryDataPartner({ kind: 'pinterest_comments', query, providers: ['pinterest'] });
+    const comments = await queryDataPartner({ kind: 'pinterest_comments', query, providers: ['pinterest'], organizationId: input.organizationId });
     hits.push(...partnerHits(comments.rows, 'pinterest'));
     if (comments.note) notes.push(comments.note);
   }
@@ -127,6 +150,7 @@ function partnerHits(rows: Array<Record<string, any>>, fallbackProvider: string)
     likes: Number(row.metrics?.likes || 0),
     shares: Number(row.metrics?.shares || 0),
     replies: Number(row.metrics?.replies || 0),
+    vendorId: 'data_partner',
   })).filter((hit) => hit.text);
 }
 
@@ -265,7 +289,7 @@ async function searchX(organizationId: string, query: string) {
   const scopes = connected?.credentials?.scopes || [];
   const scoped = scopes.some((scope) => /tweet\.read|search/i.test(scope));
   if (!connected?.credentials?.accessToken || !scoped) {
-    const partner = await queryDataPartner({ kind: 'listening', query, providers: ['x'] });
+    const partner = await queryDataPartner({ kind: 'listening', query, providers: ['x'], organizationId });
     return {
       hits: partnerHits(partner.rows, 'x'),
       note: partner.note || (!connected?.credentials?.accessToken
@@ -274,13 +298,31 @@ async function searchX(organizationId: string, query: string) {
     };
   }
   try {
-    const response = await fetch(
-      `https://api.twitter.com/2/tweets/search/recent?query=${encodeURIComponent(query)}&max_results=10&tweet.fields=created_at,public_metrics&expansions=author_id&user.fields=name,username,public_metrics`,
-      { headers: { Authorization: `Bearer ${connected.credentials.accessToken}` } }
-    );
-    const body = await readJson(response);
+    // X reads are paid per post: they count against the plan's monthly X read allowance.
+    const accessToken = connected.credentials.accessToken;
+    let response: Response;
+    let body: any;
+    try {
+      ({ response, body } = await meteredXRead(
+        organizationId,
+        async () => {
+          const res = await fetch(
+            `https://api.twitter.com/2/tweets/search/recent?query=${encodeURIComponent(query)}&max_results=10&tweet.fields=created_at,public_metrics&expansions=author_id&user.fields=name,username,public_metrics`,
+            { headers: { Authorization: `Bearer ${accessToken}` } }
+          );
+          return { response: res, body: await readJson(res) };
+        },
+        (r) => (r.response.ok && Array.isArray(r.body?.data) ? r.body.data.length : 0)
+      ));
+    } catch (err) {
+      if (err instanceof ForbiddenError) {
+        const partner = await queryDataPartner({ kind: 'listening', query, providers: ['x'], organizationId });
+        return { hits: partnerHits(partner.rows, 'x'), note: partner.note || err.message };
+      }
+      throw err;
+    }
     if (!response.ok) {
-      const partner = await queryDataPartner({ kind: 'listening', query, providers: ['x'] });
+      const partner = await queryDataPartner({ kind: 'listening', query, providers: ['x'], organizationId });
       return {
         hits: partnerHits(partner.rows, 'x'),
         note: partner.note || body.detail || body.title || 'X did not return search results.',
@@ -375,7 +417,7 @@ export async function searchInstagramHashtags(organizationId: string, hashtags: 
 async function searchMetaMentions(organizationId: string, query: string) {
   const connected = await firstAccount(organizationId, ['facebook', 'instagram', 'meta']);
   if (!connected?.credentials?.accessToken) {
-    const partner = await queryDataPartner({ kind: 'listening', query, providers: ['facebook', 'instagram'] });
+    const partner = await queryDataPartner({ kind: 'listening', query, providers: ['facebook', 'instagram'], organizationId });
     return {
       hits: partnerHits(partner.rows, 'facebook'),
       note: partner.note || 'Connect a Facebook Page or Instagram account to look up mentions, or set a data partner.',
@@ -414,7 +456,7 @@ async function searchMetaMentions(organizationId: string, query: string) {
     }
   }
   if (hits.length > 0) return { hits, note: null };
-  const partner = await queryDataPartner({ kind: 'listening', query, providers: ['facebook', 'instagram'] });
+  const partner = await queryDataPartner({ kind: 'listening', query, providers: ['facebook', 'instagram'], organizationId });
   return {
     hits: partnerHits(partner.rows, connected.account.provider),
     note: partner.note || 'This Meta token did not return public mentions.',
@@ -454,7 +496,7 @@ async function searchTikTokMentions(organizationId: string, query: string) {
       // Research endpoints are not on a normal creator token.
     }
   }
-  const partner = await queryDataPartner({ kind: 'listening', query, providers: ['tiktok'] });
+  const partner = await queryDataPartner({ kind: 'listening', query, providers: ['tiktok'], organizationId });
   return {
     hits: partnerHits(partner.rows, 'tiktok'),
     note: partner.note || 'TikTok public mentions need a research-scoped token or a data partner.',

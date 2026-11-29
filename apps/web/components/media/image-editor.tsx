@@ -1,5 +1,7 @@
 'use client';
 
+import { T } from '@/components/i18n/t';
+import { useI18n } from '@/lib/i18n/provider';
 import * as React from 'react';
 import '@fontsource/inter/400.css';
 import '@fontsource/inter/700.css';
@@ -65,6 +67,7 @@ export function ImageEditor({
   onClose: () => void;
   onSaved: (saved: MediaAssetRecord) => void;
 }) {
+  const { t } = useI18n();
   const canvasRef = React.useRef<HTMLCanvasElement>(null);
   const [source, setSource] = React.useState<HTMLImageElement | null>(null);
   const [logoImage, setLogoImage] = React.useState<HTMLImageElement | null>(null);
@@ -158,7 +161,7 @@ export function ImageEditor({
   }, [onClose]);
 
   return (
-    <div className="fixed inset-0 z-[80] flex bg-slate-950/70 p-4" role="dialog" aria-modal="true" aria-label="Edit image">
+    <div className="fixed inset-0 z-[80] flex bg-slate-950/70 p-4" role="dialog" aria-modal="true" aria-label={t('ui.mediaImageEditor.editImage')}>
       <div className="mx-auto flex w-full max-w-6xl overflow-hidden rounded-2xl bg-card shadow-2xl">
         <div
           className="flex flex-1 cursor-grab items-center justify-center bg-[repeating-conic-gradient(#e2e8f0_0%_25%,#f8fafc_0%_50%)] bg-[length:20px_20px] p-6 active:cursor-grabbing dark:bg-slate-900"
@@ -177,21 +180,21 @@ export function ImageEditor({
           {loadError ? (
             <p className="rounded-xl bg-white p-4 text-sm text-red-600">{loadError}</p>
           ) : !source ? (
-            <p className="text-sm text-slate-500">Opening image…</p>
+            <p className="text-sm text-slate-500"><T k="ui.mediaImageEditor.openingImage" /></p>
           ) : (
-            <canvas ref={canvasRef} className="max-h-[78vh] max-w-full rounded-lg shadow-lg" aria-label="Preview of the edited image" />
+            <canvas ref={canvasRef} className="max-h-[78vh] max-w-full rounded-lg shadow-lg" aria-label={t('ui.mediaImageEditor.previewOfTheEditedImage')} />
           )}
         </div>
 
         <aside className="flex w-80 shrink-0 flex-col border-l border-line">
           <div className="flex items-center justify-between border-b border-line px-4 py-3">
-            <h2 className="text-sm font-semibold text-ink">Edit image</h2>
-            <button type="button" className="text-slate-400 hover:text-ink" aria-label="Close editor" onClick={onClose}>
+            <h2 className="text-sm font-semibold text-ink"><T k="ui.mediaImageEditor.editImage" /></h2>
+            <button type="button" className="text-slate-400 hover:text-ink" aria-label={t('ui.mediaImageEditor.closeEditor')} onClick={onClose}>
               ✕
             </button>
           </div>
           <div className="flex-1 space-y-4 overflow-y-auto p-4">
-            <Section title="Shape">
+            <Section title={t('ui.aiImageGenerator.shape')}>
               <div className="grid grid-cols-2 gap-1.5">
                 {ASPECT_PRESETS.map((p) => (
                   <button
@@ -209,8 +212,8 @@ export function ImageEditor({
                   </button>
                 ))}
               </div>
-              <Slider label="Zoom" value={state.zoom} min={1} max={4} step={0.05} onChange={(zoom) => set({ zoom })} />
-              <p className="text-[11px] text-slate-500">Drag the picture to reposition it inside the frame.</p>
+              <Slider label={t('ui.mediaImageEditor.zoom')} value={state.zoom} min={1} max={4} step={0.05} onChange={(zoom) => set({ zoom })} />
+              <p className="text-[11px] text-slate-500"><T k="ui.mediaImageEditor.dragThePictureToReposition" /></p>
               <div className="flex gap-1.5">
                 <Button size="sm" variant="outline" onClick={() => set({ rotation: (((state.rotation + 270) % 360) as EditState['rotation']), panX: 0, panY: 0 })}>
                   ⟲ Rotate
@@ -224,7 +227,7 @@ export function ImageEditor({
               </div>
             </Section>
 
-            <Section title="Adjust">
+            <Section title={t('ui.mediaImageEditor.adjust')}>
               <div className="flex flex-wrap gap-1.5">
                 {PRESETS.map((p) => (
                   <button
@@ -237,16 +240,16 @@ export function ImageEditor({
                   </button>
                 ))}
               </div>
-              <Slider label="Brightness" value={state.adjustments.brightness} min={50} max={150} onChange={(brightness) => setAdj({ brightness })} />
-              <Slider label="Contrast" value={state.adjustments.contrast} min={50} max={150} onChange={(contrast) => setAdj({ contrast })} />
-              <Slider label="Saturation" value={state.adjustments.saturation} min={0} max={200} onChange={(saturation) => setAdj({ saturation })} />
+              <Slider label={t('ui.mediaImageEditor.brightness')} value={state.adjustments.brightness} min={50} max={150} onChange={(brightness) => setAdj({ brightness })} />
+              <Slider label={t('ui.mediaImageEditor.contrast')} value={state.adjustments.contrast} min={50} max={150} onChange={(contrast) => setAdj({ contrast })} />
+              <Slider label={t('ui.mediaImageEditor.saturation')} value={state.adjustments.saturation} min={0} max={200} onChange={(saturation) => setAdj({ saturation })} />
             </Section>
 
-            <Section title="Text">
+            <Section title={t('ui.advocacy.text')}>
               <textarea
                 rows={2}
-                placeholder="Add a headline"
-                aria-label="Overlay text"
+                placeholder={t('ui.mediaImageEditor.addAHeadline')}
+                aria-label={t('ui.mediaImageEditor.overlayText')}
                 value={state.text?.text || ''}
                 onChange={(e) => setText({ text: e.target.value })}
                 className="w-full rounded-lg border border-line bg-white p-2 text-sm dark:bg-slate-900"
@@ -254,31 +257,31 @@ export function ImageEditor({
               {state.text?.text ? (
                 <>
                   <div className="grid grid-cols-2 gap-2">
-                    <select aria-label="Font" className="rounded-lg border border-line bg-white px-2 py-1 text-xs dark:bg-slate-900" value={state.text.font} onChange={(e) => setText({ font: e.target.value })}>
+                    <select aria-label={t('ui.mediaImageEditor.font')} className="rounded-lg border border-line bg-white px-2 py-1 text-xs dark:bg-slate-900" value={state.text.font} onChange={(e) => setText({ font: e.target.value })}>
                       {EDITOR_FONTS.map((f) => (
                         <option key={f} value={f}>
                           {f}
                         </option>
                       ))}
                     </select>
-                    <select aria-label="Text position" className="rounded-lg border border-line bg-white px-2 py-1 text-xs dark:bg-slate-900" value={state.text.position} onChange={(e) => setText({ position: e.target.value as TextLayer['position'] })}>
-                      <option value="top">Top</option>
-                      <option value="center">Middle</option>
-                      <option value="bottom">Bottom</option>
+                    <select aria-label={t('ui.mediaImageEditor.textPosition')} className="rounded-lg border border-line bg-white px-2 py-1 text-xs dark:bg-slate-900" value={state.text.position} onChange={(e) => setText({ position: e.target.value as TextLayer['position'] })}>
+                      <option value="top"><T k="ui.mediaImageEditor.top" /></option>
+                      <option value="center"><T k="ui.mediaImageEditor.middle" /></option>
+                      <option value="bottom"><T k="ui.mediaImageEditor.bottom" /></option>
                     </select>
                   </div>
-                  <Slider label="Size" value={state.text.size} min={30} max={160} onChange={(size) => setText({ size })} />
+                  <Slider label={t('ui.mediaImageEditor.size')} value={state.text.size} min={30} max={160} onChange={(size) => setText({ size })} />
                   <div className="space-y-1">
-                    <p className="text-[11px] text-slate-500">Text color</p>
+                    <p className="text-[11px] text-slate-500"><T k="ui.mediaImageEditor.textColor" /></p>
                     <div className="flex flex-wrap gap-1.5">
                       {[...new Set([...colors, '#ffffff', '#000000'])].map((c) => (
                         <button key={c} type="button" aria-label={`Text color ${c}`} onClick={() => setText({ color: c })} className={`h-6 w-6 rounded-full border ${state.text?.color === c ? 'ring-2 ring-indigo-500 ring-offset-1' : 'border-line'}`} style={{ background: c }} />
                       ))}
                     </div>
-                    <p className="pt-1 text-[11px] text-slate-500">Background band</p>
+                    <p className="pt-1 text-[11px] text-slate-500"><T k="ui.mediaImageEditor.backgroundBand" /></p>
                     <div className="flex flex-wrap gap-1.5">
                       <button type="button" onClick={() => setText({ band: null })} className={`h-6 rounded-full border px-2 text-[10px] ${state.text.band === null ? 'ring-2 ring-indigo-500 ring-offset-1' : 'border-line'}`}>
-                        None
+                        <T k="common.none" />
                       </button>
                       {[...new Set([...colors, '#000000'])].map((c) => (
                         <button key={c} type="button" aria-label={`Band color ${c}`} onClick={() => setText({ band: c })} className={`h-6 w-6 rounded-full border ${state.text?.band === c ? 'ring-2 ring-indigo-500 ring-offset-1' : 'border-line'}`} style={{ background: c }} />
@@ -286,42 +289,42 @@ export function ImageEditor({
                     </div>
                   </div>
                   <label className="flex items-center gap-2 text-xs">
-                    <input type="checkbox" checked={state.text.bold} onChange={(e) => setText({ bold: e.target.checked })} /> Bold
+                    <input type="checkbox" checked={state.text.bold} onChange={(e) => setText({ bold: e.target.checked })} />{' '}<T k="ui.mediaImageEditor.bold" />
                   </label>
                 </>
               ) : null}
             </Section>
 
-            <Section title="Logo">
+            <Section title={t('ui.mediaImageEditor.logo')}>
               {brandKit?.logoDataUrl ? (
                 <>
                   <label className="flex items-center gap-2 text-xs">
-                    <input type="checkbox" checked={logo.on} onChange={(e) => setLogo({ ...logo, on: e.target.checked })} /> Add brand logo
+                    <input type="checkbox" checked={logo.on} onChange={(e) => setLogo({ ...logo, on: e.target.checked })} />{' '}<T k="ui.mediaImageEditor.addBrandLogo" />
                   </label>
                   {logo.on && (
                     <>
-                      <select aria-label="Logo position" className="w-full rounded-lg border border-line bg-white px-2 py-1 text-xs dark:bg-slate-900" value={logo.corner} onChange={(e) => setLogo({ ...logo, corner: e.target.value as typeof logo.corner })}>
-                        <option value="top-left">Top left</option>
-                        <option value="top-right">Top right</option>
-                        <option value="bottom-left">Bottom left</option>
-                        <option value="bottom-right">Bottom right</option>
+                      <select aria-label={t('ui.mediaImageEditor.logoPosition')} className="w-full rounded-lg border border-line bg-white px-2 py-1 text-xs dark:bg-slate-900" value={logo.corner} onChange={(e) => setLogo({ ...logo, corner: e.target.value as typeof logo.corner })}>
+                        <option value="top-left"><T k="ui.mediaImageEditor.topLeft" /></option>
+                        <option value="top-right"><T k="ui.mediaImageEditor.topRight" /></option>
+                        <option value="bottom-left"><T k="ui.mediaImageEditor.bottomLeft" /></option>
+                        <option value="bottom-right"><T k="ui.mediaImageEditor.bottomRight" /></option>
                       </select>
-                      <Slider label="Size" value={Math.round(logo.scale * 100)} min={5} max={40} onChange={(v) => setLogo({ ...logo, scale: v / 100 })} />
-                      <Slider label="Opacity" value={Math.round(logo.opacity * 100)} min={20} max={100} onChange={(v) => setLogo({ ...logo, opacity: v / 100 })} />
+                      <Slider label={t('ui.mediaImageEditor.size')} value={Math.round(logo.scale * 100)} min={5} max={40} onChange={(v) => setLogo({ ...logo, scale: v / 100 })} />
+                      <Slider label={t('ui.mediaImageEditor.opacity')} value={Math.round(logo.opacity * 100)} min={20} max={100} onChange={(v) => setLogo({ ...logo, opacity: v / 100 })} />
                     </>
                   )}
                 </>
               ) : (
-                <p className="text-xs text-slate-500">Add a logo and brand colors in Settings → Brand kit to use them here.</p>
+                <p className="text-xs text-slate-500"><T k="ui.mediaImageEditor.addALogoAndBrand" /></p>
               )}
             </Section>
           </div>
           <div className="flex gap-2 border-t border-line p-4">
             <Button variant="outline" className="flex-1" onClick={onClose}>
-              Cancel
+              <T k="feedback.cancel" />
             </Button>
             <Button variant="primary" className="flex-1" isLoading={saving} disabled={!source} onClick={save}>
-              Save copy
+              <T k="ui.mediaImageEditor.saveCopy" />
             </Button>
           </div>
         </aside>

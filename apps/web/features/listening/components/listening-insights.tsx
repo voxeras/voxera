@@ -1,10 +1,13 @@
 'use client';
 
+import { T } from '@/components/i18n/t';
+import { useI18n } from '@/lib/i18n/provider';
 import * as React from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Button } from '@voxera/ui';
 import { apiClient } from '../../../lib/api/client';
 import { QueryErrorState } from '../../../components/feedback/query-error-state';
+import { fmt } from '../../../lib/i18n/format';
 
 interface Topic {
   label: string;
@@ -36,6 +39,7 @@ const TONE: Record<Topic['sentiment'], string> = {
 
 /** AI topics and weekly digests for a listening stream. */
 export function ListeningInsights({ streamId }: { streamId: string }) {
+  const { t: i18nT } = useI18n();
   const client = useQueryClient();
   const [days, setDays] = React.useState(7);
   const [refreshing, setRefreshing] = React.useState(false);
@@ -61,22 +65,22 @@ export function ListeningInsights({ streamId }: { streamId: string }) {
       <section className="space-y-4 rounded-2xl border border-line bg-card p-6">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h2 className="text-base font-semibold text-ink">What people are talking about</h2>
-            <p className="text-xs text-slate-500">AI groups recent mentions into topics. Refreshed every 6 hours.</p>
+            <h2 className="text-base font-semibold text-ink"><T k="ui.componentsListeningInsights.whatPeopleAreTalkingAbout" /></h2>
+            <p className="text-xs text-slate-500"><T k="ui.componentsListeningInsights.aiGroupsRecentMentionsInto" /></p>
           </div>
           <div className="flex items-center gap-2">
-            <select className="rounded-lg border border-line bg-white px-2 py-1 text-sm dark:bg-slate-900" value={days} onChange={(e) => setDays(Number(e.target.value))} aria-label="Period">
-              <option value={1}>Last 24 hours</option>
-              <option value={7}>Last 7 days</option>
-              <option value={30}>Last 30 days</option>
+            <select className="rounded-lg border border-line bg-white px-2 py-1 text-sm dark:bg-slate-900" value={days} onChange={(e) => setDays(Number(e.target.value))} aria-label={i18nT('ui.componentsListeningInsights.period')}>
+              <option value={1}><T k="ui.componentsListeningInsights.last24Hours" /></option>
+              <option value={7}><T k="ui.componentsListeningInsights.last7Days" /></option>
+              <option value={30}><T k="ui.componentsListeningInsights.last30Days" /></option>
             </select>
             <Button size="sm" variant="outline" isLoading={refreshing} onClick={refresh}>
-              Refresh
+              <T k="ui.youtubeAnalytics.refresh" />
             </Button>
           </div>
         </div>
         {topics.isLoading ? (
-          <p className="text-sm text-slate-500">Finding topics…</p>
+          <p className="text-sm text-slate-500"><T k="ui.componentsListeningInsights.findingTopics" /></p>
         ) : topics.isError ? (
           <QueryErrorState error={topics.error} what="topics" onRetry={() => topics.refetch()} />
         ) : topics.data!.topics.length === 0 ? (
@@ -103,18 +107,18 @@ export function ListeningInsights({ streamId }: { streamId: string }) {
         )}
       </section>
       <section className="space-y-3 rounded-2xl border border-line bg-card p-6">
-        <h2 className="text-base font-semibold text-ink">Weekly digests</h2>
-        <p className="text-xs text-slate-500">Sent to the workspace every week: volume against last week, sentiment and top topics.</p>
+        <h2 className="text-base font-semibold text-ink"><T k="ui.componentsListeningInsights.weeklyDigests" /></h2>
+        <p className="text-xs text-slate-500"><T k="ui.componentsListeningInsights.sentToTheWorkspaceEvery" /></p>
         {digests.isError ? (
           <QueryErrorState error={digests.error} what="digests" onRetry={() => digests.refetch()} />
         ) : (digests.data || []).length === 0 ? (
-          <p className="text-sm text-slate-500">The first digest arrives within a week of creating the stream.</p>
+          <p className="text-sm text-slate-500"><T k="ui.componentsListeningInsights.theFirstDigestArrivesWithin" /></p>
         ) : (
           <ul className="space-y-3">
             {digests.data!.map((d) => (
               <li key={d._id} className="rounded-xl border border-line p-3 text-sm">
                 <p className="text-xs text-slate-500">
-                  {new Date(d.periodStart).toLocaleDateString()} – {new Date(d.periodEnd).toLocaleDateString()}
+                  {fmt.date(d.periodStart)} – {fmt.date(d.periodEnd)}
                 </p>
                 <p className="mt-1">{d.data.summary}</p>
                 {d.data.topics?.[0] && <p className="mt-1 text-xs text-slate-500">Top topic: {d.data.topics[0].label}</p>}

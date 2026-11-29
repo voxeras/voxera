@@ -41,7 +41,7 @@ export function PoweredBy({ branding }: { branding?: PublicBranding | null }) {
     <p className="mt-10 text-center text-[11px] text-slate-400">
       Powered by{' '}
       <a href="/" className="underline">
-        Voxera
+        {'Voxera'}
       </a>
     </p>
   );

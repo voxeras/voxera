@@ -1,14 +1,18 @@
 'use client';
 
+import { T } from '@/components/i18n/t';
+import { useI18n } from '@/lib/i18n/provider';
 import * as React from 'react';
 import { Badge, EmptyState } from '@voxera/ui';
 import type { AutomationExecutionRun } from '../types/automation.types';
+import { fmt } from '../../../lib/i18n/format';
 
 export function ExecutionRunsTable({ runs }: { runs: AutomationExecutionRun[] }) {
+  const { t } = useI18n();
   if (runs.length === 0) {
     return (
       <EmptyState
-        title="No Execution Runs Yet"
+        title={t('ui.executionRunsTable.noExecutionRunsYet')}
         description="This automation rule has not triggered any executions yet."
       />
     );
@@ -20,11 +24,11 @@ export function ExecutionRunsTable({ runs }: { runs: AutomationExecutionRun[] })
         <table className="w-full text-left text-xs text-slate-600 dark:text-slate-300">
           <thead className="border-b border-slate-100 bg-slate-50/80 font-bold uppercase tracking-wider text-slate-400 dark:border-slate-800 dark:bg-slate-950/40">
             <tr>
-              <th className="px-4 py-3">Trigger Event</th>
-              <th className="px-4 py-3">Status</th>
-              <th className="px-4 py-3">Steps</th>
-              <th className="px-4 py-3">Duration</th>
-              <th className="px-4 py-3 text-right">Executed At</th>
+              <th className="px-4 py-3"><T k="ui.executionRunsTable.triggerEvent" /></th>
+              <th className="px-4 py-3"><T k="int.status" /></th>
+              <th className="px-4 py-3"><T k="bot.steps" /></th>
+              <th className="px-4 py-3"><T k="ui.executionRunsTable.duration" /></th>
+              <th className="px-4 py-3 text-right"><T k="ui.executionRunsTable.executedAt" /></th>
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
@@ -51,7 +55,7 @@ export function ExecutionRunsTable({ runs }: { runs: AutomationExecutionRun[] })
                   {run.durationMs} ms
                 </td>
                 <td className="px-4 py-3 text-right text-slate-400">
-                  {new Date(run.createdAt).toLocaleString()}
+                  {fmt.dateTime(run.createdAt)}
                 </td>
               </tr>
             ))}

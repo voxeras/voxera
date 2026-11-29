@@ -33,14 +33,14 @@ export default function TeamPage() {
             <T k="pages.team" />
           </h1>
           <p className="mt-1 max-w-2xl text-sm text-slate-500 dark:text-slate-400">
-            Manage organization members, workspace access permissions, and roles.
+            <T k="ui.team.manageOrganizationMembersWorkspaceAccess" />
           </p>
         </div>
 
         <div className="flex items-center gap-2">
           <Link href="/team/invitations">
             <Button variant="outline" size="sm">
-              Pending Invitations
+              <T k="ui.teamInvitations.pendingInvitations" />
             </Button>
           </Link>
           <Button

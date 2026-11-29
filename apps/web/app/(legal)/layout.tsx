@@ -1,3 +1,4 @@
+import { T } from '@/components/i18n/t';
 import Link from 'next/link';
 import { LEGAL } from '../../lib/legal';
 
@@ -12,9 +13,10 @@ export default function LegalLayout({ children }: { children: React.ReactNode })
             {LEGAL.product}
           </Link>
           <nav className="flex gap-4 text-sm text-slate-500">
-            <Link href="/privacy" className="hover:text-slate-900 dark:hover:text-white">Privacy</Link>
-            <Link href="/terms" className="hover:text-slate-900 dark:hover:text-white">Terms</Link>
-            <Link href="/data-deletion" className="hover:text-slate-900 dark:hover:text-white">Data deletion</Link>
+            <Link href="/help" className="hover:text-slate-900 dark:hover:text-white"><T k="help.title" /></Link>
+            <Link href="/privacy" className="hover:text-slate-900 dark:hover:text-white"><T k="ui.pinterest.privacy" /></Link>
+            <Link href="/terms" className="hover:text-slate-900 dark:hover:text-white"><T k="ui.layout.terms" /></Link>
+            <Link href="/data-deletion" className="hover:text-slate-900 dark:hover:text-white"><T k="ui.layout.dataDeletion" /></Link>
           </nav>
         </div>
       </header>

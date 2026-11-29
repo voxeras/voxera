@@ -1,5 +1,7 @@
 'use client';
 
+import { T } from '@/components/i18n/t';
+import { useI18n } from '@/lib/i18n/provider';
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { QueryErrorState } from '@/components/feedback/query-error-state';
@@ -9,6 +11,7 @@ import { AnalyticsDashboard } from '@voxera/types';
 import { confirmAction, notify } from '@/lib/feedback/notify';
 
 export default function DashboardsListPage() {
+  const { t } = useI18n();
   const [loadState, setLoadState] = useState<'loading' | 'ready' | 'error'>('loading');
   const [loadError, setLoadError] = useState<unknown>(null);
   const [dashboards, setDashboards] = useState<AnalyticsDashboard[]>([]);
@@ -79,20 +82,20 @@ export default function DashboardsListPage() {
     <div className="max-w-6xl mx-auto p-8 space-y-8">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight text-slate-900 dark:text-white">Custom Analytics Dashboards</h1>
+          <h1 className="text-2xl font-semibold tracking-tight text-slate-900 dark:text-white"><T k="ui.analyticsDashboards.customAnalyticsDashboards" /></h1>
           <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">
-            Build and customize multi-dimensional intelligence views with drag-and-drop widget layouts.
+            <T k="ui.analyticsDashboards.buildAndCustomizeMultiDimensional" />
           </p>
         </div>
         <div className="flex gap-2">
           <Link href="/analytics/custom-metrics">
-            <Button variant="outline">Custom Metrics</Button>
+            <Button variant="outline"><T k="ui.analyticsDashboards.customMetrics" /></Button>
           </Link>
           <Link href="/analytics/anomalies">
-            <Button variant="outline">Anomalies</Button>
+            <Button variant="outline"><T k="ui.analyticsDashboards.anomalies" /></Button>
           </Link>
           <Link href="/analytics/benchmarks">
-            <Button variant="outline">Benchmarks</Button>
+            <Button variant="outline"><T k="ui.analyticsDashboards.benchmarks" /></Button>
           </Link>
           <Button variant="primary" onClick={() => setShowCreateModal(true)}>
             + New Dashboard
@@ -103,30 +106,30 @@ export default function DashboardsListPage() {
       {/* Create Modal */}
       {showCreateModal && (
         <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-6 space-y-4">
-          <h2 className="text-base font-semibold text-slate-900 dark:text-white">Create Custom Dashboard</h2>
+          <h2 className="text-base font-semibold text-slate-900 dark:text-white"><T k="ui.analyticsDashboards.createCustomDashboard" /></h2>
           <form onSubmit={handleCreate} className="space-y-4">
             <Input
-              label="Dashboard Name"
+              label={t('ui.analyticsDashboards.dashboardName')}
               value={name}
               onChange={(e) => setName(e.target.value)}
-              placeholder="e.g. Executive Performance & ROI"
+              placeholder={t('ui.analyticsDashboards.eGExecutivePerformanceRoi')}
               fullWidth
             />
             <div>
               <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">
-                Description (Optional)
+                <T k="ui.analyticsCustomMetrics.descriptionOptional" />
               </label>
               <textarea
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
-                placeholder="High-level visibility into campaign reach, conversions, and growth."
+                placeholder={t('ui.analyticsDashboards.highLevelVisibilityIntoCampaign')}
                 rows={2}
                 className="w-full text-sm rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 p-2.5 text-slate-900 dark:text-white"
               />
             </div>
             <div className="flex justify-end gap-2">
-              <Button variant="outline" type="button" onClick={() => setShowCreateModal(false)}>Cancel</Button>
-              <Button variant="primary" type="submit" isLoading={loading}>Create Dashboard</Button>
+              <Button variant="outline" type="button" onClick={() => setShowCreateModal(false)}><T k="feedback.cancel" /></Button>
+              <Button variant="primary" type="submit" isLoading={loading}><T k="ui.analyticsDashboards.createDashboard" /></Button>
             </div>
           </form>
         </div>
@@ -137,10 +140,10 @@ export default function DashboardsListPage() {
         {loadState === 'error' ? (
           <QueryErrorState error={loadError} what="dashboards" onRetry={() => loadDashboards()} />
         ) : loadState === 'loading' ? (
-          <p className="py-10 text-center text-sm text-slate-500">Loading…</p>
+          <p className="py-10 text-center text-sm text-slate-500"><T k="auto.loading" /></p>
         ) : dashboards.length === 0 ? (
           <div className="col-span-3 p-12 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl text-center text-slate-500">
-            No custom dashboards created yet. Build your first dashboard above.
+            <T k="ui.analyticsDashboards.noCustomDashboardsCreatedYet" />
           </div>
         ) : (
           dashboards.map((d) => (
@@ -161,10 +164,10 @@ export default function DashboardsListPage() {
 
               <div className="mt-6 pt-4 border-t border-slate-100 dark:border-slate-800 flex justify-between items-center">
                 <Link href={`/analytics/dashboards/${d._id}`}>
-                  <Button size="sm" variant="primary">Open Dashboard &rarr;</Button>
+                  <Button size="sm" variant="primary"><T k="ui.analyticsDashboards.openDashboardRarr" /></Button>
                 </Link>
                 <Button size="sm" variant="ghost" onClick={() => handleDelete(d._id)}>
-                  Delete
+                  <T k="common.delete" />
                 </Button>
               </div>
             </div>

@@ -21,7 +21,7 @@ export function LoginScreen() {
 
   const submit = async () => {
     if (!email.trim()) {
-      setError('Enter your work email.');
+      setError(t('auth.emailNeeded'));
       return;
     }
     setLoading(true);
@@ -30,16 +30,16 @@ export function LoginScreen() {
     try {
       if (mode === 'forgot') {
         await forgotPassword(email);
-        setNotice('If that account exists, a reset link was sent.');
+        setNotice(t('auth.resetSent'));
         return;
       }
       if (!password) {
-        setError('Enter a password.');
+        setError(t('auth.passwordNeeded'));
         return;
       }
       if (mode === 'register') {
         if (!firstName.trim() || !lastName.trim()) {
-          setError('Enter your first and last name.');
+          setError(t('auth.nameNeeded'));
           return;
         }
         await register({ email: email.trim(), password, firstName: firstName.trim(), lastName: lastName.trim() });
@@ -47,7 +47,7 @@ export function LoginScreen() {
       }
       await signIn(email, password);
     } catch (err: any) {
-      setError(err?.message || 'That request failed.');
+      setError(err?.message || t('common.requestFailed'));
     } finally {
       setLoading(false);
     }
@@ -62,8 +62,8 @@ export function LoginScreen() {
             <BrandMark />
             <Text style={{ fontSize: 18, fontWeight: '700', color: color.ink, letterSpacing: -0.3 }}>Voxera</Text>
           </View>
-          <Text style={{ fontSize: 24, fontWeight: '600', color: color.ink, letterSpacing: -0.4 }}>{t('chooseWorkspace')}</Text>
-          <Text style={{ marginTop: 6, marginBottom: 20, color: color.muted, fontSize: 14 }}>The desk opens in the workspace you pick.</Text>
+          <Text style={{ fontSize: 24, fontWeight: '600', color: color.ink, letterSpacing: -0.4 }}>{t('auth.chooseWorkspace')}</Text>
+          <Text style={{ marginTop: 6, marginBottom: 20, color: color.muted, fontSize: 14 }}>{t('auth.deskOpens')}</Text>
           <ErrorText message={sessionError} inset={false} />
           {choices.map((choice) => (
             <Pressable key={`${choice.orgId}-${choice.workspaceId}`} onPress={() => chooseWorkspace(choice)}>
@@ -88,24 +88,24 @@ export function LoginScreen() {
             <Text style={{ fontSize: 18, fontWeight: '700', color: color.ink, letterSpacing: -0.3 }}>Voxera</Text>
           </View>
           <Text style={{ fontSize: 26, fontWeight: '600', color: color.ink, letterSpacing: -0.5 }}>
-            {mode === 'register' ? t('register') : mode === 'forgot' ? t('forgot') : t('welcome')}
+            {mode === 'register' ? t('auth.register') : mode === 'forgot' ? t('auth.forgot') : t('auth.welcome')}
           </Text>
           <Text style={{ marginTop: 6, marginBottom: 24, color: color.muted, fontSize: 14 }}>
-            {mode === 'login' ? t('signInHint') : mode === 'register' ? 'Use a password with upper, lower, and a number.' : 'We only send a link if that email exists.'}
+            {mode === 'login' ? t('auth.signInHint') : mode === 'register' ? t('auth.passwordRule') : t('auth.resetHint')}
           </Text>
           <ErrorText message={error || sessionError} inset={false} />
           {notice ? <Text style={{ color: color.success, marginBottom: 12 }}>{notice}</Text> : null}
           <Card>
             {mode === 'register' ? (
               <>
-                <Field label="First name" value={firstName} onChangeText={setFirstName} />
-                <Field label="Last name" value={lastName} onChangeText={setLastName} />
+                <Field label={t('auth.firstName')} value={firstName} onChangeText={setFirstName} />
+                <Field label={t('auth.lastName')} value={lastName} onChangeText={setLastName} />
               </>
             ) : null}
-            <Field label="Email" value={email} onChangeText={setEmail} placeholder="you@company.com" />
-            {mode !== 'forgot' ? <Field label="Password" value={password} onChangeText={setPassword} placeholder="••••••••" secure /> : null}
+            <Field label={t('auth.email')} value={email} onChangeText={setEmail} placeholder="you@company.com" />
+            {mode !== 'forgot' ? <Field label={t('auth.password')} value={password} onChangeText={setPassword} placeholder="••••••••" secure /> : null}
             <Button
-              label={loading ? (mode === 'register' ? t('creating') : mode === 'forgot' ? t('sendReset') : t('signingIn')) : mode === 'register' ? t('register') : mode === 'forgot' ? t('sendReset') : t('signIn')}
+              label={loading ? (mode === 'register' ? t('auth.creating') : mode === 'forgot' ? t('auth.sendReset') : t('auth.signingIn')) : mode === 'register' ? t('auth.register') : mode === 'forgot' ? t('auth.sendReset') : t('auth.signIn')}
               onPress={submit}
               disabled={loading}
             />
@@ -114,33 +114,33 @@ export function LoginScreen() {
             <>
               {ssoOpen ? (
                 <Card>
-                  <Field label="Organization slug" value={orgSlug} onChangeText={setOrgSlug} placeholder="acme" />
+                  <Field label={t('auth.orgSlug')} value={orgSlug} onChangeText={setOrgSlug} placeholder="acme" />
                   <Button
-                    label={t('sso')}
+                    label={t('auth.sso')}
                     tone="ghost"
                     onPress={async () => {
                       const slug = orgSlug.trim();
                       if (!slug) {
-                        setError('Enter the organization slug for SSO.');
+                        setError(t('auth.orgSlugNeeded'));
                         return;
                       }
                       try {
                         setError(null);
                         await Linking.openURL(await startSsoSignIn(slug));
                       } catch (err: any) {
-                        setError(err?.message || 'SSO sign-in could not start.');
+                        setError(err?.message || t('auth.ssoStartFailed'));
                       }
                     }}
                   />
                 </Card>
               ) : (
-                <Button label={t('sso')} tone="ghost" onPress={() => setSsoOpen(true)} />
+                <Button label={t('auth.sso')} tone="ghost" onPress={() => setSsoOpen(true)} />
               )}
-              <Button label={t('register')} tone="ghost" onPress={() => setMode('register')} />
-              <Button label={t('forgot')} tone="ghost" onPress={() => setMode('forgot')} />
+              <Button label={t('auth.register')} tone="ghost" onPress={() => setMode('register')} />
+              <Button label={t('auth.forgot')} tone="ghost" onPress={() => setMode('forgot')} />
             </>
           ) : (
-            <Button label={t('signIn')} tone="ghost" onPress={() => setMode('login')} />
+            <Button label={t('auth.signIn')} tone="ghost" onPress={() => setMode('login')} />
           )}
         </ScrollView>
       </KeyboardAvoidingView>

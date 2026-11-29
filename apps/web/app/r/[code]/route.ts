@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 
-export async function GET(_request: Request, context: { params: { code: string } }) {
-  const code = context.params.code;
+export async function GET(_request: Request, context: { params: Promise<{ code: string }> }) {
+  const { code } = await context.params;
   const api = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000';
   let response: Response;
   try {

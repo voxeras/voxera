@@ -114,6 +114,8 @@ export interface SendReplyInput {
   customerId?: string;
   text: string;
   metadata?: Record<string, unknown>;
+  /** Tappable answers shown under the message. Networks without them ignore this. */
+  quickReplies?: string[];
 }
 
 export interface SendReplyResult {

@@ -74,7 +74,7 @@ export default function PublishingHistoryPage() {
             <T k="pages.history" />
           </h1>
           <p className="mt-1 max-w-2xl text-sm text-slate-500 dark:text-slate-400">
-            Audit log of all completed, published, and recorded social distributions.
+            <T k="ui.history.auditLogOfAllCompleted" />
           </p>
         </div>
 
@@ -111,7 +111,7 @@ export default function PublishingHistoryPage() {
             URL.revokeObjectURL(url);
           }}
         >
-          Download CSV
+          <T k="ui.history.downloadCsv" />
         </Button>
         <Select
           value={providerFilter}

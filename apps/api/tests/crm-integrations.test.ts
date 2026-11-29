@@ -101,3 +101,136 @@ describe('CRM from the inbox', () => {
     await expect(new CrmService().completeSalesforceConnect('code', wrongAudience)).rejects.toThrow(/expired/);
   });
 });
+
+describe('Freshdesk client', () => {
+  const creds = { domain: 'acme', apiKey: 'key123' };
+
+  it('uses API-key basic auth and falls back to an external requester id without an email', async () => {
+    const { FreshdeskClient } = await import('../src/modules/crm/freshdesk.client');
+    const fetch = jest.fn().mockResolvedValue(json({ id: 9, status: 2 }));
+    const client = new FreshdeskClient(creds, fetch as never);
+    await client.createTicket({ subject: 'Help', description: 'line1\nline2', name: 'Ravi', externalRequesterId: 'voxera:instagram:u1', tags: ['voxera'] });
+    const [url, init] = fetch.mock.calls[0];
+    expect(url).toBe('https://acme.freshdesk.com/api/v2/tickets');
+    expect(init.headers.Authorization).toBe(`Basic ${Buffer.from('key123:X').toString('base64')}`);
+    const body = JSON.parse(init.body);
+    expect(body).toMatchObject({ unique_external_id: 'voxera:instagram:u1', description: 'line1<br>line2', status: 2 });
+    expect(body.email).toBeUndefined();
+    expect(client.ticketUrl(9)).toBe('https://acme.freshdesk.com/a/tickets/9');
+  });
+
+  it('explains a bad API key', async () => {
+    const { FreshdeskClient } = await import('../src/modules/crm/freshdesk.client');
+    await expect(new FreshdeskClient(creds, jest.fn().mockResolvedValue(json({}, 401)) as never).verify()).rejects.toThrow(/rejected the API key/);
+  });
+});
+
+describe('HubSpot client', () => {
+  it('reuses a contact found by email and associates the deal and note with it', async () => {
+    const { HubSpotClient, HUBSPOT_ASSOC } = await import('../src/modules/crm/hubspot.client');
+    const fetch = jest
+      .fn()
+      .mockResolvedValueOnce(json({ results: [{ id: 'c55' }] }))
+      .mockResolvedValueOnce(json({ id: 'd1' }))
+      .mockResolvedValueOnce(json({ id: 'n1' }));
+    const client = new HubSpotClient('pat-1', fetch as never);
+    const contactId = await client.findOrCreateContact({ email: 'r@x.io' });
+    expect(contactId).toBe('c55');
+    await client.createDeal({ name: 'Ravi', contactId, description: 't' });
+    await client.createNote({ body: 'a\nb', contactId, dealId: 'd1' });
+    expect(fetch).toHaveBeenCalledTimes(3);
+    const deal = JSON.parse(fetch.mock.calls[1][1].body);
+    expect(deal.associations[0]).toEqual({ to: { id: 'c55' }, types: [{ associationCategory: 'HUBSPOT_DEFINED', associationTypeId: HUBSPOT_ASSOC.dealToContact }] });
+    const note = JSON.parse(fetch.mock.calls[2][1].body);
+    expect(note.properties.hs_note_body).toBe('a<br>b');
+    expect(note.associations.map((a: any) => a.types[0].associationTypeId)).toEqual([HUBSPOT_ASSOC.noteToContact, HUBSPOT_ASSOC.noteToDeal]);
+  });
+
+  it('names the missing scope on 403', async () => {
+    const { HubSpotClient } = await import('../src/modules/crm/hubspot.client');
+    await expect(new HubSpotClient('t', jest.fn().mockResolvedValue(json({}, 403)) as never).portalId()).rejects.toThrow(/missing a scope/);
+  });
+});
+
+describe('Zendesk two-way sync', () => {
+  beforeEach(() => jest.restoreAllMocks());
+  const crypto = require('crypto');
+  const signingSecret = 'whsec';
+  const sign = (ts: string, body: string) => crypto.createHmac('sha256', signingSecret).update(ts + body).digest('base64');
+  const connection = () => ({
+    _id: 'int1',
+    organizationId: 'org',
+    workspaceId: 'ws',
+    config: { zendeskSync: { webhookId: 'w1', triggerId: 5, secretEncrypted: JSON.stringify(encryptionService.encrypt(signingSecret)) } },
+  });
+
+  it('verifies the Zendesk signature', async () => {
+    const { verifyZendeskSignature } = await import('../src/modules/crm/zendesk.client');
+    const ts = new Date().toISOString();
+    expect(verifyZendeskSignature(signingSecret, ts, '{"a":1}', sign(ts, '{"a":1}'))).toBe(true);
+    expect(verifyZendeskSignature(signingSecret, ts, '{"a":2}', sign(ts, '{"a":1}'))).toBe(false);
+    expect(verifyZendeskSignature(signingSecret, undefined, '{}', 'x')).toBe(false);
+  });
+
+  it('rejects an unsigned call and a replayed one', async () => {
+    jest.spyOn(IntegrationModel, 'findOne').mockResolvedValue(connection() as never);
+    const body = '{"ticket_id":"7"}';
+    const res1 = await new CrmService().handleZendeskWebhook('int1', { signature: 'forged', timestamp: new Date().toISOString() }, body, JSON.parse(body));
+    expect(res1).toMatchObject({ accepted: false, reason: 'signature' });
+    const old = new Date(Date.now() - 60 * 60_000).toISOString();
+    const res2 = await new CrmService().handleZendeskWebhook('int1', { signature: sign(old, body), timestamp: old }, body, JSON.parse(body));
+    expect(res2).toMatchObject({ accepted: false, reason: 'stale' });
+  });
+
+  it('updates the status and adds a new public reply once, as an internal note', async () => {
+    jest.spyOn(IntegrationModel, 'findOne').mockResolvedValue(connection() as never);
+    const conversation = { _id: 'c1', provider: 'facebook', metadata: { crm: { zendesk: { ticketId: 7, status: 'new' } } } };
+    jest.spyOn(SocialConversationModel, 'findOne').mockResolvedValue(conversation as never);
+    const save = jest.spyOn(SocialConversationModel, 'updateOne').mockResolvedValue({} as never);
+    const note = jest.spyOn(SocialMessageModel, 'updateOne').mockResolvedValue({} as never);
+    const payload = { ticket_id: '7', external_id: 'voxera:c1', status: 'Pending', comment: 'We have refunded your order.' };
+    const raw = JSON.stringify(payload);
+    const ts = new Date().toISOString();
+    const res = await new CrmService().handleZendeskWebhook('int1', { signature: sign(ts, raw), timestamp: ts }, raw, payload);
+    expect(res).toMatchObject({ accepted: true, updated: true });
+    const saved = (save.mock.calls[0][1] as any).$set['metadata.crm'].zendesk;
+    expect(saved.status).toBe('pending');
+    expect(note).toHaveBeenCalledTimes(1);
+    expect((note.mock.calls[0][1] as any).$setOnInsert).toMatchObject({ isInternalNote: true, conversationId: 'c1' });
+
+    // Same comment again (a status-only change): no second note.
+    (SocialConversationModel.findOne as jest.Mock).mockResolvedValue({ ...conversation, metadata: { crm: { zendesk: saved } } });
+    await new CrmService().handleZendeskWebhook('int1', { signature: sign(ts, raw), timestamp: ts }, raw, payload);
+    expect(note).toHaveBeenCalledTimes(1);
+  });
+
+  it('ignores a ticket that belongs to another conversation', async () => {
+    jest.spyOn(IntegrationModel, 'findOne').mockResolvedValue(connection() as never);
+    jest.spyOn(SocialConversationModel, 'findOne').mockResolvedValue({ _id: 'c1', metadata: { crm: { zendesk: { ticketId: 99 } } } } as never);
+    const save = jest.spyOn(SocialConversationModel, 'updateOne').mockResolvedValue({} as never);
+    const payload = { ticket_id: '7', external_id: 'voxera:c1', status: 'Solved' };
+    const raw = JSON.stringify(payload);
+    const ts = new Date().toISOString();
+    expect(await new CrmService().handleZendeskWebhook('int1', { signature: sign(ts, raw), timestamp: ts }, raw, payload)).toMatchObject({ updated: false });
+    expect(save).not.toHaveBeenCalled();
+  });
+
+  it('solves linked Zendesk and Freshdesk tickets when the conversation is resolved', async () => {
+    const zd = JSON.stringify(encryptionService.encrypt(JSON.stringify({ subdomain: 'acme', email: 'a@acme.io', token: 't' })));
+    const fd = JSON.stringify(encryptionService.encrypt(JSON.stringify({ domain: 'acme', apiKey: 'k' })));
+    jest.spyOn(SocialConversationModel, 'findOne').mockReturnValue({
+      lean: async () => ({ _id: 'c1', metadata: { crm: { zendesk: { ticketId: 7, status: 'open' }, freshdesk: { ticketId: 9, status: 'open' } } } }),
+    } as never);
+    jest.spyOn(IntegrationModel, 'findOne').mockImplementation(((q: any) => Promise.resolve({ credentialsEncrypted: q.integrationId === 'int-zendesk' ? zd : fd })) as never);
+    jest.spyOn(SocialConversationModel, 'updateOne').mockResolvedValue({} as never);
+    const fetch = jest.fn().mockResolvedValue(json({ ticket: { id: 7, status: 'solved' }, id: 9, status: 4 }));
+    global.fetch = fetch as never;
+    const res = await new CrmService().onConversationResolved('org', 'ws', 'c1');
+    expect(res.solved).toBe(2);
+    const calls = fetch.mock.calls.map(([u, i]: any) => `${i.method} ${u}`);
+    expect(calls).toContain('PUT https://acme.zendesk.com/api/v2/tickets/7.json');
+    expect(calls).toContain('PUT https://acme.freshdesk.com/api/v2/tickets/9');
+    const zBody = JSON.parse(fetch.mock.calls.find(([u]: any) => u.includes('zendesk'))[1].body);
+    expect(zBody.ticket).toMatchObject({ status: 'solved', comment: { public: false } });
+  });
+});

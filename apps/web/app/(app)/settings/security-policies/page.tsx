@@ -1,5 +1,7 @@
 'use client';
 
+import { T } from '@/components/i18n/t';
+import { useI18n } from '@/lib/i18n/provider';
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { Button, Input } from '@voxera/ui';
@@ -7,6 +9,7 @@ import { securityPolicyApi } from '@/lib/api/security-policies';
 import { notify } from '@/lib/feedback/notify';
 
 export default function SecurityPoliciesPage() {
+  const { t } = useI18n();
   const [ipListStr, setIpListStr] = useState('');
   const [sessionMaxAgeHours, setSessionMaxAgeHours] = useState(168);
   const [idleSessionTimeoutMinutes, setIdleSessionTimeoutMinutes] = useState(120);
@@ -71,15 +74,15 @@ export default function SecurityPoliciesPage() {
             &larr; Enterprise Hub
           </Link>
         </div>
-        <h1 className="text-2xl font-semibold tracking-tight text-slate-900 dark:text-white mt-2">Organization Security Policies</h1>
+        <h1 className="text-2xl font-semibold tracking-tight text-slate-900 dark:text-white mt-2"><T k="ui.settingsEnterprise.organizationSecurityPolicies" /></h1>
         <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">
-          Enforce IP CIDR access boundaries, strict session lifetimes, MFA requirements, and developer controls.
+          <T k="ui.settingsSecurityPolicies.enforceIpCidrAccessBoundaries" />
         </p>
       </div>
 
       {savedSuccess && (
         <div className="bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 p-4 rounded-xl text-sm text-emerald-800 dark:text-emerald-300">
-          Security policies updated successfully. Non-compliant active sessions have been securely revoked.
+          <T k="ui.settingsSecurityPolicies.securityPoliciesUpdatedSuccessfullyNon" />
         </div>
       )}
 
@@ -87,9 +90,9 @@ export default function SecurityPoliciesPage() {
         {/* IP Allowlist */}
         <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-6 space-y-4">
           <div>
-            <h2 className="text-base font-semibold text-slate-900 dark:text-white">IP Address Allowlist (CIDR)</h2>
+            <h2 className="text-base font-semibold text-slate-900 dark:text-white"><T k="ui.settingsSecurityPolicies.ipAddressAllowlistCidr" /></h2>
             <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-              Specify allowed IPv4 or IPv6 addresses or CIDR subnets (one per line). Leave blank to allow all networks.
+              <T k="ui.settingsSecurityPolicies.specifyAllowedIpv4OrIpv6" />
             </p>
           </div>
           <textarea
@@ -103,17 +106,17 @@ export default function SecurityPoliciesPage() {
 
         {/* Session Limits */}
         <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-6 space-y-4">
-          <h2 className="text-base font-semibold text-slate-900 dark:text-white">Enterprise Session Lifetime</h2>
+          <h2 className="text-base font-semibold text-slate-900 dark:text-white"><T k="ui.settingsSecurityPolicies.enterpriseSessionLifetime" /></h2>
           <div className="grid grid-cols-2 gap-4">
             <Input
-              label="Maximum Session Lifetime (Hours)"
+              label={t('ui.settingsSecurityPolicies.maximumSessionLifetimeHours')}
               type="number"
               value={sessionMaxAgeHours}
               onChange={(e) => setSessionMaxAgeHours(parseInt(e.target.value) || 168)}
               fullWidth
             />
             <Input
-              label="Idle Session Timeout (Minutes)"
+              label={t('ui.settingsSecurityPolicies.idleSessionTimeoutMinutes')}
               type="number"
               value={idleSessionTimeoutMinutes}
               onChange={(e) => setIdleSessionTimeoutMinutes(parseInt(e.target.value) || 120)}
@@ -124,7 +127,7 @@ export default function SecurityPoliciesPage() {
 
         {/* Security Controls */}
         <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-6 space-y-4">
-          <h2 className="text-base font-semibold text-slate-900 dark:text-white">Governance & Restrictions</h2>
+          <h2 className="text-base font-semibold text-slate-900 dark:text-white"><T k="ui.settingsSecurityPolicies.governanceRestrictions" /></h2>
 
           <div className="space-y-4 pt-2">
             <label className="flex items-start gap-3 cursor-pointer">
@@ -136,10 +139,10 @@ export default function SecurityPoliciesPage() {
               />
               <div>
                 <div className="font-semibold text-slate-900 dark:text-white text-sm">
-                  Require Multi-Factor Authentication (MFA)
+                  <T k="ui.settingsSecurityPolicies.requireMultiFactorAuthenticationMfa" />
                 </div>
                 <div className="text-xs text-slate-500 dark:text-slate-400">
-                  Enforces TOTP 2-factor authentication for all organization members.
+                  <T k="ui.settingsSecurityPolicies.enforcesTotp2FactorAuthentication" />
                 </div>
               </div>
             </label>
@@ -153,10 +156,10 @@ export default function SecurityPoliciesPage() {
               />
               <div>
                 <div className="font-semibold text-slate-900 dark:text-white text-sm">
-                  Restrict API Key Creation
+                  <T k="ui.settingsSecurityPolicies.restrictApiKeyCreation" />
                 </div>
                 <div className="text-xs text-slate-500 dark:text-slate-400">
-                  Only Organization Owners may generate developer API keys and personal tokens.
+                  <T k="ui.settingsSecurityPolicies.onlyOrganizationOwnersMayGenerate" />
                 </div>
               </div>
             </label>
@@ -170,10 +173,10 @@ export default function SecurityPoliciesPage() {
               />
               <div>
                 <div className="font-semibold text-slate-900 dark:text-white text-sm">
-                  Restrict Third-Party Marketplace Integrations
+                  <T k="ui.settingsSecurityPolicies.restrictThirdPartyMarketplaceIntegration" />
                 </div>
                 <div className="text-xs text-slate-500 dark:text-slate-400">
-                  Blocks connecting unapproved external webhook handlers and marketplace apps.
+                  <T k="ui.settingsSecurityPolicies.blocksConnectingUnapprovedExternalWebhoo" />
                 </div>
               </div>
             </label>
@@ -182,7 +185,7 @@ export default function SecurityPoliciesPage() {
 
         <div className="flex justify-end">
           <Button variant="primary" type="submit" isLoading={loading}>
-            Save Security Policies
+            <T k="ui.settingsSecurityPolicies.saveSecurityPolicies" />
           </Button>
         </div>
       </form>

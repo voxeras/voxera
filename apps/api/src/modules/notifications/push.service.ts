@@ -1,6 +1,7 @@
 import crypto from 'crypto';
 import { config } from '../../config/index';
 import { NotificationDeviceModel } from '@voxera/db/models/notification-device.model';
+import { noteVendorResult, recordVendorUsage, vendorState } from '../../common/vendors';
 
 /**
  * Push delivery through Firebase Cloud Messaging HTTP v1. Credentials come from the
@@ -150,8 +151,11 @@ export async function sendPushToUser(userId: string, payload: PushPayload) {
   const devices = await NotificationDeviceModel.find({ userId });
   const tokens = devices.map((device) => device.token).filter(Boolean);
   if (!tokens.length) return { sent: 0, reason: 'No device token is registered.' };
+  const state = await vendorState('firebase');
+  if (!state.active) return { sent: 0, reason: 'Push notifications are switched off in the admin console.' };
   const access = await googleAccessToken(account);
   let sent = 0;
+  const started = Date.now();
   await Promise.all(
     tokens.map(async (token) => {
       const response = await fetch(`https://fcm.googleapis.com/v1/projects/${account.project_id}/messages:send`, {
@@ -163,11 +167,14 @@ export async function sendPushToUser(userId: string, payload: PushPayload) {
         sent += 1;
         return;
       }
+      if (response.status >= 500 || response.status === 429) noteVendorResult('firebase', false);
       const text = await response.text().catch(() => '');
       if (isDeadToken(response.status, text)) {
         await NotificationDeviceModel.deleteOne({ token }).catch(() => undefined);
       }
     })
   );
+  if (sent) noteVendorResult('firebase', true);
+  await recordVendorUsage('firebase', null, { units: { push: tokens.length }, outcomes: { push_delivered: sent }, ok: sent > 0 || !tokens.length, latencyMs: Date.now() - started });
   return { sent };
 }

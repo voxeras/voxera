@@ -1,7 +1,7 @@
 import React, { useCallback, useState } from 'react';
 import { Pressable, Text } from 'react-native';
 import { REPLY_BLOCKED, desk, idOf, rows, textOf } from '../services/desk';
-import { Button, Card, Chip, Empty, ErrorText, Field, ListBody, Loading, Screen, color } from '../ui';
+import { Button, Card, Chip, Empty, ErrorText, Field, ListBody, Loading, Screen, color, t } from '../ui';
 
 export function InboxScreen({
   onBack,
@@ -26,7 +26,7 @@ export function InboxScreen({
     try {
       setItems(rows(await desk.get('/api/v1/inbox/conversations')));
     } catch (err: any) {
-      setError(err?.message || 'Inbox could not load.');
+      setError(err?.message || t('inbox.loadFailed'));
     } finally {
       setLoading(false);
     }
@@ -46,7 +46,7 @@ export function InboxScreen({
       setReplies(rows(saved));
       setConversation(rows(convos).find((item) => idOf(item) === conversationId) || { _id: conversationId });
     } catch (err: any) {
-      setError(err?.message || 'Thread could not load.');
+      setError(err?.message || t('inbox.threadFailed'));
     } finally {
       setLoading(false);
     }
@@ -65,18 +65,18 @@ export function InboxScreen({
       setReply('');
       await loadThread();
     } catch (err: any) {
-      setError(err?.message || 'The reply was not sent.');
+      setError(err?.message || t('inbox.replyFailed'));
     }
   };
 
   if (conversationId) {
     const blocked = REPLY_BLOCKED.has(String(conversation?.provider || ''));
     return (
-      <Screen title={conversation?.customer?.name || conversation?.provider || 'Thread'} onBack={onBack}>
+      <Screen title={conversation?.customer?.name || conversation?.provider || t('inbox.thread')} onBack={onBack}>
         <ErrorText message={error} />
         {loading ? <Loading /> : null}
         <ListBody>
-          {messages.length === 0 && !loading && !error ? <Empty label="No messages in this thread." /> : null}
+          {messages.length === 0 && !loading && !error ? <Empty label={t('inbox.noMessages')} /> : null}
           {messages.map((item) => (
             <Card key={idOf(item)}>
               <Text style={{ color: color.muted, fontSize: 12 }}>{item.author || item.direction || item.provider}</Text>
@@ -91,12 +91,12 @@ export function InboxScreen({
                 <>
                   <Text style={{ fontWeight: '700', color: color.ink, marginVertical: 8 }}>Saved replies</Text>
                   {replies.map((item) => (
-                    <Chip key={idOf(item)} label={item.title || textOf(item) || 'Reply'} onPress={() => setReply(item.body || item.text || textOf(item))} />
+                    <Chip key={idOf(item)} label={item.title || textOf(item) || t('inbox.reply')} onPress={() => setReply(item.body || item.text || textOf(item))} />
                   ))}
                 </>
               ) : null}
-              <Field label="Reply" value={reply} onChangeText={setReply} multiline />
-              <Button label="Send" onPress={send} />
+              <Field label={t('inbox.reply')} value={reply} onChangeText={setReply} multiline />
+              <Button label={t('inbox.send')} onPress={send} />
             </>
           )}
         </ListBody>
@@ -105,11 +105,11 @@ export function InboxScreen({
   }
 
   return (
-    <Screen title="Inbox" subtitle="Messages and comments from your channels." onBack={onBack}>
+    <Screen title={t('tabs.inbox')} subtitle={t('inbox.subtitle')} onBack={onBack}>
       <ErrorText message={error} />
       {loading ? <Loading /> : null}
       <ListBody>
-        {items.length === 0 && !loading && !error ? <Empty label="No conversations yet." /> : null}
+        {items.length === 0 && !loading && !error ? <Empty label={t('inbox.empty')} /> : null}
         {items.map((item) => (
           <Pressable key={idOf(item)} onPress={() => onOpenThread?.(idOf(item))}>
             <Card>

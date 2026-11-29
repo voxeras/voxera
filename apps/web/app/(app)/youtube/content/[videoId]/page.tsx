@@ -1,5 +1,7 @@
 'use client';
 
+import { T } from '@/components/i18n/t';
+import { useI18n } from '@/lib/i18n/provider';
 import * as React from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { useYoutubeStudio } from '../../../../../components/youtube/studio-context';
@@ -9,6 +11,7 @@ import { PromotePanel } from '../../../../../components/ads/promote-panel';
 import { confirmAction } from '@/lib/feedback/notify';
 
 export default function YoutubeVideoPage() {
+  const { t } = useI18n();
   const { videoId } = useParams<{ videoId: string }>();
   const router = useRouter();
   const { accountId } = useYoutubeStudio();
@@ -82,15 +85,15 @@ export default function YoutubeVideoPage() {
     <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_280px]">
       <div className="space-y-4">
         {error ? <p className="text-sm text-red-600">{error}</p> : null}
-        <Input label="Title" value={video.title} onChange={(event) => setVideo({ ...video, title: event.target.value })} />
+        <Input label={t('ui.advocacy.title')} value={video.title} onChange={(event) => setVideo({ ...video, title: event.target.value })} />
         <Textarea
-          label="Description"
+          label={t('ui.pinterest.description')}
           rows={8}
           value={video.description}
           onChange={(event) => setVideo({ ...video, description: event.target.value })}
         />
         <Input
-          label="Tags"
+          label={t('ui.inboxContacts.tags')}
           hint="Comma separated"
           value={(video.tags || []).join(', ')}
           onChange={(event) =>
@@ -102,13 +105,13 @@ export default function YoutubeVideoPage() {
         />
         <div className="grid gap-3 sm:grid-cols-2">
           <Select
-            label="Category"
+            label={t('ui.youtubeContentVideoId.category')}
             value={video.categoryId}
             options={categories.map((category) => ({ value: category.id, label: category.title }))}
             onChange={(event) => setVideo({ ...video, categoryId: event.target.value })}
           />
           <Select
-            label="Privacy"
+            label={t('ui.pinterest.privacy')}
             value={video.privacyStatus}
             options={[
               { value: 'public', label: 'Public' },
@@ -118,13 +121,13 @@ export default function YoutubeVideoPage() {
             onChange={(event) => setVideo({ ...video, privacyStatus: event.target.value })}
           />
           <Select
-            label="Language"
+            label={t('common.language')}
             value={video.defaultLanguage}
             options={[{ value: '', label: 'Default' }, ...languages.map((language) => ({ value: language.id, label: language.name }))]}
             onChange={(event) => setVideo({ ...video, defaultLanguage: event.target.value })}
           />
           <Select
-            label="License"
+            label={t('ui.youtubeContentVideoId.license')}
             value={video.license}
             options={[
               { value: 'youtube', label: 'Standard YouTube' },
@@ -133,7 +136,7 @@ export default function YoutubeVideoPage() {
             onChange={(event) => setVideo({ ...video, license: event.target.value })}
           />
           <Input
-            label="Publish at"
+            label={t('ui.youtubeContentVideoId.publishAt')}
             type="datetime-local"
             value={video.publishAt ? video.publishAt.slice(0, 16) : ''}
             onChange={(event) =>
@@ -145,7 +148,7 @@ export default function YoutubeVideoPage() {
             }
           />
           <Input
-            label="Recording date"
+            label={t('ui.youtubeContentVideoId.recordingDate')}
             type="date"
             value={video.recordingDate ? String(video.recordingDate).slice(0, 10) : ''}
             onChange={(event) => setVideo({ ...video, recordingDate: event.target.value || null })}
@@ -157,7 +160,7 @@ export default function YoutubeVideoPage() {
             checked={Boolean(video.madeForKids)}
             onChange={(event) => setVideo({ ...video, madeForKids: event.target.checked })}
           />
-          Made for kids
+          <T k="ui.youtubeContentVideoId.madeForKids" />
         </label>
         <label className="flex items-center gap-2 text-sm text-slate-700 dark:text-slate-200">
           <input
@@ -165,20 +168,20 @@ export default function YoutubeVideoPage() {
             checked={Boolean(video.embeddable)}
             onChange={(event) => setVideo({ ...video, embeddable: event.target.checked })}
           />
-          Allow embedding
+          <T k="ui.youtubeContentVideoId.allowEmbedding" />
         </label>
         <div className="grid gap-3 sm:grid-cols-3">
-          <Input label="Localization language" value={locale} onChange={(event) => setLocale(event.target.value)} />
-          <Input label="Localized title" value={localeTitle} onChange={(event) => setLocaleTitle(event.target.value)} />
+          <Input label={t('ui.youtubeContentVideoId.localizationLanguage')} value={locale} onChange={(event) => setLocale(event.target.value)} />
+          <Input label={t('ui.youtubeContentVideoId.localizedTitle')} value={localeTitle} onChange={(event) => setLocaleTitle(event.target.value)} />
           <Input
-            label="Localized description"
+            label={t('ui.youtubeContentVideoId.localizedDescription')}
             value={localeDescription}
             onChange={(event) => setLocaleDescription(event.target.value)}
           />
         </div>
         <div className="flex gap-2">
           <Button onClick={save} isLoading={saving}>
-            Save
+            <T k="common.save" />
           </Button>
           <Button
             variant="danger"
@@ -188,7 +191,7 @@ export default function YoutubeVideoPage() {
               router.push('/youtube/content');
             }}
           >
-            Delete
+            <T k="common.delete" />
           </Button>
         </div>
       </div>
@@ -202,9 +205,9 @@ export default function YoutubeVideoPage() {
           {video.durationSeconds}s · {video.processingStatus || video.uploadStatus || 'uploaded'}
         </p>
         <label className="block text-xs font-semibold uppercase tracking-wider text-slate-500">
-          Custom thumbnail
+          <T k="ui.youtubeContentVideoId.customThumbnail" />
           <span className="mt-1 block font-normal normal-case tracking-normal text-slate-400">
-            Thumbnail A/B tests are not offered by the YouTube Data API.
+            <T k="ui.youtubeContentVideoId.thumbnailABTestsAre" />
           </span>
           <input
             className="mt-1 block w-full text-sm"
@@ -225,7 +228,7 @@ export default function YoutubeVideoPage() {
           />
         </label>
         {video.suggestions ? (
-          <p className="text-xs text-slate-500">YouTube suggestions are available for this video in the API response.</p>
+          <p className="text-xs text-slate-500"><T k="ui.youtubeContentVideoId.youtubeSuggestionsAreAvailableFor" /></p>
         ) : null}
       </aside>
     </div>

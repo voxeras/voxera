@@ -1,5 +1,7 @@
 'use client';
 
+import { T } from '@/components/i18n/t';
+import { useI18n } from '@/lib/i18n/provider';
 import * as React from 'react';
 import { Dialog, Select, Input, Switch, Button } from '@voxera/ui';
 import { useUpdateReportSchedule } from '../hooks/use-reports';
@@ -19,6 +21,7 @@ export function ScheduleReportModal({
   reportId,
   initialSchedule,
 }: ScheduleReportModalProps) {
+  const { t } = useI18n();
   const updateScheduleMutation = useUpdateReportSchedule();
 
   const [frequency, setFrequency] = React.useState<'daily' | 'weekly' | 'monthly'>(
@@ -56,7 +59,7 @@ export function ScheduleReportModal({
     <Dialog
       isOpen={isOpen}
       onClose={onClose}
-      title="Automated Report Delivery"
+      title={t('ui.scheduleReportModal.automatedReportDelivery')}
       description="Configure recurring scheduled report delivery to executive stakeholders."
       maxWidth="md"
     >
@@ -64,10 +67,10 @@ export function ScheduleReportModal({
         <div className="flex items-center justify-between rounded-xl bg-slate-50 p-3.5 dark:bg-slate-950/40">
           <div>
             <span className="text-xs font-bold text-slate-900 dark:text-white block">
-              Enable Scheduled Delivery
+              <T k="ui.scheduleReportModal.enableScheduledDelivery" />
             </span>
             <span className="text-[11px] text-slate-400">
-              Generate and email report on selected cadences
+              <T k="ui.scheduleReportModal.generateAndEmailReportOn" />
             </span>
           </div>
           <Switch checked={enabled} onChange={setEnabled} />
@@ -75,7 +78,7 @@ export function ScheduleReportModal({
 
         <div className="grid grid-cols-2 gap-3">
           <Select
-            label="Frequency"
+            label={t('ui.scheduleReportModal.frequency')}
             value={frequency}
             onChange={(e: any) => setFrequency(e.target.value)}
             options={[
@@ -86,7 +89,7 @@ export function ScheduleReportModal({
           />
 
           <Select
-            label="Export Format"
+            label={t('ui.scheduleReportModal.exportFormat')}
             value={format}
             onChange={(e: any) => setFormat(e.target.value)}
             options={[
@@ -98,15 +101,15 @@ export function ScheduleReportModal({
         </div>
 
         <Input
-          label="Delivery Time (UTC)"
+          label={t('ui.scheduleReportModal.deliveryTimeUtc')}
           type="time"
           value={time}
           onChange={(e) => setTime(e.target.value)}
         />
 
         <Input
-          label="Recipient Email Addresses (comma separated)"
-          placeholder="exec@company.com, cmo@company.com"
+          label={t('ui.scheduleReportModal.recipientEmailAddressesCommaSeparated')}
+          placeholder={t('ui.scheduleReportModal.execCompanyComCmoCompany')}
           value={recipients}
           onChange={(e) => setRecipients(e.target.value)}
           required
@@ -114,7 +117,7 @@ export function ScheduleReportModal({
 
         <div className="flex justify-end gap-2 pt-3 border-t border-slate-100 dark:border-slate-800">
           <Button variant="outline" size="sm" type="button" onClick={onClose}>
-            Cancel
+            <T k="feedback.cancel" />
           </Button>
           <Button
             variant="default"
@@ -122,7 +125,7 @@ export function ScheduleReportModal({
             type="submit"
             isLoading={updateScheduleMutation.isPending}
           >
-            Save Schedule
+            <T k="ui.scheduleReportModal.saveSchedule" />
           </Button>
         </div>
       </form>

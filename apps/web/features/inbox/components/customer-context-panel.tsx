@@ -1,5 +1,7 @@
 'use client';
 
+import { T } from '@/components/i18n/t';
+import { useI18n } from '@/lib/i18n/provider';
 import * as React from 'react';
 import { Avatar, Badge, Button, Input, Select } from '@voxera/ui';
 import { useUpdateConversation } from '../hooks/use-inbox';
@@ -22,6 +24,7 @@ export function CustomerContextPanel({
   conversation,
   onClose,
 }: CustomerContextPanelProps) {
+  const { t } = useI18n();
   const updateMutation = useUpdateConversation();
   const { customer } = conversation;
   const [stage, setStage] = React.useState<InboxContact['stage']>('open');
@@ -100,7 +103,7 @@ export function CustomerContextPanel({
     <div className="flex h-full flex-col space-y-6 overflow-y-auto bg-white p-5 dark:bg-slate-900">
       <div className="flex items-center justify-between border-b border-slate-100 pb-4 dark:border-slate-800">
         <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400">
-          Customer & Ticket Info
+          <T k="ui.customerContextPanel.customerTicketInfo" />
         </h3>
         {onClose && (
           <Button variant="ghost" size="sm" onClick={onClose} className="text-xs lg:hidden">
@@ -124,7 +127,7 @@ export function CustomerContextPanel({
 
       <div className="space-y-3 rounded-2xl bg-slate-50 p-4 dark:bg-slate-950/40">
         <Select
-          label="Conversation Status"
+          label={t('ui.customerContextPanel.conversationStatus')}
           value={conversation.status}
           onChange={(e: any) => handleStatusChange(e.target.value as ConversationStatus)}
           options={[
@@ -136,7 +139,7 @@ export function CustomerContextPanel({
         />
 
         <Select
-          label="Priority"
+          label={t('ui.componentsActionSelector.priority')}
           value={conversation.priority}
           onChange={(e: any) => handlePriorityChange(e.target.value as ConversationPriority)}
           options={[
@@ -150,10 +153,10 @@ export function CustomerContextPanel({
 
       <div className="space-y-3">
         <span className="text-xs font-bold uppercase tracking-wider text-slate-400">
-          Contact CRM
+          <T k="ui.customerContextPanel.contactCrm" />
         </span>
         <Select
-          label="Stage"
+          label={t('ui.inboxContacts.stage')}
           value={stage || 'open'}
           onChange={(e: any) => setStage(e.target.value as InboxContact['stage'])}
           options={[
@@ -163,32 +166,32 @@ export function CustomerContextPanel({
             { value: 'resolved', label: 'Resolved' },
           ]}
         />
-        <Input label="Company" value={company} onChange={(e) => setCompany(e.target.value)} />
+        <Input label={t('crm.company')} value={company} onChange={(e) => setCompany(e.target.value)} />
         <Input
-          label="Tags"
+          label={t('ui.inboxContacts.tags')}
           value={tags}
           onChange={(e) => setTags(e.target.value)}
-          placeholder="vip, press"
+          placeholder={t('ui.inboxContacts.vipPress')}
         />
         <label className="block text-xs font-medium text-slate-600 dark:text-slate-300">
-          Notes
+          <T k="ui.contentContentId.notes" />
           <textarea
             className="mt-1 w-full rounded-xl border border-slate-200 bg-white p-3 text-sm dark:border-slate-700 dark:bg-slate-950"
             rows={4}
             value={notes}
             onChange={(e) => setNotes(e.target.value)}
-            placeholder="One note per line"
+            placeholder={t('ui.customerContextPanel.oneNotePerLine')}
           />
         </label>
         {contactError ? <p className="text-xs text-rose-600">{contactError}</p> : null}
         <Button size="sm" onClick={saveContact} isLoading={savingContact}>
-          Save contact
+          <T k="ui.customerContextPanel.saveContact" />
         </Button>
       </div>
 
       <div className="space-y-2">
         <span className="text-xs font-bold uppercase tracking-wider text-slate-400">
-          Tags & Attributes
+          <T k="ui.customerContextPanel.tagsAttributes" />
         </span>
         <div className="flex flex-wrap gap-1.5">
           {(tags
@@ -213,7 +216,7 @@ export function CustomerContextPanel({
       {cases && cases.length > 0 ? (
         <div className="space-y-2">
           <span className="text-xs font-bold uppercase tracking-wider text-slate-400">
-            Open cases
+            <T k="ui.inboxContacts.openCases" />
           </span>
           <div className="space-y-1.5">
             {cases.map((item) => (

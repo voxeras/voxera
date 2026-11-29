@@ -1,5 +1,6 @@
 'use client';
 
+import { useI18n } from '@/lib/i18n/provider';
 import { T } from '../../../components/i18n/t';
 
 import * as React from 'react';
@@ -14,6 +15,7 @@ import { QueryErrorState } from '@/components/feedback/query-error-state';
 import { notify } from '@/lib/feedback/notify';
 
 export default function ApprovalsPage() {
+  const { t } = useI18n();
   const [activeTab, setActiveTab] = React.useState('pending');
   const [selectedRequest, setSelectedRequest] = React.useState<any | null>(null);
   const [clientViewLink, setClientViewLink] = React.useState<string | null>(null);
@@ -60,7 +62,7 @@ export default function ApprovalsPage() {
             <T k="pages.approvals" />
           </h1>
           <p className="mt-1 max-w-2xl text-sm text-slate-500 dark:text-slate-400">
-            Multi-stage governance and content quality verification workflows.
+            <T k="ui.approvals.multiStageGovernanceAndContent" />
           </p>
         </div>
         <div className="space-y-2">
@@ -74,7 +76,7 @@ export default function ApprovalsPage() {
               await navigator.clipboard.writeText(url).catch(() => undefined);
             }}
           >
-            Client view
+            <T k="ui.approvals.clientView" />
           </Button>
           {clientViewLink ? <p className="max-w-xs break-all text-[11px] text-slate-500">{clientViewLink}</p> : null}
         </div>
@@ -106,7 +108,7 @@ export default function ApprovalsPage() {
         }}
       >
         <label className="text-xs text-slate-500">
-          Path name
+          <T k="ui.approvals.pathName" />
           <input
             value={pathName}
             onChange={(event) => setPathName(event.target.value)}
@@ -115,19 +117,19 @@ export default function ApprovalsPage() {
           />
         </label>
         <label className="text-xs text-slate-500">
-          Workspace role
+          <T k="ui.approvals.workspaceRole" />
           <select
             value={pathRole}
             onChange={(event) => setPathRole(event.target.value)}
             className="mt-1 block rounded-lg border border-slate-200 bg-transparent px-2 py-1.5 text-sm dark:border-slate-700"
           >
-            <option value="manager">Manager</option>
-            <option value="editor">Editor</option>
-            <option value="contributor">Contributor</option>
+            <option value="manager"><T k="ads.seniority.5" /></option>
+            <option value="editor"><T k="ui.approvals.editor" /></option>
+            <option value="contributor"><T k="ui.approvals.contributor" /></option>
           </select>
         </label>
         <Button size="sm" type="submit">
-          Save path
+          <T k="ui.approvals.savePath" />
         </Button>
         {pathNote ? <p className="text-xs text-slate-500">{pathNote}</p> : null}
       </form>
@@ -144,7 +146,7 @@ export default function ApprovalsPage() {
         </div>
       ) : requests.length === 0 ? (
         <EmptyState
-          title="No approval submissions"
+          title={t('ui.approvals.noApprovalSubmissions')}
           description={
             activeTab === 'pending'
               ? 'Great news! All content submissions have been reviewed.'

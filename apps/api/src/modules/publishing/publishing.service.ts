@@ -28,6 +28,7 @@ import { notifyWorkspaceMembers } from '../notifications/workspace-notify';
 import { enqueueAutomations } from '../automations/automation-runner';
 import { continueRecurringPublication } from './queue.service';
 import { v4 as uuidv4 } from 'uuid';
+import { assertVendorAvailable, noteVendorResult, recordVendorUsage } from '../../common/vendors';
 
 export class PublishingService {
   /**
@@ -348,10 +349,38 @@ export class PublishingService {
       idempotencyKey,
     };
 
-    let result: PublishResult;
+    let result!: PublishResult;
+    // X bills every post (more for posts with a link): check the organization's allowance first.
+    const xUnits = isXProvider(publication.provider) ? xPostUnits(publishInput.content, publishInput.thread) : null;
+    if (xUnits) {
+      try {
+        await assertVendorAvailable('x', publication.organizationId, xUnits);
+      } catch (limitError: any) {
+        result = {
+          success: false,
+          providerPublicationId: null,
+          providerPublicationUrl: null,
+          error: { code: 'VENDOR_LIMIT', message: limitError.message || 'X posting is unavailable right now.', category: 'validation' },
+        } as PublishResult;
+      }
+    }
+    const publishStarted = Date.now();
     try {
-      result = await adapter.publish(publishInput);
+      result ??= await adapter.publish(publishInput);
+      if (xUnits && result.error?.code !== 'VENDOR_LIMIT') {
+        noteVendorResult('x', result.success || result.error?.category === 'validation');
+        await recordVendorUsage('x', publication.organizationId, {
+          units: result.success ? xUnits : {},
+          outcomes: result.success ? { post_published: 1 } : {},
+          ok: result.success || result.error?.category === 'validation',
+          latencyMs: Date.now() - publishStarted,
+        });
+      }
     } catch (networkError: any) {
+      if (xUnits) {
+        noteVendorResult('x', false);
+        await recordVendorUsage('x', publication.organizationId, { ok: false, latencyMs: Date.now() - publishStarted });
+      }
       // Network drop / crash during request -> Unknown state & reconciliation!
       attempt.status = 'unknown';
       attempt.errorCategory = 'network_uncertain';
@@ -761,3 +790,22 @@ function followPublication(publication: IPublicationDocument, status: 'live' | '
 }
 
 export const publishingService = new PublishingService();
+
+
+/** X is metered: the publication's provider may be stored as "x" or "twitter". */
+export function isXProvider(provider: string) {
+  return provider === 'x' || provider === 'twitter';
+}
+
+const LINK = /https?:\/\/\S+/i;
+
+/** Billable X posts for a publication: one per post in the thread, priced higher when it carries a link. */
+export function xPostUnits(content: { text?: string; link?: string | null } | undefined, thread: Array<{ text?: string }> = []) {
+  const posts = [{ text: content?.text || '', link: content?.link || '' }, ...thread.map((t) => ({ text: t.text || '', link: '' }))];
+  const units: Record<string, number> = {};
+  for (const p of posts) {
+    const unit = LINK.test(p.text) || p.link ? 'post_with_link' : 'post';
+    units[unit] = (units[unit] || 0) + 1;
+  }
+  return units;
+}

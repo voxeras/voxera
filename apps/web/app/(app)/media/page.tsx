@@ -1,5 +1,6 @@
 'use client';
 
+import { useI18n } from '@/lib/i18n/provider';
 import { T } from '../../../components/i18n/t';
 
 import * as React from 'react';
@@ -18,6 +19,7 @@ import { QueryErrorState } from '@/components/feedback/query-error-state';
 import { confirmAction } from '@/lib/feedback/notify';
 
 export default function MediaLibraryPage() {
+  const { t } = useI18n();
   const [filterType, setFilterType] = React.useState('all');
   const [viewMode, setViewMode] = React.useState<'grid' | 'list'>('grid');
   const [showUploader, setShowUploader] = React.useState(false);
@@ -44,7 +46,7 @@ export default function MediaLibraryPage() {
             <T k="pages.media" />
           </h1>
           <p className="mt-1 max-w-2xl text-sm text-slate-500 dark:text-slate-400">
-            Direct pre-signed cloud storage for brand images, reels, and video assets.
+            <T k="ui.media.directPreSignedCloudStorage" />
           </p>
         </div>
 
@@ -94,7 +96,7 @@ export default function MediaLibraryPage() {
                 : 'text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white'
             }`}
           >
-            Grid
+            <T k="ui.media.grid" />
           </button>
           <button
             type="button"
@@ -105,7 +107,7 @@ export default function MediaLibraryPage() {
                 : 'text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white'
             }`}
           >
-            List
+            <T k="ui.media.list" />
           </button>
         </div>
       </div>
@@ -119,7 +121,7 @@ export default function MediaLibraryPage() {
         </div>
       ) : assets.length === 0 ? (
         <EmptyState
-          title="No media assets found"
+          title={t('ui.media.noMediaAssetsFound')}
           description="Upload brand imagery and videos to use across your social campaigns."
           action={{
             label: 'Upload Media Asset',
@@ -140,6 +142,7 @@ export default function MediaLibraryPage() {
 }
 
 function StudioAndCanva({ assets }: { assets: MediaAssetRecord[] }) {
+  const { t } = useI18n();
   const [sourceId, setSourceId] = React.useState('');
   const [editing, setEditing] = React.useState<MediaAssetRecord | null>(null);
   const [generating, setGenerating] = React.useState(false);
@@ -156,17 +159,17 @@ function StudioAndCanva({ assets }: { assets: MediaAssetRecord[] }) {
   return (
     <div className="grid gap-6 lg:grid-cols-2">
       <div className="space-y-3 rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900">
-        <h2 className="text-sm font-bold">Image editor</h2>
+        <h2 className="text-sm font-bold"><T k="ui.media.imageEditor" /></h2>
         <p className="text-xs text-slate-500">
-          Crop for each network, adjust, and add your brand text and logo. Saves a new image and keeps the original.
+          <T k="ui.media.cropForEachNetworkAdjust" />
         </p>
         <select
           value={sourceId}
           onChange={(event) => setSourceId(event.target.value)}
-          aria-label="Image to edit"
+          aria-label={t('ui.media.imageToEdit')}
           className="w-full rounded-lg border border-slate-300 p-2 text-sm dark:border-slate-700 dark:bg-slate-950"
         >
-          <option value="">Choose an image</option>
+          <option value=""><T k="ui.media.chooseAnImage" /></option>
           {images.map((asset) => (
             <option key={asset._id} value={asset._id}>
               {asset.originalFilename}
@@ -175,10 +178,10 @@ function StudioAndCanva({ assets }: { assets: MediaAssetRecord[] }) {
         </select>
         <div className="flex flex-wrap gap-2">
           <Button size="sm" type="button" disabled={!sourceId} onClick={() => setEditing(images.find((a) => a._id === sourceId) || null)}>
-            Open editor
+            <T k="ui.media.openEditor" />
           </Button>
           <Button size="sm" variant="outline" type="button" onClick={() => setGenerating(true)}>
-            Generate with AI
+            <T k="ui.media.generateWithAi" />
           </Button>
         </div>
         {generating ? (
@@ -202,7 +205,7 @@ function StudioAndCanva({ assets }: { assets: MediaAssetRecord[] }) {
         ) : null}
       </div>
       <div className="space-y-3 rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900">
-        <h2 className="text-sm font-bold">Canva import</h2>
+        <h2 className="text-sm font-bold"><T k="ui.media.canvaImport" /></h2>
         {canvaNote ? <p className="text-xs text-slate-500">{canvaNote}</p> : null}
         <Button
           size="sm"
@@ -217,9 +220,9 @@ function StudioAndCanva({ assets }: { assets: MediaAssetRecord[] }) {
             }
           }}
         >
-          Connect Canva
+          <T k="ui.media.connectCanva" />
         </Button>
-        <Input label="Export URL" value={exportUrl} onChange={(event) => setExportUrl(event.target.value)} placeholder="https://" />
+        <Input label={t('ui.media.exportUrl')} value={exportUrl} onChange={(event) => setExportUrl(event.target.value)} placeholder="https://" />
         <Button
           size="sm"
           type="button"
@@ -232,7 +235,7 @@ function StudioAndCanva({ assets }: { assets: MediaAssetRecord[] }) {
             }
           }}
         >
-          Import export
+          <T k="ui.media.importExport" />
         </Button>
       </div>
     </div>

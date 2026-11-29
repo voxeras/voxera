@@ -1,5 +1,7 @@
 'use client';
 
+import { T } from '@/components/i18n/t';
+import { useI18n } from '@/lib/i18n/provider';
 import * as React from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuthStore } from '../../lib/auth/auth-store';
@@ -12,6 +14,7 @@ import { organizationsApi } from '../../lib/api/organizations';
 import { workspacesApi } from '../../lib/api/workspaces';
 import { Button, Input, Spinner } from '@voxera/ui';
 import { getPppPricingForCountry, yearlySavingsPercent } from '@voxera/constants';
+import { fmt } from '../../lib/i18n/format';
 
 declare global {
   interface Window {
@@ -141,6 +144,7 @@ const YEARLY_SAVINGS_PERCENT = Math.max(
 );
 
 export default function OnboardingPage() {
+  const { t } = useI18n();
   const router = useRouter();
   const { user, setUser, status, isInitialized } = useAuthStore();
   const {
@@ -492,7 +496,7 @@ export default function OnboardingPage() {
             </div>
             <div>
               <span className="font-extrabold text-lg tracking-tight bg-gradient-to-r from-slate-900 to-slate-700 dark:from-white dark:to-slate-300 bg-clip-text text-transparent">
-                Voxera
+                {'Voxera'}
               </span>
               <span className="hidden sm:inline-block ml-2 text-xs font-semibold px-2 py-0.5 rounded-full bg-primary-100 text-primary-700 dark:bg-primary-950 dark:text-primary-300">
                 🇮🇳 India-First Platform
@@ -508,7 +512,7 @@ export default function OnboardingPage() {
               disabled={isSubmitting || isProcessingPayment}
               className="text-xs text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white"
             >
-              Skip Setup →
+              <T k="ui.onboarding.skipSetup" />
             </Button>
           </div>
         </div>
@@ -573,7 +577,7 @@ export default function OnboardingPage() {
             }`}
           >
             <span>{pageNotice.text}</span>
-            <button type="button" aria-label="Dismiss" className="opacity-60 hover:opacity-100" onClick={() => setPageNotice(null)}>
+            <button type="button" aria-label={t('feedback.dismiss')} className="opacity-60 hover:opacity-100" onClick={() => setPageNotice(null)}>
               ×
             </button>
           </div>
@@ -584,10 +588,10 @@ export default function OnboardingPage() {
           <div className="bg-white/90 dark:bg-slate-900/90 rounded-3xl border border-slate-200/90 dark:border-slate-800/90 p-6 sm:p-10 shadow-xl shadow-slate-200/40 dark:shadow-none backdrop-blur-sm">
             <div className="mb-6 text-center sm:text-left">
               <h2 className="text-2xl sm:text-3xl font-semibold tracking-tight text-slate-900 dark:text-white">
-                Tell us about how you manage social media
+                <T k="ui.onboarding.tellUsAboutHowYou" />
               </h2>
               <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
-                We will tailor your workspace, AI templates, and publishing presets to your workflow.
+                <T k="ui.onboarding.weWillTailorYourWorkspace" />
               </p>
             </div>
 
@@ -595,7 +599,7 @@ export default function OnboardingPage() {
               {/* Persona Cards */}
               <div className="space-y-3">
                 <label className="text-xs font-bold uppercase tracking-wider text-slate-500">
-                  Which best describes you?
+                  <T k="ui.onboarding.whichBestDescribesYou" />
                 </label>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                   {ROLES.map((role) => {
@@ -651,7 +655,7 @@ export default function OnboardingPage() {
               {/* Primary Goals */}
               <div className="space-y-3">
                 <label className="text-xs font-bold uppercase tracking-wider text-slate-500">
-                  What are your main goals with Voxera? (Select all that apply)
+                  <T k="ui.onboarding.whatAreYourMainGoals" />
                 </label>
                 <div className="flex flex-wrap gap-2.5">
                   {GOAL_OPTIONS.map((goal) => {
@@ -683,7 +687,7 @@ export default function OnboardingPage() {
                   disabled={isSubmitting}
                   className="text-xs text-slate-500"
                 >
-                  Skip for now
+                  <T k="ui.onboarding.skipForNow" />
                 </Button>
                 <Button
                   type="submit"
@@ -703,10 +707,10 @@ export default function OnboardingPage() {
           <div className="bg-white/90 dark:bg-slate-900/90 rounded-3xl border border-slate-200/90 dark:border-slate-800/90 p-6 sm:p-10 shadow-xl shadow-slate-200/40 dark:shadow-none backdrop-blur-sm">
             <div className="mb-6 text-center sm:text-left">
               <h2 className="text-2xl sm:text-3xl font-semibold tracking-tight text-slate-900 dark:text-white">
-                Configure your Brand & Default Workspace
+                <T k="ui.onboarding.configureYourBrandDefaultWorkspace" />
               </h2>
               <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
-                Workspaces isolate social channels, media libraries, team approvals, and publishing schedules.
+                <T k="ui.onboarding.workspacesIsolateSocialChannelsMedia" />
               </p>
             </div>
 
@@ -714,38 +718,38 @@ export default function OnboardingPage() {
               <div className="space-y-4">
                 <div>
                   <label className="block text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-400 mb-1.5">
-                    Brand / Organization Name
+                    <T k="ui.onboarding.brandOrganizationName" />
                   </label>
                   <Input
                     type="text"
                     required
                     value={orgName}
                     onChange={(e) => setOrgName(e.target.value)}
-                    placeholder="e.g. Acme Media or Alex Studio"
+                    placeholder={t('ui.onboarding.eGAcmeMediaOr')}
                     className="w-full text-base font-semibold"
                   />
                   <span className="text-[11px] text-slate-400 mt-1 block">
-                    This is your overarching entity for billing, memberships, and analytics.
+                    <T k="ui.onboarding.thisIsYourOverarchingEntity" />
                   </span>
                 </div>
 
                 <div>
                   <label className="block text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-400 mb-1.5">
-                    Workspace Name
+                    <T k="ui.workspacesWorkspaceIdSettings.workspaceName" />
                   </label>
                   <Input
                     type="text"
                     required
                     value={workspaceName}
                     onChange={(e) => setWorkspaceName(e.target.value)}
-                    placeholder="e.g. General or Main Channels"
+                    placeholder={t('ui.onboarding.eGGeneralOrMain')}
                     className="w-full text-base font-semibold"
                   />
                 </div>
 
                 <div>
                   <label className="block text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-400 mb-1.5">
-                    Primary Timezone for Scheduling
+                    <T k="ui.onboarding.primaryTimezoneForScheduling" />
                   </label>
                   <select
                     value={timezone}
@@ -759,7 +763,7 @@ export default function OnboardingPage() {
                     ))}
                   </select>
                   <span className="text-[11px] text-slate-400 mt-1 block">
-                    Your scheduled posts and calendar slots will synchronize to this timezone.
+                    <T k="ui.onboarding.yourScheduledPostsAndCalendar" />
                   </span>
                 </div>
               </div>
@@ -797,10 +801,10 @@ export default function OnboardingPage() {
                   <span>🇮🇳 India-First Pricing &amp; Razorpay UPI</span>
                 </div>
                 <h2 className="text-2xl sm:text-3xl font-semibold tracking-tight text-slate-900 dark:text-white">
-                  Choose the right plan for your brand
+                  <T k="ui.onboarding.chooseTheRightPlanFor" />
                 </h2>
                 <p className="mt-1 text-xs sm:text-sm text-slate-500 dark:text-slate-400">
-                  All user capabilities, AI limits, and workspace quotas are determined by your chosen plan.
+                  <T k="ui.onboarding.allUserCapabilitiesAiLimits" />
                 </p>
               </div>
 
@@ -815,7 +819,7 @@ export default function OnboardingPage() {
                       : 'text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white'
                   }`}
                 >
-                  Monthly
+                  <T k="ui.settingsBilling.monthly" />
                 </button>
                 <button
                   type="button"
@@ -826,7 +830,7 @@ export default function OnboardingPage() {
                       : 'text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white'
                   }`}
                 >
-                  <span>Yearly</span>
+                  <span><T k="ui.onboarding.yearly" /></span>
                   <span className="text-[10px] font-black px-1.5 py-0.5 rounded-full bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300">
                     -{YEARLY_SAVINGS_PERCENT}%
                   </span>
@@ -882,13 +886,13 @@ export default function OnboardingPage() {
                       <div className="mt-3 mb-4 pb-3 border-b border-slate-200 dark:border-slate-800">
                         <div className="flex items-baseline gap-1">
                           <span className="text-2xl font-black text-slate-900 dark:text-white">
-                            {price === 0 ? '₹0' : `₹${price.toLocaleString()}`}
+                            {price === 0 ? '₹0' : `₹${fmt.number(price)}`}
                           </span>
                           <span className="text-xs text-slate-400">/mo</span>
                         </div>
                         {billingInterval === 'yearly' && plan.yearlyPrice > 0 && (
                           <span className="text-[10px] text-emerald-600 dark:text-emerald-400 font-bold block mt-0.5">
-                            Billed ₹{plan.yearlyPrice.toLocaleString()} annually (Save {yearlySavingsPercent(plan.monthlyPrice, plan.yearlyPrice)}%)
+                            Billed ₹{fmt.number(plan.yearlyPrice)} annually (Save {yearlySavingsPercent(plan.monthlyPrice, plan.yearlyPrice)}%)
                           </span>
                         )}
                       </div>
@@ -917,7 +921,7 @@ export default function OnboardingPage() {
                           }}
                           className="w-full font-bold text-xs"
                         >
-                          Choose Starter (Free)
+                          <T k="ui.onboarding.chooseStarterFree" />
                         </Button>
                       ) : (
                         <Button
@@ -949,7 +953,7 @@ export default function OnboardingPage() {
               <div className="flex items-center gap-2">
                 <span className="text-base">🛡️</span>
                 <span>
-                  Razorpay Secured Payments: Supports <strong>UPI (GPay, PhonePe, Paytm)</strong>, NetBanking, Debit &amp; Credit Cards, and GST Invoicing.
+                  <T k="ui.onboarding.razorpaySecuredPaymentsSupports" />{' '}<strong><T k="ui.onboarding.upiGpayPhonepePaytm" /></strong>, NetBanking, Debit &amp; Credit Cards, and GST Invoicing.
                 </span>
               </div>
               <button
@@ -957,7 +961,7 @@ export default function OnboardingPage() {
                 onClick={() => handleSelectPlanAndCheckout('free')}
                 className="text-xs font-semibold text-primary-600 dark:text-primary-400 hover:underline shrink-0 text-left sm:text-right"
               >
-                Continue with Free Plan (Skip Payment) →
+                <T k="ui.onboarding.continueWithFreePlanSkip" />
               </button>
             </div>
 
@@ -997,10 +1001,10 @@ export default function OnboardingPage() {
                 </div>
               )}
               <h2 className="text-2xl sm:text-3xl font-semibold tracking-tight text-slate-900 dark:text-white">
-                Connect your Social Accounts
+                <T k="ui.onboarding.connectYourSocialAccounts" />
               </h2>
               <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
-                Link your social profiles to schedule posts and collect metrics. You can add more later from Channels.
+                <T k="ui.onboarding.linkYourSocialProfilesTo" />
               </p>
             </div>
 
@@ -1011,7 +1015,7 @@ export default function OnboardingPage() {
             )}
             {providersFailed && (
               <p role="alert" className="mb-4 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-700 dark:border-rose-900/50 dark:bg-rose-950/40 dark:text-rose-300">
-                We couldn&apos;t load the list of networks. You can connect accounts later from Channels.
+                <T k="ui.onboarding.weCouldnAposTLoad" />
               </p>
             )}
 
@@ -1054,7 +1058,7 @@ export default function OnboardingPage() {
                     <div className="shrink-0">
                       {isConnected ? (
                         <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-emerald-100 text-emerald-800 dark:bg-emerald-900/50 dark:text-emerald-300 text-xs font-bold">
-                          <span>✓</span> Connected
+                          <span>✓</span>{' '}<T k="ui.onboarding.connected" />
                         </span>
                       ) : ch.isConfigured ? (
                         <Button
@@ -1105,10 +1109,10 @@ export default function OnboardingPage() {
                 🚀
               </div>
               <h2 className="text-2xl sm:text-3xl font-semibold tracking-tight text-slate-900 dark:text-white">
-                You are all set to grow with Voxera!
+                <T k="ui.onboarding.youAreAllSetTo" />
               </h2>
               <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
-                Your workspace and plan limits are active. Choose your starting point below or jump directly to your main command center.
+                <T k="ui.onboarding.yourWorkspaceAndPlanLimits" />
               </p>
             </div>
 
@@ -1123,14 +1127,14 @@ export default function OnboardingPage() {
                     🪄
                   </div>
                   <h4 className="text-sm font-bold text-slate-900 dark:text-white group-hover:text-primary-600 dark:group-hover:text-primary-400">
-                    Draft First Post with AI
+                    <T k="ui.onboarding.draftFirstPostWithAi" />
                   </h4>
                   <p className="mt-1 text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
-                    Generate engaging captions, hashtags &amp; media ideas tailored to your channels in seconds.
+                    <T k="ui.onboarding.generateEngagingCaptionsHashtagsAmp" />
                   </p>
                 </div>
                 <div className="mt-4 text-xs font-bold text-primary-600 dark:text-primary-400 flex items-center gap-1">
-                  Start with AI →
+                  <T k="ui.onboarding.startWithAi" />
                 </div>
               </div>
 
@@ -1143,14 +1147,14 @@ export default function OnboardingPage() {
                     📅
                   </div>
                   <h4 className="text-sm font-bold text-slate-900 dark:text-white">
-                    Publishing Calendar
+                    <T k="ui.onboarding.publishingCalendar" />
                   </h4>
                   <p className="mt-1 text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
-                    View interactive weekly and monthly schedule grids to organize your upcoming pipeline.
+                    <T k="ui.onboarding.viewInteractiveWeeklyAndMonthly" />
                   </p>
                 </div>
                 <div className="mt-4 text-xs font-bold text-slate-700 dark:text-slate-300 flex items-center gap-1">
-                  Open Calendar →
+                  <T k="ui.home.openCalendar" />
                 </div>
               </div>
 
@@ -1163,14 +1167,14 @@ export default function OnboardingPage() {
                     📊
                   </div>
                   <h4 className="text-sm font-bold text-slate-900 dark:text-white">
-                    Dashboard Overview
+                    <T k="ui.onboarding.dashboardOverview" />
                   </h4>
                   <p className="mt-1 text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
-                    Track unified analytics, real-time activity timelines, and getting-started milestones.
+                    <T k="ui.onboarding.trackUnifiedAnalyticsRealTime" />
                   </p>
                 </div>
                 <div className="mt-4 text-xs font-bold text-slate-700 dark:text-slate-300 flex items-center gap-1">
-                  Go to Home →
+                  <T k="ui.onboarding.goToHome" />
                 </div>
               </div>
             </div>

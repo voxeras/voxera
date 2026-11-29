@@ -1,5 +1,6 @@
 'use client';
 
+import { T } from '@/components/i18n/t';
 import { PostStudio } from '../../../components/studio/post-studio';
 import { StudioShell, useStudio } from '../../../components/studio/studio-shell';
 import { useI18n } from '../../../lib/i18n/provider';
@@ -9,7 +10,7 @@ function TikTokBody() {
   return (
     <>
     <p className="mb-4 rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm text-slate-600 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300">
-      TikTok does not offer caption edits, or deleting a video after it is published, for a normal app. You can still list videos and open comments when the account allows them.
+      <T k="ui.tiktok.tiktokDoesNotOfferCaption" />
     </p>
     <PostStudio
       listPath="videos"

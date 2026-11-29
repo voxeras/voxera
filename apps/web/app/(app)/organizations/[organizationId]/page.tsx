@@ -1,5 +1,7 @@
 'use client';
 
+import { T } from '@/components/i18n/t';
+import { useI18n } from '@/lib/i18n/provider';
 import * as React from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import {
@@ -24,8 +26,10 @@ import { EMPTY_LIST } from '@/lib/query/empty';
 import { QueryErrorState } from '@/components/feedback/query-error-state';
 import { ApiClientError } from '@/lib/api/errors';
 import { notify } from '@/lib/feedback/notify';
+import { fmt } from '../../../../lib/i18n/format';
 
 export default function OrganizationDetailPage() {
+  const { t } = useI18n();
   const params = useParams();
   const router = useRouter();
   const orgId = params.organizationId as string;
@@ -60,9 +64,9 @@ export default function OrganizationDetailPage() {
   if (!organization) {
     return (
       <div className="rounded-2xl border border-slate-200 bg-white p-8 text-center dark:border-slate-800 dark:bg-slate-900">
-        <h2 className="text-lg font-semibold tracking-tight text-slate-900 dark:text-white">Organization Not Found</h2>
+        <h2 className="text-lg font-semibold tracking-tight text-slate-900 dark:text-white"><T k="ui.organizationsOrganizationId.organizationNotFound" /></h2>
         <Button variant="outline" size="sm" className="mt-4" onClick={() => router.push('/organizations')}>
-          Return to Organizations
+          <T k="ui.organizationsOrganizationId.returnToOrganizations" />
         </Button>
       </div>
     );
@@ -109,7 +113,7 @@ export default function OrganizationDetailPage() {
               <span>•</span>
               <span>Industry: {organization.industry || 'General'}</span>
               <span>•</span>
-              <span>Created: {new Date(organization.createdAt).toLocaleDateString()}</span>
+              <span>Created: {fmt.date(organization.createdAt)}</span>
             </div>
           </div>
         </div>
@@ -120,7 +124,7 @@ export default function OrganizationDetailPage() {
             size="sm"
             onClick={() => router.push(`/organizations/${orgId}/settings`)}
           >
-            Org Settings
+            <T k="ui.organizationsOrganizationId.orgSettings" />
           </Button>
         </div>
       </div>
@@ -208,10 +212,10 @@ export default function OrganizationDetailPage() {
             <div className="flex items-center justify-between">
               <div>
                 <h4 className="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300">
-                  Transfer Organization Ownership
+                  <T k="ui.organizationsOrganizationId.transferOrganizationOwnership" />
                 </h4>
                 <p className="text-xs text-slate-500 mt-1">
-                  Transfer full organization ownership and billing privileges to another active member.
+                  <T k="ui.organizationsOrganizationId.transferFullOrganizationOwnershipAnd" />
                 </p>
               </div>
               <Button
@@ -219,13 +223,13 @@ export default function OrganizationDetailPage() {
                 size="sm"
                 onClick={() => setIsTransferModalOpen(true)}
               >
-                Transfer Ownership
+                <T k="ui.organizationsOrganizationId.transferOwnership" />
               </Button>
             </div>
           </div>
 
           <DangerZone
-            title="Leave Organization"
+            title={t('ui.organizationsOrganizationId.leaveOrganization')}
             description="Remove your own membership and access to all workspaces within this organization."
             actionLabel="Leave Organization"
             onConfirm={handleLeaveOrg}
@@ -233,7 +237,7 @@ export default function OrganizationDetailPage() {
           />
 
           <DangerZone
-            title="Delete Organization"
+            title={t('ui.organizationsOrganizationId.deleteOrganization')}
             description={`Permanently delete "${organization.name}", all workspaces, social connections, publications, and scheduled posts. This action cannot be undone.`}
             actionLabel="Delete Organization"
             confirmTextRequired={organization.name}

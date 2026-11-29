@@ -1,5 +1,6 @@
 'use client';
 
+import { T } from '@/components/i18n/t';
 import * as React from 'react';
 import { ReportCanvas } from './report-canvas';
 import { Button } from '@voxera/ui';
@@ -36,25 +37,25 @@ export function ReportPreview({
         <div className="flex items-center gap-2">
           {onSchedule && (
             <Button variant="outline" size="sm" onClick={onSchedule} className="text-xs">
-              Configure Schedule
+              <T k="ui.componentsReportPreview.configureSchedule" />
             </Button>
           )}
           {onEdit && (
             <Button variant="outline" size="sm" onClick={onEdit} className="text-xs">
-              Edit Layout
+              <T k="ui.componentsReportPreview.editLayout" />
             </Button>
           )}
           <Button variant="default" size="sm" onClick={() => window.print()} className="text-xs font-semibold">
-            Export PDF / Print
+            <T k="ui.componentsReportPreview.exportPdfPrint" />
           </Button>
         </div>
       </div>
 
       {report.campaignId ? (
         <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs dark:border-slate-800 dark:bg-slate-900">
-          <h2 className="text-sm font-semibold text-slate-900 dark:text-white">Posts in this campaign</h2>
+          <h2 className="text-sm font-semibold text-slate-900 dark:text-white"><T k="ui.componentsReportPreview.postsInThisCampaign" /></h2>
           {(report.posts || []).length === 0 ? (
-            <p className="mt-2 text-xs text-slate-500">No posts fall between this campaign’s start and end.</p>
+            <p className="mt-2 text-xs text-slate-500"><T k="ui.componentsReportPreview.noPostsFallBetweenThis" /></p>
           ) : (
             <ul className="mt-3 space-y-2 text-sm text-slate-700 dark:text-slate-200">
               {(report.posts || []).map((post) => (

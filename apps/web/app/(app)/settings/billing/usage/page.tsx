@@ -1,10 +1,12 @@
 'use client';
 
+import { T } from '@/components/i18n/t';
 import * as React from 'react';
 import Link from 'next/link';
 import { useUsageMetrics } from '../../../../../lib/query/hooks/use-billing';
 import { planUpgradeMessage } from '../../../../../lib/billing/plan-error';
 import { Button, Spinner } from '@voxera/ui';
+import { fmt } from '../../../../../lib/i18n/format';
 
 export default function BillingUsagePage() {
   const { data: usage, isLoading, isError, error } = useUsageMetrics();
@@ -27,10 +29,10 @@ export default function BillingUsagePage() {
         </Link>
         <div>
           <h2 className="text-lg font-semibold tracking-tight text-slate-900 dark:text-white">
-            Resource Usage & Quotas
+            <T k="ui.settingsBillingUsage.resourceUsageQuotas" />
           </h2>
           <p className="mt-1 max-w-2xl text-sm text-slate-500 dark:text-slate-400">
-            Real-time allocation and threshold telemetry against plan limits.
+            <T k="ui.settingsBillingUsage.realTimeAllocationAndThreshold" />
           </p>
         </div>
       </div>
@@ -57,7 +59,7 @@ export default function BillingUsagePage() {
                     {over ? ' · Over plan' : ''}
                   </span>
                   <span className="font-mono text-slate-900 dark:text-white">
-                    {item.used.toLocaleString()} / {item.limit.toLocaleString()} ({pct}%)
+                    {fmt.number(item.used)} / {fmt.number(item.limit)} ({pct}%)
                   </span>
                 </div>
                 <div className="h-2.5 w-full rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">

@@ -25,6 +25,15 @@ describe('TikTok Content Sharing Guidelines', () => {
     expect(JSON.parse(fetch.mock.calls[0][1].body).post_info.privacy_level).toBe('SELF_ONLY');
   });
 
+  it('sends the cover frame chosen in Compose, and nothing when none was chosen', async () => {
+    let fetch = mockFetch({ data: { publish_id: 'p1' }, error: { code: 'ok' } });
+    await adapter.publish({ ...baseInput, providerOptions: { privacyLevel: 'SELF_ONLY', coverTimeMs: 2500.4 } } as never);
+    expect(JSON.parse(fetch.mock.calls[0][1].body).post_info.video_cover_timestamp_ms).toBe(2500);
+    fetch = mockFetch({ data: { publish_id: 'p2' }, error: { code: 'ok' } });
+    await adapter.publish({ ...baseInput, providerOptions: { privacyLevel: 'SELF_ONLY' } } as never);
+    expect(JSON.parse(fetch.mock.calls[0][1].body).post_info).not.toHaveProperty('video_cover_timestamp_ms');
+  });
+
   it('refuses private branded content', async () => {
     mockFetch({});
     const result = await adapter.publish({ ...baseInput, providerOptions: { privacyLevel: 'SELF_ONLY', brandedContent: true } } as never);

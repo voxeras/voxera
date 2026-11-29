@@ -2,7 +2,7 @@
   "name": "voxera",
   "version": "0.1.0",
   "private": true,
-  "description": "Voxera — Next-Generation Social Media Management SaaS",
+  "description": "Voxera \u2014 Next-Generation Social Media Management SaaS",
   "license": "UNLICENSED",
   "scripts": {
     "build": "turbo run build",
@@ -65,6 +65,17 @@
           }
         }
       }
+    },
+    "overrides": {
+      "mongoose@>=8.0.0 <8.24.7": "8.24.7",
+      "source-map-js@>=1.0.0 <1.2.2": "1.2.2",
+      "proxy-addr@>=1.1.0 <2.0.8": "2.0.8",
+      "compression@<1.8.2": "1.8.2",
+      "shell-quote@>=1.8.4 <1.11.0": "1.11.0",
+      "body-parser@<1.20.9": "1.20.9",
+      "@grpc/grpc-js@<1.13.6": "1.13.6",
+      "postcss@<8.5.18": "8.5.18",
+      "joi@>=17.2.0 <17.13.9": "17.13.9"
     }
   }
 }

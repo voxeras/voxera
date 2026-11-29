@@ -1,5 +1,7 @@
 'use client';
 
+import { T } from '@/components/i18n/t';
+import { useI18n } from '@/lib/i18n/provider';
 import * as React from 'react';
 import { Avatar, Badge, Button, Textarea, Spinner } from '@voxera/ui';
 import { useConversationMessages, useSendMessage } from '../hooks/use-inbox';
@@ -10,6 +12,7 @@ import { useTenantStore } from '../../../lib/tenant/tenant-store';
 import { useWorkspaceMembers } from '../../../lib/query/hooks/use-workspaces';
 import { EMPTY_LIST } from '@/lib/query/empty';
 import { notify } from '@/lib/feedback/notify';
+import { fmt } from '../../../lib/i18n/format';
 
 function messageTime(message: { sentAt?: string; createdAt?: string }) {
   const value = message.sentAt || message.createdAt;
@@ -46,6 +49,7 @@ export function ConversationThread({
   conversation,
   onOpenCustomerDetails,
 }: ConversationThreadProps) {
+  const { t } = useI18n();
   const { data: messages = EMPTY_LIST, isLoading } = useConversationMessages(conversation.id);
   const sendMessageMutation = useSendMessage();
 
@@ -156,7 +160,7 @@ export function ConversationThread({
               onClick={onOpenCustomerDetails}
               className="lg:hidden text-xs"
             >
-              Details
+              <T k="ui.componentsConversationThread.details" />
             </Button>
           )}
           <Badge
@@ -176,7 +180,7 @@ export function ConversationThread({
           </p>
         ) : null}
         <label className="block text-[11px] font-semibold uppercase tracking-wider text-slate-500">
-          Internal note
+          <T k="ui.componentsConversationThread.internalNote" />
           <textarea
             value={note}
             onChange={(event) => setNote(event.target.value)}
@@ -188,7 +192,7 @@ export function ConversationThread({
           />
         </label>
         <label className="block text-[11px] font-semibold uppercase tracking-wider text-slate-500">
-          Assignee
+          <T k="ui.componentsConversationList.assignee" />
           <select
             value={assigneeId}
             onChange={(event) => {
@@ -200,7 +204,7 @@ export function ConversationThread({
             }}
             className="mt-1 w-full rounded-lg border border-slate-200 bg-transparent px-3 py-2 text-sm font-normal normal-case tracking-normal text-slate-800 dark:border-slate-700 dark:text-slate-100"
           >
-            <option value="">Unassigned</option>
+            <option value=""><T k="ui.componentsConversationThread.unassigned" /></option>
             {(members as Array<{ userId: string; firstName?: string; lastName?: string; email?: string }>).map((member) => (
               <option key={member.userId} value={member.userId}>
                 {`${member.firstName || ''} ${member.lastName || ''}`.trim() || member.email || member.userId}
@@ -231,7 +235,7 @@ export function ConversationThread({
         )}
         {hideError ? <p className="text-xs text-rose-600">{hideError}</p> : null}
         <label className="block text-[11px] font-semibold uppercase tracking-wider text-slate-500">
-          Due
+          <T k="ui.componentsConversationThread.due" />
           <input
             type="datetime-local"
             value={dueAt}
@@ -264,7 +268,7 @@ export function ConversationThread({
             }
           }}
         >
-          Snooze
+          <T k="ui.componentsConversationList.snooze" />
         </Button>
         {snoozeNote ? <p className="text-xs text-slate-500">{snoozeNote}</p> : null}
       </div>
@@ -288,7 +292,7 @@ export function ConversationThread({
                 >
                   <div className="flex items-center justify-between text-[10px] text-amber-700 dark:text-amber-300 font-bold uppercase tracking-wider mb-1">
                     <span>Internal Note • {msg.senderName}</span>
-                    <span>{new Date(msg.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
+                    <span>{fmt.time(msg.createdAt)}</span>
                   </div>
                   <p className="text-slate-800 dark:text-slate-200">{msg.content}</p>
                 </div>
@@ -303,7 +307,7 @@ export function ConversationThread({
                 <div className="flex items-center gap-1.5 text-[10px] text-slate-400 mb-1 px-1">
                   <span>{msg.senderName}</span>
                   <span>•</span>
-                  <span>{new Date(msg.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
+                  <span>{fmt.time(msg.createdAt)}</span>
                 </div>
 
                 <div
@@ -341,7 +345,7 @@ export function ConversationThread({
                   : 'text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800'
               }`}
             >
-              Public Reply
+              <T k="ui.componentsConversationThread.publicReply" />
             </button>
             <button
               type="button"
@@ -352,7 +356,7 @@ export function ConversationThread({
                   : 'text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800'
               }`}
             >
-              Internal Note 🔒
+              <T k="ui.componentsConversationThread.internalNote2" />
             </button>
           </div>
         </div>
@@ -389,10 +393,10 @@ export function ConversationThread({
             <input
               value={savedTitle}
               onChange={(event) => setSavedTitle(event.target.value)}
-              placeholder="Title"
+              placeholder={t('ui.advocacy.title')}
               className="w-full rounded-lg border border-slate-200 bg-transparent px-3 py-2 text-sm dark:border-slate-700"
             />
-            <Textarea rows={2} value={savedBody} onChange={(event) => setSavedBody(event.target.value)} placeholder="Reply text" />
+            <Textarea rows={2} value={savedBody} onChange={(event) => setSavedBody(event.target.value)} placeholder={t('ui.componentsActionSelector.replyText')} />
             {savedError ? <p className="text-xs text-rose-600">{savedError}</p> : null}
             <Button
               type="button"
@@ -417,7 +421,7 @@ export function ConversationThread({
                 }
               }}
             >
-              Save reply
+              <T k="ui.componentsConversationThread.saveReply" />
             </Button>
           </div>
         ) : null}
@@ -435,8 +439,8 @@ export function ConversationThread({
 
         {draftError ? <p className="text-xs text-rose-600">{draftError}</p> : null}
         {suggestions.length > 0 && !isInternalNote ? (
-          <div className="space-y-1.5" aria-label="Suggested replies">
-            <p className="text-[11px] font-semibold uppercase tracking-wider text-ink/50">Suggested replies · pick one to edit</p>
+          <div className="space-y-1.5" aria-label={t('ui.componentsConversationThread.suggestedReplies')}>
+            <p className="text-[11px] font-semibold uppercase tracking-wider text-ink/50"><T k="ui.componentsConversationThread.suggestedRepliesPickOneTo" /></p>
             {suggestions.map((suggestion) => (
               <button
                 key={suggestion.tone}

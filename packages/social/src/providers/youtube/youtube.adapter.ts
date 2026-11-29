@@ -336,6 +336,20 @@ export class YouTubeProviderAdapter extends BaseSocialProviderAdapter<ProviderBa
         { step: 'initiate_resumable_upload', status: 'completed', providerStepId: data.id },
         { step: 'set_video_metadata', status: 'completed', providerStepId: data.id },
       ];
+      // Custom thumbnail from the cover frame chosen in Compose. YouTube only allows this on
+      // verified channels, so a refusal is recorded but doesn't fail the upload.
+      const coverImageUrl = typeof options.coverImageUrl === 'string' ? options.coverImageUrl : '';
+      if (coverImageUrl) {
+        try {
+          const cover = await fetch(coverImageUrl);
+          if (!cover.ok) throw new Error(`Couldn't download the cover image (HTTP ${cover.status})`);
+          const coverBytes = Buffer.from(await cover.arrayBuffer());
+          await new YouTubeClient(input.credentials.accessToken).setThumbnail(data.id, coverBytes, cover.headers.get('content-type') || 'image/jpeg');
+          executionPlan.push({ step: 'set_thumbnail', status: 'completed', providerStepId: data.id });
+        } catch (thumbError: any) {
+          executionPlan.push({ step: 'set_thumbnail', status: 'failed', providerStepId: data.id, error: thumbError.message });
+        }
+      }
       const playlistId = options.playlistId as string | undefined;
       if (playlistId) {
         try {

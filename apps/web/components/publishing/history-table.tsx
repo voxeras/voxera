@@ -1,10 +1,13 @@
 'use client';
 
+import { T } from '@/components/i18n/t';
+import { useI18n } from '@/lib/i18n/provider';
 import * as React from 'react';
 import { ProviderBadge, PublicationStatusBadge, Button, EmptyState } from '@voxera/ui';
 import { AttemptHistoryModal } from './attempt-history-modal';
 import { publicationsApi } from '../../lib/api/publications';
 import { PromotePanel } from '../ads/promote-panel';
+import { fmt } from '../../lib/i18n/format';
 
 export interface HistoryTableProps {
   publications: any[];
@@ -18,13 +21,14 @@ export function HistoryTable({
   insightsById?: Record<string, { reach?: number; likes?: number; comments?: number; error?: string }>;
   clicksByCode?: Record<string, number>;
 }) {
+  const { t } = useI18n();
   const [selectedPubId, setSelectedPubId] = React.useState<string | null>(null);
   const [copyNote, setCopyNote] = React.useState<string | null>(null);
 
   if (publications.length === 0) {
     return (
       <EmptyState
-        title="No Publication History"
+        title={t('ui.publishingHistoryTable.noPublicationHistory')}
         description="Completed, failed, and cancelled publication records will be logged here."
       />
     );
@@ -37,18 +41,18 @@ export function HistoryTable({
         <table className="w-full text-left text-xs">
           <thead className="border-b border-slate-200 bg-slate-50 text-[11px] font-semibold text-slate-500 dark:border-slate-800 dark:bg-slate-800/60 dark:text-slate-400">
             <tr>
-              <th className="px-4 py-3">Platform</th>
-              <th className="px-4 py-3">Content Summary</th>
-              <th className="px-4 py-3">Status</th>
-              <th className="px-4 py-3">Published At</th>
-              <th className="px-4 py-3">Results</th>
-              <th className="px-4 py-3 text-right">Actions</th>
+              <th className="px-4 py-3"><T k="ui.analyticsBenchmarks.platform" /></th>
+              <th className="px-4 py-3"><T k="ui.publishingHistoryTable.contentSummary" /></th>
+              <th className="px-4 py-3"><T k="int.status" /></th>
+              <th className="px-4 py-3"><T k="ui.publishingHistoryTable.publishedAt" /></th>
+              <th className="px-4 py-3"><T k="ui.publishingHistoryTable.results" /></th>
+              <th className="px-4 py-3 text-right"><T k="cmd.actions" /></th>
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
             {publications.map((pub) => {
               const previewText = pub.platformContent?.text || pub.contentItemId?.content?.text || 'Post copy';
-              const publishedTime = pub.publishedAt ? new Date(pub.publishedAt).toLocaleString() : 'N/A';
+              const publishedTime = pub.publishedAt ? fmt.dateTime(pub.publishedAt) : 'N/A';
 
               const stored = pub.publicationMetadata?.insights || pub.publicationMetadata?.metrics;
               const live = insightsById[pub._id];
@@ -60,9 +64,9 @@ export function HistoryTable({
               const resultText = live?.error
                 ? live.error
                 : reach != null || likes != null || comments != null
-                  ? `${Number(reach || 0).toLocaleString()} reach · ${Number(likes || 0).toLocaleString()} likes · ${Number(comments || 0).toLocaleString()} comments`
+                  ? `${fmt.number(Number(reach || 0))} reach · ${fmt.number(Number(likes || 0))} likes · ${fmt.number(Number(comments || 0))} comments`
                   : 'No results yet';
-              const resultWithClicks = clicks == null ? resultText : `${resultText} · ${clicks.toLocaleString()} clicks`;
+              const resultWithClicks = clicks == null ? resultText : `${resultText} · ${fmt.number(clicks)} clicks`;
 
               return (
                 <tr key={pub._id} className="hover:bg-slate-50/60 dark:hover:bg-slate-800/40">
@@ -88,7 +92,7 @@ export function HistoryTable({
                           rel="noreferrer"
                           className="text-primary-600 hover:underline font-semibold"
                         >
-                          View Live Post ↗
+                          <T k="ui.publishingHistoryTable.viewLivePost" />
                         </a>
                       )}
                       <PromotePanel
@@ -115,7 +119,7 @@ export function HistoryTable({
                             .catch((err: any) => setCopyNote(err.message || 'The post could not be copied.'));
                         }}
                       >
-                        Copy
+                        <T k="ui.influencers.copy" />
                       </Button>
                       <Button
                         variant="ghost"
@@ -123,7 +127,7 @@ export function HistoryTable({
                         onClick={() => setSelectedPubId(pub._id)}
                         className="text-[11px]"
                       >
-                        Logs
+                        <T k="ui.publishingHistoryTable.logs" />
                       </Button>
                     </div>
                   </td>

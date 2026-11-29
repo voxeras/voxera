@@ -1,3 +1,5 @@
+import crypto from 'crypto';
+
 /** Zendesk Support API (API-token auth: "{email}/token:{token}"). */
 export interface ZendeskCredentials {
   subdomain: string;
@@ -71,4 +73,72 @@ export class ZendeskClient {
     const { ticket } = await this.request<{ ticket: { id: number; status: string; subject: string; updated_at: string; assignee_id: number | null } }>(`/tickets/${id}.json`);
     return ticket;
   }
+
+  /** Solve or update a ticket, with an optional private comment. */
+  async updateTicket(id: number | string, input: { status?: string; privateComment?: string }) {
+    const { ticket } = await this.request<{ ticket: { id: number; status: string } }>(`/tickets/${id}.json`, {
+      method: 'PUT',
+      body: JSON.stringify({
+        ticket: { ...(input.status ? { status: input.status } : {}), ...(input.privateComment ? { comment: { body: input.privateComment, public: false } } : {}) },
+      }),
+    });
+    return ticket;
+  }
+
+  /**
+   * Two-way sync: a webhook pointing at Voxera, and a trigger that calls it when a Voxera ticket
+   * (tagged "voxera") changes status or gets a public reply. Returns what we must keep to verify
+   * and later remove them.
+   */
+  async setupSync(endpoint: string) {
+    const { webhook } = await this.request<{ webhook: { id: string } }>('/webhooks', {
+      method: 'POST',
+      body: JSON.stringify({
+        webhook: { name: 'Voxera ticket sync', endpoint, http_method: 'POST', request_format: 'json', status: 'active', subscriptions: ['conditional_ticket_events'] },
+      }),
+    });
+    const { signing_secret } = await this.request<{ signing_secret: { secret: string } }>(`/webhooks/${webhook.id}/signing_secret`);
+    const { trigger } = await this.request<{ trigger: { id: number } }>('/triggers.json', {
+      method: 'POST',
+      body: JSON.stringify({
+        trigger: {
+          title: 'Voxera: sync ticket changes',
+          conditions: {
+            all: [
+              { field: 'update_type', operator: 'is', value: 'Change' },
+              { field: 'current_tags', operator: 'includes', value: 'voxera' },
+            ],
+            any: [
+              { field: 'status', operator: 'changed' },
+              { field: 'comment_is_public', operator: 'is', value: 'true' },
+            ],
+          },
+          actions: [{ field: 'notification_webhook', value: [webhook.id, ZENDESK_SYNC_BODY] }],
+        },
+      }),
+    });
+    return { webhookId: webhook.id, triggerId: trigger.id, signingSecret: signing_secret.secret };
+  }
+
+  async removeSync(webhookId?: string, triggerId?: number) {
+    if (triggerId) await this.request(`/triggers/${triggerId}.json`, { method: 'DELETE' }).catch(() => undefined);
+    if (webhookId) await this.request(`/webhooks/${webhookId}`, { method: 'DELETE' }).catch(() => undefined);
+  }
+}
+
+/** The JSON Zendesk sends us. Zendesk escapes placeholders for JSON bodies. */
+export const ZENDESK_SYNC_BODY = JSON.stringify({
+  ticket_id: '{{ticket.id}}',
+  external_id: '{{ticket.external_id}}',
+  status: '{{ticket.status}}',
+  comment: '{{ticket.latest_public_comment}}',
+});
+
+/** Zendesk signs base64(HMAC-SHA256(secret, timestamp + body)). */
+export function verifyZendeskSignature(secret: string, timestamp: string | undefined, rawBody: Buffer | string | undefined, signature: string | undefined) {
+  if (!secret || !timestamp || !signature || rawBody == null) return false;
+  const expected = crypto.createHmac('sha256', secret).update(timestamp + rawBody.toString()).digest('base64');
+  const a = Buffer.from(expected);
+  const b = Buffer.from(signature);
+  return a.length === b.length && crypto.timingSafeEqual(a, b);
 }

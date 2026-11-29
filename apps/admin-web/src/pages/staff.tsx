@@ -4,12 +4,61 @@ import { api, notify, Button, Card, ErrorState, Field, Input, Loading, PageHeade
 
 interface StaffRow { id: string; email: string; name: string; roles: StaffRole[]; totpEnabled: boolean; status: 'active' | 'disabled'; lastLoginAt?: string }
 
+interface AccessReview {
+  generatedAt: string;
+  summary: { accounts: number; active: number; superadmins: number; withoutTwoFactor: number; dormant: number };
+  rows: Array<Record<string, string>>;
+}
+
+const csvCell = (v: string) => (/[",\n]/.test(v) || /^[=+\-@]/.test(v) ? `"${(/^[=+\-@]/.test(v) ? `'${v}` : v).replace(/"/g, '""')}"` : v);
+
+/** Quarterly access review for SOC 2: download as CSV and file it with the evidence. */
+function AccessReviewCard() {
+  const [busy, setBusy] = React.useState(false);
+  const [summary, setSummary] = React.useState<AccessReview['summary'] | null>(null);
+  const download = async () => {
+    setBusy(true);
+    try {
+      const review = await api.get<AccessReview>('/api/staff/access-review');
+      setSummary(review.summary);
+      const head = ['email', 'name', 'roles', 'status', 'twoFactor', 'lastLoginAt', 'createdAt', 'flags'];
+      const csv = [head.join(','), ...review.rows.map((r) => head.map((h) => csvCell(String(r[h] ?? ''))).join(','))].join('\n') + '\n';
+      const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }));
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `staff-access-review-${review.generatedAt.slice(0, 10)}.csv`;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    } catch (e) {
+      notify.error(errorMessage(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <Card title="Access review">
+      <p className="text-xs text-slate-500">Every quarter: download, check each person still needs their roles, fix anything flagged, and file the CSV with the SOC 2 evidence.</p>
+      {summary ? (
+        <p className="mt-2 text-xs">
+          {summary.active} active · {summary.superadmins} superadmin · <span className={summary.withoutTwoFactor ? 'font-semibold text-red-600' : ''}>{summary.withoutTwoFactor} without 2FA</span> ·{' '}
+          <span className={summary.dormant ? 'font-semibold text-amber-700' : ''}>{summary.dormant} dormant</span>
+        </p>
+      ) : null}
+      <div className="mt-3">
+        <Button size="sm" disabled={busy} onClick={() => void download()}>
+          Download access review (CSV)
+        </Button>
+      </div>
+    </Card>
+  );
+}
+
 const ROLES: Array<{ role: StaffRole; help: string }> = [
   { role: 'superadmin', help: 'Everything, including staff' },
   { role: 'engineer', help: 'Admin console' },
   { role: 'support', help: 'Ops CRM, notes and tickets' },
   { role: 'sales', help: 'Ops CRM and leads' },
-  { role: 'finance', help: 'Ops plans and subscriptions' },
+  { role: 'finance', help: 'Ops plans and subscriptions; admin Vendors (budgets, bills)' },
 ];
 
 export function StaffPage() {
@@ -38,6 +87,9 @@ export function StaffPage() {
   return (
     <>
       <PageHeader title="Staff" description="Who can sign in to the admin and ops consoles. Changing roles or disabling someone signs them out everywhere." />
+      <div className="mb-6 max-w-xl">
+        <AccessReviewCard />
+      </div>
       <div className="grid gap-6 xl:grid-cols-[1fr_360px]">
         <div>
           {list.isLoading ? (

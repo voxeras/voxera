@@ -1,5 +1,6 @@
 'use client';
 
+import { T } from '@/components/i18n/t';
 import * as React from 'react';
 import Link from 'next/link';
 import { Button } from '@voxera/ui';
@@ -99,18 +100,18 @@ export default function Page() {
               V
             </div>
             <div className="flex items-center gap-1.5">
-              <span className="text-lg font-black tracking-tight text-white">Voxera</span>
+              <span className="text-lg font-black tracking-tight text-white">{'Voxera'}</span>
               <span className="rounded-full bg-indigo-500/10 border border-indigo-500/30 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-indigo-400">
-                SaaS
+                <T k="ui.page.saas" />
               </span>
             </div>
           </Link>
 
           <nav className="hidden md:flex items-center gap-6 text-xs font-medium text-slate-300">
-            <a href="#features" className="hover:text-white transition">Features</a>
-            <a href="#preview" className="hover:text-white transition">Live Studio</a>
-            <a href="#platforms" className="hover:text-white transition">Platforms</a>
-            <a href="#pricing" className="hover:text-white transition">Pricing</a>
+            <a href="#features" className="hover:text-white transition"><T k="ui.page.features" /></a>
+            <a href="#preview" className="hover:text-white transition"><T k="ui.page.liveStudio" /></a>
+            <a href="#platforms" className="hover:text-white transition"><T k="ui.page.platforms" /></a>
+            <a href="#pricing" className="hover:text-white transition"><T k="ui.page.pricing" /></a>
           </nav>
 
           <div className="flex items-center gap-3">
@@ -119,23 +120,23 @@ export default function Page() {
               <>
                 <Link href="/home">
                   <Button variant="default" size="sm" className="bg-indigo-600 hover:bg-indigo-500 text-white font-semibold shadow-lg shadow-indigo-500/25 rounded-xl">
-                    Dashboard &rarr;
+                    <T k="ui.page.dashboardRarr" />
                   </Button>
                 </Link>
                 <Button variant="ghost" size="sm" onClick={() => logout()} className="text-slate-400 hover:text-white">
-                  Sign Out
+                  <T k="ui.page.signOut" />
                 </Button>
               </>
             ) : (
               <>
                 <Link href="/login">
                   <Button variant="ghost" size="sm" className="text-slate-300 hover:text-white text-xs">
-                    Sign In
+                    <T k="ui.page.signIn" />
                   </Button>
                 </Link>
                 <Link href="/register">
                   <Button variant="default" size="sm" className="bg-gradient-to-r from-indigo-500 to-purple-600 hover:from-indigo-400 hover:to-purple-500 text-white font-semibold shadow-lg shadow-indigo-500/25 rounded-xl text-xs">
-                    Get Started Free
+                    <T k="ui.page.getStartedFree" />
                   </Button>
                 </Link>
               </>
@@ -151,37 +152,37 @@ export default function Page() {
             <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-indigo-400 opacity-75"></span>
             <span className="relative inline-flex rounded-full h-2 w-2 bg-indigo-500"></span>
           </span>
-          Next-Gen Social Media Engine for Modern Brands
+          <T k="ui.page.nextGenSocialMediaEngine" />
         </div>
 
         <h1 className="text-4xl sm:text-6xl lg:text-7xl font-black tracking-tight text-white max-w-4xl mb-8 leading-[1.1]">
-          Orchestrate Social Growth <br />
+          <T k="ui.page.orchestrateSocialGrowth" />{' '}<br />
           <span className="bg-gradient-to-r from-indigo-400 via-purple-400 to-pink-400 bg-clip-text text-transparent">
-            With Enterprise Precision
+            <T k="ui.page.withEnterprisePrecision" />
           </span>
         </h1>
 
         <p className="text-base sm:text-xl text-slate-400 max-w-2xl mb-10 leading-relaxed font-normal">
-          The all-in-one command center for multi-platform publishing, timezone-aware scheduling, AI virality optimization, and unified team collaboration.
+          <T k="ui.page.theAllInOneCommand" />
         </p>
 
         <div className="flex flex-wrap items-center justify-center gap-4 mb-16">
           {isAuthenticated ? (
             <Link href="/home">
               <Button size="lg" className="h-12 px-8 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold shadow-xl shadow-indigo-600/30 text-sm">
-                Open Your Command Center &rarr;
+                <T k="ui.page.openYourCommandCenterRarr" />
               </Button>
             </Link>
           ) : (
             <>
               <Link href="/register">
                 <Button size="lg" className="h-12 px-8 rounded-xl bg-gradient-to-r from-indigo-500 via-purple-500 to-pink-500 hover:opacity-95 text-white font-bold shadow-xl shadow-indigo-500/30 text-sm transition transform hover:-translate-y-0.5">
-                  Start Free 14-Day Trial &rarr;
+                  <T k="ui.page.startFree14DayTrial" />
                 </Button>
               </Link>
               <Link href="/login">
                 <Button variant="outline" size="lg" className="h-12 px-7 rounded-xl border-white/10 bg-slate-900/60 hover:bg-slate-800 text-slate-200 text-sm font-semibold backdrop-blur-md">
-                  Sign In
+                  <T k="ui.page.signIn" />
                 </Button>
               </Link>
             </>
@@ -189,23 +190,23 @@ export default function Page() {
         </div>
 
         <div id="preview" className="w-full max-w-5xl rounded-3xl border border-white/10 bg-slate-900/80 p-6 sm:p-8 backdrop-blur-2xl shadow-2xl shadow-indigo-950/50 text-left mb-24">
-          <p className="text-[10px] font-extrabold uppercase tracking-widest text-indigo-300">The desk</p>
-          <h2 className="mt-2 text-xl font-bold text-white sm:text-2xl">Compose, schedule, and engage from one workspace.</h2>
+          <p className="text-[10px] font-extrabold uppercase tracking-widest text-indigo-300"><T k="ui.page.theDesk" /></p>
+          <h2 className="mt-2 text-xl font-bold text-white sm:text-2xl"><T k="ui.page.composeScheduleAndEngageFrom" /></h2>
           <p className="mt-2 max-w-2xl text-sm text-slate-400">
-            Sign in to write a real post, attach library media, and publish to the accounts you connected. This page does not invent captions or engagement.
+            <T k="ui.page.signInToWriteA" />
           </p>
           <div className="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-3">
             <div className="rounded-2xl border border-white/10 bg-slate-950/60 p-4">
-              <h3 className="text-sm font-bold text-white">Publish</h3>
-              <p className="mt-1 text-xs text-slate-400">Draft, schedule, queue, and history for the networks you connect.</p>
+              <h3 className="text-sm font-bold text-white"><T k="section.publish" /></h3>
+              <p className="mt-1 text-xs text-slate-400"><T k="ui.page.draftScheduleQueueAndHistory" /></p>
             </div>
             <div className="rounded-2xl border border-white/10 bg-slate-950/60 p-4">
-              <h3 className="text-sm font-bold text-white">Engage</h3>
-              <p className="mt-1 text-xs text-slate-400">Inbox, approvals, and listening from the same APIs the desk uses every day.</p>
+              <h3 className="text-sm font-bold text-white"><T k="section.engage" /></h3>
+              <p className="mt-1 text-xs text-slate-400"><T k="ui.page.inboxApprovalsAndListeningFrom" /></p>
             </div>
             <div className="rounded-2xl border border-white/10 bg-slate-950/60 p-4">
-              <h3 className="text-sm font-bold text-white">Govern</h3>
-              <p className="mt-1 text-xs text-slate-400">Team roles, billing, and enterprise SSO when your organization configures them.</p>
+              <h3 className="text-sm font-bold text-white"><T k="ui.page.govern" /></h3>
+              <p className="mt-1 text-xs text-slate-400"><T k="ui.page.teamRolesBillingAndEnterprise" /></p>
             </div>
           </div>
         </div>
@@ -214,10 +215,10 @@ export default function Page() {
         <div id="platforms" className="w-full mb-24">
           <div className="text-center mb-8">
             <span className="text-xs font-bold uppercase tracking-wider text-indigo-400 block mb-2">
-              Omnichannel Reach
+              <T k="ui.page.omnichannelReach" />
             </span>
             <h2 className="text-2xl sm:text-3xl font-bold text-white">
-              Native integrations with 14 networks
+              <T k="ui.page.nativeIntegrationsWith14Networks" />
             </h2>
           </div>
 
@@ -241,10 +242,10 @@ export default function Page() {
         <div id="features" className="w-full mb-24">
           <div className="text-center mb-10">
             <span className="text-xs font-bold uppercase tracking-wider text-indigo-400 block mb-2">
-              Core Capabilities
+              <T k="ui.page.coreCapabilities" />
             </span>
             <h2 className="text-2xl sm:text-4xl font-bold text-white">
-              Engineered for Speed, Scale & Precision
+              <T k="ui.page.engineeredForSpeedScalePrecision" />
             </h2>
           </div>
 
@@ -275,15 +276,15 @@ export default function Page() {
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-6 text-center">
             <div>
               <div className="text-2xl sm:text-3xl font-black text-white">14 networks</div>
-              <p className="text-xs text-slate-400 font-semibold mt-1">The studios the desk actually ships</p>
+              <p className="text-xs text-slate-400 font-semibold mt-1"><T k="ui.page.theStudiosTheDeskActually" /></p>
             </div>
             <div>
-              <div className="text-2xl sm:text-3xl font-black text-indigo-400">One workspace</div>
-              <p className="text-xs text-slate-400 font-semibold mt-1">Compose, calendar, inbox, approvals</p>
+              <div className="text-2xl sm:text-3xl font-black text-indigo-400"><T k="ui.page.oneWorkspace" /></div>
+              <p className="text-xs text-slate-400 font-semibold mt-1"><T k="ui.page.composeCalendarInboxApprovals" /></p>
             </div>
             <div>
-              <div className="text-2xl sm:text-3xl font-black text-purple-400">Real data only</div>
-              <p className="text-xs text-slate-400 font-semibold mt-1">What you type or a network returns</p>
+              <div className="text-2xl sm:text-3xl font-black text-purple-400"><T k="ui.page.realDataOnly" /></div>
+              <p className="text-xs text-slate-400 font-semibold mt-1"><T k="ui.page.whatYouTypeOrA" /></p>
             </div>
           </div>
         </div>
@@ -291,10 +292,10 @@ export default function Page() {
         {/* Pricing Section */}
         <div id="pricing" className="w-full mb-20 text-center">
           <span className="text-xs font-bold uppercase tracking-wider text-indigo-400 block mb-2">
-            Transparent Pricing
+            <T k="ui.page.transparentPricing" />
           </span>
           <h2 className="text-2xl sm:text-4xl font-bold text-white mb-6">
-            Simple, Scalable Plans for Every Team
+            <T k="ui.page.simpleScalablePlansForEvery" />
           </h2>
 
           <div className="inline-flex items-center rounded-full border border-white/10 bg-slate-900/80 p-1 mb-10">
@@ -305,7 +306,7 @@ export default function Page() {
                 billingCycle === 'monthly' ? 'bg-indigo-600 text-white shadow-xs' : 'text-slate-400'
               }`}
             >
-              Monthly
+              <T k="ui.settingsBilling.monthly" />
             </button>
             <button
               type="button"
@@ -314,7 +315,7 @@ export default function Page() {
                 billingCycle === 'yearly' ? 'bg-indigo-600 text-white shadow-xs' : 'text-slate-400'
               }`}
             >
-              <span>Annual</span>
+              <span><T k="ui.settingsBilling.annual" /></span>
               <span className="rounded-full bg-emerald-500/20 text-emerald-400 px-1.5 py-0.2 text-[9px]">Save {LANDING_YEARLY_SAVINGS}%</span>
             </button>
           </div>
@@ -334,7 +335,7 @@ export default function Page() {
                 >
                   {highlighted && (
                     <div className="absolute -top-3 left-1/2 -translate-x-1/2 rounded-full bg-indigo-500 px-3 py-0.5 text-[10px] font-extrabold uppercase tracking-widest text-white shadow-md">
-                      Most Popular
+                      <T k="ui.page.mostPopular" />
                     </div>
                   )}
                   <div>
@@ -382,15 +383,15 @@ export default function Page() {
         <div className="w-full rounded-3xl border border-indigo-500/30 bg-gradient-to-r from-indigo-900/40 via-purple-900/30 to-pink-900/40 p-8 sm:p-14 text-center relative overflow-hidden">
           <div className="relative z-10 max-w-2xl mx-auto space-y-6">
             <h3 className="text-3xl sm:text-5xl font-black text-white tracking-tight">
-              Ready to Upgrade Your Social Media Stack?
+              <T k="ui.page.readyToUpgradeYourSocial" />
             </h3>
             <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
-              Join leading marketing teams and scale your audience with enterprise precision.
+              <T k="ui.page.joinLeadingMarketingTeamsAnd" />
             </p>
             <div className="pt-2">
               <Link href="/register">
                 <Button size="lg" className="h-12 px-8 rounded-xl bg-white text-slate-950 hover:bg-slate-100 font-bold shadow-2xl text-sm">
-                  Get Started for Free &rarr;
+                  <T k="ui.page.getStartedForFreeRarr" />
                 </Button>
               </Link>
             </div>
@@ -405,15 +406,15 @@ export default function Page() {
             <div className="flex h-6 w-6 items-center justify-center rounded-lg bg-indigo-600 text-white font-black text-[10px]">
               V
             </div>
-            <span className="font-bold text-slate-300">Voxera</span>
+            <span className="font-bold text-slate-300">{'Voxera'}</span>
             <span>&copy; {new Date().getFullYear()} Voxera SaaS. All rights reserved.</span>
           </div>
           <nav className="flex items-center gap-5">
-            <Link href="/privacy" className="text-slate-400 hover:text-white">Privacy</Link>
-            <Link href="/terms" className="text-slate-400 hover:text-white">Terms</Link>
-            <Link href="/data-deletion" className="text-slate-400 hover:text-white">Data deletion</Link>
+            <Link href="/privacy" className="text-slate-400 hover:text-white"><T k="ui.pinterest.privacy" /></Link>
+            <Link href="/terms" className="text-slate-400 hover:text-white"><T k="ui.layout.terms" /></Link>
+            <Link href="/data-deletion" className="text-slate-400 hover:text-white"><T k="ui.layout.dataDeletion" /></Link>
             <Link href="/login" className="text-slate-400 font-medium hover:text-white">
-              Sign in
+              <T k="auth.signIn" />
             </Link>
           </nav>
         </div>

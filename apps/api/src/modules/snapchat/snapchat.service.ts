@@ -8,7 +8,7 @@ import type { EncryptedField } from '@voxera/types';
 export class SnapchatService {
   async status(organizationId: string, workspaceId: string) {
     if (!snapchatReady()) {
-      const partner = await queryDataPartner({ kind: 'snapchat', query: organizationId, providers: ['snapchat'] });
+      const partner = await queryDataPartner({ kind: 'snapchat', query: organizationId, providers: ['snapchat'], organizationId });
       return {
         available: false,
         connected: false,

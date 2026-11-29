@@ -1,12 +1,16 @@
 'use client';
 
+import { T } from '@/components/i18n/t';
+import { useI18n } from '@/lib/i18n/provider';
 import * as React from 'react';
 import Link from 'next/link';
 import { inboxApi } from '../../../../lib/api/inbox';
 import type { InboxContact } from '../../../../features/inbox/types/inbox.types';
 import { Button, EmptyState, Input, Spinner } from '@voxera/ui';
+import { fmt } from '../../../../lib/i18n/format';
 
 export default function InboxContactsPage() {
+  const { t } = useI18n();
   const [contacts, setContacts] = React.useState<InboxContact[]>([]);
   const [loading, setLoading] = React.useState(true);
   const [error, setError] = React.useState<string | null>(null);
@@ -72,9 +76,9 @@ export default function InboxContactsPage() {
           <Link href="/inbox" className="text-sm text-slate-500 hover:text-slate-700 dark:hover:text-slate-300">
             ← Inbox
           </Link>
-          <h1 className="mt-2 text-2xl font-semibold tracking-tight text-slate-900 dark:text-white">Contacts</h1>
+          <h1 className="mt-2 text-2xl font-semibold tracking-tight text-slate-900 dark:text-white"><T k="nav.contacts" /></h1>
           <p className="mt-1 max-w-2xl text-sm text-slate-500 dark:text-slate-400">
-            People who already wrote in. Stage, company, tags, and notes save on the contact. HubSpot updates only when a real email is stored.
+            <T k="ui.inboxContacts.peopleWhoAlreadyWroteIn" />
           </p>
         </div>
       </div>
@@ -86,7 +90,7 @@ export default function InboxContactsPage() {
           <Spinner size="md" color="primary" />
         </div>
       ) : contacts.length === 0 ? (
-        <EmptyState title="No contacts yet" description="Contacts appear after a conversation lands in the inbox." />
+        <EmptyState title={t('ui.inboxContacts.noContactsYet')} description="Contacts appear after a conversation lands in the inbox." />
       ) : (
         <div className="grid gap-6 lg:grid-cols-[1fr_20rem]">
           <div className="space-y-3">
@@ -109,7 +113,7 @@ export default function InboxContactsPage() {
                 </div>
                 <p className="mt-1 text-xs text-slate-500">@{contact.handle}</p>
                 <p className="mt-2 text-xs text-slate-400">
-                  Last message {new Date(contact.lastMessageAt).toLocaleString()}
+                  Last message {fmt.dateTime(contact.lastMessageAt)}
                 </p>
                 {contact.tags.length > 0 ? (
                   <p className="mt-2 text-xs text-slate-500">{contact.tags.join(' · ')}</p>
@@ -125,23 +129,23 @@ export default function InboxContactsPage() {
                   <p className="text-xs text-slate-500">@{selected.handle}</p>
                 </div>
                 <label className="block text-sm font-medium text-slate-700 dark:text-slate-300">
-                  Stage
+                  <T k="ui.inboxContacts.stage" />
                   <select
                     value={stage}
                     onChange={(event) => setStage(event.target.value as InboxContact['stage'])}
                     className="mt-1 w-full rounded-lg border border-slate-300 bg-white p-2.5 text-sm dark:border-slate-700 dark:bg-slate-950"
                   >
-                    <option value="open">open</option>
-                    <option value="pending">pending</option>
-                    <option value="waiting">waiting</option>
-                    <option value="resolved">resolved</option>
+                    <option value="open"><T k="ui.inboxContacts.open" /></option>
+                    <option value="pending"><T k="ui.inboxContacts.pending" /></option>
+                    <option value="waiting"><T k="ui.inboxContacts.waiting" /></option>
+                    <option value="resolved"><T k="ui.inboxContacts.resolved" /></option>
                   </select>
                 </label>
-                <Input label="Company" value={company} onChange={(event) => setCompany(event.target.value)} fullWidth />
-                <Input label="Email" value={email} onChange={(event) => setEmail(event.target.value)} placeholder="Needed for HubSpot" fullWidth />
-                <Input label="Tags" value={tags} onChange={(event) => setTags(event.target.value)} placeholder="vip, press" fullWidth />
+                <Input label={t('crm.company')} value={company} onChange={(event) => setCompany(event.target.value)} fullWidth />
+                <Input label={t('auth.email')} value={email} onChange={(event) => setEmail(event.target.value)} placeholder={t('ui.inboxContacts.neededForHubspot')} fullWidth />
+                <Input label={t('ui.inboxContacts.tags')} value={tags} onChange={(event) => setTags(event.target.value)} placeholder={t('ui.inboxContacts.vipPress')} fullWidth />
                 <label className="block text-sm font-medium text-slate-700 dark:text-slate-300">
-                  Notes
+                  <T k="ui.contentContentId.notes" />
                   <textarea
                     value={notes}
                     onChange={(event) => setNotes(event.target.value)}
@@ -154,22 +158,22 @@ export default function InboxContactsPage() {
                 </Button>
                 {selected.cases && selected.cases.length > 0 ? (
                   <div className="space-y-2">
-                    <p className="text-xs font-medium text-slate-500">Open cases</p>
+                    <p className="text-xs font-medium text-slate-500"><T k="ui.inboxContacts.openCases" /></p>
                     {selected.cases.map((item) => (
                       <Link key={item.id} href={`/inbox/${item.id}`} className="block text-xs text-slate-500">
                         {item.status} · {item.priority}
-                        {item.dueAt ? ` · due ${new Date(item.dueAt).toLocaleDateString()}` : ''}
+                        {item.dueAt ? ` · due ${fmt.date(item.dueAt)}` : ''}
                       </Link>
                     ))}
                   </div>
                 ) : (
                   <Link href={`/inbox/${selected.conversationId}`} className="block text-xs text-slate-500">
-                    Open latest conversation
+                    <T k="ui.inboxContacts.openLatestConversation" />
                   </Link>
                 )}
               </div>
             ) : (
-              <p className="text-sm text-slate-500">Select a contact to edit tags or notes.</p>
+              <p className="text-sm text-slate-500"><T k="ui.inboxContacts.selectAContactToEdit" /></p>
             )}
           </div>
         </div>

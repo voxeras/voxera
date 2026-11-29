@@ -28,7 +28,7 @@ export function AuthShell({
           <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-gradient-to-tr from-indigo-500 to-violet-500 text-sm font-semibold shadow-lg shadow-indigo-500/30">
             V
           </span>
-          <span className="text-lg font-semibold tracking-tight">Voxera</span>
+          <span className="text-lg font-semibold tracking-tight">{'Voxera'}</span>
         </Link>
         <div className="relative z-10 max-w-md space-y-6">
           <p className="text-3xl font-semibold leading-tight tracking-tight text-balance">
@@ -61,7 +61,7 @@ export function AuthShell({
           <div className="lg:hidden">
             <Link href="/" className="inline-flex items-center gap-2">
               <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-indigo-600 text-sm font-semibold text-white">V</span>
-              <span className="font-semibold tracking-tight text-slate-900 dark:text-white">Voxera</span>
+              <span className="font-semibold tracking-tight text-slate-900 dark:text-white">{'Voxera'}</span>
             </Link>
           </div>
           <div>

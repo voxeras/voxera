@@ -4,10 +4,15 @@ import * as React from 'react';
 import { notify } from '../../../lib/feedback/notify';
 import { Button } from '@voxera/ui';
 import { adsApi, type AdAccountRecord, type AdCampaignRecord } from '../../../lib/api/ads';
+import { AdsResults } from '../../../features/ads/ads-results';
+import { fmt } from '../../../lib/i18n/format';
+import { T } from '../../../components/i18n/t';
+import { useI18n } from '../../../lib/i18n/provider';
 
 const PROVIDERS = ['youtube', 'facebook', 'instagram', 'tiktok', 'linkedin', 'x', 'pinterest'];
 
 export default function AdsPage() {
+  const { t } = useI18n();
   const [accounts, setAccounts] = React.useState<AdAccountRecord[]>([]);
   const [provider, setProvider] = React.useState('youtube');
   const [externalAccountId, setExternalAccountId] = React.useState('');
@@ -25,7 +30,9 @@ export default function AdsPage() {
   const [pixelId, setPixelId] = React.useState('');
   const [insights, setInsights] = React.useState<Record<string, { insights: Record<string, number> | null; note: string | null }>>({});
 
+  const [refreshKey, setRefreshKey] = React.useState(0);
   const load = React.useCallback(() => {
+    setRefreshKey((k) => k + 1);
     adsApi.listAccounts().then(setAccounts).catch(() => setAccounts([]));
     adsApi.listCampaigns().then(setCampaigns).catch(() => setCampaigns([]));
   }, []);
@@ -37,12 +44,12 @@ export default function AdsPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-semibold tracking-tight text-slate-900 dark:text-white">Ads</h1>
+        <h1 className="text-2xl font-semibold tracking-tight text-slate-900 dark:text-white"><T k="adsPage.title" /></h1>
         <p className="mt-1 max-w-2xl text-sm text-slate-500">
-          An ads account is separate from the account that publishes posts. The token is saved encrypted and is not shown again.
-          Threads cannot be saved here.
+          <T k="adsPage.intro" />
         </p>
       </div>
+      <AdsResults refreshKey={refreshKey} />
       <form
         className="flex flex-wrap items-end gap-2 rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900"
         onSubmit={async (event) => {
@@ -64,7 +71,7 @@ export default function AdsPage() {
         }}
       >
         <label className="text-xs text-slate-500">
-          Network
+          <T k="adsPage.network" />
           <select
             value={provider}
             onChange={(event) => setProvider(event.target.value)}
@@ -78,7 +85,7 @@ export default function AdsPage() {
           </select>
         </label>
         <label className="text-xs text-slate-500">
-          Ads account id
+          <T k="adsPage.accountId" />
           <input
             value={externalAccountId}
             onChange={(event) => setExternalAccountId(event.target.value)}
@@ -87,7 +94,7 @@ export default function AdsPage() {
           />
         </label>
         <label className="text-xs text-slate-500">
-          Access token
+          <T k="adsPage.token" />
           <input
             type="password"
             value={accessToken}
@@ -97,12 +104,12 @@ export default function AdsPage() {
           />
         </label>
         <Button size="sm" type="submit">
-          Save ads account
+          <T k="adsPage.saveAccount" />
         </Button>
         {note ? <p className="text-xs text-slate-500">{note}</p> : null}
       </form>
       <ul className="space-y-2">
-        {accounts.length === 0 ? <li className="text-sm text-slate-500">No ads accounts yet.</li> : null}
+        {accounts.length === 0 ? <li className="text-sm text-slate-500"><T k="adsPage.noAccounts" /></li> : null}
         {accounts.map((account) => (
           <li
             key={account.id}
@@ -111,12 +118,12 @@ export default function AdsPage() {
             <span className="flex flex-wrap items-center gap-2">
               {account.provider} · {account.externalAccountId}
               <label className="flex items-center gap-1 text-xs text-slate-500">
-                Approval above
+                <T k="adsPage.approvalAbove" />
                 <input
                   type="number"
                   min={0}
                   defaultValue={account.approvalThreshold || 0}
-                  aria-label="Spend that needs approval"
+                  aria-label={t('adsPage.spendNeedsApproval')}
                   className="w-24 rounded-lg border border-slate-200 bg-transparent px-2 py-1 dark:border-slate-700"
                   onBlur={(e) =>
                     adsApi
@@ -133,7 +140,7 @@ export default function AdsPage() {
               type="button"
               onClick={() => adsApi.removeAccount(account.id).then(load).catch((err) => setNote(err.message))}
             >
-              Remove
+              <T k="common.remove" />
             </Button>
           </li>
         ))}
@@ -169,9 +176,9 @@ export default function AdsPage() {
           }
         }}
       >
-        <h2 className="text-sm font-bold">Create a paused campaign</h2>
+        <h2 className="text-sm font-bold"><T k="adsPage.createPaused" /></h2>
         <p className="text-xs text-slate-500">
-          Lookalikes are not built here. Paste a network audience id or pixel id if the network already has one. Two source ids create two rows.
+          <T k="adsPage.lookalikeNote" />
         </p>
         <div className="flex flex-wrap gap-2">
           <select
@@ -180,7 +187,7 @@ export default function AdsPage() {
             className="rounded-lg border border-slate-200 px-2 py-1.5 text-sm dark:border-slate-700"
             required
           >
-            <option value="">Ads account</option>
+            <option value=""><T k="adsPage.account" /></option>
             {accounts.map((account) => (
               <option key={account.id} value={account.id}>
                 {account.provider} · {account.externalAccountId}
@@ -190,62 +197,62 @@ export default function AdsPage() {
           <input
             value={campaignName}
             onChange={(event) => setCampaignName(event.target.value)}
-            placeholder="Name"
+            placeholder={t('adsPage.name')}
             required
             className="rounded-lg border border-slate-200 px-2 py-1.5 text-sm dark:border-slate-700"
           />
           <input
             value={budget}
             onChange={(event) => setBudget(event.target.value)}
-            placeholder="Daily budget"
+            placeholder={t('adsPage.dailyBudget')}
             required
             className="w-28 rounded-lg border border-slate-200 px-2 py-1.5 text-sm dark:border-slate-700"
           />
           <input
             value={objective}
             onChange={(event) => setObjective(event.target.value)}
-            placeholder="Objective"
+            placeholder={t('adsPage.objective')}
             className="rounded-lg border border-slate-200 px-2 py-1.5 text-sm dark:border-slate-700"
           />
           <input
             value={country}
             onChange={(event) => setCountry(event.target.value)}
-            placeholder="Country"
+            placeholder={t('adsPage.country')}
             className="w-20 rounded-lg border border-slate-200 px-2 py-1.5 text-sm dark:border-slate-700"
           />
           <input
             value={sourceId}
             onChange={(event) => setSourceId(event.target.value)}
-            placeholder="Post / video id A"
+            placeholder={t('adsPage.sourceA')}
             required
             className="rounded-lg border border-slate-200 px-2 py-1.5 text-sm dark:border-slate-700"
           />
           <input
             value={sourceIdB}
             onChange={(event) => setSourceIdB(event.target.value)}
-            placeholder="Optional B id"
+            placeholder={t('adsPage.sourceB')}
             className="rounded-lg border border-slate-200 px-2 py-1.5 text-sm dark:border-slate-700"
           />
           <input
             value={audienceId}
             onChange={(event) => setAudienceId(event.target.value)}
-            placeholder="Pasted audience id"
+            placeholder={t('adsPage.audience')}
             className="rounded-lg border border-slate-200 px-2 py-1.5 text-sm dark:border-slate-700"
           />
           <input
             value={pixelId}
             onChange={(event) => setPixelId(event.target.value)}
-            placeholder="Pasted pixel id"
+            placeholder={t('adsPage.pixel')}
             className="rounded-lg border border-slate-200 px-2 py-1.5 text-sm dark:border-slate-700"
           />
           <Button size="sm" type="submit">
-            Create paused
+            <T k="adsPage.createPausedShort" />
           </Button>
         </div>
       </form>
 
       <ul className="space-y-2">
-        {campaigns.length === 0 ? <li className="text-sm text-slate-500">No campaigns yet.</li> : null}
+        {campaigns.length === 0 ? <li className="text-sm text-slate-500"><T k="adsPage.noCampaigns" /></li> : null}
         {campaigns.map((campaign) => (
           <li key={campaign.id} className="rounded-xl border border-slate-200 px-3 py-2 text-sm dark:border-slate-800">
             <div className="flex items-center justify-between gap-2">
@@ -253,7 +260,7 @@ export default function AdsPage() {
                 {campaign.name} · {campaign.provider} · {campaign.needsApproval ? 'needs approval' : campaign.status}
                 {campaign.country ? ` · ${campaign.country}` : ''}
                 {campaign.totalBudget ? ` · ${campaign.totalBudget} total` : ''}
-                {campaign.endsAt ? ` · ends ${new Date(campaign.endsAt).toLocaleDateString()}` : ''}
+                {campaign.endsAt ? ` · ends ${fmt.date(campaign.endsAt)}` : ''}
               </span>
               <div className="flex gap-2">
                 {campaign.needsApproval ? (
@@ -267,7 +274,7 @@ export default function AdsPage() {
                         .catch((err: Error) => notify.error(err.message))
                     }
                   >
-                    Approve spend
+                    <T k="adsPage.approveSpend" />
                   </Button>
                 ) : (
                   <Button
@@ -276,11 +283,11 @@ export default function AdsPage() {
                     type="button"
                     onClick={() => adsApi.enableCampaign(campaign.id).then(load).catch((err: Error) => notify.error(err.message))}
                   >
-                    Enable
+                    <T k="adsPage.enable" />
                   </Button>
                 )}
                 <Button size="sm" variant="outline" type="button" onClick={() => adsApi.pauseCampaign(campaign.id).then(load)}>
-                  Pause
+                  <T k="adsPage.pause" />
                 </Button>
                 <Button
                   size="sm"
@@ -292,7 +299,7 @@ export default function AdsPage() {
                       .then((result) => setInsights((current) => ({ ...current, [campaign.id]: result })))
                   }
                 >
-                  Insights
+                  <T k="adsPage.insights" />
                 </Button>
               </div>
             </div>

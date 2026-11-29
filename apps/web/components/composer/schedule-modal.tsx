@@ -1,5 +1,7 @@
 'use client';
 
+import { T } from '@/components/i18n/t';
+import { useI18n } from '@/lib/i18n/provider';
 import * as React from 'react';
 import { Dialog, Input, Select, Button } from '@voxera/ui';
 import { apiClient } from '../../lib/api/client';
@@ -36,6 +38,7 @@ export function ScheduleModal({
   isLoading = false,
   accountId,
 }: ScheduleModalProps) {
+  const { t: i18nT } = useI18n();
   const tomorrow = new Date();
   tomorrow.setDate(tomorrow.getDate() + 1);
   const defaultDateStr = tomorrow.toISOString().split('T')[0];
@@ -85,14 +88,14 @@ export function ScheduleModal({
     <Dialog
       isOpen={isOpen}
       onClose={onClose}
-      title="Schedule for later"
+      title={i18nT('ui.composerScheduleModal.scheduleForLater')}
       description="Choose when this post should go out. We'll queue it for each selected account."
       size="md"
     >
       <form onSubmit={handleSubmit} className="space-y-4 pt-2">
         <div className="grid grid-cols-2 gap-3">
           <Input
-            label="Publish Date"
+            label={i18nT('ui.composerScheduleModal.publishDate')}
             type="date"
             required
             value={date}
@@ -100,7 +103,7 @@ export function ScheduleModal({
             onChange={(e) => setDate(e.target.value)}
           />
           <Input
-            label="Publish Time"
+            label={i18nT('ui.composerScheduleModal.publishTime')}
             type="time"
             required
             value={time}
@@ -109,7 +112,7 @@ export function ScheduleModal({
         </div>
 
         <Select
-          label="Timezone"
+          label={i18nT('ui.settingsProfile.timezone')}
           value={timezone}
           onChange={(e) => setTimezone(e.target.value)}
           options={COMMON_TIMEZONES}
@@ -122,16 +125,16 @@ export function ScheduleModal({
         ) : null}
 
         <div className="rounded-lg bg-slate-50 p-3 text-xs text-slate-500 dark:bg-slate-800/60 dark:text-slate-400">
-          <span className="font-medium text-slate-700 dark:text-slate-300">Scheduled Dispatch: </span>
+          <span className="font-medium text-slate-700 dark:text-slate-300"><T k="ui.composerScheduleModal.scheduledDispatch" />{' '}</span>
           {date} at {time} ({timezone})
         </div>
 
         <div className="flex justify-end gap-2 border-t border-slate-100 pt-4 dark:border-slate-800">
           <Button variant="outline" size="sm" type="button" onClick={onClose}>
-            Cancel
+            <T k="feedback.cancel" />
           </Button>
           <Button variant="default" size="sm" type="submit" isLoading={isLoading}>
-            Confirm Schedule
+            <T k="ui.composerScheduleModal.confirmSchedule" />
           </Button>
         </div>
       </form>

@@ -1,5 +1,7 @@
 'use client';
 
+import { T } from '@/components/i18n/t';
+import { useI18n } from '@/lib/i18n/provider';
 import * as React from 'react';
 import { Select, Input, Button } from '@voxera/ui';
 import type { WorkflowCondition, ConditionOperator } from '../types/automation.types';
@@ -10,6 +12,7 @@ export interface ConditionBuilderProps {
 }
 
 export function ConditionBuilder({ conditions, onChange }: ConditionBuilderProps) {
+  const { t } = useI18n();
   const handleAdd = () => {
     onChange([
       ...conditions,
@@ -60,20 +63,20 @@ export function ConditionBuilder({ conditions, onChange }: ConditionBuilderProps
 
           {cond.field === 'intent' ? (
             <>
-              <span className="text-xs text-slate-500">is</span>
+              <span className="text-xs text-slate-500"><T k="ui.componentsConditionBuilder.is" /></span>
               <select
-                aria-label="Intent"
+                aria-label={t('ui.componentsConditionBuilder.intent')}
                 className="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-sm dark:border-slate-700 dark:bg-slate-900"
                 value={String(cond.value)}
                 onChange={(e) => handleUpdate(cond.id, { value: e.target.value })}
               >
-                <option value="question">a question</option>
-                <option value="complaint">a complaint</option>
-                <option value="purchase_intent">interest in buying</option>
-                <option value="praise">praise</option>
-                <option value="spam">spam</option>
+                <option value="question"><T k="ui.componentsConditionBuilder.aQuestion" /></option>
+                <option value="complaint"><T k="ui.componentsConditionBuilder.aComplaint" /></option>
+                <option value="purchase_intent"><T k="ui.componentsConditionBuilder.interestInBuying" /></option>
+                <option value="praise"><T k="ui.componentsConditionBuilder.praise" /></option>
+                <option value="spam"><T k="ui.componentsConditionBuilder.spam" /></option>
               </select>
-              <span className="w-full text-xs text-slate-500">Uses about 10 AI credits for each new message this rule checks.</span>
+              <span className="w-full text-xs text-slate-500"><T k="ui.componentsConditionBuilder.usesAbout10AiCredits" /></span>
             </>
           ) : (
           <>
@@ -94,7 +97,7 @@ export function ConditionBuilder({ conditions, onChange }: ConditionBuilderProps
           <Input
             value={cond.value}
             onChange={(e) => handleUpdate(cond.id, { value: e.target.value })}
-            placeholder="Value..."
+            placeholder={t('ui.componentsConditionBuilder.value')}
             className="w-36"
           />
           </>

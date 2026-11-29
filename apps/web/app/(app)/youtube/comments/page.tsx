@@ -1,11 +1,14 @@
 'use client';
 
+import { T } from '@/components/i18n/t';
+import { useI18n } from '@/lib/i18n/provider';
 import * as React from 'react';
 import { useYoutubeStudio } from '../../../../components/youtube/studio-context';
 import { youtubeApi } from '../../../../lib/api/youtube';
 import { Button, Input, Select, Spinner } from '@voxera/ui';
 
 export default function YoutubeCommentsPage() {
+  const { t } = useI18n();
   const { accountId } = useYoutubeStudio();
   const [videoId, setVideoId] = React.useState('');
   const [moderationStatus, setModerationStatus] = React.useState('');
@@ -37,9 +40,9 @@ export default function YoutubeCommentsPage() {
   return (
     <div className="space-y-4">
       <div className="grid gap-3 sm:grid-cols-3">
-        <Input label="Video id" value={videoId} onChange={(event) => setVideoId(event.target.value)} hint="Empty lists the channel" />
+        <Input label={t('ui.youtubeAnalytics.videoId')} value={videoId} onChange={(event) => setVideoId(event.target.value)} hint="Empty lists the channel" />
         <Select
-          label="Moderation"
+          label={t('ui.youtubeComments.moderation')}
           value={moderationStatus}
           options={[
             { value: '', label: 'Published' },
@@ -49,7 +52,7 @@ export default function YoutubeCommentsPage() {
           onChange={(event) => setModerationStatus(event.target.value)}
         />
         <Button className="mt-6" variant="outline" onClick={load}>
-          Refresh
+          <T k="ui.youtubeAnalytics.refresh" />
         </Button>
       </div>
       {error ? <p className="text-sm text-red-600">{error}</p> : null}
@@ -78,13 +81,13 @@ export default function YoutubeCommentsPage() {
                 variant="danger"
                 onClick={() => youtubeApi.deleteComment(accountId, comment.id).then(load).catch((err: Error) => setError(err.message))}
               >
-                Delete
+                <T k="common.delete" />
               </Button>
             </div>
             <div className="mt-3 flex gap-2">
               <Input
                 value={drafts[comment.id] || ''}
-                placeholder="Reply or replacement text"
+                placeholder={t('ui.youtubeComments.replyOrReplacementText')}
                 onChange={(event) => setDrafts((current) => ({ ...current, [comment.id]: event.target.value }))}
               />
               <Button
@@ -93,7 +96,7 @@ export default function YoutubeCommentsPage() {
                   youtubeApi.replyComment(accountId, comment.id, drafts[comment.id] || '').then(load).catch((err: Error) => setError(err.message))
                 }
               >
-                Reply
+                <T k="common.reply" />
               </Button>
               <Button
                 size="sm"
@@ -102,7 +105,7 @@ export default function YoutubeCommentsPage() {
                   youtubeApi.updateComment(accountId, comment.id, drafts[comment.id] || '').then(load).catch((err: Error) => setError(err.message))
                 }
               >
-                Edit
+                <T k="common.edit" />
               </Button>
             </div>
             {(comment.replies || []).map((reply: any) => (

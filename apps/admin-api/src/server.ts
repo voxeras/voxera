@@ -24,6 +24,10 @@ async function main() {
     queues,
     health,
     staticDir: path.resolve(__dirname, '../../admin-web/dist'),
+    // Same channel the customer API listens on (apps/api/src/common/vendors/registry.ts).
+    publishVendorChange: async () => {
+      await redis.publish('vendors:changed', String(Date.now())).catch(() => undefined);
+    },
   });
 
   const server = app.listen(config.port, () => logger.info({ port: config.port }, 'admin-api listening'));

@@ -34,6 +34,7 @@ export class BillingController extends BaseController {
         planName: entitlement.planName,
         status: entitlement.status,
         features: entitlement.features,
+        addons: entitlement.addons,
         limits: entitlement.limits,
       });
     } catch (err) {

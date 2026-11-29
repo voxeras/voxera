@@ -6,8 +6,9 @@ import mongoose, { Schema, Document } from 'mongoose';
  */
 export interface IReviewDocument extends Document {
   organizationId: string;
+  /** The social account, or the ReviewSource id for Trustpilot and Yelp. */
   socialProviderAccountId: string;
-  provider: 'google_business' | 'facebook';
+  provider: 'google_business' | 'facebook' | 'trustpilot' | 'yelp';
   providerReviewId: string;
   /** 1–5 stars (Google). Null for Facebook, which uses recommendations. */
   rating: number | null;
@@ -20,6 +21,8 @@ export interface IReviewDocument extends Document {
   /** What we reply to: Google review resource name, or the Facebook open graph story id. */
   replyTarget: string;
   reply: { text: string; at: Date; byUserId: string | null; source: 'voxera' | 'platform' } | null;
+  /** Link to the review on the site (Yelp shows excerpts only, so people read the rest there). */
+  url: string | null;
   /** Set once a low-rating alert went out, so it never repeats. */
   alertedAt: Date | null;
   createdAt: Date;
@@ -30,7 +33,7 @@ const ReviewSchema = new Schema<IReviewDocument>(
   {
     organizationId: { type: String, required: true, index: true },
     socialProviderAccountId: { type: String, required: true, index: true },
-    provider: { type: String, enum: ['google_business', 'facebook'], required: true },
+    provider: { type: String, enum: ['google_business', 'facebook', 'trustpilot', 'yelp'], required: true },
     providerReviewId: { type: String, required: true },
     rating: { type: Number, min: 1, max: 5, default: null },
     recommendation: { type: String, enum: ['positive', 'negative', null], default: null },
@@ -51,6 +54,7 @@ const ReviewSchema = new Schema<IReviewDocument>(
       ),
       default: null,
     },
+    url: { type: String, default: null },
     alertedAt: { type: Date, default: null },
   },
   { timestamps: true, collection: 'reviews' }
