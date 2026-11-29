@@ -1,8 +1,8 @@
-import { ContentItemModel, IContentItemDocument } from '../../database/models/content-item.model';
-import { ContentVersionModel } from '../../database/models/content-version.model';
-import { PublicationModel } from '../../database/models/publication.model';
-import { ApprovalRequestModel } from '../../database/models/approval-request.model';
-import { OutboxEventModel } from '../../database/models/outbox-event.model';
+import { ContentItemModel, IContentItemDocument } from '@voxera/db/models/content-item.model';
+import { ContentVersionModel } from '@voxera/db/models/content-version.model';
+import { PublicationModel } from '@voxera/db/models/publication.model';
+import { ApprovalRequestModel } from '@voxera/db/models/approval-request.model';
+import { OutboxEventModel } from '@voxera/db/models/outbox-event.model';
 import { NotFoundError } from '../../common/errors/not-found-error';
 import { BadRequestError } from '../../common/errors/bad-request-error';
 import { ConflictError } from '../../common/errors/conflict-error';
@@ -14,6 +14,8 @@ import type {
   ContentQueryInput,
 } from '@voxera/validation';
 import { v4 as uuidv4 } from 'uuid';
+import { WorkspaceMembershipModel } from '@voxera/db/models/workspace-membership.model';
+import { notifyUser } from '../notifications/workspace-notify';
 
 export class ContentService {
   /**
@@ -544,6 +546,51 @@ export class ContentService {
     });
 
     return item;
+  }
+
+  async addTeamNote(
+    userId: string,
+    name: string,
+    tenantContext: TenantContext,
+    contentId: string,
+    text: string,
+    mentionedUserId?: string
+  ) {
+    const item = await this.getContentItem(tenantContext, contentId);
+    if (mentionedUserId && tenantContext.workspaceId) {
+      const member = await WorkspaceMembershipModel.findOne({
+        organizationId: tenantContext.organizationId,
+        workspaceId: tenantContext.workspaceId,
+        userId: mentionedUserId,
+      });
+      if (!member) throw new BadRequestError('That person is not in this workspace.');
+    }
+    const metadata = (item.metadata || {}) as Record<string, unknown>;
+    const existing = Array.isArray(metadata.teamNotes) ? metadata.teamNotes : [];
+    if (existing.length >= 50) {
+      throw new BadRequestError('This post already has 50 notes.');
+    }
+    const note = {
+      userId,
+      name,
+      text,
+      mentionedUserId: mentionedUserId || null,
+      createdAt: new Date().toISOString(),
+    };
+    item.metadata = { ...metadata, teamNotes: [...existing, note] };
+    item.markModified('metadata');
+    await item.save();
+    if (mentionedUserId && mentionedUserId !== userId) {
+      await notifyUser({
+        organizationId: tenantContext.organizationId,
+        userId: mentionedUserId,
+        category: 'system',
+        title: 'A note mentions you',
+        message: text.slice(0, 180),
+        deepLink: `/content/${contentId}`,
+      });
+    }
+    return note;
   }
 }
 

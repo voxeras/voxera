@@ -1,0 +1,7 @@
+appId: com.voxera.mobile
+name: Sign in
+---
+- runFlow: subflows/sign-in.yaml
+- assertVisible: "Voxera"
+- assertVisible: "Compose"
+- assertVisible: "Inbox"

@@ -1,20 +1,42 @@
 'use client';
 
+import { T } from '@/components/i18n/t';
 import * as React from 'react';
 import Link from 'next/link';
 import { Button } from '@voxera/ui';
 import { ThemeToggle } from '../components/layout/theme-toggle';
 import { useAuthStore } from '../lib/auth/auth-store';
+import { getPppPricingForCountry, yearlySavingsPercent } from '@voxera/constants';
+
+// Public pricing comes from the same catalog the API bills and enforces.
+const LANDING_PLANS = getPppPricingForCountry('US', 'USD').plans;
+const LANDING_YEARLY_SAVINGS = Math.max(
+  ...LANDING_PLANS.filter((plan) => plan.priceMonthly > 0).map((plan) =>
+    yearlySavingsPercent(plan.priceMonthly, plan.priceYearly)
+  )
+);
+const LANDING_PLAN_TAGLINES: Record<string, string> = {
+  free: 'For creators getting started',
+  pro: 'For growing marketing teams',
+  business: 'For agencies and multi-brand teams',
+  enterprise: 'For global brands with security needs',
+};
 
 const SUPPORTED_NETWORKS = [
-  { name: 'YouTube', color: 'from-red-500/20 to-red-600/10', border: 'border-red-500/30', text: 'text-red-500', icon: '▶' },
-  { name: 'Instagram', color: 'from-pink-500/20 to-purple-600/10', border: 'border-pink-500/30', text: 'text-pink-500', icon: '📸' },
-  { name: 'Facebook', color: 'from-blue-600/20 to-blue-700/10', border: 'border-blue-500/30', text: 'text-blue-500', icon: '👥' },
-  { name: 'Threads', color: 'from-slate-700/20 to-slate-900/10', border: 'border-slate-500/30', text: 'text-slate-300', icon: '🧵' },
-  { name: 'LinkedIn', color: 'from-sky-600/20 to-blue-600/10', border: 'border-sky-500/30', text: 'text-sky-400', icon: '💼' },
-  { name: 'X / Twitter', color: 'from-slate-800/20 to-black/10', border: 'border-slate-600/30', text: 'text-slate-200', icon: '𝕏' },
-  { name: 'TikTok', color: 'from-cyan-500/20 to-pink-500/10', border: 'border-cyan-500/30', text: 'text-cyan-400', icon: '🎵' },
-  { name: 'Pinterest', color: 'from-red-600/20 to-rose-600/10', border: 'border-rose-500/30', text: 'text-rose-400', icon: '📌' },
+  { name: 'YouTube', color: 'from-red-500/20 to-red-600/10', border: 'border-red-500/30', text: 'text-red-500', icon: '▶', note: 'Publish, comments, captions' },
+  { name: 'Instagram', color: 'from-pink-500/20 to-purple-600/10', border: 'border-pink-500/30', text: 'text-pink-500', icon: '📸', note: 'Publish, inbox, insights' },
+  { name: 'Facebook', color: 'from-blue-600/20 to-blue-700/10', border: 'border-blue-500/30', text: 'text-blue-500', icon: '👥', note: 'Publish, inbox, insights' },
+  { name: 'Threads', color: 'from-slate-700/20 to-slate-900/10', border: 'border-slate-500/30', text: 'text-slate-300', icon: '🧵', note: 'Publish and replies' },
+  { name: 'LinkedIn', color: 'from-sky-600/20 to-blue-600/10', border: 'border-sky-500/30', text: 'text-sky-400', icon: '💼', note: 'Publish, inbox, insights' },
+  { name: 'X', color: 'from-slate-800/20 to-black/10', border: 'border-slate-600/30', text: 'text-slate-200', icon: '𝕏', note: 'Publish and replies' },
+  { name: 'TikTok', color: 'from-cyan-500/20 to-pink-500/10', border: 'border-cyan-500/30', text: 'text-cyan-400', icon: '🎵', note: 'Publish and comment replies' },
+  { name: 'Pinterest', color: 'from-red-600/20 to-rose-600/10', border: 'border-rose-500/30', text: 'text-rose-400', icon: '📌', note: 'Publish (no desk replies)' },
+  { name: 'Bluesky', color: 'from-sky-400/20 to-blue-500/10', border: 'border-sky-400/30', text: 'text-sky-300', icon: '🦋', note: 'Publish and replies' },
+  { name: 'Reddit', color: 'from-orange-500/20 to-orange-700/10', border: 'border-orange-500/30', text: 'text-orange-400', icon: 'R', note: 'Publish and replies' },
+  { name: 'Google Business', color: 'from-emerald-500/20 to-blue-500/10', border: 'border-emerald-500/30', text: 'text-emerald-400', icon: 'G', note: 'Publish and reviews' },
+  { name: 'Mastodon', color: 'from-violet-500/20 to-indigo-600/10', border: 'border-violet-500/30', text: 'text-violet-300', icon: 'M', note: 'Publish and replies' },
+  { name: 'WhatsApp', color: 'from-green-500/20 to-emerald-600/10', border: 'border-green-500/30', text: 'text-green-400', icon: 'W', note: 'Inbox and templates only' },
+  { name: 'Telegram', color: 'from-sky-500/20 to-blue-600/10', border: 'border-sky-500/30', text: 'text-sky-400', icon: 'T', note: 'Publish and inbox' },
 ];
 
 const FEATURES = [
@@ -43,7 +65,7 @@ const FEATURES = [
     id: 'ai',
     badge: 'AI Intelligence',
     title: 'AI Copywriter & Virality Studio',
-    desc: 'Generate high-converting captions, analyze optimal posting times, and refine brand tone across humor, authority, and engagement with 1 click.',
+    desc: 'Rewrite captions and suggest hashtags when an AI provider is configured. Empty stays empty when keys are missing.',
     icon: '✨',
   },
   {
@@ -57,8 +79,6 @@ const FEATURES = [
 
 export default function Page() {
   const { status, isInitialized, logout } = useAuthStore();
-  const [activePlatformPreview, setActivePlatformPreview] = React.useState('Instagram');
-  const [mockContent, setMockContent] = React.useState('Excited to announce our major product update! 🚀 Real-time analytics, AI generation, and multi-network publishing are now live.');
   const [billingCycle, setBillingCycle] = React.useState<'monthly' | 'yearly'>('yearly');
 
   const isAuthenticated = isInitialized && status === 'authenticated';
@@ -80,18 +100,18 @@ export default function Page() {
               V
             </div>
             <div className="flex items-center gap-1.5">
-              <span className="text-lg font-black tracking-tight text-white">Voxera</span>
+              <span className="text-lg font-black tracking-tight text-white">{'Voxera'}</span>
               <span className="rounded-full bg-indigo-500/10 border border-indigo-500/30 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-indigo-400">
-                SaaS
+                <T k="ui.page.saas" />
               </span>
             </div>
           </Link>
 
           <nav className="hidden md:flex items-center gap-6 text-xs font-medium text-slate-300">
-            <a href="#features" className="hover:text-white transition">Features</a>
-            <a href="#preview" className="hover:text-white transition">Live Studio</a>
-            <a href="#platforms" className="hover:text-white transition">Platforms</a>
-            <a href="#pricing" className="hover:text-white transition">Pricing</a>
+            <a href="#features" className="hover:text-white transition"><T k="ui.page.features" /></a>
+            <a href="#preview" className="hover:text-white transition"><T k="ui.page.liveStudio" /></a>
+            <a href="#platforms" className="hover:text-white transition"><T k="ui.page.platforms" /></a>
+            <a href="#pricing" className="hover:text-white transition"><T k="ui.page.pricing" /></a>
           </nav>
 
           <div className="flex items-center gap-3">
@@ -100,23 +120,23 @@ export default function Page() {
               <>
                 <Link href="/home">
                   <Button variant="default" size="sm" className="bg-indigo-600 hover:bg-indigo-500 text-white font-semibold shadow-lg shadow-indigo-500/25 rounded-xl">
-                    Dashboard &rarr;
+                    <T k="ui.page.dashboardRarr" />
                   </Button>
                 </Link>
                 <Button variant="ghost" size="sm" onClick={() => logout()} className="text-slate-400 hover:text-white">
-                  Sign Out
+                  <T k="ui.page.signOut" />
                 </Button>
               </>
             ) : (
               <>
                 <Link href="/login">
                   <Button variant="ghost" size="sm" className="text-slate-300 hover:text-white text-xs">
-                    Sign In
+                    <T k="ui.page.signIn" />
                   </Button>
                 </Link>
                 <Link href="/register">
                   <Button variant="default" size="sm" className="bg-gradient-to-r from-indigo-500 to-purple-600 hover:from-indigo-400 hover:to-purple-500 text-white font-semibold shadow-lg shadow-indigo-500/25 rounded-xl text-xs">
-                    Get Started Free
+                    <T k="ui.page.getStartedFree" />
                   </Button>
                 </Link>
               </>
@@ -132,139 +152,61 @@ export default function Page() {
             <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-indigo-400 opacity-75"></span>
             <span className="relative inline-flex rounded-full h-2 w-2 bg-indigo-500"></span>
           </span>
-          Next-Gen Social Media Engine for Modern Brands
+          <T k="ui.page.nextGenSocialMediaEngine" />
         </div>
 
         <h1 className="text-4xl sm:text-6xl lg:text-7xl font-black tracking-tight text-white max-w-4xl mb-8 leading-[1.1]">
-          Orchestrate Social Growth <br />
+          <T k="ui.page.orchestrateSocialGrowth" />{' '}<br />
           <span className="bg-gradient-to-r from-indigo-400 via-purple-400 to-pink-400 bg-clip-text text-transparent">
-            With Enterprise Precision
+            <T k="ui.page.withEnterprisePrecision" />
           </span>
         </h1>
 
         <p className="text-base sm:text-xl text-slate-400 max-w-2xl mb-10 leading-relaxed font-normal">
-          The all-in-one command center for multi-platform publishing, timezone-aware scheduling, AI virality optimization, and unified team collaboration.
+          <T k="ui.page.theAllInOneCommand" />
         </p>
 
         <div className="flex flex-wrap items-center justify-center gap-4 mb-16">
           {isAuthenticated ? (
             <Link href="/home">
               <Button size="lg" className="h-12 px-8 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold shadow-xl shadow-indigo-600/30 text-sm">
-                Open Your Command Center &rarr;
+                <T k="ui.page.openYourCommandCenterRarr" />
               </Button>
             </Link>
           ) : (
             <>
               <Link href="/register">
                 <Button size="lg" className="h-12 px-8 rounded-xl bg-gradient-to-r from-indigo-500 via-purple-500 to-pink-500 hover:opacity-95 text-white font-bold shadow-xl shadow-indigo-500/30 text-sm transition transform hover:-translate-y-0.5">
-                  Start Free 14-Day Trial &rarr;
+                  <T k="ui.page.startFree14DayTrial" />
                 </Button>
               </Link>
               <Link href="/login">
                 <Button variant="outline" size="lg" className="h-12 px-7 rounded-xl border-white/10 bg-slate-900/60 hover:bg-slate-800 text-slate-200 text-sm font-semibold backdrop-blur-md">
-                  View Demo Studio
+                  <T k="ui.page.signIn" />
                 </Button>
               </Link>
             </>
           )}
         </div>
 
-        {/* Live Interactive Studio Mockup */}
-        <div id="preview" className="w-full max-w-5xl rounded-3xl border border-white/10 bg-slate-900/80 p-3 sm:p-6 backdrop-blur-2xl shadow-2xl shadow-indigo-950/50 text-left mb-24 relative group">
-          <div className="absolute -top-3 left-6 rounded-full bg-gradient-to-r from-indigo-500 to-purple-500 px-3 py-0.5 text-[10px] font-extrabold uppercase tracking-widest text-white shadow-md">
-            Interactive Studio Preview
-          </div>
-
-          <div className="flex flex-col lg:flex-row gap-6">
-            {/* Left Composer Pane */}
-            <div className="flex-1 space-y-4">
-              <div className="flex items-center justify-between pb-3 border-b border-white/10">
-                <div className="flex items-center gap-2">
-                  <span className="h-3 w-3 rounded-full bg-rose-500/80" />
-                  <span className="h-3 w-3 rounded-full bg-amber-500/80" />
-                  <span className="h-3 w-3 rounded-full bg-emerald-500/80" />
-                  <span className="ml-2 text-xs font-bold text-slate-400">Omnichannel Studio</span>
-                </div>
-                <div className="flex items-center gap-1.5">
-                  {['Instagram', 'YouTube', 'X', 'LinkedIn'].map((net) => (
-                    <button
-                      key={net}
-                      type="button"
-                      onClick={() => setActivePlatformPreview(net)}
-                      className={`px-2.5 py-1 rounded-lg text-xs font-semibold transition ${
-                        activePlatformPreview === net
-                          ? 'bg-indigo-600 text-white shadow-xs'
-                          : 'bg-slate-800/80 text-slate-400 hover:text-white'
-                      }`}
-                    >
-                      {net}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              <div>
-                <label className="text-xs font-bold text-slate-300 block mb-1.5">Post Content</label>
-                <textarea
-                  value={mockContent}
-                  onChange={(e) => setMockContent(e.target.value)}
-                  rows={4}
-                  className="w-full rounded-xl border border-white/10 bg-slate-950/70 p-3.5 text-xs text-slate-100 placeholder:text-slate-600 focus:outline-none focus:border-indigo-500/60 transition resize-none"
-                  placeholder="What's happening?"
-                />
-              </div>
-
-              <div className="flex items-center justify-between text-xs text-slate-400">
-                <div className="flex items-center gap-2">
-                  <span className="rounded-md bg-indigo-500/10 text-indigo-400 px-2 py-0.5 text-[11px] font-semibold">
-                    ✨ AI Tone: Engaging
-                  </span>
-                  <span className="text-[11px]">Media: 1 Image Attached</span>
-                </div>
-                <span className="font-mono text-[11px] text-slate-400">
-                  {mockContent.length} / 2,200 chars
-                </span>
-              </div>
+        <div id="preview" className="w-full max-w-5xl rounded-3xl border border-white/10 bg-slate-900/80 p-6 sm:p-8 backdrop-blur-2xl shadow-2xl shadow-indigo-950/50 text-left mb-24">
+          <p className="text-[10px] font-extrabold uppercase tracking-widest text-indigo-300"><T k="ui.page.theDesk" /></p>
+          <h2 className="mt-2 text-xl font-bold text-white sm:text-2xl"><T k="ui.page.composeScheduleAndEngageFrom" /></h2>
+          <p className="mt-2 max-w-2xl text-sm text-slate-400">
+            <T k="ui.page.signInToWriteA" />
+          </p>
+          <div className="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-3">
+            <div className="rounded-2xl border border-white/10 bg-slate-950/60 p-4">
+              <h3 className="text-sm font-bold text-white"><T k="section.publish" /></h3>
+              <p className="mt-1 text-xs text-slate-400"><T k="ui.page.draftScheduleQueueAndHistory" /></p>
             </div>
-
-            {/* Right Live Social Feed Preview */}
-            <div className="w-full lg:w-80 rounded-2xl border border-white/10 bg-slate-950/80 p-4 flex flex-col justify-between">
-              <div>
-                <div className="flex items-center justify-between pb-3 border-b border-white/10 text-xs">
-                  <span className="font-bold text-slate-300 flex items-center gap-1.5">
-                    <span>📱</span> {activePlatformPreview} Feed Preview
-                  </span>
-                  <span className="text-[10px] text-emerald-400 font-semibold bg-emerald-500/10 px-2 py-0.5 rounded-full">
-                    Live
-                  </span>
-                </div>
-
-                <div className="mt-3.5 space-y-3">
-                  <div className="flex items-center gap-2.5">
-                    <div className="h-8 w-8 rounded-full bg-gradient-to-tr from-indigo-500 to-purple-500 flex items-center justify-center text-xs font-bold text-white">
-                      VO
-                    </div>
-                    <div>
-                      <h5 className="text-xs font-bold text-white">Voxera Official</h5>
-                      <p className="text-[10px] text-slate-400">Just now • 🌍 Public</p>
-                    </div>
-                  </div>
-
-                  <p className="text-xs text-slate-200 leading-relaxed line-clamp-3">
-                    {mockContent}
-                  </p>
-
-                  <div className="h-32 rounded-xl bg-gradient-to-tr from-slate-900 via-indigo-950 to-slate-900 border border-white/10 flex items-center justify-center text-slate-500 text-xs font-medium">
-                    <span>🎨 Attached Media Asset</span>
-                  </div>
-                </div>
-              </div>
-
-              <div className="pt-3 border-t border-white/10 flex items-center justify-between text-[11px] text-slate-400">
-                <span>❤️ 1.4k Likes</span>
-                <span>💬 128 Comments</span>
-                <span>🔄 49 Shares</span>
-              </div>
+            <div className="rounded-2xl border border-white/10 bg-slate-950/60 p-4">
+              <h3 className="text-sm font-bold text-white"><T k="section.engage" /></h3>
+              <p className="mt-1 text-xs text-slate-400"><T k="ui.page.inboxApprovalsAndListeningFrom" /></p>
+            </div>
+            <div className="rounded-2xl border border-white/10 bg-slate-950/60 p-4">
+              <h3 className="text-sm font-bold text-white"><T k="ui.page.govern" /></h3>
+              <p className="mt-1 text-xs text-slate-400"><T k="ui.page.teamRolesBillingAndEnterprise" /></p>
             </div>
           </div>
         </div>
@@ -273,14 +215,14 @@ export default function Page() {
         <div id="platforms" className="w-full mb-24">
           <div className="text-center mb-8">
             <span className="text-xs font-bold uppercase tracking-wider text-indigo-400 block mb-2">
-              Omnichannel Reach
+              <T k="ui.page.omnichannelReach" />
             </span>
             <h2 className="text-2xl sm:text-3xl font-bold text-white">
-              Native Integrations with 8 Major Platforms
+              <T k="ui.page.nativeIntegrationsWith14Networks" />
             </h2>
           </div>
 
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4">
+          <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-3 sm:gap-4">
             {SUPPORTED_NETWORKS.map((net) => (
               <div
                 key={net.name}
@@ -288,12 +230,9 @@ export default function Page() {
               >
                 <div className="flex items-center justify-between mb-2">
                   <span className="text-xl">{net.icon}</span>
-                  <span className="rounded-full bg-white/10 px-2 py-0.5 text-[9px] font-bold uppercase tracking-wider text-slate-200">
-                    Active API
-                  </span>
                 </div>
                 <h4 className={`text-sm font-bold ${net.text}`}>{net.name}</h4>
-                <p className="text-[11px] text-slate-400 mt-0.5">Posts, Reels & Analytics</p>
+                <p className="text-[11px] text-slate-400 mt-0.5">{net.note}</p>
               </div>
             ))}
           </div>
@@ -303,10 +242,10 @@ export default function Page() {
         <div id="features" className="w-full mb-24">
           <div className="text-center mb-10">
             <span className="text-xs font-bold uppercase tracking-wider text-indigo-400 block mb-2">
-              Core Capabilities
+              <T k="ui.page.coreCapabilities" />
             </span>
             <h2 className="text-2xl sm:text-4xl font-bold text-white">
-              Engineered for Speed, Scale & Precision
+              <T k="ui.page.engineeredForSpeedScalePrecision" />
             </h2>
           </div>
 
@@ -333,24 +272,19 @@ export default function Page() {
           </div>
         </div>
 
-        {/* Social Proof / Metrics */}
         <div className="w-full rounded-3xl border border-white/10 bg-gradient-to-r from-indigo-950/40 via-purple-950/40 to-slate-950/40 p-8 sm:p-12 mb-24">
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-6 text-center">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-6 text-center">
             <div>
-              <div className="text-3xl sm:text-5xl font-black text-white">99.99%</div>
-              <p className="text-xs text-slate-400 font-semibold mt-1">Publishing Uptime SLA</p>
+              <div className="text-2xl sm:text-3xl font-black text-white">14 networks</div>
+              <p className="text-xs text-slate-400 font-semibold mt-1"><T k="ui.page.theStudiosTheDeskActually" /></p>
             </div>
             <div>
-              <div className="text-3xl sm:text-5xl font-black text-indigo-400">8 Networks</div>
-              <p className="text-xs text-slate-400 font-semibold mt-1">Unified Under One Hub</p>
+              <div className="text-2xl sm:text-3xl font-black text-indigo-400"><T k="ui.page.oneWorkspace" /></div>
+              <p className="text-xs text-slate-400 font-semibold mt-1"><T k="ui.page.composeCalendarInboxApprovals" /></p>
             </div>
             <div>
-              <div className="text-3xl sm:text-5xl font-black text-purple-400">&lt;50ms</div>
-              <p className="text-xs text-slate-400 font-semibold mt-1">Atomic Lock Scheduling</p>
-            </div>
-            <div>
-              <div className="text-3xl sm:text-5xl font-black text-pink-400">0 Loss</div>
-              <p className="text-xs text-slate-400 font-semibold mt-1">Transactional Outbox</p>
+              <div className="text-2xl sm:text-3xl font-black text-purple-400"><T k="ui.page.realDataOnly" /></div>
+              <p className="text-xs text-slate-400 font-semibold mt-1"><T k="ui.page.whatYouTypeOrA" /></p>
             </div>
           </div>
         </div>
@@ -358,10 +292,10 @@ export default function Page() {
         {/* Pricing Section */}
         <div id="pricing" className="w-full mb-20 text-center">
           <span className="text-xs font-bold uppercase tracking-wider text-indigo-400 block mb-2">
-            Transparent Pricing
+            <T k="ui.page.transparentPricing" />
           </span>
           <h2 className="text-2xl sm:text-4xl font-bold text-white mb-6">
-            Simple, Scalable Plans for Every Team
+            <T k="ui.page.simpleScalablePlansForEvery" />
           </h2>
 
           <div className="inline-flex items-center rounded-full border border-white/10 bg-slate-900/80 p-1 mb-10">
@@ -372,7 +306,7 @@ export default function Page() {
                 billingCycle === 'monthly' ? 'bg-indigo-600 text-white shadow-xs' : 'text-slate-400'
               }`}
             >
-              Monthly
+              <T k="ui.settingsBilling.monthly" />
             </button>
             <button
               type="button"
@@ -381,85 +315,67 @@ export default function Page() {
                 billingCycle === 'yearly' ? 'bg-indigo-600 text-white shadow-xs' : 'text-slate-400'
               }`}
             >
-              <span>Annual</span>
-              <span className="rounded-full bg-emerald-500/20 text-emerald-400 px-1.5 py-0.2 text-[9px]">Save 20%</span>
+              <span><T k="ui.settingsBilling.annual" /></span>
+              <span className="rounded-full bg-emerald-500/20 text-emerald-400 px-1.5 py-0.2 text-[9px]">Save {LANDING_YEARLY_SAVINGS}%</span>
             </button>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6 text-left max-w-5xl mx-auto">
-            {/* Starter Tier */}
-            <div className="rounded-3xl border border-white/10 bg-slate-900/50 p-6 flex flex-col justify-between">
-              <div>
-                <h4 className="text-base font-bold text-white">Starter</h4>
-                <p className="text-xs text-slate-400 mt-1">For creators & solo operators</p>
-                <div className="mt-4 mb-6">
-                  <span className="text-3xl font-black text-white">{billingCycle === 'yearly' ? '$29' : '$35'}</span>
-                  <span className="text-xs text-slate-400"> / month</span>
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 text-left max-w-6xl mx-auto">
+            {LANDING_PLANS.map((plan) => {
+              const highlighted = plan.slug === 'pro';
+              const monthly = billingCycle === 'yearly' ? plan.priceYearly / 12 : plan.priceMonthly;
+              return (
+                <div
+                  key={plan.slug}
+                  className={
+                    highlighted
+                      ? 'rounded-3xl border-2 border-indigo-500 bg-gradient-to-b from-slate-900 via-indigo-950/40 to-slate-900 p-6 flex flex-col justify-between relative shadow-2xl shadow-indigo-950/60'
+                      : 'rounded-3xl border border-white/10 bg-slate-900/50 p-6 flex flex-col justify-between'
+                  }
+                >
+                  {highlighted && (
+                    <div className="absolute -top-3 left-1/2 -translate-x-1/2 rounded-full bg-indigo-500 px-3 py-0.5 text-[10px] font-extrabold uppercase tracking-widest text-white shadow-md">
+                      <T k="ui.page.mostPopular" />
+                    </div>
+                  )}
+                  <div>
+                    <h4 className="text-base font-bold text-white">{plan.name}</h4>
+                    <p className={`text-xs mt-1 ${highlighted ? 'text-indigo-300' : 'text-slate-400'}`}>{LANDING_PLAN_TAGLINES[plan.slug]}</p>
+                    <div className="mt-4 mb-6">
+                      <span className="text-3xl font-black text-white">
+                        {plan.currencySymbol}
+                        {Math.round(monthly).toLocaleString('en-US')}
+                      </span>
+                      <span className="text-xs text-slate-400"> / month</span>
+                      {billingCycle === 'yearly' && plan.priceYearly > 0 && (
+                        <p className="text-[11px] text-slate-500 mt-1">
+                          Billed {plan.formattedYearly} yearly
+                        </p>
+                      )}
+                    </div>
+                    <ul className={`space-y-2.5 text-xs ${highlighted ? 'text-slate-200' : 'text-slate-300'}`}>
+                      {plan.features.map((feature) => (
+                        <li key={feature} className="flex items-center gap-2">
+                          ✓ {feature}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                  <Link href="/register" className="mt-8">
+                    <Button
+                      variant={highlighted ? 'default' : 'outline'}
+                      className={
+                        highlighted
+                          ? 'w-full rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold shadow-lg shadow-indigo-500/30'
+                          : 'w-full rounded-xl border-white/10 bg-slate-800 hover:bg-slate-700 text-white text-xs font-semibold'
+                      }
+                    >
+                      {plan.slug === 'enterprise' ? 'Contact Sales' : plan.slug === 'free' ? 'Start free' : 'Get started'}
+                    </Button>
+                  </Link>
                 </div>
-                <ul className="space-y-2.5 text-xs text-slate-300">
-                  <li className="flex items-center gap-2">✓ 5 Connected Channels</li>
-                  <li className="flex items-center gap-2">✓ Unlimited Scheduling</li>
-                  <li className="flex items-center gap-2">✓ AI Caption Generator</li>
-                  <li className="flex items-center gap-2">✓ Basic Analytics</li>
-                </ul>
-              </div>
-              <Link href="/register" className="mt-8">
-                <Button variant="outline" className="w-full rounded-xl border-white/10 bg-slate-800 hover:bg-slate-700 text-xs font-semibold">
-                  Get Started
-                </Button>
-              </Link>
-            </div>
-
-            {/* Pro Tier (Highlighted) */}
-            <div className="rounded-3xl border-2 border-indigo-500 bg-gradient-to-b from-slate-900 via-indigo-950/40 to-slate-900 p-6 flex flex-col justify-between relative shadow-2xl shadow-indigo-950/60">
-              <div className="absolute -top-3 left-1/2 -translate-x-1/2 rounded-full bg-indigo-500 px-3 py-0.5 text-[10px] font-extrabold uppercase tracking-widest text-white shadow-md">
-                Most Popular
-              </div>
-              <div>
-                <h4 className="text-base font-bold text-white">Professional</h4>
-                <p className="text-xs text-indigo-300 mt-1">For growing marketing teams</p>
-                <div className="mt-4 mb-6">
-                  <span className="text-3xl font-black text-white">{billingCycle === 'yearly' ? '$79' : '$99'}</span>
-                  <span className="text-xs text-slate-400"> / month</span>
-                </div>
-                <ul className="space-y-2.5 text-xs text-slate-200">
-                  <li className="flex items-center gap-2">✓ 15 Connected Channels</li>
-                  <li className="flex items-center gap-2">✓ Unified Social Inbox & DMs</li>
-                  <li className="flex items-center gap-2">✓ Multi-Tier Approval Workflows</li>
-                  <li className="flex items-center gap-2">✓ Advanced Real-Time Analytics</li>
-                  <li className="flex items-center gap-2">✓ 5 Team Workspaces</li>
-                </ul>
-              </div>
-              <Link href="/register" className="mt-8">
-                <Button variant="default" className="w-full rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold shadow-lg shadow-indigo-500/30">
-                  Start Pro Trial
-                </Button>
-              </Link>
-            </div>
-
-            {/* Enterprise Tier */}
-            <div className="rounded-3xl border border-white/10 bg-slate-900/50 p-6 flex flex-col justify-between">
-              <div>
-                <h4 className="text-base font-bold text-white">Enterprise</h4>
-                <p className="text-xs text-slate-400 mt-1">For global brands & agencies</p>
-                <div className="mt-4 mb-6">
-                  <span className="text-3xl font-black text-white">{billingCycle === 'yearly' ? '$199' : '$249'}</span>
-                  <span className="text-xs text-slate-400"> / month</span>
-                </div>
-                <ul className="space-y-2.5 text-xs text-slate-300">
-                  <li className="flex items-center gap-2">✓ Unlimited Connected Channels</li>
-                  <li className="flex items-center gap-2">✓ SAML SSO & SCIM Directory Sync</li>
-                  <li className="flex items-center gap-2">✓ Custom Roles & Compliance Logs</li>
-                  <li className="flex items-center gap-2">✓ Dedicated Account Manager</li>
-                  <li className="flex items-center gap-2">✓ 99.99% Guaranteed SLA</li>
-                </ul>
-              </div>
-              <Link href="/register" className="mt-8">
-                <Button variant="outline" className="w-full rounded-xl border-white/10 bg-slate-800 hover:bg-slate-700 text-xs font-semibold">
-                  Contact Sales
-                </Button>
-              </Link>
-            </div>
+              );
+            })}
           </div>
         </div>
 
@@ -467,15 +383,15 @@ export default function Page() {
         <div className="w-full rounded-3xl border border-indigo-500/30 bg-gradient-to-r from-indigo-900/40 via-purple-900/30 to-pink-900/40 p-8 sm:p-14 text-center relative overflow-hidden">
           <div className="relative z-10 max-w-2xl mx-auto space-y-6">
             <h3 className="text-3xl sm:text-5xl font-black text-white tracking-tight">
-              Ready to Upgrade Your Social Media Stack?
+              <T k="ui.page.readyToUpgradeYourSocial" />
             </h3>
             <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
-              Join leading marketing teams and scale your audience with enterprise precision.
+              <T k="ui.page.joinLeadingMarketingTeamsAnd" />
             </p>
             <div className="pt-2">
               <Link href="/register">
                 <Button size="lg" className="h-12 px-8 rounded-xl bg-white text-slate-950 hover:bg-slate-100 font-bold shadow-2xl text-sm">
-                  Get Started for Free &rarr;
+                  <T k="ui.page.getStartedForFreeRarr" />
                 </Button>
               </Link>
             </div>
@@ -490,13 +406,17 @@ export default function Page() {
             <div className="flex h-6 w-6 items-center justify-center rounded-lg bg-indigo-600 text-white font-black text-[10px]">
               V
             </div>
-            <span className="font-bold text-slate-300">Voxera</span>
+            <span className="font-bold text-slate-300">{'Voxera'}</span>
             <span>&copy; {new Date().getFullYear()} Voxera SaaS. All rights reserved.</span>
           </div>
-          <div className="flex items-center gap-2">
-            <span className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse" />
-            <span className="text-slate-400 font-medium">All Systems Operational</span>
-          </div>
+          <nav className="flex items-center gap-5">
+            <Link href="/privacy" className="text-slate-400 hover:text-white"><T k="ui.pinterest.privacy" /></Link>
+            <Link href="/terms" className="text-slate-400 hover:text-white"><T k="ui.layout.terms" /></Link>
+            <Link href="/data-deletion" className="text-slate-400 hover:text-white"><T k="ui.layout.dataDeletion" /></Link>
+            <Link href="/login" className="text-slate-400 font-medium hover:text-white">
+              <T k="auth.signIn" />
+            </Link>
+          </nav>
         </div>
       </footer>
     </div>

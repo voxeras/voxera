@@ -6,17 +6,19 @@ import { useSearchParams } from 'next/navigation';
 import { authApi } from '../../../lib/api/auth';
 import { Button, Spinner } from '@voxera/ui';
 import { AuthShell } from '../../../components/layout/auth-shell';
+import { useI18n } from '../../../lib/i18n/provider';
 
 function VerifyEmailContent() {
   const searchParams = useSearchParams();
   const token = searchParams.get('token');
+  const { t } = useI18n();
   const [status, setStatus] = React.useState<'verifying' | 'success' | 'error'>('verifying');
-  const [message, setMessage] = React.useState<string>('Verifying your email address...');
+  const [message, setMessage] = React.useState<string>(t('auth.verifyProgress'));
 
   React.useEffect(() => {
     if (!token) {
       setStatus('error');
-      setMessage('Verification link is missing or invalid.');
+      setMessage(t('auth.verifyMissing'));
       return;
     }
 
@@ -24,22 +26,22 @@ function VerifyEmailContent() {
       .verifyEmail(token)
       .then((res) => {
         setStatus('success');
-        setMessage(res.message || 'Email verified successfully!');
+        setMessage(res.message || t('auth.verifyOk'));
       })
       .catch((err) => {
         setStatus('error');
-        setMessage(err.message || 'Failed to verify email address.');
+        setMessage(err.message || t('auth.verifyFail'));
       });
-  }, [token]);
+  }, [token, t]);
 
   const title =
-    status === 'verifying' ? 'Verifying email' : status === 'success' ? 'Email verified' : 'Verification failed';
+    status === 'verifying' ? t('auth.verifyTitle') : status === 'success' ? t('auth.verifySuccessTitle') : t('auth.verifyFailTitle');
   const subtitle =
     status === 'verifying'
-      ? 'Hang on while we confirm your address.'
+      ? t('auth.verifyWait')
       : status === 'success'
-        ? 'Your account is ready. Sign in to continue.'
-        : 'This link is invalid or has expired.';
+        ? t('auth.verifyReady')
+        : t('auth.verifyExpired');
 
   return (
     <AuthShell
@@ -48,7 +50,7 @@ function VerifyEmailContent() {
       footer={
         <p className="text-center text-sm text-slate-500 dark:text-slate-400">
           <Link href="/login" className="font-semibold text-indigo-600 hover:text-indigo-500 dark:text-indigo-400">
-            Back to sign in
+            {t('auth.backToSignIn')}
           </Link>
         </p>
       }
@@ -65,7 +67,7 @@ function VerifyEmailContent() {
           <p className="text-sm text-slate-500 dark:text-slate-400">{message}</p>
           <Link href="/login">
             <Button variant="default" size="md" className="w-full">
-              Continue to sign in
+              {t('auth.continueSignIn')}
             </Button>
           </Link>
         </div>
@@ -78,7 +80,7 @@ function VerifyEmailContent() {
           </div>
           <Link href="/login">
             <Button variant="outline" size="md" className="w-full">
-              Return to sign in
+              {t('auth.returnSignIn')}
             </Button>
           </Link>
         </div>
@@ -89,7 +91,7 @@ function VerifyEmailContent() {
 
 export default function VerifyEmailPage() {
   return (
-    <React.Suspense fallback={<div className="min-h-screen bg-[#f6f7fb] dark:bg-slate-950" />}>
+    <React.Suspense fallback={<div className="min-h-screen bg-canvas" />}>
       <VerifyEmailContent />
     </React.Suspense>
   );

@@ -1,5 +1,6 @@
 'use client';
 
+import { T } from '@/components/i18n/t';
 import * as React from 'react';
 import { ProviderBadge, Button, Textarea, Badge } from '@voxera/ui';
 import { PROVIDER_CAPABILITIES } from '@voxera/constants';
@@ -33,10 +34,10 @@ export function PlatformVariants({
     <div className="space-y-4 rounded-2xl border border-slate-200/80 bg-white p-5 shadow-card dark:border-slate-800 dark:bg-slate-900">
       <div>
         <h3 className="text-sm font-semibold text-slate-900 dark:text-white">
-          Target Social Channels
+          <T k="ui.composerPlatformVariants.targetSocialChannels" />
         </h3>
         <p className="mt-1 max-w-2xl text-sm text-slate-500 dark:text-slate-400">
-          Select the social accounts to publish this post to.
+          <T k="ui.composerPlatformVariants.selectTheSocialAccountsTo" />
         </p>
       </div>
 
@@ -44,7 +45,7 @@ export function PlatformVariants({
       <div className="flex flex-wrap gap-2">
         {accounts.length === 0 ? (
           <p className="text-xs text-slate-400">
-            No social accounts connected to this workspace yet.
+            <T k="ui.composerPlatformVariants.noSocialAccountsConnectedTo" />
           </p>
         ) : (
           accounts.map((acc) => {
@@ -78,10 +79,10 @@ export function PlatformVariants({
         <div className="border-t border-slate-100 pt-4 dark:border-slate-800">
           <div className="mb-3 flex items-center justify-between">
             <span className="text-xs font-bold text-slate-900 dark:text-white">
-              Platform-Specific Customizations
+              <T k="ui.composerPlatformVariants.platformSpecificCustomizations" />
             </span>
             <span className="text-[11px] text-slate-400">
-              Override copy for individual networks
+              <T k="ui.composerPlatformVariants.overrideCopyForIndividualNetworks" />
             </span>
           </div>
 
@@ -95,7 +96,7 @@ export function PlatformVariants({
                   : 'text-slate-600 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-800'
               }`}
             >
-              Base (Universal)
+              <T k="ui.composerPlatformVariants.baseUniversal" />
             </button>
             {distinctSelectedProviders.map((p) => {
               const hasOverride = variants[p]?.text !== undefined;
@@ -132,10 +133,10 @@ export function PlatformVariants({
                     onClick={() => onResetVariant(activeTabProvider)}
                     className="text-[11px]"
                   >
-                    Reset to Universal Copy
+                    <T k="ui.composerPlatformVariants.resetToUniversalCopy" />
                   </Button>
                 ) : (
-                  <Badge variant="outline">Inheriting Universal Copy</Badge>
+                  <Badge variant="outline"><T k="ui.composerPlatformVariants.inheritingUniversalCopy" /></Badge>
                 )}
               </div>
 

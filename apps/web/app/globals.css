@@ -2,33 +2,57 @@
 @tailwind components;
 @tailwind utilities;
 
+:root {
+  /* Self-hosted families (see app/layout.tsx). */
+  --font-sans: 'Plus Jakarta Sans Variable';
+  --font-deva: 'Noto Sans Devanagari';
+  --font-tamil: 'Noto Sans Tamil';
+  --font-telugu: 'Noto Sans Telugu';
+  --font-gujarati: 'Noto Sans Gujarati';
+  --font-bengali: 'Noto Sans Bengali';
+  --font-malayalam: 'Noto Sans Malayalam';
+  --font-kannada: 'Noto Sans Kannada';
+  --font-oriya: 'Noto Sans Oriya';
+}
+
 @layer base {
   :root {
-    --background: 248 250 252;
-    --foreground: 15 23 42;
-    --muted: 241 245 249;
-    --muted-foreground: 100 116 139;
-    --border: 226 232 240;
-    --ring: 99 102 241;
+    --background: 247 245 242;
+    --foreground: 28 25 23;
+    --muted: 240 237 232;
+    --muted-foreground: 120 113 108;
+    --border: 231 226 220;
+    --ring: 79 70 229;
     --card: 255 255 255;
   }
 
   .dark {
-    --background: 2 6 23;
-    --foreground: 241 245 249;
-    --muted: 15 23 42;
-    --muted-foreground: 148 163 184;
-    --border: 30 41 59;
+    --background: 8 9 14;
+    --foreground: 244 244 245;
+    --muted: 22 24 32;
+    --muted-foreground: 161 161 170;
+    --border: 39 42 53;
     --ring: 129 140 248;
-    --card: 15 23 42;
+    --card: 17 19 27;
   }
+
+  html[data-locale='hi'] body { font-family: var(--font-deva), var(--font-sans), sans-serif; }
+  html[data-locale='ta'] body { font-family: var(--font-tamil), var(--font-sans), sans-serif; }
+  html[data-locale='te'] body { font-family: var(--font-telugu), var(--font-sans), sans-serif; }
+  html[data-locale='gu'] body { font-family: var(--font-gujarati), var(--font-sans), sans-serif; }
+  html[data-locale='bn'] body { font-family: var(--font-bengali), var(--font-sans), sans-serif; }
+  html[data-locale='ml'] body { font-family: var(--font-malayalam), var(--font-sans), sans-serif; }
+  html[data-locale='or'] body { font-family: var(--font-oriya), var(--font-sans), sans-serif; }
+  html[data-locale='kn'] body { font-family: var(--font-kannada), var(--font-sans), sans-serif; }
+
+  html.density-compact { font-size: 15px; }
 
   html {
     scroll-behavior: smooth;
   }
 
   body {
-    @apply bg-slate-50 text-slate-900 antialiased dark:bg-slate-950 dark:text-slate-50;
+    @apply bg-[#f7f5f2] text-stone-900 antialiased dark:bg-[#08090e] dark:text-zinc-50;
     font-feature-settings: 'ss01' 1, 'cv11' 1, 'calt' 1;
     letter-spacing: -0.011em;
   }

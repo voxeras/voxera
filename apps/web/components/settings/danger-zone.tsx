@@ -1,5 +1,6 @@
 'use client';
 
+import { T } from '@/components/i18n/t';
 import * as React from 'react';
 import { Dialog, Input, Button } from '@voxera/ui';
 
@@ -65,7 +66,7 @@ export function DangerZone({
             {confirmTextRequired && (
               <div className="space-y-2">
                 <p className="text-xs text-slate-600 dark:text-slate-400">
-                  Please type <strong className="font-mono text-slate-900 dark:text-white">{confirmTextRequired}</strong> to confirm:
+                  <T k="ui.settingsDangerZone.pleaseType" />{' '}<strong className="font-mono text-slate-900 dark:text-white">{confirmTextRequired}</strong>{' '}<T k="ui.settingsDangerZone.toConfirm" />
                 </p>
                 <Input
                   value={typedConfirm}
@@ -77,7 +78,7 @@ export function DangerZone({
 
             <div className="flex justify-end gap-2 pt-3 border-t border-slate-100 dark:border-slate-800">
               <Button variant="outline" size="sm" onClick={() => setIsOpen(false)}>
-                Cancel
+                <T k="feedback.cancel" />
               </Button>
               <Button
                 variant="danger"

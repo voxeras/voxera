@@ -1,11 +1,15 @@
 'use client';
 
+import { T } from '@/components/i18n/t';
+import { useI18n } from '@/lib/i18n/provider';
 import * as React from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { useApprovalRequest, useSubmitApprovalAction } from '../../../../lib/query/hooks/use-approvals';
 import { ApprovalStatusBadge, Button, Spinner, Textarea } from '@voxera/ui';
+import { notify } from '@/lib/feedback/notify';
 
 export default function ApprovalDetailPage() {
+  const { t } = useI18n();
   const params = useParams();
   const router = useRouter();
   const requestId = params.approvalId as string;
@@ -25,9 +29,9 @@ export default function ApprovalDetailPage() {
   if (!request) {
     return (
       <div className="rounded-2xl border border-slate-200 bg-white p-8 text-center dark:border-slate-800 dark:bg-slate-900">
-        <h2 className="text-lg font-semibold tracking-tight text-slate-900 dark:text-white">Approval Request Not Found</h2>
-        <Button variant="outline" size="sm" className="mt-4" onClick={() => router.push('/')}>
-          Return to Approvals
+        <h2 className="text-lg font-semibold tracking-tight text-slate-900 dark:text-white"><T k="ui.approvalsApprovalId.approvalRequestNotFound" /></h2>
+        <Button variant="outline" size="sm" className="mt-4" onClick={() => router.push('/approvals')}>
+          <T k="ui.approvalsApprovalId.returnToApprovals" />
         </Button>
       </div>
     );
@@ -40,9 +44,9 @@ export default function ApprovalDetailPage() {
         action,
         comment,
       });
-      router.push('/');
+      router.push('/approvals');
     } catch (err: any) {
-      alert(err.message || 'Failed to submit decision');
+      notify.error(err.message || 'Failed to submit decision');
     }
   };
 
@@ -50,7 +54,7 @@ export default function ApprovalDetailPage() {
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-3">
-          <Button variant="ghost" size="sm" onClick={() => router.push('/')}>
+          <Button variant="ghost" size="sm" onClick={() => router.push('/approvals')}>
             ← Back
           </Button>
           <h1 className="text-2xl font-semibold tracking-tight text-slate-900 dark:text-white">
@@ -66,7 +70,7 @@ export default function ApprovalDetailPage() {
         <div className="space-y-6 lg:col-span-2">
           <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs dark:border-slate-800 dark:bg-slate-900">
             <span className="text-xs font-bold uppercase tracking-wider text-slate-400">
-              Content Submission
+              <T k="ui.approvalsApprovalId.contentSubmission" />
             </span>
             <p className="mt-3 whitespace-pre-wrap text-sm leading-relaxed text-slate-800 dark:text-slate-200">
               {(request as any).contentSnapshot?.text || (request as any).contentItemId?.content?.text || (request as any).notes || 'Content under review'}
@@ -76,7 +80,7 @@ export default function ApprovalDetailPage() {
           {/* Workflow Stage Stepper */}
           <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs dark:border-slate-800 dark:bg-slate-900">
             <h3 className="mb-4 text-sm font-bold text-slate-900 dark:text-white">
-              Workflow Stages Progress
+              <T k="ui.approvalsApprovalId.workflowStagesProgress" />
             </h3>
 
             <div className="space-y-3">
@@ -111,12 +115,12 @@ export default function ApprovalDetailPage() {
         <div className="space-y-4">
           <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs dark:border-slate-800 dark:bg-slate-900">
             <h3 className="mb-3 text-sm font-bold text-slate-900 dark:text-white">
-              Submit Review Decision
+              <T k="ui.approvalsApprovalId.submitReviewDecision" />
             </h3>
 
             <div className="space-y-3">
               <Textarea
-                placeholder="Optional feedback / comments..."
+                placeholder={t('ui.approvalsApprovalId.optionalFeedbackComments')}
                 rows={3}
                 value={comment}
                 onChange={(e) => setComment(e.target.value)}
@@ -139,7 +143,7 @@ export default function ApprovalDetailPage() {
                   isLoading={submitMutation.isPending}
                   onClick={() => handleDecision('changes_requested')}
                 >
-                  Request Changes
+                  <T k="ui.approvalsApprovalId.requestChanges" />
                 </Button>
                 <Button
                   variant="danger"
@@ -148,7 +152,7 @@ export default function ApprovalDetailPage() {
                   isLoading={submitMutation.isPending}
                   onClick={() => handleDecision('reject')}
                 >
-                  Reject Submission
+                  <T k="ui.approvalsApprovalId.rejectSubmission" />
                 </Button>
               </div>
             </div>

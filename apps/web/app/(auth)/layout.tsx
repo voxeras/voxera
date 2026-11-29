@@ -20,7 +20,7 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
       <div className="flex min-h-screen items-center justify-center bg-[#f6f7fb] dark:bg-slate-950">
         <div className="flex flex-col items-center gap-3">
           <div className="h-9 w-9 animate-spin rounded-full border-2 border-indigo-200 border-t-indigo-600" />
-          <span className="text-sm font-medium text-slate-500 dark:text-slate-400">Loading Voxera</span>
+          <span className="text-sm font-medium text-slate-500 dark:text-slate-400">{'Voxera'}</span>
         </div>
       </div>
     );

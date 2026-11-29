@@ -1,40 +1,58 @@
 'use client';
 
+import { T } from '@/components/i18n/t';
 import * as React from 'react';
 import Link from 'next/link';
 import { useAuthStore } from '../../../lib/auth/auth-store';
 import { useTenantStore } from '../../../lib/tenant/tenant-store';
 import { useDashboard } from '../../../lib/query/hooks/use-dashboard';
+import { QueryErrorState } from '@/components/feedback/query-error-state';
 import { KpiCard } from '../../../components/dashboard/kpi-card';
 import { UpcomingPosts } from '../../../components/dashboard/upcoming-posts';
 import { ActivityTimeline } from '../../../components/dashboard/activity-timeline';
+import { useAuditLogs } from '../../../lib/query/hooks/use-audit';
 import { OnboardingChecklist } from '../../../components/dashboard/onboarding-checklist';
 import { Button, Spinner } from '@voxera/ui';
+import { useI18n } from '../../../lib/i18n/provider';
+import { EMPTY_LIST } from '@/lib/query/empty';
 
 export default function HomePage() {
   const { user } = useAuthStore();
   const { activeWorkspace, activeOrganization } = useTenantStore();
-  const { data: summary, isLoading } = useDashboard();
+  const { data: summary, isLoading, isError, error, refetch } = useDashboard();
+  const { data: auditLogs = EMPTY_LIST } = useAuditLogs();
+  const { t } = useI18n();
+  const activities = React.useMemo(
+    () =>
+      auditLogs.slice(0, 8).map((entry) => ({
+        id: entry.id,
+        type: entry.resourceType,
+        title: entry.action,
+        description: entry.actor?.name || entry.actor?.email,
+        timestamp: entry.createdAt,
+      })),
+    [auditLogs]
+  );
 
   const greeting = React.useMemo(() => {
     const hour = new Date().getHours();
-    if (hour < 12) return 'Good morning';
-    if (hour < 18) return 'Good afternoon';
-    return 'Good evening';
-  }, []);
+    if (hour < 12) return t('pages.morning');
+    if (hour < 18) return t('pages.afternoon');
+    return t('pages.evening');
+  }, [t]);
 
   return (
     <div className="space-y-6">
       {/* Header */}
       <div className="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
         <div className="space-y-1">
-          <p className="text-sm font-medium text-slate-500 dark:text-slate-400">{greeting}</p>
-          <h1 className="text-3xl font-semibold tracking-tight text-slate-900 dark:text-white">
+          <p className="text-sm font-medium text-ink/60">{greeting}</p>
+          <h1 className="text-3xl font-semibold tracking-tight text-ink">
             {user?.firstName || 'there'}
           </h1>
-          <p className="text-sm text-slate-500 dark:text-slate-400">
+          <p className="text-sm text-ink/60">
             {activeWorkspace?.name || 'Main workspace'}
-            <span className="mx-1.5 text-slate-300 dark:text-slate-700">·</span>
+            <span className="mx-1.5 text-ink/30">·</span>
             {activeOrganization?.name || 'Organization'}
           </p>
         </div>
@@ -45,12 +63,12 @@ export default function HomePage() {
           </Link>
           <Link href="/social">
             <Button variant="outline" size="sm">
-              Channels
+              <T k="ui.home.channels" />
             </Button>
           </Link>
           <Link href="/analytics">
             <Button variant="outline" size="sm">
-              Analytics
+              <T k="nav.analytics" />
             </Button>
           </Link>
         </div>
@@ -63,15 +81,39 @@ export default function HomePage() {
         scheduledCount={summary?.scheduledTodayCount ?? 0}
       />
 
+      {summary?.needsYou?.length ? (
+        <section className="vx-card space-y-4 p-5">
+          <h2 className="text-sm font-bold text-ink"><T k="ui.home.needsYou" /></h2>
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+            {summary.needsYou.map((group) => (
+              <div key={group.title} className="space-y-2">
+                <h3 className="text-xs font-semibold uppercase tracking-wider text-ink/40">{group.title}</h3>
+                <ul className="space-y-1">
+                  {group.items.map((item) => (
+                    <li key={item.id}>
+                      <Link href={item.href} className="block truncate text-sm text-ink hover:underline">
+                        {item.label}
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ))}
+          </div>
+        </section>
+      ) : null}
+
       {/* Operational Summary KPI Cards */}
-      {isLoading ? (
-        <div className="flex h-32 items-center justify-center rounded-2xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
+      {isError ? (
+        <QueryErrorState error={error} what="your workspace summary" onRetry={() => refetch()} />
+      ) : isLoading ? (
+        <div className="vx-card flex h-32 items-center justify-center">
           <Spinner size="md" color="primary" />
         </div>
       ) : (
         <div className="grid grid-cols-2 gap-4 lg:grid-cols-5">
           <KpiCard
-            title="Drafts"
+            title={t('ui.home.drafts')}
             value={summary?.draftsCount ?? 0}
             href="/planner"
             icon={
@@ -81,7 +123,7 @@ export default function HomePage() {
             }
           />
           <KpiCard
-            title="In Review"
+            title={t('ui.home.inReview')}
             value={summary?.pendingApprovalsCount ?? 0}
             href="/approvals"
             icon={
@@ -91,7 +133,7 @@ export default function HomePage() {
             }
           />
           <KpiCard
-            title="Scheduled Today"
+            title={t('ui.home.scheduledToday')}
             value={summary?.scheduledTodayCount ?? 0}
             href="/calendar"
             icon={
@@ -101,7 +143,7 @@ export default function HomePage() {
             }
           />
           <KpiCard
-            title="Publishing Errors"
+            title={t('ui.home.publishingErrors')}
             value={summary?.failedPublicationsCount ?? 0}
             href="/publishing"
             variant={summary?.failedPublicationsCount ? 'error' : 'default'}
@@ -112,7 +154,7 @@ export default function HomePage() {
             }
           />
           <KpiCard
-            title="Channels"
+            title={t('ui.home.channels')}
             value={summary?.connectedAccountsCount ?? 0}
             href="/social"
             icon={
@@ -128,18 +170,18 @@ export default function HomePage() {
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
         <div className="space-y-3 lg:col-span-2">
           <div className="flex items-center justify-between">
-            <h3 className="text-sm font-bold text-slate-900 dark:text-white">
-              Upcoming Scheduled Posts
+            <h3 className="text-sm font-bold text-ink">
+              <T k="ui.home.upcomingScheduledPosts" />
             </h3>
             <Link href="/calendar" className="text-xs font-semibold text-primary-600 hover:text-primary-500 hover:underline">
-              Open Calendar →
+              <T k="ui.home.openCalendar" />
             </Link>
           </div>
           <UpcomingPosts publications={summary?.upcomingPublications || []} />
         </div>
 
         <div>
-          <ActivityTimeline />
+          <ActivityTimeline activities={activities} />
         </div>
       </div>
     </div>

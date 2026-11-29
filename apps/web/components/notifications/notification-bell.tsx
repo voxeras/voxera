@@ -1,12 +1,17 @@
 'use client';
 
+import { useI18n } from '@/lib/i18n/provider';
 import * as React from 'react';
 import { Popover } from '@voxera/ui';
 import { NotificationPanel } from './notification-panel';
 import { useNotifications } from '../../lib/query/hooks/use-notifications';
+import { useSSENotifications } from '../../lib/hooks/use-sse-notifications';
+import { EMPTY_LIST } from '@/lib/query/empty';
 
 export function NotificationBell() {
-  const { data: notifications = [] } = useNotifications();
+  const { t } = useI18n();
+  useSSENotifications();
+  const { data: notifications = EMPTY_LIST } = useNotifications();
   const unreadCount = notifications.filter((n) => !n.read).length;
 
   return (
@@ -14,7 +19,7 @@ export function NotificationBell() {
       trigger={
         <button
           type="button"
-          aria-label="Notifications"
+          aria-label={t('ui.notificationsNotificationBell.notifications')}
           className="relative flex h-9 w-9 items-center justify-center rounded-xl text-slate-500 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-800 transition"
         >
           <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">

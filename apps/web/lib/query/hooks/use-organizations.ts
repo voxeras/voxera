@@ -200,3 +200,18 @@ export function useRevokeInvitation() {
     },
   });
 }
+
+/**
+ * The active organization's brand kit (logo, colors, fonts) for the image editor.
+ * The organization list only carries summaries, so this reads the full record.
+ */
+export function useBrandKit() {
+  const orgId = useTenantStore((s) => s.activeOrganization?._id || '');
+  const query = useQuery({
+    queryKey: ['organizations', orgId, 'brand-kit'],
+    queryFn: async () => (await organizationsApi.getById(orgId)).brandKit || null,
+    enabled: !!orgId,
+    staleTime: 5 * 60_000,
+  });
+  return query.data ?? null;
+}

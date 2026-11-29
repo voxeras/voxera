@@ -1,8 +1,11 @@
 'use client';
 
+import { T } from '@/components/i18n/t';
+import { useI18n } from '@/lib/i18n/provider';
 import * as React from 'react';
 import { Avatar, Badge, Button, Select, SearchInput, EmptyState } from '@voxera/ui';
 import type { OrgRole } from '@voxera/types';
+import { fmt } from '../../lib/i18n/format';
 
 export interface MemberRecord {
   id: string;
@@ -27,6 +30,7 @@ export function MemberTable({
   onSelectMember,
   canManage = false,
 }: MemberTableProps) {
+  const { t } = useI18n();
   const [search, setSearch] = React.useState('');
   const [roleFilter, setRoleFilter] = React.useState('all');
   const [statusFilter, setStatusFilter] = React.useState('all');
@@ -50,7 +54,7 @@ export function MemberTable({
       {/* Filter and Search Bar */}
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-xs dark:border-slate-800 dark:bg-slate-900">
         <SearchInput
-          placeholder="Search team members by name or email..."
+          placeholder={t('ui.teamMemberTable.searchTeamMembersByName')}
           value={search}
           onChange={(val) => setSearch(val)}
           onClear={() => setSearch('')}
@@ -87,7 +91,7 @@ export function MemberTable({
       {/* Member Table */}
       {filteredMembers.length === 0 ? (
         <EmptyState
-          title="No team members found"
+          title={t('ui.teamMemberTable.noTeamMembersFound')}
           description="Adjust your search filters or invite new team members to collaborate."
         />
       ) : (
@@ -96,18 +100,18 @@ export function MemberTable({
             <table className="w-full text-left text-xs text-slate-600 dark:text-slate-300">
               <thead className="border-b border-slate-100 bg-slate-50/80 font-bold uppercase tracking-wider text-slate-400 dark:border-slate-800 dark:bg-slate-950/40">
                 <tr>
-                  <th className="px-4 py-3">Member</th>
-                  <th className="px-4 py-3">Organization Role</th>
-                  <th className="px-4 py-3">Status</th>
-                  <th className="px-4 py-3">Joined Date</th>
-                  <th className="px-4 py-3 text-right">Actions</th>
+                  <th className="px-4 py-3"><T k="ui.teamMemberTable.member" /></th>
+                  <th className="px-4 py-3"><T k="ui.inviteMemberModal.organizationRole" /></th>
+                  <th className="px-4 py-3"><T k="int.status" /></th>
+                  <th className="px-4 py-3"><T k="ui.teamMemberTable.joinedDate" /></th>
+                  <th className="px-4 py-3 text-right"><T k="cmd.actions" /></th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
                 {filteredMembers.map((m) => {
                   const fullName = `${m.firstName} ${m.lastName}`.trim() || 'Anonymous User';
                   const joinedDate = m.joinedAt
-                    ? new Date(m.joinedAt).toLocaleDateString()
+                    ? fmt.date(m.joinedAt)
                     : 'Pending';
 
                   return (

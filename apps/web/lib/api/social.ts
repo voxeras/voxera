@@ -11,10 +11,14 @@ export const socialApi = {
     return `${base}/api/v1/social/connect/${provider}${workspaceId ? `?workspaceId=${workspaceId}` : ''}`;
   },
 
-  async initiateConnect(provider: string, workspaceId?: string): Promise<{ authorizationUrl: string }> {
+  async initiateConnect(provider: string, workspaceId?: string, extra?: Record<string, string>): Promise<{ authorizationUrl: string }> {
     return apiClient.get<{ authorizationUrl: string }>(`/api/v1/social/connect/${provider}`, {
-      params: workspaceId ? { workspaceId } : undefined,
+      params: { ...(workspaceId ? { workspaceId } : {}), ...(extra || {}) },
     });
+  },
+
+  async connectTelegram(botToken: string, channel: string): Promise<{ sessionId: string; provider: string }> {
+    return apiClient.post<{ sessionId: string; provider: string }>('/api/v1/social/telegram/connect', { botToken, channel });
   },
 
   async listAccounts(): Promise<SocialProviderAccount[]> {
@@ -68,13 +72,4 @@ export const socialApi = {
     return apiClient.post(`/api/v1/social/refresh-meta`);
   },
 
-  async connectSandboxAccount(data: {
-    provider: string;
-    username?: string;
-    displayName?: string;
-    profilePictureUrl?: string;
-    metadata?: Record<string, any>;
-  }): Promise<SocialProviderAccount> {
-    return apiClient.post<SocialProviderAccount>('/api/v1/social/sandbox/connect', data);
-  },
 };

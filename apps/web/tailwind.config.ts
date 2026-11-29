@@ -12,6 +12,10 @@ const config: Config = {
   theme: {
     extend: {
       colors: {
+        canvas: 'rgb(var(--background) / <alpha-value>)',
+        ink: 'rgb(var(--foreground) / <alpha-value>)',
+        card: 'rgb(var(--card) / <alpha-value>)',
+        line: 'rgb(var(--border) / <alpha-value>)',
         primary: {
           50: '#eef2ff',
           100: '#e0e7ff',

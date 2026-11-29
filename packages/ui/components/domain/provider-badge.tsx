@@ -84,6 +84,48 @@ const PROVIDER_METADATA: Record<
     darkBgColor: 'dark:bg-slate-800',
     textColor: 'text-slate-900 dark:text-slate-100',
   },
+  bluesky: {
+    name: 'Bluesky',
+    color: '#1185FE',
+    bgColor: 'bg-sky-50',
+    darkBgColor: 'dark:bg-sky-950/40',
+    textColor: 'text-sky-700 dark:text-sky-300',
+  },
+  reddit: {
+    name: 'Reddit',
+    color: '#FF4500',
+    bgColor: 'bg-orange-50',
+    darkBgColor: 'dark:bg-orange-950/40',
+    textColor: 'text-orange-700 dark:text-orange-300',
+  },
+  google_business: {
+    name: 'Google Business',
+    color: '#4285F4',
+    bgColor: 'bg-blue-50',
+    darkBgColor: 'dark:bg-blue-950/40',
+    textColor: 'text-blue-700 dark:text-blue-300',
+  },
+  mastodon: {
+    name: 'Mastodon',
+    color: '#6364FF',
+    bgColor: 'bg-violet-50',
+    darkBgColor: 'dark:bg-violet-950/40',
+    textColor: 'text-violet-700 dark:text-violet-300',
+  },
+  whatsapp: {
+    name: 'WhatsApp',
+    color: '#25D366',
+    bgColor: 'bg-emerald-50',
+    darkBgColor: 'dark:bg-emerald-950/40',
+    textColor: 'text-emerald-700 dark:text-emerald-300',
+  },
+  telegram: {
+    name: 'Telegram',
+    color: '#229ED9',
+    bgColor: 'bg-sky-50',
+    darkBgColor: 'dark:bg-sky-950/40',
+    textColor: 'text-sky-700 dark:text-sky-300',
+  },
 };
 
 export function ProviderBadge({

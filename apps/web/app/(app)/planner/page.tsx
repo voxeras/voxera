@@ -1,17 +1,24 @@
 'use client';
 
+import { useI18n } from '@/lib/i18n/provider';
+import { T } from '../../../components/i18n/t';
+
 import * as React from 'react';
 import Link from 'next/link';
 import { useContentList, useDeleteContent } from '../../../lib/query/hooks/use-content';
 import { ContentCard } from '../../../components/content/content-card';
 import { Button, SearchInput, Select, Spinner, EmptyState } from '@voxera/ui';
+import { EMPTY_LIST } from '@/lib/query/empty';
+import { QueryErrorState } from '@/components/feedback/query-error-state';
+import { confirmAction } from '@/lib/feedback/notify';
 
 export default function PlannerPage() {
+  const { t: i18nT } = useI18n();
   const [search, setSearch] = React.useState('');
   const [selectedStatus, setSelectedStatus] = React.useState<string>('all');
   const [viewMode, setViewMode] = React.useState<'grid' | 'list'>('grid');
 
-  const { data: contentList = [], isLoading } = useContentList({
+  const { data: contentList = EMPTY_LIST, isLoading, isError: loadFailed, error: loadError, refetch: retryLoad } = useContentList({
     status: selectedStatus !== 'all' ? selectedStatus : undefined,
   });
 
@@ -28,7 +35,7 @@ export default function PlannerPage() {
   }, [contentList, search]);
 
   const handleDelete = async (id: string) => {
-    if (confirm('Are you sure you want to delete this content item?')) {
+    if ((await confirmAction('Are you sure you want to delete this content item?'))) {
       await deleteMutation.mutateAsync(id);
     }
   };
@@ -48,10 +55,10 @@ export default function PlannerPage() {
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h1 className="text-2xl font-semibold tracking-tight text-slate-900 dark:text-white">
-            Content Planner
+            <T k="pages.planner" />
           </h1>
           <p className="mt-1 max-w-2xl text-sm text-slate-500 dark:text-slate-400">
-            Organize, draft, and track multi-channel content workflows.
+            <T k="ui.planner.organizeDraftAndTrackMulti" />
           </p>
         </div>
 
@@ -66,7 +73,7 @@ export default function PlannerPage() {
       <div className="flex flex-col gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-xs dark:border-slate-800 dark:bg-slate-900 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex flex-1 items-center gap-3">
           <SearchInput
-            placeholder="Search content by copy or tags..."
+            placeholder={i18nT('ui.planner.searchContentByCopyOr')}
             value={search}
             onChange={(val) => setSearch(val)}
             onClear={() => setSearch('')}
@@ -90,7 +97,7 @@ export default function PlannerPage() {
                 : 'text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white'
             }`}
           >
-            Grid
+            <T k="ui.media.grid" />
           </button>
           <button
             type="button"
@@ -101,19 +108,21 @@ export default function PlannerPage() {
                 : 'text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white'
             }`}
           >
-            List
+            <T k="ui.media.list" />
           </button>
         </div>
       </div>
 
       {/* Content Stream */}
-      {isLoading ? (
+      {loadFailed ? (
+        <QueryErrorState error={loadError} what="the planner" onRetry={() => retryLoad()} />
+      ) : isLoading ? (
         <div className="flex h-64 items-center justify-center rounded-2xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
           <Spinner size="lg" color="primary" />
         </div>
       ) : filteredContent.length === 0 ? (
         <EmptyState
-          title="No content found"
+          title={i18nT('ui.planner.noContentFound')}
           description="Create your first post or adjust your search filters."
           action={{
             label: 'Create Post',

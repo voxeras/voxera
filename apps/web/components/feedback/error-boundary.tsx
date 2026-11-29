@@ -1,5 +1,6 @@
 'use client';
 
+import { T } from '@/components/i18n/t';
 import * as React from 'react';
 import { Button } from '@voxera/ui';
 
@@ -48,14 +49,14 @@ export class ErrorBoundary extends React.Component<
             </svg>
           </div>
           <h3 className="text-base font-semibold text-error-900 dark:text-error-200">
-            Something went wrong
+            <T k="ui.commonErrorBoundary.somethingWentWrong" />
           </h3>
           <p className="mt-1 max-w-md text-xs text-error-700 dark:text-error-400">
             {this.state.error?.message || 'An unexpected rendering error occurred.'}
           </p>
           <div className="mt-5 flex gap-3">
             <Button variant="outline" size="sm" onClick={this.handleReset}>
-              Try again
+              <T k="feedback.tryAgain" />
             </Button>
             <Button
               variant="default"
@@ -64,7 +65,7 @@ export class ErrorBoundary extends React.Component<
                 window.location.reload();
               }}
             >
-              Reload page
+              <T k="ui.commonErrorBoundary.reloadPage" />
             </Button>
           </div>
         </div>

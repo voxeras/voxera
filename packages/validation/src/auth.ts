@@ -52,6 +52,14 @@ export const resendVerificationSchema = z.object({
 
 export type ResendVerificationInput = z.infer<typeof resendVerificationSchema>;
 
+export const updatePreferencesSchema = z.object({
+  locale: z.string().min(2).max(12).optional(),
+  theme: z.enum(['light', 'dark', 'system']).optional(),
+  density: z.enum(['comfortable', 'compact']).optional(),
+});
+
+export type UpdatePreferencesInput = z.infer<typeof updatePreferencesSchema>;
+
 export const sessionIdParamSchema = z.object({
   sessionId: z.string().min(1, 'Session ID is required'),
 });

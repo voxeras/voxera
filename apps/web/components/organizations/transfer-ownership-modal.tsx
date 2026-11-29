@@ -1,8 +1,11 @@
 'use client';
 
+import { T } from '@/components/i18n/t';
+import { useI18n } from '@/lib/i18n/provider';
 import * as React from 'react';
 import { Dialog, Select, Button } from '@voxera/ui';
 import { useTransferOwnership, useOrganizationMembers } from '../../lib/query/hooks/use-organizations';
+import { EMPTY_LIST } from '@/lib/query/empty';
 
 export interface TransferOwnershipModalProps {
   isOpen: boolean;
@@ -21,7 +24,8 @@ export function TransferOwnershipModal({
   currentOwnerId,
   onSuccess,
 }: TransferOwnershipModalProps) {
-  const { data: members = [] } = useOrganizationMembers(orgId);
+  const { t } = useI18n();
+  const { data: members = EMPTY_LIST } = useOrganizationMembers(orgId);
   const transferMutation = useTransferOwnership();
 
   const eligibleMembers = React.useMemo(() => {
@@ -63,13 +67,13 @@ export function TransferOwnershipModal({
     <Dialog
       isOpen={isOpen}
       onClose={onClose}
-      title="Transfer Organization Ownership"
+      title={t('ui.organizationsOrganizationId.transferOrganizationOwnership')}
       description={`Transferring ownership of "${orgName}" will grant full ownership privileges to another active member.`}
       maxWidth="md"
     >
       <div className="space-y-4 pt-2">
         <div className="rounded-xl border border-amber-200 bg-amber-50 p-3.5 text-xs text-amber-800 dark:border-amber-900/50 dark:bg-amber-950/40 dark:text-amber-300">
-          <span className="font-bold">Caution:</span> As the current owner, transferring ownership will relinquish your owner status. You will become an admin in this organization.
+          <span className="font-bold"><T k="ui.transferOwnershipModal.caution" /></span>{' '}<T k="ui.transferOwnershipModal.asTheCurrentOwnerTransferring" />
         </div>
 
         {error && (
@@ -80,12 +84,12 @@ export function TransferOwnershipModal({
 
         {eligibleMembers.length === 0 ? (
           <p className="mt-1 max-w-2xl text-sm text-slate-500 dark:text-slate-400">
-            No other eligible active members found in this organization. Invite team members first before transferring ownership.
+            <T k="ui.transferOwnershipModal.noOtherEligibleActiveMembers" />
           </p>
         ) : (
           <div className="space-y-3">
             <Select
-              label="Select New Organization Owner"
+              label={t('ui.transferOwnershipModal.selectNewOrganizationOwner')}
               value={selectedUserId}
               onChange={(e: any) => setSelectedUserId(e.target.value)}
               options={memberOptions}
@@ -99,7 +103,7 @@ export function TransferOwnershipModal({
                 className="mt-0.5 h-4 w-4 rounded border-slate-300 text-amber-600 focus:ring-amber-500"
               />
               <span>
-                I understand that I am transferring ownership of <strong>{orgName}</strong> and this action cannot be undone by myself once completed.
+                <T k="ui.transferOwnershipModal.iUnderstandThatIAm" />{' '}<strong>{orgName}</strong>{' '}<T k="ui.transferOwnershipModal.andThisActionCannotBe" />
               </span>
             </label>
           </div>
@@ -107,7 +111,7 @@ export function TransferOwnershipModal({
 
         <div className="flex justify-end gap-2 pt-3 border-t border-slate-100 dark:border-slate-800">
           <Button variant="outline" size="sm" onClick={onClose}>
-            Cancel
+            <T k="feedback.cancel" />
           </Button>
           <Button
             variant="danger"
@@ -116,7 +120,7 @@ export function TransferOwnershipModal({
             isLoading={transferMutation.isPending}
             onClick={handleTransfer}
           >
-            Transfer Ownership
+            <T k="ui.organizationsOrganizationId.transferOwnership" />
           </Button>
         </div>
       </div>

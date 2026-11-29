@@ -1,0 +1,45 @@
+name: Translations (Crowdin)
+
+on:
+  # New or changed English strings go to translators.
+  push:
+    branches: [main]
+    paths:
+      - apps/web/lib/i18n/messages/en.json
+      - apps/web/lib/help/messages/en.json
+      - apps/mobile/src/i18n/messages/en.json
+  # Approved translations come back as a pull request every day (or on demand).
+  schedule:
+    - cron: '30 3 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: crowdin
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Sync with Crowdin
+        uses: crowdin/github-action@v2
+        with:
+          upload_sources: ${{ github.event_name == 'push' }}
+          upload_translations: false
+          download_translations: ${{ github.event_name != 'push' }}
+          localization_branch_name: l10n/crowdin
+          create_pull_request: true
+          pull_request_title: 'Translations from Crowdin'
+          pull_request_body: 'Approved translations from Crowdin. CI checks placeholders and keys (apps/web/scripts/i18n-check.mjs).'
+          pull_request_base_branch_name: main
+          commit_message: 'chore(i18n): translations from Crowdin'
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          CROWDIN_PROJECT_ID: ${{ secrets.CROWDIN_PROJECT_ID }}
+          CROWDIN_PERSONAL_TOKEN: ${{ secrets.CROWDIN_PERSONAL_TOKEN }}

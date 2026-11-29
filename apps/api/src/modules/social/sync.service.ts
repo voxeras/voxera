@@ -1,5 +1,5 @@
-import { SocialSyncCheckpointModel, type SyncType, type SyncStatus } from '../../database/models/social-sync-checkpoint.model';
-import { SocialProviderAccountModel } from '../../database/models/social-provider-account.model';
+import { SocialSyncCheckpointModel, type SyncType, type SyncStatus } from '@voxera/db/models/social-sync-checkpoint.model';
+import { SocialProviderAccountModel } from '@voxera/db/models/social-provider-account.model';
 import { PROVIDER_CAPABILITIES } from '@voxera/constants';
 import { BadRequestError, NotFoundError } from '../../common/errors';
 

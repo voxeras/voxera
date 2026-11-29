@@ -1,5 +1,7 @@
 'use client';
 
+import { T } from '@/components/i18n/t';
+import { useI18n } from '@/lib/i18n/provider';
 import * as React from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import {
@@ -20,16 +22,22 @@ import { RolePermissionMatrix } from '../../../../components/team/role-permissio
 import { TransferOwnershipModal } from '../../../../components/organizations/transfer-ownership-modal';
 import { DangerZone } from '../../../../components/settings/danger-zone';
 import { Avatar, Tabs, Button, Spinner } from '@voxera/ui';
+import { EMPTY_LIST } from '@/lib/query/empty';
+import { QueryErrorState } from '@/components/feedback/query-error-state';
+import { ApiClientError } from '@/lib/api/errors';
+import { notify } from '@/lib/feedback/notify';
+import { fmt } from '../../../../lib/i18n/format';
 
 export default function OrganizationDetailPage() {
+  const { t } = useI18n();
   const params = useParams();
   const router = useRouter();
   const orgId = params.organizationId as string;
 
-  const { data: organization, isLoading: loadingOrg } = useOrganization(orgId);
-  const { data: members = [], isLoading: loadingMembers } = useOrganizationMembers(orgId);
-  const { data: workspaces = [] } = useWorkspaces(orgId);
-  const { data: invitations = [] } = useOrganizationInvitations(orgId);
+  const { data: organization, isLoading: loadingOrg, isError: loadFailed, error: loadError, refetch: retryLoad } = useOrganization(orgId);
+  const { data: members = EMPTY_LIST, isLoading: loadingMembers } = useOrganizationMembers(orgId);
+  const { data: workspaces = EMPTY_LIST } = useWorkspaces(orgId);
+  const { data: invitations = EMPTY_LIST } = useOrganizationInvitations(orgId);
 
   const deleteOrgMutation = useDeleteOrganization();
   const leaveOrgMutation = useLeaveOrganization();
@@ -48,12 +56,17 @@ export default function OrganizationDetailPage() {
     );
   }
 
+  // A failed request is not the same as "doesn't exist": only a 404 should say Not Found.
+  if (loadFailed && !(loadError instanceof ApiClientError && loadError.statusCode === 404)) {
+    return <QueryErrorState error={loadError} what="this organization" onRetry={() => retryLoad()} />;
+  }
+
   if (!organization) {
     return (
       <div className="rounded-2xl border border-slate-200 bg-white p-8 text-center dark:border-slate-800 dark:bg-slate-900">
-        <h2 className="text-lg font-semibold tracking-tight text-slate-900 dark:text-white">Organization Not Found</h2>
-        <Button variant="outline" size="sm" className="mt-4" onClick={() => router.push('/')}>
-          Return to Organizations
+        <h2 className="text-lg font-semibold tracking-tight text-slate-900 dark:text-white"><T k="ui.organizationsOrganizationId.organizationNotFound" /></h2>
+        <Button variant="outline" size="sm" className="mt-4" onClick={() => router.push('/organizations')}>
+          <T k="ui.organizationsOrganizationId.returnToOrganizations" />
         </Button>
       </div>
     );
@@ -70,18 +83,18 @@ export default function OrganizationDetailPage() {
   const handleDeleteOrg = async () => {
     try {
       await deleteOrgMutation.mutateAsync(orgId);
-      router.push('/');
+      router.push('/organizations');
     } catch (err: any) {
-      alert(err.message || 'Failed to delete organization');
+      notify.error(err.message || 'Failed to delete organization');
     }
   };
 
   const handleLeaveOrg = async () => {
     try {
       await leaveOrgMutation.mutateAsync(orgId);
-      router.push('/');
+      router.push('/organizations');
     } catch (err: any) {
-      alert(err.message || 'Failed to leave organization');
+      notify.error(err.message || 'Failed to leave organization');
     }
   };
 
@@ -100,7 +113,7 @@ export default function OrganizationDetailPage() {
               <span>•</span>
               <span>Industry: {organization.industry || 'General'}</span>
               <span>•</span>
-              <span>Created: {new Date(organization.createdAt).toLocaleDateString()}</span>
+              <span>Created: {fmt.date(organization.createdAt)}</span>
             </div>
           </div>
         </div>
@@ -109,9 +122,9 @@ export default function OrganizationDetailPage() {
           <Button
             variant="outline"
             size="sm"
-            onClick={() => router.push(`/`)}
+            onClick={() => router.push(`/organizations/${orgId}/settings`)}
           >
-            Org Settings
+            <T k="ui.organizationsOrganizationId.orgSettings" />
           </Button>
         </div>
       </div>
@@ -199,10 +212,10 @@ export default function OrganizationDetailPage() {
             <div className="flex items-center justify-between">
               <div>
                 <h4 className="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300">
-                  Transfer Organization Ownership
+                  <T k="ui.organizationsOrganizationId.transferOrganizationOwnership" />
                 </h4>
                 <p className="text-xs text-slate-500 mt-1">
-                  Transfer full organization ownership and billing privileges to another active member.
+                  <T k="ui.organizationsOrganizationId.transferFullOrganizationOwnershipAnd" />
                 </p>
               </div>
               <Button
@@ -210,13 +223,13 @@ export default function OrganizationDetailPage() {
                 size="sm"
                 onClick={() => setIsTransferModalOpen(true)}
               >
-                Transfer Ownership
+                <T k="ui.organizationsOrganizationId.transferOwnership" />
               </Button>
             </div>
           </div>
 
           <DangerZone
-            title="Leave Organization"
+            title={t('ui.organizationsOrganizationId.leaveOrganization')}
             description="Remove your own membership and access to all workspaces within this organization."
             actionLabel="Leave Organization"
             onConfirm={handleLeaveOrg}
@@ -224,7 +237,7 @@ export default function OrganizationDetailPage() {
           />
 
           <DangerZone
-            title="Delete Organization"
+            title={t('ui.organizationsOrganizationId.deleteOrganization')}
             description={`Permanently delete "${organization.name}", all workspaces, social connections, publications, and scheduled posts. This action cannot be undone.`}
             actionLabel="Delete Organization"
             confirmTextRequired={organization.name}

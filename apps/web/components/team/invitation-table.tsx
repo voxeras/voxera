@@ -1,8 +1,12 @@
 'use client';
 
+import { T } from '@/components/i18n/t';
+import { useI18n } from '@/lib/i18n/provider';
 import * as React from 'react';
 import { Badge, Button, EmptyState } from '@voxera/ui';
 import { useResendInvitation, useRevokeInvitation } from '../../lib/query/hooks/use-organizations';
+import { confirmAction, notify } from '@/lib/feedback/notify';
+import { fmt } from '../../lib/i18n/format';
 
 export interface InvitationRecord {
   _id: string;
@@ -24,24 +28,25 @@ export function InvitationTable({
   invitations,
   canManage = false,
 }: InvitationTableProps) {
+  const { t } = useI18n();
   const resendMutation = useResendInvitation();
   const revokeMutation = useRevokeInvitation();
 
   const handleResend = async (id: string) => {
     try {
       await resendMutation.mutateAsync({ orgId, invitationId: id });
-      alert('Invitation resent successfully');
+      notify.success('Invitation resent successfully');
     } catch (err: any) {
-      alert(err.message || 'Failed to resend invitation');
+      notify.error(err.message || 'Failed to resend invitation');
     }
   };
 
   const handleRevoke = async (id: string) => {
-    if (confirm('Revoke this invitation? The recipient will no longer be able to use the join link.')) {
+    if ((await confirmAction('Revoke this invitation? The recipient will no longer be able to use the join link.'))) {
       try {
         await revokeMutation.mutateAsync({ orgId, invitationId: id });
       } catch (err: any) {
-        alert(err.message || 'Failed to revoke invitation');
+        notify.error(err.message || 'Failed to revoke invitation');
       }
     }
   };
@@ -49,7 +54,7 @@ export function InvitationTable({
   if (invitations.length === 0) {
     return (
       <EmptyState
-        title="No pending invitations"
+        title={t('ui.teamInvitationTable.noPendingInvitations')}
         description="Invite colleagues and collaborators to join your organization."
       />
     );
@@ -61,11 +66,11 @@ export function InvitationTable({
         <table className="w-full text-left text-xs text-slate-600 dark:text-slate-300">
           <thead className="border-b border-slate-100 bg-slate-50/80 font-bold uppercase tracking-wider text-slate-400 dark:border-slate-800 dark:bg-slate-950/40">
             <tr>
-              <th className="px-4 py-3">Invited Email</th>
-              <th className="px-4 py-3">Assigned Role</th>
-              <th className="px-4 py-3">Status</th>
-              <th className="px-4 py-3">Expires At</th>
-              <th className="px-4 py-3 text-right">Actions</th>
+              <th className="px-4 py-3"><T k="ui.teamInvitationTable.invitedEmail" /></th>
+              <th className="px-4 py-3"><T k="ui.teamInvitationTable.assignedRole" /></th>
+              <th className="px-4 py-3"><T k="int.status" /></th>
+              <th className="px-4 py-3"><T k="ui.teamInvitationTable.expiresAt" /></th>
+              <th className="px-4 py-3 text-right"><T k="cmd.actions" /></th>
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
@@ -98,7 +103,7 @@ export function InvitationTable({
                   </td>
 
                   <td className="px-4 py-3 text-slate-400">
-                    {new Date(inv.expiresAt).toLocaleDateString()}
+                    {fmt.date(inv.expiresAt)}
                   </td>
 
                   <td className="px-4 py-3 text-right">
@@ -111,7 +116,7 @@ export function InvitationTable({
                           isLoading={resendMutation.isPending}
                           className="text-xs"
                         >
-                          Resend
+                          <T k="ui.teamInvitationTable.resend" />
                         </Button>
                         <Button
                           variant="ghost"
@@ -120,7 +125,7 @@ export function InvitationTable({
                           isLoading={revokeMutation.isPending}
                           className="text-xs text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40"
                         >
-                          Revoke
+                          <T k="ui.settingsDeveloper.revoke" />
                         </Button>
                       </div>
                     )}

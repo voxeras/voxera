@@ -2,7 +2,7 @@
   "name": "voxera",
   "version": "0.1.0",
   "private": true,
-  "description": "Voxera — Next-Generation Social Media Management SaaS",
+  "description": "Voxera \u2014 Next-Generation Social Media Management SaaS",
   "license": "UNLICENSED",
   "scripts": {
     "build": "turbo run build",
@@ -10,6 +10,9 @@
     "dev:api": "turbo run dev --filter=@voxera/api",
     "dev:web": "turbo run dev --filter=@voxera/web",
     "dev:worker": "turbo run dev --filter=@voxera/worker",
+    "dev:admin": "turbo run dev --parallel --filter=@voxera/admin-api --filter=@voxera/admin-web",
+    "dev:ops": "turbo run dev --parallel --filter=@voxera/ops-api --filter=@voxera/ops-web",
+    "staff:create": "pnpm --filter @voxera/admin-api staff:create --",
     "lint": "turbo run lint",
     "lint:fix": "turbo run lint:fix",
     "typecheck": "turbo run typecheck",
@@ -39,5 +42,40 @@
     "node": ">=20.0.0",
     "pnpm": ">=9.0.0"
   },
-  "packageManager": "pnpm@9.12.0"
+  "packageManager": "pnpm@9.12.0",
+  "pnpm": {
+    "packageExtensions": {
+      "react-router": {
+        "peerDependencies": {
+          "@types/react": "*"
+        },
+        "peerDependenciesMeta": {
+          "@types/react": {
+            "optional": true
+          }
+        }
+      },
+      "react-router-dom": {
+        "peerDependencies": {
+          "@types/react": "*"
+        },
+        "peerDependenciesMeta": {
+          "@types/react": {
+            "optional": true
+          }
+        }
+      }
+    },
+    "overrides": {
+      "mongoose@>=8.0.0 <8.24.7": "8.24.7",
+      "source-map-js@>=1.0.0 <1.2.2": "1.2.2",
+      "proxy-addr@>=1.1.0 <2.0.8": "2.0.8",
+      "compression@<1.8.2": "1.8.2",
+      "shell-quote@>=1.8.4 <1.11.0": "1.11.0",
+      "body-parser@<1.20.9": "1.20.9",
+      "@grpc/grpc-js@<1.13.6": "1.13.6",
+      "postcss@<8.5.18": "8.5.18",
+      "joi@>=17.2.0 <17.13.9": "17.13.9"
+    }
+  }
 }

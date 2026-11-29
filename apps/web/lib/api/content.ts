@@ -3,7 +3,7 @@ import type { ContentItem } from '@voxera/types';
 
 export interface CreateContentItemInput {
   title?: string;
-  contentType: 'post' | 'thread' | 'carousel' | 'story' | 'reel' | 'video';
+  contentType: 'post' | 'thread' | 'carousel' | 'story' | 'reel' | 'video' | 'template' | 'campaign' | 'draft';
   labels?: string[];
   tags?: string[];
   notes?: string;
@@ -22,7 +22,14 @@ export interface ContentVersionRecord {
 }
 
 export const contentApi = {
-  async list(params?: { status?: string; label?: string; tag?: string }): Promise<ContentItem[]> {
+  async list(params?: {
+    status?: string;
+    label?: string;
+    tag?: string;
+    campaignId?: string;
+    contentType?: string;
+    limit?: number;
+  }): Promise<ContentItem[]> {
     return apiClient.get<ContentItem[]>('/api/v1/content', { params });
   },
 
@@ -44,6 +51,17 @@ export const contentApi = {
 
   async getVersions(contentId: string): Promise<ContentVersionRecord[]> {
     return apiClient.get<ContentVersionRecord[]>(`/api/v1/content/${contentId}/versions`);
+  },
+
+  async addNote(
+    contentId: string,
+    text: string,
+    mentionedUserId?: string
+  ): Promise<{ userId: string; name: string; text: string; createdAt: string }> {
+    return apiClient.post(`/api/v1/content/${contentId}/notes`, {
+      text,
+      mentionedUserId: mentionedUserId || undefined,
+    });
   },
 
   async restoreVersion(contentId: string, version: number, changeReason?: string): Promise<ContentItem> {

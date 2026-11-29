@@ -24,6 +24,17 @@ export interface MediaAssetRecord {
   durationSeconds?: number;
   processingStatus: string;
   createdAt: string;
+  metadata?: { altText?: string };
+}
+
+export interface VideoEditJob {
+  id: string;
+  status: 'queued' | 'processing' | 'done' | 'failed';
+  sourceAssetId: string;
+  resultAssetId: string | null;
+  startMs: number;
+  endMs: number;
+  error: string | null;
 }
 
 /**
@@ -123,7 +134,37 @@ export const mediaApi = {
     return apiClient.get<MediaAssetRecord>(`/api/v1/media/${mediaAssetId}`);
   },
 
+  async updateAltText(mediaAssetId: string, altText: string): Promise<MediaAssetRecord> {
+    return apiClient.patch<MediaAssetRecord>(`/api/v1/media/${mediaAssetId}`, { altText });
+  },
+
   async delete(mediaAssetId: string): Promise<{ message: string }> {
     return apiClient.delete<{ message: string }>(`/api/v1/media/${mediaAssetId}`);
   },
+
+  /** The image itself, fetched through the API so the editor's canvas isn't blocked by CORS. */
+  async content(mediaAssetId: string): Promise<Blob> {
+    return apiClient.get<Blob>(`/api/v1/media/${mediaAssetId}/content`, { responseType: 'blob' });
+  },
+
+  async trim(mediaAssetId: string, range: { startMs: number; endMs: number }): Promise<VideoEditJob> {
+    return apiClient.post<VideoEditJob>(`/api/v1/media/${mediaAssetId}/trim`, range);
+  },
+
+  async videoEdit(jobId: string): Promise<VideoEditJob & { asset: MediaAssetRecord | null }> {
+    return apiClient.get<VideoEditJob & { asset: MediaAssetRecord | null }>(`/api/v1/media/video-edits/${jobId}`);
+  },
+
+  async studioSave(data: { dataUrl: string; filename?: string; caption?: string }): Promise<MediaAssetRecord> {
+    return apiClient.post<MediaAssetRecord>('/api/v1/media/studio', data);
+  },
+
+  canvaStatus: () => apiClient.get<{ available: boolean; connected: boolean; note: string | null }>('/api/v1/canva/status'),
+  canvaConnect: () => apiClient.get<{ authorizationUrl: string }>('/api/v1/canva/connect'),
+  canvaImport: (exportUrl: string) => apiClient.post<MediaAssetRecord>('/api/v1/canva/import', { exportUrl }),
+};
+
+export const aiImagesApi = {
+  generate: (body: { prompt: string; aspect: 'square' | 'portrait' | 'landscape'; count: number; brandColors?: string[] }) =>
+    apiClient.post<{ assets: MediaAssetRecord[]; creditsUsed: number; provider: string }>('/api/v1/ai/images', body),
 };

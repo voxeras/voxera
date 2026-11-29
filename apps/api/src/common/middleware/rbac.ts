@@ -69,19 +69,3 @@ export function requireWorkspaceRole(allowedRoles: WorkspaceRole[]) {
     next();
   };
 }
-
-/**
- * Middleware requiring internal Platform Administrator privileges (platformRole === 'platform_admin').
- * Strictly isolates platform operational controls from standard organization owners and admins.
- */
-export function requirePlatformAdmin(req: Request, _res: Response, next: NextFunction): void {
-  if (!req.user) {
-    return next(new UnauthorizedError('Authentication is required for platform administration'));
-  }
-
-  if (req.user.platformRole !== 'platform_admin') {
-    return next(new ForbiddenError('Access denied. Platform Administrator privileges required.'));
-  }
-
-  next();
-}

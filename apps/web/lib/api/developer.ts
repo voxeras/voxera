@@ -21,11 +21,8 @@ export interface WebhookEndpoint {
 
 export const developerApi = {
   async listApiKeys(): Promise<ApiKeyItem[]> {
-    try {
-      return await apiClient.get<ApiKeyItem[]>('/api/v1/developer/api-keys');
-    } catch {
-      return [];
-    }
+    // Errors propagate so the UI can show them instead of an empty or fake-success state.
+    return apiClient.get<ApiKeyItem[]>('/api/v1/developer/api-keys');
   },
 
   async createApiKey(data: { name: string; scopes: string[] }): Promise<{ apiKey: string; item: ApiKeyItem }> {
@@ -37,11 +34,8 @@ export const developerApi = {
   },
 
   async listWebhooks(): Promise<WebhookEndpoint[]> {
-    try {
-      return await apiClient.get<WebhookEndpoint[]>('/api/v1/developer/webhooks');
-    } catch {
-      return [];
-    }
+    // Errors propagate so the UI can show them instead of an empty or fake-success state.
+    return apiClient.get<WebhookEndpoint[]>('/api/v1/developer/webhooks');
   },
 
   async createWebhook(data: { url: string; events: string[]; description?: string }): Promise<WebhookEndpoint> {

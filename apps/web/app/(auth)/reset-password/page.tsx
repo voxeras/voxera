@@ -6,10 +6,12 @@ import { useSearchParams } from 'next/navigation';
 import { authApi } from '../../../lib/api/auth';
 import { Button, Input } from '@voxera/ui';
 import { AuthShell } from '../../../components/layout/auth-shell';
+import { useI18n } from '../../../lib/i18n/provider';
 
 function ResetPasswordForm() {
   const searchParams = useSearchParams();
   const token = searchParams.get('token') || '';
+  const { t } = useI18n();
   const [password, setPassword] = React.useState('');
   const [confirmPassword, setConfirmPassword] = React.useState('');
   const [isLoading, setIsLoading] = React.useState(false);
@@ -19,11 +21,11 @@ function ResetPasswordForm() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (password !== confirmPassword) {
-      setError('Passwords do not match');
+      setError(t('auth.passwordsMismatch'));
       return;
     }
     if (!token) {
-      setError('Invalid or missing password reset token');
+      setError(t('auth.resetMissing'));
       return;
     }
 
@@ -34,7 +36,7 @@ function ResetPasswordForm() {
       await authApi.resetPassword(token, password);
       setIsSuccess(true);
     } catch (err: any) {
-      setError(err.message || 'Password reset failed');
+      setError(err.message || t('auth.resetFailed'));
     } finally {
       setIsLoading(false);
     }
@@ -42,13 +44,13 @@ function ResetPasswordForm() {
 
   return (
     <AuthShell
-      title="Set a new password"
-      subtitle="Choose a secure password for your Voxera account."
+      title={t('auth.resetTitle')}
+      subtitle={t('auth.resetSubtitle')}
       footer={
         <p className="text-center text-sm text-slate-500 dark:text-slate-400">
-          Remembered it?{' '}
+          {t('auth.resetRemembered')}{' '}
           <Link href="/login" className="font-semibold text-indigo-600 hover:text-indigo-500 dark:text-indigo-400">
-            Sign in
+            {t('auth.signInLink')}
           </Link>
         </p>
       }
@@ -56,11 +58,11 @@ function ResetPasswordForm() {
       {isSuccess ? (
         <div className="space-y-4">
           <div className="rounded-xl bg-emerald-50 px-3 py-2.5 text-sm font-medium text-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-300">
-            Your password has been reset. You can sign in with it now.
+            {t('auth.resetSuccess')}
           </div>
           <Link href="/login">
             <Button variant="default" size="md" className="w-full">
-              Sign in
+              {t('auth.signIn')}
             </Button>
           </Link>
         </div>
@@ -72,7 +74,7 @@ function ResetPasswordForm() {
             </div>
           )}
           <Input
-            label="New Password"
+            label={t('auth.newPassword')}
             type="password"
             placeholder="••••••••"
             required
@@ -80,7 +82,7 @@ function ResetPasswordForm() {
             onChange={(e) => setPassword(e.target.value)}
           />
           <Input
-            label="Confirm Password"
+            label={t('auth.confirmPassword')}
             type="password"
             placeholder="••••••••"
             required
@@ -88,7 +90,7 @@ function ResetPasswordForm() {
             onChange={(e) => setConfirmPassword(e.target.value)}
           />
           <Button type="submit" variant="default" size="md" className="w-full" isLoading={isLoading}>
-            Reset password
+            {t('auth.resetButton')}
           </Button>
         </form>
       )}
@@ -98,7 +100,7 @@ function ResetPasswordForm() {
 
 export default function ResetPasswordPage() {
   return (
-    <React.Suspense fallback={<div className="min-h-screen bg-[#f6f7fb] dark:bg-slate-950" />}>
+    <React.Suspense fallback={<div className="min-h-screen bg-canvas" />}>
       <ResetPasswordForm />
     </React.Suspense>
   );

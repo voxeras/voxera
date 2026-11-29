@@ -1,7 +1,9 @@
 'use client';
 
+import { T } from '@/components/i18n/t';
 import * as React from 'react';
 import { useUploadMedia } from '../../lib/query/hooks/use-media';
+import { planUpgradeMessage } from '../../lib/billing/plan-error';
 import { Progress } from '@voxera/ui';
 
 export interface MediaUploaderProps {
@@ -48,7 +50,7 @@ export function MediaUploader({
       onUploadComplete?.(asset);
     } catch (err: any) {
       setUploadProgress(null);
-      setErrorMessage(err.message || 'Upload failed');
+      setErrorMessage(planUpgradeMessage(err, 'Upload failed'));
     }
   };
 
@@ -100,7 +102,7 @@ export function MediaUploader({
         </div>
 
         <h4 className="text-sm font-semibold text-slate-900 dark:text-white">
-          Click to upload or drag & drop
+          <T k="ui.mediaMediaUploader.clickToUploadOrDrag" />
         </h4>
         <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
           Images (PNG, JPG, GIF, WebP) or Videos (MP4, MOV) up to {Math.round(maxSizeBytes / (1024 * 1024))}MB

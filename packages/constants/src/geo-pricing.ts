@@ -64,7 +64,7 @@ export const BASE_PLANS_USD = [
     name: 'Business',
     priceMonthly: 199,
     priceYearly: 1990,
-    features: ['Unlimited Workspaces', '100 Social Accounts', '25,000 AI Credits/mo', '100 GB Storage', 'Custom BI Reports', 'Dedicated Support'],
+    features: ['100 Workspaces', '100 Social Accounts', '25,000 AI Credits/mo', '100 GB Storage', 'Custom BI Reports', 'Dedicated Support'],
     limits: { workspaces: 100, socialAccounts: 100, members: 50, aiCredits: 25000, storageMb: 102400 },
   },
   {
@@ -190,3 +190,94 @@ export function getPppPricingForCountry(
     plans,
   };
 }
+
+// ---------------------------------------------------------------------------
+// Canonical plan helpers. BASE_PLANS_USD is the single source of truth for plan
+// slugs, names, limits and features; every app (web, API, entitlements, checkout,
+// webhooks) must go through these helpers instead of keeping its own list.
+// ---------------------------------------------------------------------------
+
+export type PlanSlug = 'free' | 'pro' | 'business' | 'enterprise';
+
+export const PLAN_SLUGS: PlanSlug[] = ['free', 'pro', 'business', 'enterprise'];
+
+/**
+ * Legacy slugs that may exist on stored subscriptions or in old clients.
+ * `starter` was never a real paid plan: checkouts for it were charged the Pro price,
+ * so existing `plan_starter` subscriptions are honoured as Pro.
+ */
+const PLAN_SLUG_ALIASES: Record<string, PlanSlug> = {
+  professional: 'pro',
+  starter: 'pro',
+};
+
+/** Maps a stored plan id or slug (e.g. `plan_professional`) to a canonical slug, or null if unknown. */
+export function normalizePlanSlug(value: string | null | undefined): PlanSlug | null {
+  if (!value) return null;
+  const raw = value.trim().toLowerCase().replace(/^plan_/, '');
+  if ((PLAN_SLUGS as string[]).includes(raw)) return raw as PlanSlug;
+  return PLAN_SLUG_ALIASES[raw] ?? null;
+}
+
+export function getBasePlan(slug: string | null | undefined) {
+  const normalized = normalizePlanSlug(slug) ?? 'free';
+  return BASE_PLANS_USD.find((plan) => plan.slug === normalized) ?? BASE_PLANS_USD[0];
+}
+
+/** Whole-percent saving of paying yearly vs. 12 monthly payments (e.g. 10x monthly -> 17). */
+export function yearlySavingsPercent(priceMonthly: number, priceYearly: number): number {
+  if (!priceMonthly || !priceYearly) return 0;
+  return Math.round((1 - priceYearly / (priceMonthly * 12)) * 100);
+}
+
+/** Gated product features. Keep in sync with requirePlanFeature() usage in the API. */
+export type PlanFeature =
+  | 'listening'
+  | 'inbox'
+  | 'reports'
+  | 'enterprise'
+  | 'automations'
+  | 'integrations'
+  | 'dashboards'
+  | 'developer'
+  | 'governance'
+  | 'branding'
+  | 'influencers';
+
+/** Which features each plan includes. Single source for API enforcement and UI locking. */
+export const PLAN_FEATURES: Record<PlanSlug, PlanFeature[]> = {
+  free: [],
+  pro: ['listening', 'inbox', 'automations', 'integrations'],
+  business: ['listening', 'inbox', 'automations', 'integrations', 'reports', 'dashboards', 'branding', 'influencers'],
+  enterprise: ['listening', 'inbox', 'automations', 'integrations', 'reports', 'dashboards', 'branding', 'influencers', 'enterprise', 'developer', 'governance'],
+};
+
+/**
+ * API requests per minute for a whole organization (all users and API keys together), on top
+ * of the per-user limit. Stops one tenant's integration or script from crowding out others.
+ */
+export const PLAN_API_REQUESTS_PER_MINUTE: Record<PlanSlug, number> = {
+  free: 300,
+  pro: 1200,
+  business: 3000,
+  enterprise: 6000,
+};
+
+/** Cheapest plan that includes a feature, for "Available on Pro" style upgrade prompts. */
+export function minimumPlanFor(feature: PlanFeature): PlanSlug {
+  return PLAN_SLUGS.find((slug) => PLAN_FEATURES[slug].includes(feature)) ?? 'enterprise';
+}
+
+export const PLAN_FEATURE_LABELS: Record<PlanFeature, string> = {
+  listening: 'Social listening',
+  inbox: 'Unified inbox',
+  reports: 'Reports',
+  enterprise: 'Enterprise security (SSO, SCIM, domains)',
+  automations: 'Automations',
+  integrations: 'Integrations',
+  dashboards: 'Advanced analytics',
+  developer: 'Developer API & webhooks',
+  governance: 'Compliance & legal holds',
+  branding: 'White-label branding',
+  influencers: 'Influencer management',
+};

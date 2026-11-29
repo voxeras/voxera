@@ -1,19 +1,25 @@
 'use client';
 
+import { T } from '@/components/i18n/t';
 import * as React from 'react';
 import { Avatar, Badge, ProviderBadge } from '@voxera/ui';
 import type { InboxConversation } from '../types/inbox.types';
 import type { SocialProviderType } from '@voxera/types';
+import { fmt } from '../../../lib/i18n/format';
 
 export interface ConversationItemProps {
   conversation: InboxConversation;
   isSelected?: boolean;
+  checked?: boolean;
+  onToggleCheck?: () => void;
   onSelect: () => void;
 }
 
 export function ConversationItem({
   conversation,
   isSelected = false,
+  checked = false,
+  onToggleCheck,
   onSelect,
 }: ConversationItemProps) {
   const { customer, lastMessage, lastMessageAt, status, priority, unread, provider } =
@@ -28,6 +34,16 @@ export function ConversationItem({
           : 'hover:bg-slate-50/80 dark:hover:bg-slate-800/40'
       }`}
     >
+      {onToggleCheck ? (
+        <input
+          type="checkbox"
+          checked={checked}
+          onClick={(event) => event.stopPropagation()}
+          onChange={onToggleCheck}
+          className="mt-1"
+          aria-label={`Select ${customer.name}`}
+        />
+      ) : null}
       {/* Unread dot indicator */}
       {unread && (
         <span className="absolute left-1.5 top-5 h-2 w-2 rounded-full bg-primary-600 ring-2 ring-white dark:ring-slate-900" />
@@ -54,7 +70,7 @@ export function ConversationItem({
             {customer.name}
           </span>
           <span className="shrink-0 text-[10px] text-slate-400">
-            {new Date(lastMessageAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+            {fmt.time(lastMessageAt)}
           </span>
         </div>
 
@@ -85,9 +101,11 @@ export function ConversationItem({
             {status}
           </Badge>
 
+          {conversation.slaDueAt ? <SlaBadge dueAt={conversation.slaDueAt} /> : null}
+
           {priority === 'urgent' && (
             <Badge variant="error" size="sm" className="text-[10px] uppercase">
-              Urgent
+              <T k="ui.componentsConversationItem.urgent" />
             </Badge>
           )}
 
@@ -102,5 +120,20 @@ export function ConversationItem({
         </div>
       </div>
     </div>
+  );
+}
+
+/** Time left (or overdue) against the workspace's reply-time target. */
+function SlaBadge({ dueAt }: { dueAt: string }) {
+  const minutes = Math.round((new Date(dueAt).getTime() - Date.now()) / 60_000);
+  const fmt = (m: number) => (m >= 120 ? `${Math.round(m / 60)}h` : `${m}m`);
+  if (minutes < 0) {
+    return <span className="rounded-md bg-red-100 px-1.5 py-0.5 text-[10px] font-semibold text-red-700 dark:bg-red-950/50 dark:text-red-300">Overdue {fmt(-minutes)}</span>;
+  }
+  const soon = minutes <= 15;
+  return (
+    <span className={`rounded-md px-1.5 py-0.5 text-[10px] font-semibold ${soon ? 'bg-amber-100 text-amber-800 dark:bg-amber-950/50 dark:text-amber-300' : 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300'}`}>
+      Reply in {fmt(minutes)}
+    </span>
   );
 }

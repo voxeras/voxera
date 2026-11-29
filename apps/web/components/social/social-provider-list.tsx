@@ -1,9 +1,14 @@
 'use client';
 
+import { T } from '@/components/i18n/t';
+import { useI18n } from '@/lib/i18n/provider';
 import * as React from 'react';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { ProviderBadge, Button, Dialog } from '@voxera/ui';
+import { useRouter, useSearchParams } from 'next/navigation';
+import { useQuery } from '@tanstack/react-query';
+import { ProviderBadge, Button, Dialog, Input } from '@voxera/ui';
 import { socialApi } from '../../lib/api/social';
+import { usePlanRoom } from '../../lib/billing/plan-room';
+import { notify } from '@/lib/feedback/notify';
 
 interface ProviderInfo {
   provider: string;
@@ -21,54 +26,119 @@ export const DISTINCT_PROVIDERS = [
   'x',
   'tiktok',
   'pinterest',
+  'bluesky',
+  'reddit',
+  'google_business',
+  'mastodon',
+  'whatsapp',
+  'telegram',
 ];
+
+/** The API this web app talks to; OAuth callbacks and webhooks must be registered against it. */
+const API_ORIGIN = (process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000').replace(/\/+$/, '');
+const API_HOST = API_ORIGIN.replace(/^https?:\/\//, '');
 
 const PROVIDER_ENV_MAP: Record<string, { id: string; secret: string; callback: string }> = {
   instagram: {
     id: 'INSTAGRAM_CLIENT_ID (Instagram App ID, not Facebook App ID)',
     secret: 'INSTAGRAM_CLIENT_SECRET',
-    callback: 'https://voxera-api-wuvl.onrender.com/api/v1/social/instagram/callback',
+    callback: `${API_ORIGIN}/api/v1/social/instagram/callback`,
   },
   facebook: {
     id: 'FACEBOOK_CLIENT_ID (or META_CLIENT_ID)',
     secret: 'FACEBOOK_CLIENT_SECRET (or META_CLIENT_SECRET)',
-    callback: 'https://voxera-api-wuvl.onrender.com/api/v1/social/facebook/callback',
+    callback: `${API_ORIGIN}/api/v1/social/facebook/callback`,
   },
   threads: {
     id: 'THREADS_CLIENT_ID',
     secret: 'THREADS_CLIENT_SECRET',
-    callback: 'https://voxera-api-wuvl.onrender.com/api/v1/social/threads/callback',
+    callback: `${API_ORIGIN}/api/v1/social/threads/callback`,
   },
   youtube: {
     id: 'YOUTUBE_CLIENT_ID',
     secret: 'YOUTUBE_CLIENT_SECRET',
-    callback: 'https://voxera-api-wuvl.onrender.com/api/v1/social/youtube/callback',
+    callback: `${API_ORIGIN}/api/v1/social/youtube/callback`,
   },
   linkedin: {
     id: 'LINKEDIN_CLIENT_ID',
     secret: 'LINKEDIN_CLIENT_SECRET',
-    callback: 'https://voxera-api-wuvl.onrender.com/api/v1/social/linkedin/callback',
+    callback: `${API_ORIGIN}/api/v1/social/linkedin/callback`,
   },
   x: {
     id: 'X_CLIENT_ID',
     secret: 'X_CLIENT_SECRET',
-    callback: 'https://voxera-api-wuvl.onrender.com/api/v1/social/x/callback',
+    callback: `${API_ORIGIN}/api/v1/social/x/callback`,
   },
   tiktok: {
     id: 'TIKTOK_CLIENT_ID',
     secret: 'TIKTOK_CLIENT_SECRET',
-    callback: 'https://voxera-api-wuvl.onrender.com/api/v1/social/tiktok/callback',
+    callback: `${API_ORIGIN}/api/v1/social/tiktok/callback`,
+  },
+  bluesky: {
+    id: 'No client id. Bluesky identifies Voxera from the callback URL.',
+    secret: 'No client secret',
+    callback: `${API_ORIGIN}/api/v1/social/bluesky/callback`,
+  },
+  reddit: {
+    id: 'REDDIT_CLIENT_ID',
+    secret: 'REDDIT_CLIENT_SECRET',
+    callback: `${API_ORIGIN}/api/v1/social/reddit/callback`,
+  },
+  google_business: {
+    id: 'GOOGLE_BUSINESS_CLIENT_ID',
+    secret: 'GOOGLE_BUSINESS_CLIENT_SECRET',
+    callback: `${API_ORIGIN}/api/v1/social/google_business/callback`,
+  },
+  mastodon: {
+    id: 'No client id. The server registers Voxera when you connect.',
+    secret: 'No client secret',
+    callback: `${API_ORIGIN}/api/v1/social/mastodon/callback`,
+  },
+  whatsapp: {
+    id: 'WHATSAPP_CLIENT_ID (or META_CLIENT_ID)',
+    secret: 'WHATSAPP_CLIENT_SECRET (or META_CLIENT_SECRET)',
+    callback: `${API_ORIGIN}/api/v1/social/whatsapp/callback`,
+  },
+  telegram: {
+    id: 'No client id. Paste the bot token from BotFather.',
+    secret: 'No client secret',
+    callback: `${API_ORIGIN}/api/v1/social/telegram/connect`,
   },
   pinterest: {
     id: 'PINTEREST_CLIENT_ID',
     secret: 'PINTEREST_CLIENT_SECRET',
-    callback: 'https://voxera-api-wuvl.onrender.com/api/v1/social/pinterest/callback',
+    callback: `${API_ORIGIN}/api/v1/social/pinterest/callback`,
   },
 };
 
+const PROVIDER_LABELS: Record<string, string> = {
+  google_business: 'Google Business',
+  bluesky: 'Bluesky',
+  reddit: 'Reddit',
+  mastodon: 'Mastodon',
+  whatsapp: 'WhatsApp',
+  telegram: 'Telegram',
+};
+
 export function SocialProviderList() {
+  const { t } = useI18n();
+  const router = useRouter();
+  const { full } = usePlanRoom();
   const [connectingProvider, setConnectingProvider] = React.useState<string | null>(null);
   const [setupModalProvider, setSetupModalProvider] = React.useState<string | null>(null);
+  const [mastodonHost, setMastodonHost] = React.useState('');
+  const [showMastodon, setShowMastodon] = React.useState(false);
+  const [botToken, setBotToken] = React.useState('');
+  const [channel, setChannel] = React.useState('');
+  const [showTelegram, setShowTelegram] = React.useState(false);
+
+  // Onboarding links here with ?connect=<network> for networks that need extra details.
+  const searchParams = useSearchParams();
+  const connectParam = searchParams?.get('connect');
+  React.useEffect(() => {
+    if (connectParam === 'mastodon') setShowMastodon(true);
+    if (connectParam === 'telegram') setShowTelegram(true);
+  }, [connectParam]);
 
   const { data: providersData } = useQuery({
     queryKey: ['social', 'providers'],
@@ -103,6 +173,14 @@ export function SocialProviderList() {
       setSetupModalProvider(provider);
       return;
     }
+    if (provider === 'mastodon') {
+      setShowMastodon(true);
+      return;
+    }
+    if (provider === 'telegram') {
+      setShowTelegram(true);
+      return;
+    }
 
     try {
       setConnectingProvider(provider);
@@ -121,25 +199,9 @@ export function SocialProviderList() {
           err?.response?.data?.error?.message ||
           err?.message ||
           `OAuth for ${provider} is not configured or failed to connect.`;
-        alert(msg);
+        notify.success(msg);
       }
       setConnectingProvider(null);
-    }
-  };
-
-  const queryClient = useQueryClient();
-  const [isConnectingSandbox, setIsConnectingSandbox] = React.useState(false);
-
-  const handleConnectSandbox = async (provider: string) => {
-    try {
-      setIsConnectingSandbox(true);
-      await socialApi.connectSandboxAccount({ provider });
-      await queryClient.invalidateQueries({ queryKey: ['social', 'accounts'] });
-      setSetupModalProvider(null);
-    } catch (err: any) {
-      alert(err.message || 'Failed to connect sandbox channel');
-    } finally {
-      setIsConnectingSandbox(false);
     }
   };
 
@@ -147,6 +209,11 @@ export function SocialProviderList() {
 
   return (
     <>
+      {full.socialAccounts ? (
+        <p className="mb-3 text-sm text-amber-700 dark:text-amber-300">
+          <T k="ui.socialProviderList.yourPlanIsAtIts" />
+        </p>
+      ) : null}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {DISTINCT_PROVIDERS.map((provider) => {
           const info = getProviderInfo(provider);
@@ -171,8 +238,8 @@ export function SocialProviderList() {
                   </span>
                 </div>
                 <div>
-                  <h4 className="text-sm font-semibold capitalize text-slate-900 dark:text-white">
-                    {provider}
+                  <h4 className="text-sm font-semibold text-slate-900 dark:text-white">
+                    {PROVIDER_LABELS[provider] || provider}
                   </h4>
                   <p className="mt-1 text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
                     {provider === 'facebook'
@@ -194,6 +261,8 @@ export function SocialProviderList() {
                       : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300'
                   }`}
                   isLoading={connectingProvider === provider}
+                  disabled={full.socialAccounts}
+                  title={full.socialAccounts ? 'Your plan is at its social account limit. Upgrade to connect another.' : undefined}
                   onClick={() => handleConnect(provider, isConfigured)}
                 >
                   {isConfigured ? `Connect ${provider}` : `Setup ${provider}`}
@@ -215,86 +284,69 @@ export function SocialProviderList() {
         }
         description="OAuth credentials are required on the server to enable channel linking."
         footer={
-          <div className="flex items-center justify-between w-full gap-2">
-            <Button
-              variant="outline"
-              size="sm"
-              isLoading={isConnectingSandbox}
-              onClick={() => setupModalProvider && handleConnectSandbox(setupModalProvider)}
-            >
-              Connect Sandbox {setupModalProvider ? setupModalProvider.charAt(0).toUpperCase() + setupModalProvider.slice(1) : 'Channel'}
-            </Button>
-            <Button variant="default" size="sm" onClick={() => setSetupModalProvider(null)}>
-              Got it
-            </Button>
-          </div>
+          <Button variant="default" size="sm" onClick={() => setSetupModalProvider(null)}>
+            <T k="ui.socialProviderList.gotIt" />
+          </Button>
         }
       >
         <div className="space-y-4 text-xs">
           <div className="rounded-lg bg-amber-50 p-3.5 border border-amber-200 text-amber-900 dark:bg-amber-950/40 dark:border-amber-900 dark:text-amber-200">
-            <p className="font-semibold">Server Environment Variables Needed</p>
+            <p className="font-semibold"><T k="ui.socialProviderList.serverEnvironmentVariablesNeeded" /></p>
             <p className="mt-1 text-[11px] opacity-90">
               To connect real accounts with {setupModalProvider}, add the following credentials to your
-              Render environment variables dashboard or <code>.env</code> file:
+              Render environment variables dashboard or <code>.env</code>{' '}<T k="ui.socialProviderList.file" />
             </p>
           </div>
 
           {setupModalProvider === 'facebook' ? (
             <div className="rounded-lg border border-sky-200 bg-sky-50 p-3.5 text-[11px] text-sky-950 dark:border-sky-900 dark:bg-sky-950/40 dark:text-sky-100">
-              <p className="font-semibold">Facebook Developer Console (required)</p>
+              <p className="font-semibold"><T k="ui.socialProviderList.facebookDeveloperConsoleRequired" /></p>
               <ol className="mt-2 list-decimal space-y-1 pl-4 opacity-90">
-                <li>Open your app at developers.facebook.com → Facebook Login → Settings.</li>
-                <li>Turn on Client OAuth Login and Web OAuth Login.</li>
+                <li><T k="ui.socialProviderList.openYourAppAtDevelopers" /></li>
+                <li><T k="ui.socialProviderList.turnOnClientOauthLogin" /></li>
                 <li>
-                  Under Valid OAuth Redirect URIs, add this URL exactly (no trailing slash):
+                  <T k="ui.socialProviderList.underValidOauthRedirectUris" />
                 </li>
               </ol>
               <code className="mt-2 block break-all rounded-md bg-white/80 px-2 py-1.5 font-mono text-[10px] dark:bg-slate-950/60">
                 {selectedEnvVars?.callback}
               </code>
               <p className="mt-2 opacity-90">
-                Also add App Domain <span className="font-mono">voxera-api-wuvl.onrender.com</span> and
-                your web app domain. If the app is in Development mode, add your Facebook user as an
-                Admin/Developer/Tester.
+                <T k="ui.socialProviderList.alsoAddAppDomain" />{' '}<span className="font-mono">{API_HOST}</span>{' '}<T k="ui.socialProviderList.andYourWebAppDomain" />
               </p>
-              <p className="mt-2 font-semibold">Webhooks (inbox)</p>
+              <p className="mt-2 font-semibold"><T k="ui.socialProviderList.webhooksInbox" /></p>
               <p className="mt-1 opacity-90">
-                In Webhooks, use this callback and subscribe the Page to messages and feed:
+                <T k="ui.socialProviderList.inWebhooksUseThisCallback" />
               </p>
               <code className="mt-2 block break-all rounded-md bg-white/80 px-2 py-1.5 font-mono text-[10px] dark:bg-slate-950/60">
-                https://voxera-api-wuvl.onrender.com/api/v1/webhooks/facebook
+                {API_ORIGIN}/api/v1/webhooks/facebook
               </code>
             </div>
           ) : null}
 
           {setupModalProvider === 'instagram' ? (
             <div className="rounded-lg border border-sky-200 bg-sky-50 p-3.5 text-[11px] text-sky-950 dark:border-sky-900 dark:bg-sky-950/40 dark:text-sky-100">
-              <p className="font-semibold">Instagram App ID (different from Facebook App ID)</p>
+              <p className="font-semibold"><T k="ui.socialProviderList.instagramAppIdDifferentFrom" /></p>
               <ol className="mt-2 list-decimal space-y-1 pl-4 opacity-90">
                 <li>
-                  Open developers.facebook.com → your app → Instagram → API setup with Instagram
-                  login → Business login settings.
+                  <T k="ui.socialProviderList.openDevelopersFacebookComYour" />
                 </li>
                 <li>
-                  Copy the Instagram App ID and Instagram App Secret. Do not reuse the Facebook App
-                  ID at the top of the dashboard — that produces Instagram’s “page isn’t available”
-                  screen.
+                  <T k="ui.socialProviderList.copyTheInstagramAppId" />
                 </li>
                 <li>
-                  Under OAuth redirect URIs, add this URL exactly (no trailing slash):
+                  <T k="ui.socialProviderList.underOauthRedirectUrisAdd" />
                 </li>
               </ol>
               <code className="mt-2 block break-all rounded-md bg-white/80 px-2 py-1.5 font-mono text-[10px] dark:bg-slate-950/60">
                 {selectedEnvVars?.callback}
               </code>
               <p className="mt-2 opacity-90">
-                Until those Instagram App credentials are set, Connect Instagram uses Facebook Login
-                so the account can still be linked. The Instagram account must be Professional or
-                Creator and linked to a Facebook Page.
+                <T k="ui.socialProviderList.untilThoseInstagramAppCredentials" />
               </p>
-              <p className="mt-2 font-semibold">Webhooks (inbox)</p>
+              <p className="mt-2 font-semibold"><T k="ui.socialProviderList.webhooksInbox" /></p>
               <code className="mt-2 block break-all rounded-md bg-white/80 px-2 py-1.5 font-mono text-[10px] dark:bg-slate-950/60">
-                https://voxera-api-wuvl.onrender.com/api/v1/webhooks/instagram
+                {API_ORIGIN}/api/v1/webhooks/instagram
               </code>
             </div>
           ) : null}
@@ -312,7 +364,7 @@ export function SocialProviderList() {
               <div className="flex justify-between">
                 <span className="text-primary-400">{selectedEnvVars.callback}</span>
                 <span className="text-slate-500">
-                  =https://voxera-api-wuvl.onrender.com/api/v1/social/{setupModalProvider?.toLowerCase()}/callback
+                  ={API_ORIGIN}/api/v1/social/{setupModalProvider?.toLowerCase()}/callback
                 </span>
               </div>
             </div>
@@ -320,8 +372,49 @@ export function SocialProviderList() {
 
           <p className="text-[11px] text-slate-500 dark:text-slate-400">
             Once added, restart the backend service and this provider will automatically change to{' '}
-            <strong className="text-emerald-600 dark:text-emerald-400">Ready</strong> status.
+            <strong className="text-emerald-600 dark:text-emerald-400"><T k="ui.socialProviderList.ready" /></strong>{' '}<T k="ui.socialProviderList.status" />
           </p>
+        </div>
+      </Dialog>
+
+      <Dialog isOpen={showMastodon} onClose={() => setShowMastodon(false)} title={t('ui.socialProviderList.connectMastodon')} description="Enter the server address. Voxera registers itself there, then opens the login.">
+        <div className="space-y-3">
+          <Input label={t('ui.socialProviderList.server')} value={mastodonHost} placeholder={t('ui.socialProviderList.mastodonSocial')} onChange={(event) => setMastodonHost(event.target.value)} />
+          <Button
+            onClick={async () => {
+              setConnectingProvider('mastodon');
+              try {
+                const res = await socialApi.initiateConnect('mastodon', undefined, { instance: mastodonHost });
+                if (res?.authorizationUrl) window.location.href = res.authorizationUrl;
+              } catch (err: any) {
+                notify.error(err?.message || 'Mastodon did not start the login.');
+                setConnectingProvider(null);
+              }
+            }}
+          >
+            <T k="ui.socialProviderList.continue" />
+          </Button>
+        </div>
+      </Dialog>
+
+      <Dialog isOpen={showTelegram} onClose={() => setShowTelegram(false)} title={t('ui.socialProviderList.connectTelegram')} description="The bot must already be an administrator of the channel.">
+        <div className="space-y-3">
+          <Input label={t('ui.socialProviderList.botToken')} value={botToken} onChange={(event) => setBotToken(event.target.value)} />
+          <Input label={t('ui.youtube.channel')} value={channel} placeholder={t('ui.socialProviderList.channel')} onChange={(event) => setChannel(event.target.value)} />
+          <Button
+            onClick={async () => {
+              setConnectingProvider('telegram');
+              try {
+                const res = await socialApi.connectTelegram(botToken, channel);
+                router.push(`/social?connectionSessionId=${res.sessionId}&provider=telegram`);
+              } catch (err: any) {
+                notify.error(err?.message || 'Telegram did not accept that bot.');
+                setConnectingProvider(null);
+              }
+            }}
+          >
+            <T k="ui.socialProviderList.connectChannel" />
+          </Button>
         </div>
       </Dialog>
     </>

@@ -1,5 +1,6 @@
-import { PublicationModel } from '../../database/models/publication.model';
-import { SocialProviderAccountModel } from '../../database/models/social-provider-account.model';
+import { meteredXRead } from '../../common/vendors';
+import { PublicationModel } from '@voxera/db/models/publication.model';
+import { SocialProviderAccountModel } from '@voxera/db/models/social-provider-account.model';
 import { NotFoundError } from '../../common/errors/not-found-error';
 import { BadRequestError } from '../../common/errors/bad-request-error';
 import { providerRegistry } from '../social/provider-registry.service';
@@ -7,7 +8,18 @@ import { loadDecryptedCredentials } from '../social/social-credentials.helper';
 import type { TenantContext } from '@voxera/types';
 import type { PostInsights } from '@voxera/social';
 
-const INSIGHTS_PROVIDERS = ['facebook', 'instagram', 'youtube', 'meta'];
+const INSIGHTS_PROVIDERS = [
+  'facebook',
+  'instagram',
+  'youtube',
+  'meta',
+  'x',
+  'twitter',
+  'linkedin',
+  'threads',
+  'pinterest',
+  'tiktok',
+];
 
 export class InsightsService {
   async getPublicationInsights(tenantContext: TenantContext, publicationId: string) {
@@ -120,7 +132,7 @@ export class InsightsService {
 
     const adapter = providerRegistry.get(publication.provider);
     if (!adapter.fetchPostInsights) {
-      throw new BadRequestError(`Post insights are not implemented for ${publication.provider}`);
+      throw new BadRequestError('This network does not return post results.');
     }
 
     const credentials = await loadDecryptedCredentials(
@@ -131,7 +143,7 @@ export class InsightsService {
       throw new BadRequestError('No credentials available to fetch insights');
     }
 
-    const insights = await adapter.fetchPostInsights({
+    const fetchInsights = () => adapter.fetchPostInsights!({
       credentials,
       providerPublicationId: publication.providerPublicationId,
       account: {
@@ -142,6 +154,10 @@ export class InsightsService {
         displayName: account.displayName,
       },
     });
+    // An X post's results are one paid read, counted against the plan's X read allowance.
+    const insights = publication.provider === 'x' || publication.provider === 'twitter'
+      ? await meteredXRead(publication.organizationId, fetchInsights, () => 1)
+      : await fetchInsights();
 
     const metadata = {
       ...((publication.publicationMetadata as Record<string, unknown>) || {}),
@@ -149,7 +165,9 @@ export class InsightsService {
       metrics: {
         impressions: insights.impressions || 0,
         engagements: insights.engagements || 0,
-        reach: insights.reach || 0,
+        reach: insights.reach || insights.impressions || insights.videoViews || 0,
+        likes: insights.likes || 0,
+        comments: insights.comments || 0,
         clicks: insights.clicks || 0,
         videoViews: insights.videoViews || 0,
       },

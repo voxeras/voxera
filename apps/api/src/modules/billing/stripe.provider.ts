@@ -11,11 +11,15 @@ import {
   PortalSessionResult,
 } from './billing-provider.interface';
 
+/** Currencies Stripe charges in whole units (no minor unit). */
+const STRIPE_ZERO_DECIMAL_CURRENCIES = new Set(['jpy', 'krw', 'vnd', 'clp', 'pyg', 'ugx', 'xaf', 'xof']);
+
 export class StripeBillingProvider implements IBillingProvider {
   public readonly providerName = 'stripe' as const;
   private readonly secretKey: string;
   private readonly webhookSecret: string | undefined;
-  private readonly apiBase = 'https://api.stripe.com/v1';
+  /** STRIPE_API_BASE points staging or local checks at stripe-mock or a fake; production uses Stripe. */
+  private readonly apiBase = (process.env.STRIPE_API_BASE || 'https://api.stripe.com/v1').replace(/\/+$/, '');
 
   constructor(secretKey: string, webhookSecret?: string) {
     this.secretKey = secretKey;
@@ -37,7 +41,7 @@ export class StripeBillingProvider implements IBillingProvider {
   }
 
   private async stripeRequest<T>(
-    method: 'GET' | 'POST',
+    method: 'GET' | 'POST' | 'DELETE',
     path: string,
     body?: Record<string, string | undefined>
   ): Promise<T> {
@@ -46,7 +50,7 @@ export class StripeBillingProvider implements IBillingProvider {
       method,
       headers: this.headers,
     };
-    if (body && method === 'POST') {
+    if (body && (method === 'POST' || method === 'DELETE')) {
       init.body = this.encode(body);
     }
 
@@ -55,7 +59,9 @@ export class StripeBillingProvider implements IBillingProvider {
 
     if (!response.ok) {
       const msg = (data as { error?: { message: string } }).error?.message ?? 'Stripe API error';
-      throw new Error(`STRIPE_ERROR: ${msg}`);
+      const err = new Error(`STRIPE_ERROR: ${msg}`) as Error & { status?: number };
+      err.status = response.status;
+      throw err;
     }
 
     return data;
@@ -82,18 +88,43 @@ export class StripeBillingProvider implements IBillingProvider {
     params: CheckoutSessionParams | { customerId: string; priceId: string; successUrl: string; cancelUrl: string }
   ): Promise<CheckoutSessionResult> {
     const customerId = 'customerId' in params ? params.customerId : (params as any).customerId;
-    const priceId = (params as any).priceId || `price_${(params as any).planSlug || 'pro'}_monthly`;
     const successUrl = params.successUrl;
     const cancelUrl = params.cancelUrl;
+    const checkout = params as CheckoutSessionParams;
+
+    const metadata = checkout.metadata || {};
+    const metaParams: Record<string, string> = {};
+    Object.entries(metadata).forEach(([key, value]) => {
+      metaParams[`metadata[${key}]`] = value;
+      // Subscription webhooks read metadata from the subscription, not the session.
+      metaParams[`subscription_data[metadata][${key}]`] = value;
+    });
+
+    // Price the line item inline from our own catalog amount. This needs no Stripe
+    // price IDs to be configured and can't be swapped for a cheaper price by a client.
+    if (!checkout.amount || checkout.amount <= 0) {
+      throw new Error('Stripe checkout requires a positive amount');
+    }
+    const currency = checkout.currency.toLowerCase();
+    const unitAmount = STRIPE_ZERO_DECIMAL_CURRENCIES.has(currency)
+      ? Math.round(checkout.amount)
+      : Math.round(checkout.amount * 100);
+    const lineItem: Record<string, string> = {
+      'line_items[0][price_data][currency]': currency,
+      'line_items[0][price_data][unit_amount]': String(unitAmount),
+      'line_items[0][price_data][recurring][interval]': checkout.billingInterval === 'yearly' ? 'year' : 'month',
+      'line_items[0][price_data][product_data][name]': `Voxera ${checkout.planSlug} plan`,
+    };
 
     const result = await this.stripeRequest<{ id: string; url: string }>('POST', '/checkout/sessions', {
       customer: customerId,
-      'line_items[0][price]': priceId,
+      ...lineItem,
       'line_items[0][quantity]': '1',
       mode: 'subscription',
       success_url: successUrl,
       cancel_url: cancelUrl,
       allow_promotion_codes: 'true',
+      ...metaParams,
     });
 
     return {
@@ -123,6 +154,75 @@ export class StripeBillingProvider implements IBillingProvider {
   public async resumeSubscription(subscriptionId: string): Promise<void> {
     await this.stripeRequest('POST', `/subscriptions/${subscriptionId}`, {
       cancel_at_period_end: 'false',
+    });
+  }
+
+  // ---- Add-ons: extra line items on the plan's subscription ----
+
+  /** The subscription's billing interval, currency and line items. */
+  public async getSubscription(subscriptionId: string): Promise<{
+    id: string;
+    status: string;
+    currency: string;
+    items: Array<{ id: string; interval: string; metadata: Record<string, string> }>;
+  }> {
+    const sub = await this.stripeRequest<any>('GET', `/subscriptions/${encodeURIComponent(subscriptionId)}`);
+    return {
+      id: sub.id,
+      status: sub.status,
+      currency: String(sub.currency || '').toLowerCase(),
+      items: (sub.items?.data || []).map((i: any) => ({
+        id: i.id,
+        interval: i.price?.recurring?.interval || 'month',
+        metadata: i.metadata || {},
+      })),
+    };
+  }
+
+  /** One Stripe product per add-on (fixed id), created on first use. */
+  public async ensureProduct(productId: string, name: string): Promise<string> {
+    try {
+      await this.stripeRequest('GET', `/products/${encodeURIComponent(productId)}`);
+    } catch (err) {
+      if ((err as { status?: number }).status !== 404) throw err;
+      await this.stripeRequest('POST', '/products', { id: productId, name });
+    }
+    return productId;
+  }
+
+  /**
+   * Adds an add-on to the subscription and charges the prorated amount now. Fails (and adds
+   * nothing) when the card is declined.
+   */
+  public async addSubscriptionItem(params: {
+    subscriptionId: string;
+    productId: string;
+    amount: number;
+    currency: string;
+    interval: string;
+    metadata: Record<string, string>;
+  }): Promise<{ id: string }> {
+    const currency = params.currency.toLowerCase();
+    const unitAmount = STRIPE_ZERO_DECIMAL_CURRENCIES.has(currency) ? Math.round(params.amount) : Math.round(params.amount * 100);
+    const meta: Record<string, string> = {};
+    Object.entries(params.metadata).forEach(([k, v]) => (meta[`metadata[${k}]`] = v));
+    return this.stripeRequest<{ id: string }>('POST', '/subscription_items', {
+      subscription: params.subscriptionId,
+      'price_data[currency]': currency,
+      'price_data[product]': params.productId,
+      'price_data[unit_amount]': String(unitAmount),
+      'price_data[recurring][interval]': params.interval,
+      quantity: '1',
+      proration_behavior: 'always_invoice',
+      payment_behavior: 'error_if_incomplete',
+      ...meta,
+    });
+  }
+
+  /** Removes an add-on; the unused part of the period is credited to the next invoice. */
+  public async deleteSubscriptionItem(itemId: string): Promise<void> {
+    await this.stripeRequest('DELETE', `/subscription_items/${encodeURIComponent(itemId)}`, {
+      proration_behavior: 'create_prorations',
     });
   }
 

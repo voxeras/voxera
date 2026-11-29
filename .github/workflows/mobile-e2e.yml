@@ -1,0 +1,200 @@
+name: Mobile E2E (Maestro)
+
+# Runs the Maestro flows in apps/mobile/.maestro (sign in, compose a draft, approve a request)
+# against a throwaway API and database on every pull request that touches the mobile app or
+# what it depends on. Android runs on an emulator; iOS on a simulator (macOS runner).
+on:
+  pull_request:
+    paths:
+      - 'apps/mobile/**'
+      - 'apps/api/src/modules/auth/**'
+      - 'apps/api/src/modules/approvals/**'
+      - 'apps/api/src/modules/content/**'
+      - 'packages/**'
+      - '.github/workflows/mobile-e2e.yml'
+  workflow_dispatch:
+
+concurrency:
+  group: mobile-e2e-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  NODE_ENV: development
+  ENCRYPTION_KEYS: '{"1":"0000000000000000000000000000000000000000000000000000000000000000"}'
+  ENCRYPTION_ACTIVE_KEY_VERSION: '1'
+  JWT_SECRET: e2e-only-secret-key-at-least-32-characters
+  MONGODB_URI: mongodb://localhost:27017/voxera_e2e
+  REDIS_URL: redis://localhost:6379
+  INTERNAL_WORKER_SECRET: e2e-internal-worker-secret
+  CORS_ORIGIN: http://localhost:3000
+  PORT: '4000'
+  E2E_SEED_ALLOWED: 'true'
+  E2E_EMAIL: e2e@voxera.test
+
+jobs:
+  android:
+    name: Android emulator
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    services:
+      mongo:
+        image: mongo:7
+        ports: ['27017:27017']
+        options: >-
+          --health-cmd "mongosh --quiet --eval 'db.runCommand({ ping: 1 })'"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+      redis:
+        image: redis:7
+        ports: ['6379:6379']
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 9.12.0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - run: pnpm install --frozen-lockfile
+
+      - name: Test account password (generated per run, never stored)
+        run: echo "E2E_PASSWORD=E2e-$(openssl rand -hex 12)9a!" >> "$GITHUB_ENV"
+
+      - name: Start the API
+        run: |
+          cd apps/api
+          nohup npx tsx src/server.ts > "$RUNNER_TEMP/api.log" 2>&1 &
+          for i in $(seq 1 90); do curl -sf http://localhost:4000/health >/dev/null && exit 0; sleep 2; done
+          cat "$RUNNER_TEMP/api.log"; exit 1
+
+      - name: Seed the test account and a pending approval
+        run: pnpm --filter @voxera/api exec tsx src/scripts/seed-e2e.ts
+
+      - name: Start Metro
+        run: |
+          cd apps/mobile
+          nohup npx react-native start --port 8081 > "$RUNNER_TEMP/metro.log" 2>&1 &
+          for i in $(seq 1 60); do curl -sf http://localhost:8081/status | grep -q running && exit 0; sleep 2; done
+          cat "$RUNNER_TEMP/metro.log"; exit 1
+
+      - name: Build the debug app
+        run: cd apps/mobile/android && ./gradlew assembleDebug --no-daemon
+
+      - name: Install Maestro
+        run: |
+          curl -Ls https://get.maestro.mobile.dev | bash
+          echo "$HOME/.maestro/bin" >> "$GITHUB_PATH"
+
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+
+      - name: Run the flows on an emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          disable-animations: true
+          script: |
+            adb install -r apps/mobile/android/app/build/outputs/apk/debug/app-debug.apk
+            adb reverse tcp:8081 tcp:8081
+            adb reverse tcp:4000 tcp:4000
+            maestro test --format junit --output "$RUNNER_TEMP/maestro-android.xml" -e VOXERA_EMAIL="$E2E_EMAIL" -e VOXERA_PASSWORD="$E2E_PASSWORD" apps/mobile/.maestro
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: maestro-android
+          path: |
+            ${{ runner.temp }}/maestro-android.xml
+            ${{ runner.temp }}/api.log
+            ${{ runner.temp }}/metro.log
+            ~/.maestro/tests/**
+          if-no-files-found: ignore
+
+  ios:
+    name: iOS simulator
+    runs-on: macos-14
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 9.12.0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+
+      - name: Start MongoDB and Redis
+        run: |
+          brew tap mongodb/brew
+          brew install mongodb-community@7.0 redis
+          brew services start mongodb/brew/mongodb-community@7.0
+          brew services start redis
+          for i in $(seq 1 30); do nc -z localhost 27017 && nc -z localhost 6379 && exit 0; sleep 2; done; exit 1
+
+      - name: Test account password (generated per run, never stored)
+        run: echo "E2E_PASSWORD=E2e-$(openssl rand -hex 12)9a!" >> "$GITHUB_ENV"
+
+      - name: Start the API
+        run: |
+          cd apps/api
+          nohup npx tsx src/server.ts > "$RUNNER_TEMP/api.log" 2>&1 &
+          for i in $(seq 1 90); do curl -sf http://localhost:4000/health >/dev/null && exit 0; sleep 2; done
+          cat "$RUNNER_TEMP/api.log"; exit 1
+
+      - name: Seed the test account and a pending approval
+        run: pnpm --filter @voxera/api exec tsx src/scripts/seed-e2e.ts
+
+      - name: Install pods
+        run: cd apps/mobile/ios && pod install
+
+      - name: Start Metro
+        run: |
+          cd apps/mobile
+          nohup npx react-native start --port 8081 > "$RUNNER_TEMP/metro.log" 2>&1 &
+          for i in $(seq 1 60); do curl -sf http://localhost:8081/status | grep -q running && exit 0; sleep 2; done
+          cat "$RUNNER_TEMP/metro.log"; exit 1
+
+      - name: Build for the simulator
+        run: |
+          cd apps/mobile/ios
+          WORKSPACE=$(ls -d *.xcworkspace | head -1)
+          SCHEME=$(basename "$WORKSPACE" .xcworkspace)
+          xcodebuild -workspace "$WORKSPACE" -scheme "$SCHEME" -configuration Debug -sdk iphonesimulator \
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath "$RUNNER_TEMP/dd" CODE_SIGNING_ALLOWED=NO build | tail -20
+
+      - name: Install Maestro
+        run: |
+          curl -Ls https://get.maestro.mobile.dev | bash
+          echo "$HOME/.maestro/bin" >> "$GITHUB_PATH"
+
+      - name: Run the flows on a simulator
+        run: |
+          UDID=$(xcrun simctl list devices available -j | python3 -c 'import json,sys; d=json.load(sys.stdin)["devices"]; print(next(x["udid"] for k,v in d.items() if "iOS" in k for x in v if x["name"].startswith("iPhone")))')
+          xcrun simctl boot "$UDID"
+          APP=$(ls -d "$RUNNER_TEMP"/dd/Build/Products/Debug-iphonesimulator/*.app | head -1)
+          xcrun simctl install "$UDID" "$APP"
+          maestro --device "$UDID" test --format junit --output "$RUNNER_TEMP/maestro-ios.xml" -e VOXERA_EMAIL="$E2E_EMAIL" -e VOXERA_PASSWORD="$E2E_PASSWORD" apps/mobile/.maestro
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: maestro-ios
+          path: |
+            ${{ runner.temp }}/maestro-ios.xml
+            ${{ runner.temp }}/api.log
+            ${{ runner.temp }}/metro.log
+            ~/.maestro/tests/**
+          if-no-files-found: ignore

@@ -1,30 +1,21 @@
 import crypto from 'crypto';
-import { EnterpriseSsoConfigurationModel } from '../../database/models/enterprise-sso-configuration.model';
-import { OrganizationModel } from '../../database/models/organization.model';
-import { UserModel } from '../../database/models/user.model';
-import { OrganizationMembershipModel } from '../../database/models/organization-membership.model';
-import { AuditLogModel } from '../../database/models/audit-log.model';
+import { SAML } from '@node-saml/node-saml';
+import { EnterpriseDomainModel } from '@voxera/db/models/enterprise-domain.model';
+import { EnterpriseSsoConfigurationModel } from '@voxera/db/models/enterprise-sso-configuration.model';
+import { OrganizationModel } from '@voxera/db/models/organization.model';
+import { UserModel } from '@voxera/db/models/user.model';
+import { OrganizationMembershipModel } from '@voxera/db/models/organization-membership.model';
+import { AuditLogModel } from '@voxera/db/models/audit-log.model';
 import { SessionService } from '../auth/session.service';
 import { TokenService } from '../auth/token.service';
-import { createEncryptionService } from '@voxera/utils';
+import { encryptionService } from '../../common/services/encryption.service';
 import { config } from '../../config/index';
 import { NotFoundError, BadRequestError } from '../../common/errors';
-
-function parseEncryptionKeys(keysStr: string): Record<string, string> {
-  try {
-    const parsed = JSON.parse(keysStr);
-    if (typeof parsed === 'object' && parsed !== null) return parsed;
-  } catch {
-    // fallback
-  }
-  return { '1': keysStr || '0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef' };
-}
+import { entitlementService } from '../billing/entitlement.service';
 
 export class EnterpriseSsoService {
-  private encryptionService = createEncryptionService({
-    keys: parseEncryptionKeys(config.encryptionKeys),
-    activeKeyVersion: parseInt(config.encryptionActiveKeyVersion || '1', 10) || 1,
-  });
+  // The app-wide cipher: validates ENCRYPTION_KEYS at boot and rejects known dev keys in production.
+  private encryptionService = encryptionService;
 
   private sessionService = new SessionService();
   private tokenService = new TokenService();
@@ -91,11 +82,13 @@ export class EnterpriseSsoService {
   /**
    * Generates authorization URL, PKCE challenge, and state for initiating enterprise login.
    */
-  public async initiateLogin(organizationSlug: string) {
+  public async initiateLogin(organizationSlug: string, appReturn?: boolean, handoffId?: string) {
     const org = await OrganizationModel.findOne({ slug: organizationSlug, deletedAt: null });
     if (!org) {
       throw new NotFoundError('Organization not found');
     }
+
+    await entitlementService.assertFeature(org._id.toString(), 'enterprise');
 
     const ssoConfig = await EnterpriseSsoConfigurationModel.findOne({
       organizationId: org._id.toString(),
@@ -108,20 +101,26 @@ export class EnterpriseSsoService {
 
     const state = crypto.randomBytes(24).toString('hex');
     const nonce = crypto.randomBytes(24).toString('hex');
+    const returnPayload = {
+      organizationId: org._id.toString(),
+      state,
+      ...(appReturn ? { appReturn: '1' } : {}),
+      // Mobile sign-in: which app handoff this login completes.
+      ...(handoffId ? { handoffId } : {}),
+    };
 
     if (ssoConfig.providerType === 'saml') {
       const ssoUrl = ssoConfig.saml?.ssoUrl;
       if (!ssoUrl) throw new BadRequestError('SAML SSO URL is missing');
 
-      const redirectUrl = `${ssoUrl}?RelayState=${encodeURIComponent(
-        JSON.stringify({ organizationId: org._id.toString(), state })
-      )}`;
+      const redirectUrl = `${ssoUrl}?RelayState=${encodeURIComponent(JSON.stringify(returnPayload))}`;
 
       return {
         providerType: 'saml',
         redirectUrl,
         state,
         nonce,
+        appReturn: Boolean(appReturn),
       };
     }
 
@@ -134,33 +133,105 @@ export class EnterpriseSsoService {
 
     const authEndpoint = `${ssoConfig.oidc?.issuer}/protocol/openid-connect/auth`;
     const clientId = ssoConfig.oidc?.clientId;
+    const encodedState = Buffer.from(JSON.stringify(returnPayload)).toString('base64url');
 
-    const redirectUrl = `${authEndpoint}?client_id=${clientId}&response_type=code&scope=openid%20profile%20email&state=${state}&nonce=${nonce}&code_challenge=${codeChallenge}&code_challenge_method=S256`;
+    const redirectUrl = `${authEndpoint}?client_id=${clientId}&response_type=code&scope=openid%20profile%20email&state=${encodedState}&nonce=${nonce}&code_challenge=${codeChallenge}&code_challenge_method=S256`;
 
     return {
       providerType: 'oidc',
       redirectUrl,
-      state,
+      state: encodedState,
       nonce,
       codeVerifier: verifier,
+      appReturn: Boolean(appReturn),
     };
   }
 
   /**
+   * Verifies a SAML response against the organization's IdP certificate and returns
+   * the asserted identity. Throws if the signature, audience, issuer or timing is invalid.
+   * Nothing from an unverified assertion is ever trusted.
+   */
+  private async verifySamlAssertion(
+    samlResponse: string,
+    saml: { certificateEncrypted?: unknown; entityId?: string; audience?: string; attributeMapping?: Record<string, string> }
+  ): Promise<{ email: string; firstName?: string; lastName?: string }> {
+    const idpCert = this.encryptionService.decrypt(saml.certificateEncrypted as never);
+    const apiBase = (process.env.API_URL || `http://localhost:${config.port}`).replace(/\/+$/, '');
+    const verifier = new SAML({
+      idpCert,
+      issuer: saml.audience || `${apiBase}/api/v1/enterprise/sso/metadata`,
+      callbackUrl: `${apiBase}/api/v1/enterprise/sso/callback`,
+      audience: saml.audience || false,
+      idpIssuer: saml.entityId || undefined,
+      wantAssertionsSigned: true,
+      wantAuthnResponseSigned: false,
+      acceptedClockSkewMs: 2 * 60 * 1000,
+    });
+
+    let profile: Record<string, unknown> | null;
+    try {
+      ({ profile } = (await verifier.validatePostResponseAsync({ SAMLResponse: samlResponse })) as {
+        profile: Record<string, unknown> | null;
+      });
+    } catch (err) {
+      throw new BadRequestError(
+        `The SAML assertion could not be verified: ${err instanceof Error ? err.message : 'invalid assertion'}`
+      );
+    }
+    if (!profile) throw new BadRequestError('The SAML assertion did not contain a user profile.');
+
+    const mapping = saml.attributeMapping || {};
+    const pick = (key: string | undefined) => (key && typeof profile![key] === 'string' ? (profile![key] as string) : undefined);
+    const email = (pick(mapping.email) || (profile.email as string) || (profile.nameID as string) || '').trim().toLowerCase();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      throw new BadRequestError('The SAML assertion did not include a valid email address.');
+    }
+    return { email, firstName: pick(mapping.firstName), lastName: pick(mapping.lastName) };
+  }
+
+  /**
    * Handles IdP assertion / callback, provisions JIT user, and signs session JWT.
+   * Email-only POSTs are refused. A SAML assertion must supply the email.
    */
   public async handleCallback(assertionPayload: {
     organizationId: string;
-    email: string;
+    email?: string;
     firstName?: string;
     lastName?: string;
     externalId?: string;
+    SAMLResponse?: string;
+    code?: string;
   }) {
-    const { organizationId, email, firstName, lastName } = assertionPayload;
+    const { organizationId } = assertionPayload;
 
-    if (!email) {
-      throw new BadRequestError('Assertion payload missing email address');
+    if (assertionPayload.code && !assertionPayload.SAMLResponse) {
+      throw new BadRequestError('OIDC code exchange is not verified. Sign-in was not completed.');
     }
+    if (!assertionPayload.SAMLResponse) {
+      throw new BadRequestError('SSO callback must include a SAML assertion from the identity provider.');
+    }
+
+    const ssoConfig = await EnterpriseSsoConfigurationModel.findOne({
+      organizationId,
+      enabled: true,
+    });
+    if (!ssoConfig?.saml?.certificateEncrypted) {
+      throw new BadRequestError('SSO is not configured with a SAML certificate for this organization.');
+    }
+
+    const identity = await this.verifySamlAssertion(assertionPayload.SAMLResponse, ssoConfig.saml as never);
+    const email = identity.email;
+
+    // An org's IdP may only sign in users on domains that org has proven it owns (DNS).
+    // Otherwise any org admin could point SSO at their own IdP and assert someone else's email.
+    const emailDomain = email.split('@')[1];
+    const ownsDomain = await EnterpriseDomainModel.exists({ organizationId, domain: emailDomain, status: 'verified' });
+    if (!ownsDomain) {
+      throw new BadRequestError(`SSO sign-in for ${emailDomain} requires that domain to be verified for this organization.`);
+    }
+
+    await entitlementService.assertFeature(organizationId, 'enterprise');
 
     // Find or create User
     let user = await UserModel.findOne({ email: email.toLowerCase().trim() });
@@ -168,8 +239,8 @@ export class EnterpriseSsoService {
       user = await UserModel.create({
         email: email.toLowerCase().trim(),
         emailVerified: true,
-        firstName: firstName || 'Enterprise',
-        lastName: lastName || 'User',
+        firstName: identity.firstName || 'Enterprise',
+        lastName: identity.lastName || 'User',
         status: 'active',
         passwordHash: null,
       });

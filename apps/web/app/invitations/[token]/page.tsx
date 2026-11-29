@@ -1,5 +1,7 @@
 'use client';
 
+import { T } from '@/components/i18n/t';
+import { useI18n } from '@/lib/i18n/provider';
 import * as React from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
@@ -10,6 +12,7 @@ import { Button, Spinner, Badge } from '@voxera/ui';
 import { AuthShell } from '../../../components/layout/auth-shell';
 
 export default function AcceptInvitationPage() {
+  const { t } = useI18n();
   const params = useParams();
   const router = useRouter();
   const token = typeof params?.token === 'string' ? params.token : '';
@@ -72,10 +75,10 @@ export default function AcceptInvitationPage() {
 
   if (isLoading) {
     return (
-      <AuthShell title="Team invitation" subtitle="Loading the invite details.">
+      <AuthShell title={t('ui.invitationsToken.teamInvitation')} subtitle="Loading the invite details.">
         <div className="flex flex-col items-center gap-3 py-6">
           <Spinner size="lg" color="primary" />
-          <p className="text-sm text-slate-500 dark:text-slate-400">Loading invitation...</p>
+          <p className="text-sm text-slate-500 dark:text-slate-400"><T k="ui.invitationsToken.loadingInvitation" /></p>
         </div>
       </AuthShell>
     );
@@ -83,12 +86,12 @@ export default function AcceptInvitationPage() {
 
   return (
     <AuthShell
-      title="You're invited"
+      title={t('ui.invitationsToken.youReInvited')}
       subtitle="Join this organization on Voxera to publish and collaborate together."
       footer={
         <p className="text-center text-sm text-slate-500 dark:text-slate-400">
           <Link href="/login" className="font-semibold text-indigo-600 hover:text-indigo-500 dark:text-indigo-400">
-            Sign in
+            <T k="auth.signIn" />
           </Link>
         </p>
       }
@@ -99,22 +102,22 @@ export default function AcceptInvitationPage() {
             {error}
           </div>
           <Button variant="outline" size="md" className="w-full" onClick={() => router.push('/home')}>
-            Go to dashboard
+            <T k="ui.invitationsToken.goToDashboard" />
           </Button>
         </div>
       ) : isSuccess ? (
         <div className="rounded-xl bg-emerald-50 px-3 py-2.5 text-sm font-medium text-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-300">
-          Invitation accepted. Redirecting to your workspace...
+          <T k="ui.invitationsToken.invitationAcceptedRedirectingToYour" />
         </div>
       ) : (
         <div className="space-y-6">
           <div className="rounded-2xl border border-slate-200 bg-slate-50 p-4 text-center dark:border-slate-800 dark:bg-slate-800/50">
-            <p className="text-sm text-slate-500 dark:text-slate-400">You&apos;ve been invited to join</p>
+            <p className="text-sm text-slate-500 dark:text-slate-400"><T k="ui.invitationsToken.youAposVeBeenInvited" /></p>
             <h2 className="mt-1 text-lg font-semibold tracking-tight text-slate-900 dark:text-white">
               {invitation?.organizationName || 'Organization'}
             </h2>
             <div className="mt-3 flex items-center justify-center gap-2">
-              <span className="text-xs text-slate-500">Role:</span>
+              <span className="text-xs text-slate-500"><T k="ui.invitationsToken.role" /></span>
               <Badge variant="outline" size="sm" className="capitalize font-semibold">
                 {invitation?.orgRole || 'Member'}
               </Badge>
@@ -136,22 +139,22 @@ export default function AcceptInvitationPage() {
                 Accept & join {invitation?.organizationName || 'team'}
               </Button>
               <p className="text-center text-xs text-slate-400">
-                Logged in as <span className="font-semibold text-slate-700 dark:text-slate-300">{user?.email}</span>
+                <T k="ui.invitationsToken.loggedInAs" />{' '}<span className="font-semibold text-slate-700 dark:text-slate-300">{user?.email}</span>
               </p>
             </div>
           ) : (
             <div className="space-y-3">
               <Link href={`/login?redirect=/invitations/${token}`} className="block w-full">
                 <Button variant="default" size="md" className="w-full">
-                  Log in to accept
+                  <T k="ui.invitationsToken.logInToAccept" />
                 </Button>
               </Link>
               <Link href={`/register?redirect=/invitations/${token}`} className="block w-full">
                 <Button variant="outline" size="md" className="w-full">
-                  Create an account
+                  <T k="ui.invitationsToken.createAnAccount" />
                 </Button>
               </Link>
-              <p className="text-center text-xs text-slate-400">You need a Voxera account to accept this invite.</p>
+              <p className="text-center text-xs text-slate-400"><T k="ui.invitationsToken.youNeedAVoxeraAccount" /></p>
             </div>
           )}
         </div>

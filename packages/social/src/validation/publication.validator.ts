@@ -257,6 +257,22 @@ export class PublicationValidator {
       }
     }
 
+    if (input.provider === 'reddit' && !options.subreddit) {
+      errors.push({
+        code: 'REDDIT_SUBREDDIT_REQUIRED',
+        field: 'providerOptions.subreddit',
+        message: 'Reddit publications require a subreddit',
+      });
+    }
+
+    if (input.provider === 'google_business' && options.topicType === 'EVENT' && !options.eventStart) {
+      errors.push({
+        code: 'GOOGLE_BUSINESS_EVENT_DATE_REQUIRED',
+        field: 'providerOptions.eventStart',
+        message: 'An event post needs a start date',
+      });
+    }
+
     // 7. Non-blocking Warnings
     if (input.provider === 'meta' && input.accountType?.includes('instagram') && input.content?.linkUrl) {
       warnings.push({

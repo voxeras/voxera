@@ -1,9 +1,11 @@
 'use client';
 
+import { T } from '@/components/i18n/t';
 import * as React from 'react';
 import { useRouter } from 'next/navigation';
 import { Dialog, SearchInput } from '@voxera/ui';
 import { useTenantStore } from '../../lib/tenant/tenant-store';
+import { useI18n } from '../../lib/i18n/provider';
 
 export interface CommandItem {
   id: string;
@@ -19,6 +21,7 @@ export function CommandPalette() {
   const [isOpen, setIsOpen] = React.useState(false);
   const [search, setSearch] = React.useState('');
   const { availableWorkspaces, setActiveWorkspace } = useTenantStore();
+  const { t } = useI18n();
 
   // Keyboard shortcut listener: ⌘K or Ctrl+K
   React.useEffect(() => {
@@ -29,35 +32,48 @@ export function CommandPalette() {
       }
     };
 
+    const open = () => setIsOpen(true);
     window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
+    window.addEventListener('voxera-open-command', open);
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown);
+      window.removeEventListener('voxera-open-command', open);
+    };
   }, []);
 
   const commands: CommandItem[] = React.useMemo(() => {
     const baseNav: CommandItem[] = [
-      { id: 'nav-home', category: 'Navigation', title: 'Dashboard Overview', subtitle: 'View performance overview', onSelect: () => router.push('/home') },
-      { id: 'nav-planner', category: 'Navigation', title: 'Content Planner', subtitle: 'View publishing schedule', onSelect: () => router.push('/planner') },
-      { id: 'nav-calendar', category: 'Navigation', title: 'Publishing Calendar', subtitle: 'Month & week views', onSelect: () => router.push('/calendar') },
-      { id: 'nav-content', category: 'Navigation', title: 'Content Library', subtitle: 'Assets and version history', onSelect: () => router.push('/content') },
-      { id: 'nav-media', category: 'Navigation', title: 'Media Manager', subtitle: 'Direct S3 asset library', onSelect: () => router.push('/media') },
-      { id: 'nav-inbox', category: 'Navigation', title: 'Unified Inbox', subtitle: 'Customer engagement & messages', onSelect: () => router.push('/inbox') },
-      { id: 'nav-analytics', category: 'Navigation', title: 'Analytics & Intelligence', subtitle: 'Performance charts & KPIs', onSelect: () => router.push('/analytics') },
-      { id: 'nav-reports', category: 'Navigation', title: 'Reporting & BI', subtitle: 'Custom report builder', onSelect: () => router.push('/reports') },
-      { id: 'nav-automations', category: 'Navigation', title: 'Automations', subtitle: 'Workflow builder', onSelect: () => router.push('/automations') },
-      { id: 'nav-listening', category: 'Navigation', title: 'Social Listening', subtitle: 'Brand mentions & sentiment', onSelect: () => router.push('/listening') },
-      { id: 'nav-team', category: 'Navigation', title: 'Team & Members', subtitle: 'Organization directory', onSelect: () => router.push('/team') },
-      { id: 'nav-settings', category: 'Navigation', title: 'Account Settings', subtitle: 'Profile, security, preferences', onSelect: () => router.push('/settings/profile') },
+      { id: 'nav-home', category: 'Navigation', title: t('nav.home'), subtitle: t('cmd.homeSub'), onSelect: () => router.push('/home') },
+      { id: 'nav-planner', category: 'Navigation', title: t('nav.planner'), subtitle: t('cmd.plannerSub'), onSelect: () => router.push('/planner') },
+      { id: 'nav-calendar', category: 'Navigation', title: t('nav.calendar'), subtitle: t('cmd.calendarSub'), onSelect: () => router.push('/calendar') },
+      { id: 'nav-content', category: 'Navigation', title: t('nav.content'), subtitle: t('pages.content'), onSelect: () => router.push('/content') },
+      { id: 'nav-youtube', category: 'Navigation', title: t('nav.youtube'), subtitle: t('studios.youtubeTitle'), onSelect: () => router.push('/youtube') },
+      { id: 'nav-facebook', category: 'Navigation', title: t('nav.facebook'), subtitle: t('studios.facebookDescription'), onSelect: () => router.push('/facebook') },
+      { id: 'nav-instagram', category: 'Navigation', title: t('nav.instagram'), subtitle: t('studios.instagramDescription'), onSelect: () => router.push('/instagram') },
+      { id: 'nav-pinterest', category: 'Navigation', title: t('nav.pinterest'), subtitle: t('studios.pinterestDescription'), onSelect: () => router.push('/pinterest') },
+      { id: 'nav-linkedin', category: 'Navigation', title: t('nav.linkedin'), subtitle: t('studios.linkedinDescription'), onSelect: () => router.push('/linkedin') },
+      { id: 'nav-x', category: 'Navigation', title: t('nav.x'), subtitle: t('studios.xDescription'), onSelect: () => router.push('/x') },
+      { id: 'nav-tiktok', category: 'Navigation', title: t('nav.tiktok'), subtitle: t('studios.tiktokDescription'), onSelect: () => router.push('/tiktok') },
+      { id: 'nav-threads', category: 'Navigation', title: t('nav.threads'), subtitle: t('studios.threadsDescription'), onSelect: () => router.push('/threads') },
+      { id: 'nav-media', category: 'Navigation', title: t('nav.media'), subtitle: t('pages.media'), onSelect: () => router.push('/media') },
+      { id: 'nav-inbox', category: 'Navigation', title: t('nav.inbox'), subtitle: t('pages.inbox'), onSelect: () => router.push('/inbox') },
+      { id: 'nav-analytics', category: 'Navigation', title: t('nav.analytics'), subtitle: t('nav.analytics'), onSelect: () => router.push('/analytics') },
+      { id: 'nav-reports', category: 'Navigation', title: t('nav.reports'), subtitle: t('pages.reports'), onSelect: () => router.push('/reports') },
+      { id: 'nav-automations', category: 'Navigation', title: t('nav.automations'), subtitle: t('pages.automations'), onSelect: () => router.push('/automations') },
+      { id: 'nav-listening', category: 'Navigation', title: t('nav.listening'), subtitle: t('pages.listening'), onSelect: () => router.push('/listening') },
+      { id: 'nav-team', category: 'Navigation', title: t('nav.team'), subtitle: t('pages.team'), onSelect: () => router.push('/team') },
+      { id: 'nav-settings', category: 'Navigation', title: t('nav.settings'), subtitle: t('cmd.settingsSub'), onSelect: () => router.push('/settings/profile') },
     ];
 
     const actions: CommandItem[] = [
-      { id: 'act-compose', category: 'Actions', title: 'New Post (Universal Composer)', subtitle: 'Create content for all channels', shortcut: 'C', onSelect: () => router.push('/compose') },
-      { id: 'act-search', category: 'Actions', title: 'Global Deep Search', subtitle: 'Search posts, media, accounts', shortcut: 'S', onSelect: () => router.push('/search') },
+      { id: 'act-compose', category: 'Actions', title: t('cmd.newPost'), subtitle: t('cmd.newPostSub'), shortcut: 'C', onSelect: () => router.push('/compose') },
+      { id: 'act-search', category: 'Actions', title: t('cmd.search'), subtitle: t('cmd.searchSub'), shortcut: 'S', onSelect: () => router.push('/search') },
     ];
 
     const workspaceItems: CommandItem[] = availableWorkspaces.map((ws) => ({
       id: `ws-${ws._id}`,
       category: 'Workspaces',
-      title: `Switch to: ${ws.name}`,
+      title: `${t('cmd.switchTo')}: ${ws.name}`,
       subtitle: `Slug: ${ws.slug}`,
       onSelect: () => {
         setActiveWorkspace(ws);
@@ -66,7 +82,7 @@ export function CommandPalette() {
     }));
 
     return [...actions, ...baseNav, ...workspaceItems];
-  }, [router, availableWorkspaces, setActiveWorkspace]);
+  }, [router, availableWorkspaces, setActiveWorkspace, t]);
 
   const filteredCommands = React.useMemo(() => {
     if (!search.trim()) return commands;
@@ -88,12 +104,12 @@ export function CommandPalette() {
     <Dialog
       isOpen={isOpen}
       onClose={() => setIsOpen(false)}
-      title="Quick Command & Search"
+      title={t('ui.commandCommandPalette.quickCommandSearch')}
       maxWidth="md"
     >
       <div className="space-y-4 pt-2">
         <SearchInput
-          placeholder="Type a command or search destination..."
+          placeholder={t('ui.commandCommandPalette.typeACommandOrSearch')}
           value={search}
           onChange={(val) => setSearch(val)}
           onClear={() => setSearch('')}
@@ -104,13 +120,13 @@ export function CommandPalette() {
         <div className="max-h-80 overflow-y-auto space-y-4 pr-1 divide-y divide-slate-100 dark:divide-slate-800">
           {filteredCommands.length === 0 ? (
             <p className="py-8 text-center text-xs text-slate-400">
-              No matching commands or routes found.
+              {t('common.noCommands')}
             </p>
           ) : (
             categories.map((cat) => (
               <div key={cat} className="space-y-1 pt-2">
                 <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block px-2">
-                  {cat}
+                  {cat === 'Navigation' ? t('cmd.navigation') : cat === 'Actions' ? t('cmd.actions') : cat === 'Workspaces' ? t('cmd.workspaces') : cat}
                 </span>
                 <div className="space-y-0.5">
                   {filteredCommands
@@ -145,8 +161,8 @@ export function CommandPalette() {
         </div>
 
         <div className="flex items-center justify-between border-t border-slate-100 pt-3 text-[11px] text-slate-400 dark:border-slate-800">
-          <span>Navigate with <strong>↑</strong> <strong>↓</strong></span>
-          <span>Press <strong>ESC</strong> to close</span>
+          <span><T k="ui.commandCommandPalette.navigateWith" />{' '}<strong>↑</strong> <strong>↓</strong></span>
+          <span><T k="ui.commandCommandPalette.press" />{' '}<strong><T k="ui.commandCommandPalette.esc" /></strong>{' '}<T k="ui.commandCommandPalette.toClose" /></span>
         </div>
       </div>
     </Dialog>

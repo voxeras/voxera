@@ -1,0 +1,6 @@
+{
+  "_policy": "High and critical advisories in production dependencies must be fixed by their fix-by date: 7 days for critical, 30 days for high. CI fails on any advisory not listed here and on any listed one past its date. Remove entries as they are fixed.",
+  "reviewedBy": "engineering",
+  "reviewedOn": "2026-11-29",
+  "advisories": []
+}

@@ -1,9 +1,10 @@
-import { OrganizationModel, IOrganizationDocument } from '../../database/models/organization.model';
-import { UserModel } from '../../database/models/user.model';
-import { OrganizationMembershipModel } from '../../database/models/organization-membership.model';
-import { WorkspaceModel } from '../../database/models/workspace.model';
-import { WorkspaceMembershipModel } from '../../database/models/workspace-membership.model';
-import { OutboxEventModel } from '../../database/models/outbox-event.model';
+import { entitlementService } from '../billing/entitlement.service';
+import { OrganizationModel, IOrganizationDocument } from '@voxera/db/models/organization.model';
+import { UserModel } from '@voxera/db/models/user.model';
+import { OrganizationMembershipModel } from '@voxera/db/models/organization-membership.model';
+import { WorkspaceModel } from '@voxera/db/models/workspace.model';
+import { WorkspaceMembershipModel } from '@voxera/db/models/workspace-membership.model';
+import { OutboxEventModel } from '@voxera/db/models/outbox-event.model';
 import { generateSlug, generateUniqueSlug } from '@voxera/utils';
 import { ConflictError } from '../../common/errors/conflict-error';
 import { NotFoundError } from '../../common/errors/not-found-error';
@@ -198,6 +199,16 @@ export class OrganizationService {
         ...org.settings,
         ...input.settings,
       };
+    }
+    if (input.brandKit !== undefined) {
+      const current = (org.get('brandKit') || {}) as Record<string, unknown>;
+      org.set('brandKit', { ...current, ...input.brandKit });
+    }
+    if (input.branding !== undefined) {
+      // White-label is a Business/Enterprise feature.
+      await entitlementService.assertFeature(organizationId, 'branding');
+      const current = (org.get('branding') || {}) as Record<string, unknown>;
+      org.set('branding', { ...current, ...input.branding });
     }
 
     await org.save();

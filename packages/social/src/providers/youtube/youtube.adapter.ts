@@ -7,6 +7,7 @@ import type { DiscoveredSocialAccount } from '../../core/account.types';
 import { resolveAccountCapabilities } from '../../core/provider.capabilities';
 import { SocialOAuthFailedError, SocialCredentialExpiredError } from '../../core/errors';
 import { categorizeHttpStatus, publishFailure, readJson } from '../../core/provider-http';
+import { YouTubeClient, YouTubeRequestError } from './youtube-client';
 import type {
   FetchPostInsightsInput,
   ListRecentCommentsInput,
@@ -14,6 +15,10 @@ import type {
   ProviderInboxComment,
   PublishInput,
   PublishResult,
+  PublishStatusInput,
+  PublishStatusResult,
+  ReconciliationInput,
+  ReconciliationResult,
   SendReplyInput,
   SendReplyResult,
 } from '../../core/publishing.types';
@@ -151,6 +156,7 @@ export class YouTubeProviderAdapter extends BaseSocialProviderAdapter<ProviderBa
             description: snippet.description,
             publishedAt: snippet.publishedAt,
             statistics: item.statistics,
+            uploadsPlaylistId: item.contentDetails?.relatedPlaylists?.uploads || null,
           },
           capabilities: resolveAccountCapabilities(
             'youtube',
@@ -262,14 +268,23 @@ export class YouTubeProviderAdapter extends BaseSocialProviderAdapter<ProviderBa
         return publishFailure('YOUTUBE_MEDIA_FETCH_FAILED', 'Could not fetch video bytes', 'media');
       }
       const bytes = Buffer.from(await mediaRes.arrayBuffer());
-      const snippet = {
-        title:
-          (input.providerOptions.title as string) ||
-          input.content.text.slice(0, 100) ||
-          'Untitled',
-        description: input.content.text,
-        tags: input.content.hashtags,
+      const options = input.providerOptions || {};
+      const snippet: Record<string, unknown> = {
+        title: (options.title as string) || input.content.text.slice(0, 100) || 'Untitled',
+        description: (options.description as string) || input.content.text,
+        tags: (options.tags as string[]) || input.content.hashtags,
       };
+      if (options.categoryId) snippet.categoryId = options.categoryId;
+      if (options.defaultLanguage) snippet.defaultLanguage = options.defaultLanguage;
+      const privacyStatus = (options.privacyStatus as string) || 'private';
+      const status: Record<string, unknown> = { privacyStatus };
+      if (typeof options.madeForKids === 'boolean') status.selfDeclaredMadeForKids = options.madeForKids;
+      if (typeof options.embeddable === 'boolean') status.embeddable = options.embeddable;
+      if (options.license) status.license = options.license;
+      if (options.publishAt) {
+        status.publishAt = options.publishAt;
+        status.privacyStatus = 'private';
+      }
       const init = await fetch(
         'https://www.googleapis.com/upload/youtube/v3/videos?uploadType=resumable&part=snippet,status',
         {
@@ -282,9 +297,7 @@ export class YouTubeProviderAdapter extends BaseSocialProviderAdapter<ProviderBa
           },
           body: JSON.stringify({
             snippet,
-            status: {
-              privacyStatus: (input.providerOptions.privacyStatus as string) || 'private',
-            },
+            status,
           }),
         }
       );
@@ -319,18 +332,94 @@ export class YouTubeProviderAdapter extends BaseSocialProviderAdapter<ProviderBa
         );
       }
 
+      const executionPlan: PublishResult['executionPlan'] = [
+        { step: 'initiate_resumable_upload', status: 'completed', providerStepId: data.id },
+        { step: 'set_video_metadata', status: 'completed', providerStepId: data.id },
+      ];
+      // Custom thumbnail from the cover frame chosen in Compose. YouTube only allows this on
+      // verified channels, so a refusal is recorded but doesn't fail the upload.
+      const coverImageUrl = typeof options.coverImageUrl === 'string' ? options.coverImageUrl : '';
+      if (coverImageUrl) {
+        try {
+          const cover = await fetch(coverImageUrl);
+          if (!cover.ok) throw new Error(`Couldn't download the cover image (HTTP ${cover.status})`);
+          const coverBytes = Buffer.from(await cover.arrayBuffer());
+          await new YouTubeClient(input.credentials.accessToken).setThumbnail(data.id, coverBytes, cover.headers.get('content-type') || 'image/jpeg');
+          executionPlan.push({ step: 'set_thumbnail', status: 'completed', providerStepId: data.id });
+        } catch (thumbError: any) {
+          executionPlan.push({ step: 'set_thumbnail', status: 'failed', providerStepId: data.id, error: thumbError.message });
+        }
+      }
+      const playlistId = options.playlistId as string | undefined;
+      if (playlistId) {
+        try {
+          const client = new YouTubeClient(input.credentials.accessToken);
+          await client.insertPlaylistItem(playlistId, data.id);
+          executionPlan.push({ step: 'add_to_playlist', status: 'completed', providerStepId: playlistId });
+        } catch (playlistError: any) {
+          executionPlan.push({
+            step: 'add_to_playlist',
+            status: 'failed',
+            providerStepId: playlistId,
+            error: playlistError.message,
+          });
+        }
+      }
+
       return {
         success: true,
         providerPublicationId: data.id,
         providerPublicationUrl: `https://www.youtube.com/watch?v=${data.id}`,
-        executionPlan: [
-          { step: 'initiate_resumable_upload', status: 'completed', providerStepId: data.id },
-          { step: 'set_video_metadata', status: 'completed', providerStepId: data.id },
-        ],
+        executionPlan,
       };
     } catch (error: any) {
       return publishFailure('YOUTUBE_PUBLISH_FAILED', error.message, 'transient', error);
     }
+  }
+
+  async getPublishStatus(input: PublishStatusInput): Promise<PublishStatusResult> {
+    const client = new YouTubeClient(input.credentials.accessToken);
+    const watchUrl = `https://www.youtube.com/watch?v=${input.providerPublicationId}`;
+    try {
+      const video = await client.getVideo(input.providerPublicationId);
+      const processing = video.processingStatus;
+      if (processing === 'failed') {
+        return { status: 'failed', url: watchUrl, error: video.processingFailureReason || 'YouTube processing failed' };
+      }
+      if (processing && processing !== 'succeeded' && processing !== 'terminated') {
+        return { status: 'processing', url: watchUrl };
+      }
+      return { status: 'published', url: watchUrl };
+    } catch (error: any) {
+      if (error instanceof YouTubeRequestError && error.status === 404) {
+        return { status: 'not_found', error: error.message };
+      }
+      return { status: 'processing', url: watchUrl, error: error.message };
+    }
+  }
+
+  async reconcilePublication(input: ReconciliationInput): Promise<ReconciliationResult> {
+    if (!input.providerPublicationId) {
+      return { reconciled: false, status: 'unresolved', confidence: 'low' };
+    }
+    const status = await this.getPublishStatus({
+      account: input.account,
+      credentials: input.credentials,
+      providerPublicationId: input.providerPublicationId,
+    });
+    if (status.status === 'not_found') {
+      return { reconciled: true, status: 'not_published', confidence: 'high' };
+    }
+    if (status.status === 'published' || status.status === 'processing') {
+      return {
+        reconciled: true,
+        status: 'published',
+        providerPublicationId: input.providerPublicationId,
+        providerPublicationUrl: status.url,
+        confidence: 'high',
+      };
+    }
+    return { reconciled: false, status: 'unresolved', confidence: 'low' };
   }
 
   async fetchPostInsights(input: FetchPostInsightsInput): Promise<PostInsights> {
@@ -378,6 +467,7 @@ export class YouTubeProviderAdapter extends BaseSocialProviderAdapter<ProviderBa
     const likes = raw.likes || 0;
     const comments = raw.comments || 0;
     const shares = raw.shares || 0;
+    const demographics = await this.readAudienceDemographics(headers, channelId, videoId, startDate, endDate);
 
     return {
       provider: 'youtube',
@@ -390,8 +480,58 @@ export class YouTubeProviderAdapter extends BaseSocialProviderAdapter<ProviderBa
       comments,
       shares,
       videoViews: impressions,
+      age: demographics.age,
+      gender: demographics.gender,
+      location: demographics.location,
       raw,
     };
+  }
+
+  private async readAudienceDemographics(
+    headers: Record<string, string>,
+    channelId: string,
+    videoId: string,
+    startDate: string,
+    endDate: string
+  ): Promise<{
+    age?: Array<{ label: string; value: number }>;
+    gender?: Array<{ name: string; value: number }>;
+    location?: Array<{ label: string; value: number }>;
+  }> {
+    const report = async (dimensions: string, metrics: string) => {
+      const url = new URL('https://youtubeanalytics.googleapis.com/v2/reports');
+      url.searchParams.set('ids', `channel==${channelId}`);
+      url.searchParams.set('startDate', startDate);
+      url.searchParams.set('endDate', endDate);
+      url.searchParams.set('metrics', metrics);
+      url.searchParams.set('dimensions', dimensions);
+      url.searchParams.set('filters', `video==${videoId}`);
+      const response = await fetch(url.toString(), { headers });
+      const data: any = await response.json().catch(() => ({}));
+      const names: string[] = data.columnHeaders?.map((header: any) => header.name) || [];
+      const dimIndex = names.indexOf(dimensions.split(',')[0]);
+      const metricIndex = names.findIndex((name) => name !== names[dimIndex]);
+      if (dimIndex < 0 || metricIndex < 0) return [];
+      return (Array.isArray(data.rows) ? data.rows : [])
+        .map((row: any[]) => ({ label: String(row[dimIndex] || ''), value: Number(row[metricIndex] || 0) }))
+        .filter((row: { label: string; value: number }) => row.label && Number.isFinite(row.value) && row.value > 0);
+    };
+    try {
+      const [age, gender, location] = await Promise.all([
+        report('ageGroup', 'viewerPercentage'),
+        report('gender', 'viewerPercentage'),
+        report('country', 'views'),
+      ]);
+      return {
+        age: age.length ? age : undefined,
+        gender: gender.length
+          ? gender.map((row: { label: string; value: number }) => ({ name: row.label, value: row.value }))
+          : undefined,
+        location: location.length ? location : undefined,
+      };
+    } catch {
+      return {};
+    }
   }
 
   async listRecentComments(input: ListRecentCommentsInput): Promise<ProviderInboxComment[]> {

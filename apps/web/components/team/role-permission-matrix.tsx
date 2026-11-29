@@ -1,10 +1,13 @@
 'use client';
 
+import { T } from '@/components/i18n/t';
+import { useI18n } from '@/lib/i18n/provider';
 import * as React from 'react';
 import { Badge, Tabs, SearchInput } from '@voxera/ui';
 import { DEFAULT_ORG_ROLES, DEFAULT_WORKSPACE_ROLES, RESOURCES } from '@voxera/constants';
 
 export function RolePermissionMatrix() {
+  const { t } = useI18n();
   const [activeTab, setActiveTab] = React.useState('org');
   const [search, setSearch] = React.useState('');
 
@@ -50,7 +53,7 @@ export function RolePermissionMatrix() {
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-xs dark:border-slate-800 dark:bg-slate-900">
         <Tabs tabs={tabs} activeTab={activeTab} onChange={setActiveTab} variant="pills" />
         <SearchInput
-          placeholder="Filter resources..."
+          placeholder={t('ui.rolePermissionMatrix.filterResources')}
           value={search}
           onChange={(val) => setSearch(val)}
           onClear={() => setSearch('')}
@@ -63,7 +66,7 @@ export function RolePermissionMatrix() {
           <table className="w-full text-left text-xs text-slate-600 dark:text-slate-300">
             <thead className="border-b border-slate-100 bg-slate-50/80 font-bold uppercase tracking-wider text-slate-400 dark:border-slate-800 dark:bg-slate-950/40">
               <tr>
-                <th className="px-4 py-3 min-w-[180px]">Resource Domain</th>
+                <th className="px-4 py-3 min-w-[180px]"><T k="ui.rolePermissionMatrix.resourceDomain" /></th>
                 {roles.map((r) => (
                   <th key={r.roleKey} className="px-4 py-3">
                     {r.name}

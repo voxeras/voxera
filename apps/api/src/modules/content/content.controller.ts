@@ -128,6 +128,25 @@ export class ContentController extends BaseController {
     }
   }
 
+  async addNote(req: Request, res: Response, next: NextFunction): Promise<void> {
+    try {
+      if (!req.user) throw new UnauthorizedError('Authentication required');
+      if (!req.tenantContext) throw new UnauthorizedError('Tenant context required');
+      const name = [req.user.firstName, req.user.lastName].filter(Boolean).join(' ') || req.user.email || 'Teammate';
+      const note = await contentService.addTeamNote(
+        req.user.id,
+        name,
+        req.tenantContext,
+        req.params.contentId,
+        req.body.text,
+        req.body.mentionedUserId
+      );
+      this.created(res, note);
+    } catch (error) {
+      next(error);
+    }
+  }
+
   async submitForReview(req: Request, res: Response, next: NextFunction): Promise<void> {
     try {
       if (!req.user) throw new UnauthorizedError('Authentication required');

@@ -1,5 +1,6 @@
 'use client';
 
+import { T } from '@/components/i18n/t';
 import * as React from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
@@ -13,6 +14,11 @@ export default function AnalyticsLayout({ children }: { children: React.ReactNod
     { href: '/analytics/social', label: 'Channel Performance' },
     { href: '/analytics/content', label: 'Content Intelligence' },
     { href: '/analytics/audience', label: 'Audience & Demographics' },
+    { href: '/analytics/web-traffic', label: 'Web Traffic (GA4)' },
+    { href: '/analytics/dashboards', label: 'Dashboards' },
+    { href: '/analytics/anomalies', label: 'Anomalies' },
+    { href: '/analytics/benchmarks', label: 'Benchmarks' },
+    { href: '/analytics/custom-metrics', label: 'Custom Metrics' },
   ];
 
   return (
@@ -20,10 +26,10 @@ export default function AnalyticsLayout({ children }: { children: React.ReactNod
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h1 className="text-2xl font-semibold tracking-tight text-slate-900 dark:text-white">
-            Analytics & Intelligence
+            <T k="ui.analytics.analyticsIntelligence" />
           </h1>
           <p className="mt-1 max-w-2xl text-sm text-slate-500 dark:text-slate-400">
-            Real-time performance metrics, multi-platform comparisons, and cross-channel intelligence.
+            <T k="ui.analytics.realTimePerformanceMetricsMulti" />
           </p>
         </div>
       </div>
@@ -31,7 +37,7 @@ export default function AnalyticsLayout({ children }: { children: React.ReactNod
       {/* Analytics Sub-nav */}
       <div className="flex gap-2 border-b border-slate-200 dark:border-slate-800 pb-2 overflow-x-auto">
         {tabs.map((tab) => {
-          const isActive = pathname === tab.href;
+          const isActive = pathname === tab.href || pathname.startsWith(`${tab.href}/`);
           return (
             <Link
               key={tab.href}

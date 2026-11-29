@@ -3,6 +3,7 @@ import type { Logger } from 'pino';
 import mongoose from 'pino';
 import { BaseProcessor, ProcessorConfig } from '../../shared/base-processor';
 import { QUEUE_NAMES } from '../../shared/queue-registry';
+import { processNextVideoEdit } from './video-trim';
 
 export interface MediaJobData {
   mediaAssetId: string;
@@ -21,6 +22,13 @@ export class MediaProcessingProcessor extends BaseProcessor<MediaJobData> {
   }
 
   protected async process(job: Job<MediaJobData>, logger: Logger): Promise<void> {
+    if (job.name === 'process-video-edits') {
+      // One at a time: ffmpeg is CPU-heavy. A few per tick drains a short queue quickly.
+      for (let i = 0; i < 3; i++) {
+        if (!(await processNextVideoEdit(logger))) break;
+      }
+      return;
+    }
     const { mediaAssetId, storageKey, mediaType, sizeBytes } = job.data;
     logger.info({ mediaAssetId, storageKey, mediaType }, 'Processing media asset');
 

@@ -1,12 +1,13 @@
-import { WorkspaceModel, IWorkspaceDocument } from '../../database/models/workspace.model';
-import { WorkspaceMembershipModel } from '../../database/models/workspace-membership.model';
-import { OrganizationModel } from '../../database/models/organization.model';
-import { OutboxEventModel } from '../../database/models/outbox-event.model';
+import { WorkspaceModel, IWorkspaceDocument } from '@voxera/db/models/workspace.model';
+import { WorkspaceMembershipModel } from '@voxera/db/models/workspace-membership.model';
+import { OrganizationModel } from '@voxera/db/models/organization.model';
+import { OutboxEventModel } from '@voxera/db/models/outbox-event.model';
 import { generateSlug, generateUniqueSlug } from '@voxera/utils';
 import { ConflictError } from '../../common/errors/conflict-error';
 import { NotFoundError } from '../../common/errors/not-found-error';
 import { randomUUID } from 'crypto';
 import type { CreateWorkspaceInput, UpdateWorkspaceInput } from '@voxera/validation';
+import { entitlementService } from '../billing/entitlement.service';
 import type { OrgRole } from '@voxera/types';
 
 export class WorkspaceService {
@@ -18,6 +19,7 @@ export class WorkspaceService {
     createdByUserId: string,
     input: CreateWorkspaceInput
   ): Promise<IWorkspaceDocument> {
+    await entitlementService.assertRoom(organizationId, 'workspaces');
     let slug = input.slug ? generateSlug(input.slug) : generateSlug(input.name);
 
     // Check slug uniqueness within this organization

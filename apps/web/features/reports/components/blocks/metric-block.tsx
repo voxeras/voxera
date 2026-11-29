@@ -8,7 +8,7 @@ export function MetricBlock({ block }: { block: ReportBlock }) {
   return (
     <MetricCard
       label={block.config.metricLabel || block.title}
-      value={block.config.metricValue || '148,200'}
+      value={block.config.metricValue || '—'}
       change={block.config.metricChange}
     />
   );

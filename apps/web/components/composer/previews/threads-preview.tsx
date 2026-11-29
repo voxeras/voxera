@@ -11,12 +11,12 @@ export interface ThreadsPreviewProps {
 }
 
 export function ThreadsPreview({
-  accountHandle = 'voxera_hq',
+  accountHandle = 'account',
   profilePictureUrl,
   text,
   mediaUrls = [],
 }: ThreadsPreviewProps) {
-  const displayText = text || 'Say more on Threads... Type your thoughts here.';
+  const displayText = text;
 
   return (
     <div className="mx-auto w-full max-w-[480px] overflow-hidden rounded-xl border border-slate-200 bg-white font-sans text-slate-900 shadow-sm dark:border-slate-800 dark:bg-slate-900 dark:text-slate-100">

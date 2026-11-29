@@ -8,9 +8,11 @@ export const QUEUE_NAMES = {
   DEAD_LETTER: 'dead-letter',
   ANALYTICS: 'analytics',
   ANALYTICS_AGGREGATOR: 'analytics-aggregator',
+  LISTENING_EVALUATOR: 'listening-evaluator',
   AUTOMATIONS: 'automations',
   APPROVALS: 'approvals',
   REPORTS_DELIVERY: 'reports-delivery',
+  PRIVACY_EXPORT: 'privacy-export',
   AI_GENERATION: 'ai-generation',
   BILLING_WEBHOOK: 'billing-webhook',
   SOCIAL_SYNC_METRICS: 'social-sync-metrics',
@@ -23,6 +25,18 @@ export const QUEUE_NAMES = {
   DATA_PLATFORM: 'data-platform',
   GOVERNANCE: 'governance',
   SCIM_PROVISIONING: 'scim-provisioning',
+  // Worker pipeline queues (kept here so the admin console and monitoring see every queue)
+  SCHEDULING: 'scheduling',
+  PUBLISH_RETRY: 'publish-retry',
+  PUBLISH_RECONCILIATION: 'publish-reconciliation',
+  SOCIAL_SYNC: 'social-sync',
+  AI_PROCESSING: 'ai-processing',
+  OUTBOX_DISPATCH: 'outbox-dispatch',
+  SOCIAL_CREDENTIALS: 'social-credentials',
+  SOCIAL_WEBHOOKS: 'social-webhooks',
+  CONTENT_VALIDATION: 'content-validation',
+  LINK_PREVIEW: 'link-preview',
+  STRIPE_WEBHOOK: 'stripe-webhook',
 } as const;
 
 export type QueueName = (typeof QUEUE_NAMES)[keyof typeof QUEUE_NAMES];

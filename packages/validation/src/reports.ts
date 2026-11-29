@@ -1,10 +1,11 @@
 import { z } from 'zod';
+import { objectIdSchema } from './common';
 
 export const reportBlockSchema = z.object({
   id: z.string(),
   type: z.enum(['metric', 'chart', 'table', 'text']),
   title: z.string().min(1),
-  config: z.record(z.unknown()).optional().default({}),
+  config: z.record(z.string(), z.unknown()).optional().default({}),
 });
 
 export const reportSectionSchema = z.object({
@@ -19,6 +20,7 @@ export const createReportSchema = z.object({
   description: z.string().max(500).optional(),
   templateType: z.enum(['executive', 'monthly', 'content', 'engagement', 'campaign', 'custom']).optional().default('custom'),
   dateRange: z.string().optional().default('30d'),
+  campaignId: objectIdSchema.nullable().optional(),
   sections: z.array(reportSectionSchema).optional().default([]),
 });
 

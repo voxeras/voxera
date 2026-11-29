@@ -1,5 +1,7 @@
 'use client';
 
+import { T } from '@/components/i18n/t';
+import { useI18n } from '@/lib/i18n/provider';
 import * as React from 'react';
 import { Button, Input, Select } from '@voxera/ui';
 
@@ -8,6 +10,9 @@ export interface ReportSidebarProps {
   onTitleChange: (title: string) => void;
   dateRange: string;
   onDateRangeChange: (range: string) => void;
+  campaignId?: string;
+  campaigns?: Array<{ id: string; name: string }>;
+  onCampaignChange?: (campaignId: string) => void;
   onAddSection: (title: string) => void;
   onLoadTemplate: (template: string) => void;
   onSave: () => void;
@@ -19,11 +24,15 @@ export function ReportSidebar({
   onTitleChange,
   dateRange,
   onDateRangeChange,
+  campaignId = '',
+  campaigns = [],
+  onCampaignChange,
   onAddSection,
   onLoadTemplate,
   onSave,
   isSaving = false,
 }: ReportSidebarProps) {
+  const { t: i18nT } = useI18n();
   const [sectionTitle, setSectionTitle] = React.useState('');
 
   const handleAddSection = (e: React.FormEvent) => {
@@ -37,18 +46,18 @@ export function ReportSidebar({
     <div className="w-full lg:w-80 rounded-2xl border border-slate-200 bg-white p-5 shadow-xs dark:border-slate-800 dark:bg-slate-900 space-y-6">
       <div className="space-y-4">
         <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400">
-          Report Properties
+          <T k="ui.componentsReportSidebar.reportProperties" />
         </h3>
 
         <Input
-          label="Report Title"
+          label={i18nT('ui.componentsReportSidebar.reportTitle')}
           value={title}
           onChange={(e) => onTitleChange(e.target.value)}
-          placeholder="e.g. Q3 Performance Summary"
+          placeholder={i18nT('ui.componentsReportSidebar.eGQ3PerformanceSummary')}
         />
 
         <Select
-          label="Reporting Timeframe"
+          label={i18nT('ui.componentsReportSidebar.reportingTimeframe')}
           value={dateRange}
           onChange={(e: any) => onDateRangeChange(e.target.value)}
           options={[
@@ -58,12 +67,19 @@ export function ReportSidebar({
             { value: '90d', label: 'Last 90 Days' },
           ]}
         />
+
+        <Select
+          label={i18nT('ads.campaign')}
+          value={campaignId}
+          onChange={(e: any) => onCampaignChange?.(e.target.value)}
+          options={[{ value: '', label: 'No campaign' }, ...campaigns.map((campaign) => ({ value: campaign.id, label: campaign.name }))]}
+        />
       </div>
 
       {/* Pre-built Templates */}
       <div className="space-y-3 border-t border-slate-100 pt-4 dark:border-slate-800">
         <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400">
-          Load Preset Template
+          <T k="ui.componentsReportSidebar.loadPresetTemplate" />
         </h3>
 
         <div className="space-y-1.5">
@@ -87,11 +103,11 @@ export function ReportSidebar({
       {/* Add New Section */}
       <form onSubmit={handleAddSection} className="space-y-3 border-t border-slate-100 pt-4 dark:border-slate-800">
         <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400">
-          Add New Section
+          <T k="ui.componentsReportSidebar.addNewSection" />
         </h3>
 
         <Input
-          placeholder="Section name (e.g. Instagram Deep Dive)"
+          placeholder={i18nT('ui.componentsReportSidebar.sectionNameEGInstagram')}
           value={sectionTitle}
           onChange={(e) => setSectionTitle(e.target.value)}
         />
@@ -110,7 +126,7 @@ export function ReportSidebar({
           isLoading={isSaving}
           className="w-full font-bold shadow-xs"
         >
-          Save & Publish Report
+          <T k="ui.componentsReportSidebar.savePublishReport" />
         </Button>
       </div>
     </div>

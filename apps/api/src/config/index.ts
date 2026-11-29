@@ -30,7 +30,12 @@ const configSchema = z.object({
   WEB_URL: z.string().optional(),
   FRONTEND_URL: z.string().optional(),
   RATE_LIMIT_WINDOW_MS: z.string().default('60000').transform((val) => parseInt(val, 10)),
-  RATE_LIMIT_MAX: z.string().default('100').transform((val) => parseInt(val, 10)),
+  // Anonymous (per-IP) budget. RATE_LIMIT_MAX_REQUESTS is the name documented in .env.example;
+  // RATE_LIMIT_MAX is kept for older deployments.
+  RATE_LIMIT_MAX_REQUESTS: z.string().optional(),
+  RATE_LIMIT_MAX: z.string().optional(),
+  // Signed-in (per-user) budget. A single dashboard page makes ~10 calls.
+  RATE_LIMIT_MAX_AUTHENTICATED: z.string().default('600').transform((val) => parseInt(val, 10)),
   S3_ENDPOINT: z.string().optional(),
   S3_BUCKET: z.string().optional(),
   S3_REGION: z.string().optional().default('ap-south-1'),
@@ -47,6 +52,7 @@ const configSchema = z.object({
   OPENAI_API_KEY: z.string().optional(),
   ANTHROPIC_API_KEY: z.string().optional(),
   GOOGLE_AI_API_KEY: z.string().optional(),
+  GOOGLE_ADS_DEVELOPER_TOKEN: z.string().optional(),
   AI_DEFAULT_PROVIDER: z.enum(['openai', 'anthropic', 'google', 'mock']).default('mock'),
   AI_DEFAULT_MODEL: z.string().optional(),
   // Phase 8 — Stripe Billing
@@ -57,6 +63,18 @@ const configSchema = z.object({
   RAZORPAY_KEY_ID: z.string().optional(),
   RAZORPAY_KEY_SECRET: z.string().optional(),
   RAZORPAY_WEBHOOK_SECRET: z.string().optional(),
+  // Firebase Cloud Messaging (HTTP v1): the whole service-account key file, as JSON.
+  FIREBASE_SERVICE_ACCOUNT_JSON: z.string().optional(),
+  DATA_PARTNER_URL: z.string().optional(),
+  DATA_PARTNER_KEY: z.string().optional(),
+  CANVA_CLIENT_ID: z.string().optional(),
+  CANVA_CLIENT_SECRET: z.string().optional(),
+  SNAPCHAT_CLIENT_ID: z.string().optional(),
+  SNAPCHAT_CLIENT_SECRET: z.string().optional(),
+  SHOPIFY_STORE_DOMAIN: z.string().optional(),
+  SHOPIFY_ADMIN_TOKEN: z.string().optional(),
+  DROPBOX_APP_KEY: z.string().optional(),
+  DROPBOX_APP_SECRET: z.string().optional(),
 });
 
 const parsed = configSchema.safeParse(process.env);
@@ -111,14 +129,16 @@ export const config = {
   })(),
   rateLimiting: {
     windowMs: parsed.data.RATE_LIMIT_WINDOW_MS,
-    max: parsed.data.RATE_LIMIT_MAX,
+    max: parseInt(parsed.data.RATE_LIMIT_MAX_REQUESTS || parsed.data.RATE_LIMIT_MAX || '100', 10),
+    maxAuthenticated: parsed.data.RATE_LIMIT_MAX_AUTHENTICATED,
   },
   s3: {
     endpoint: parsed.data.S3_ENDPOINT,
     bucket: parsed.data.S3_BUCKET,
     region: parsed.data.S3_REGION || 'ap-south-1',
-    accessKeyId: parsed.data.S3_ACCESS_KEY_ID,
-    secretAccessKey: parsed.data.S3_SECRET_ACCESS_KEY,
+    // S3_ACCESS_KEY / S3_SECRET_KEY are older names some .env files still use.
+    accessKeyId: parsed.data.S3_ACCESS_KEY_ID || process.env.S3_ACCESS_KEY,
+    secretAccessKey: parsed.data.S3_SECRET_ACCESS_KEY || process.env.S3_SECRET_KEY,
     cdnUrl: parsed.data.S3_CDN_URL || parsed.data.CDN_URL,
   },
   sendgrid: {
@@ -141,6 +161,7 @@ export const config = {
     openaiApiKey: parsed.data.OPENAI_API_KEY,
     anthropicApiKey: parsed.data.ANTHROPIC_API_KEY,
     googleAiApiKey: parsed.data.GOOGLE_AI_API_KEY,
+    googleAdsDeveloperToken: parsed.data.GOOGLE_ADS_DEVELOPER_TOKEN,
   },
   // Phase 8 — Stripe
   stripe: {
@@ -154,4 +175,43 @@ export const config = {
     keySecret: parsed.data.RAZORPAY_KEY_SECRET,
     webhookSecret: parsed.data.RAZORPAY_WEBHOOK_SECRET,
   },
+  firebase: {
+    serviceAccountJson: parsed.data.FIREBASE_SERVICE_ACCOUNT_JSON,
+  },
+  dataPartner: {
+    url: parsed.data.DATA_PARTNER_URL,
+    key: parsed.data.DATA_PARTNER_KEY,
+  },
+  canva: {
+    clientId: parsed.data.CANVA_CLIENT_ID,
+    clientSecret: parsed.data.CANVA_CLIENT_SECRET,
+  },
+  snapchat: {
+    clientId: parsed.data.SNAPCHAT_CLIENT_ID,
+    clientSecret: parsed.data.SNAPCHAT_CLIENT_SECRET,
+  },
+  shopify: {
+    storeDomain: parsed.data.SHOPIFY_STORE_DOMAIN,
+    adminToken: parsed.data.SHOPIFY_ADMIN_TOKEN,
+  },
+  dropbox: {
+    appKey: parsed.data.DROPBOX_APP_KEY,
+    appSecret: parsed.data.DROPBOX_APP_SECRET,
+  },
 };
+
+export function dataPartnerReady() {
+  return Boolean(config.dataPartner.url && config.dataPartner.key);
+}
+
+export function canvaReady() {
+  return Boolean(config.canva.clientId && config.canva.clientSecret);
+}
+
+export function snapchatReady() {
+  return Boolean(config.snapchat.clientId && config.snapchat.clientSecret);
+}
+
+export function shopifyReady() {
+  return Boolean(config.shopify.storeDomain && config.shopify.adminToken);
+}

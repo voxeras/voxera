@@ -3,6 +3,7 @@
 import * as React from 'react';
 import Link from 'next/link';
 import { ProviderBadge, PublicationStatusBadge } from '@voxera/ui';
+import { fmt } from '../../lib/i18n/format';
 
 export interface CalendarEventCardProps {
   publication: any;
@@ -16,7 +17,7 @@ export function CalendarEventCard({
   compact = false,
 }: CalendarEventCardProps) {
   const timeStr = publication.scheduledAtUtc
-    ? new Date(publication.scheduledAtUtc).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+    ? fmt.time(publication.scheduledAtUtc)
     : '--:--';
 
   const previewText = publication.platformContent?.text || publication.contentItemId?.content?.text || 'Post';
@@ -27,6 +28,15 @@ export function CalendarEventCard({
     return (
       <Link
         href={href}
+        draggable={publication.status === 'scheduled'}
+        onDragStart={(event) => {
+          if (publication.status !== 'scheduled') {
+            event.preventDefault();
+            return;
+          }
+          event.dataTransfer.setData('text/plain', publication._id);
+          event.dataTransfer.effectAllowed = 'move';
+        }}
         onClick={onClick}
         className="flex cursor-pointer items-center gap-1.5 rounded-md border border-slate-200 bg-white p-1 shadow-xs transition hover:border-primary-500 hover:shadow-xs dark:border-slate-800 dark:bg-slate-900"
         title={`${timeStr} - ${previewText}`}

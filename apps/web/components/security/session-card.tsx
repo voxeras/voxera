@@ -1,8 +1,10 @@
 'use client';
 
+import { T } from '@/components/i18n/t';
 import * as React from 'react';
 import { Badge, Button } from '@voxera/ui';
 import type { SessionInfo } from '@voxera/types';
+import { fmt } from '../../lib/i18n/format';
 
 export interface SessionCardProps {
   session: SessionInfo;
@@ -37,7 +39,7 @@ export function SessionCard({
             </h4>
             {isCurrent && (
               <Badge variant="success" size="sm">
-                This Device
+                <T k="ui.securitySessionCard.thisDevice" />
               </Badge>
             )}
           </div>
@@ -45,9 +47,9 @@ export function SessionCard({
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-slate-400">
             <span>IP: {session.ipAddress || '127.0.0.1'}</span>
             <span>•</span>
-            <span>Created: {new Date(session.createdAt).toLocaleDateString()}</span>
+            <span>Created: {fmt.date(session.createdAt)}</span>
             <span>•</span>
-            <span>Last Active: {new Date(session.lastUsedAt || session.createdAt).toLocaleTimeString()}</span>
+            <span>Last Active: {fmt.time(session.lastUsedAt || session.createdAt)}</span>
           </div>
         </div>
       </div>

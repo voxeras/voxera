@@ -11,6 +11,7 @@ import {
   cancelPublicationSchema,
   retryPublicationSchema,
   publicationCalendarQuerySchema,
+  importScheduleSchema,
 } from '@voxera/validation';
 
 export const publishingRouter: Router = Router();
@@ -23,6 +24,13 @@ publishingRouter.get(
   requirePermission('publications:read'),
   validate(publicationCalendarQuerySchema, 'query'),
   publishingController.getCalendar.bind(publishingController)
+);
+
+publishingRouter.post(
+  '/import',
+  requirePermission('publications:schedule'),
+  validate(importScheduleSchema, 'body'),
+  publishingController.importSchedule.bind(publishingController)
 );
 
 // Immediate Publish

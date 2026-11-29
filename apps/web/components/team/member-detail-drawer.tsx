@@ -1,11 +1,16 @@
 'use client';
 
+import { T } from '@/components/i18n/t';
+import { useI18n } from '@/lib/i18n/provider';
 import * as React from 'react';
 import { Drawer, Avatar, Badge, Select, Button } from '@voxera/ui';
 import { useUpdateOrganizationMember, useRemoveOrganizationMember } from '../../lib/query/hooks/use-organizations';
 import { useWorkspaces, useAddWorkspaceMember } from '../../lib/query/hooks/use-workspaces';
 import type { MemberRecord } from './member-table';
 import type { OrgRole, WorkspaceRole } from '@voxera/types';
+import { EMPTY_LIST } from '@/lib/query/empty';
+import { confirmAction, notify } from '@/lib/feedback/notify';
+import { fmt } from '../../lib/i18n/format';
 
 export interface MemberDetailDrawerProps {
   isOpen: boolean;
@@ -22,10 +27,11 @@ export function MemberDetailDrawer({
   member,
   canManage = false,
 }: MemberDetailDrawerProps) {
+  const { t } = useI18n();
   const updateOrgRoleMutation = useUpdateOrganizationMember();
   const removeMemberMutation = useRemoveOrganizationMember();
 
-  const { data: workspaces = [] } = useWorkspaces(orgId);
+  const { data: workspaces = EMPTY_LIST } = useWorkspaces(orgId);
   const addWorkspaceMemberMutation = useAddWorkspaceMember();
 
   const [selectedRole, setSelectedRole] = React.useState<OrgRole>('member');
@@ -51,15 +57,15 @@ export function MemberDetailDrawer({
         orgRole: newRole,
       });
     } catch (err: any) {
-      alert(err.message || 'Failed to update member role');
+      notify.error(err.message || 'Failed to update member role');
     }
   };
 
   const handleRemoveMember = async () => {
     if (
-      confirm(
+      (await confirmAction(
         `Are you sure you want to remove ${fullName} (${member.email}) from this organization? This will revoke all workspace access.`
-      )
+      ))
     ) {
       try {
         await removeMemberMutation.mutateAsync({
@@ -68,7 +74,7 @@ export function MemberDetailDrawer({
         });
         onClose();
       } catch (err: any) {
-        alert(err.message || 'Failed to remove member');
+        notify.error(err.message || 'Failed to remove member');
       }
     }
   };
@@ -83,7 +89,7 @@ export function MemberDetailDrawer({
       });
       setSelectedWorkspaceId('');
     } catch (err: any) {
-      alert(err.message || 'Failed to assign workspace access');
+      notify.error(err.message || 'Failed to assign workspace access');
     }
   };
 
@@ -91,7 +97,7 @@ export function MemberDetailDrawer({
     <Drawer
       isOpen={isOpen}
       onClose={onClose}
-      title="Member Profile & Access"
+      title={t('ui.memberDetailDrawer.memberProfileAccess')}
       size="md"
     >
       <div className="space-y-6 p-5">
@@ -108,7 +114,7 @@ export function MemberDetailDrawer({
                 {member.status}
               </Badge>
               <span className="text-[11px] text-slate-400">
-                Joined: {member.joinedAt ? new Date(member.joinedAt).toLocaleDateString() : 'Pending'}
+                Joined: {member.joinedAt ? fmt.date(member.joinedAt) : 'Pending'}
               </span>
             </div>
           </div>
@@ -117,7 +123,7 @@ export function MemberDetailDrawer({
         {/* Organization Role Management */}
         <div className="space-y-2">
           <label className="text-xs font-bold uppercase tracking-wider text-slate-400">
-            Organization Role
+            <T k="ui.inviteMemberModal.organizationRole" />
           </label>
 
           {canManage && member.orgRole !== 'owner' ? (
@@ -139,13 +145,13 @@ export function MemberDetailDrawer({
         {/* Workspace Access Management */}
         <div className="space-y-3">
           <label className="text-xs font-bold uppercase tracking-wider text-slate-400">
-            Workspace Permissions
+            <T k="ui.memberDetailDrawer.workspacePermissions" />
           </label>
 
           {canManage && (
             <div className="space-y-2 rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
               <span className="text-xs font-semibold text-slate-700 dark:text-slate-300">
-                Assign to Workspace
+                <T k="ui.memberDetailDrawer.assignToWorkspace" />
               </span>
               <div className="grid grid-cols-2 gap-2">
                 <Select
@@ -190,10 +196,10 @@ export function MemberDetailDrawer({
         {canManage && member.orgRole !== 'owner' && (
           <div className="space-y-2 border-t border-slate-100 pt-5 dark:border-slate-800">
             <span className="text-xs font-bold uppercase tracking-wider text-rose-600">
-              Danger Zone
+              <T k="ui.memberDetailDrawer.dangerZone" />
             </span>
             <p className="mt-1 max-w-2xl text-sm text-slate-500 dark:text-slate-400">
-              Removing this user will permanently revoke their access to this organization and all contained workspaces.
+              <T k="ui.memberDetailDrawer.removingThisUserWillPermanently" />
             </p>
             <Button
               variant="danger"
@@ -202,7 +208,7 @@ export function MemberDetailDrawer({
               isLoading={removeMemberMutation.isPending}
               onClick={handleRemoveMember}
             >
-              Remove Member from Organization
+              <T k="ui.memberDetailDrawer.removeMemberFromOrganization" />
             </Button>
           </div>
         )}

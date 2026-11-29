@@ -31,5 +31,8 @@ router.get('/posts/latest', requirePermission('analytics:read'), (req: Request, 
 router.get('/audience', requirePermission('analytics:read'), (req: Request, res: Response, next: NextFunction) =>
   controller.getAudience(req, res, next)
 );
+router.get('/suggested-hour', requirePermission('analytics:read'), (req: Request, res: Response, next: NextFunction) =>
+  controller.getSuggestedHour(req, res, next)
+);
 
 export default router;

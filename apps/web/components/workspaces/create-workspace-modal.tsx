@@ -1,5 +1,7 @@
 'use client';
 
+import { T } from '@/components/i18n/t';
+import { useI18n } from '@/lib/i18n/provider';
 import * as React from 'react';
 import { Dialog, Input, Textarea, Select, Button } from '@voxera/ui';
 import { useCreateWorkspace } from '../../lib/query/hooks/use-workspaces';
@@ -15,6 +17,7 @@ export function CreateWorkspaceModal({
   onClose,
   onSuccess,
 }: CreateWorkspaceModalProps) {
+  const { t } = useI18n();
   const [name, setName] = React.useState('');
   const [slug, setSlug] = React.useState('');
   const [description, setDescription] = React.useState('');
@@ -68,7 +71,7 @@ export function CreateWorkspaceModal({
     <Dialog
       isOpen={isOpen}
       onClose={onClose}
-      title="Create New Workspace"
+      title={t('ui.createWorkspaceModal.createNewWorkspace')}
       description="Workspaces are isolated environments for campaigns, social accounts, and publishing calendars."
       maxWidth="md"
     >
@@ -80,23 +83,23 @@ export function CreateWorkspaceModal({
         )}
 
         <Input
-          label="Workspace Name"
-          placeholder="e.g. US Marketing Team"
+          label={t('ui.workspacesWorkspaceIdSettings.workspaceName')}
+          placeholder={t('ui.createWorkspaceModal.eGUsMarketingTeam')}
           value={name}
           onChange={handleNameChange}
           required
         />
 
         <Input
-          label="Workspace Slug (URL identifier)"
+          label={t('ui.createWorkspaceModal.workspaceSlugUrlIdentifier')}
           placeholder="us-marketing"
           value={slug}
           onChange={(e) => setSlug(e.target.value)}
         />
 
         <Textarea
-          label="Description (Optional)"
-          placeholder="Describe the purpose of this workspace..."
+          label={t('ui.analyticsCustomMetrics.descriptionOptional')}
+          placeholder={t('ui.createWorkspaceModal.describeThePurposeOfThis')}
           rows={2}
           value={description}
           onChange={(e) => setDescription(e.target.value)}
@@ -105,7 +108,7 @@ export function CreateWorkspaceModal({
         {/* Color Palette Selector */}
         <div>
           <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-slate-700 dark:text-slate-300">
-            Brand Color
+            <T k="ui.createWorkspaceModal.brandColor" />
           </label>
           <div className="flex items-center gap-2">
             {colorPresets.map((c) => (
@@ -123,7 +126,7 @@ export function CreateWorkspaceModal({
         </div>
 
         <Select
-          label="Workspace Timezone"
+          label={t('ui.createWorkspaceModal.workspaceTimezone')}
           value={timezone}
           onChange={(e: any) => setTimezone(e.target.value)}
           options={[
@@ -137,7 +140,7 @@ export function CreateWorkspaceModal({
 
         <div className="flex justify-end gap-2 pt-3 border-t border-slate-100 dark:border-slate-800">
           <Button variant="outline" size="sm" type="button" onClick={onClose}>
-            Cancel
+            <T k="feedback.cancel" />
           </Button>
           <Button
             variant="default"
@@ -145,7 +148,7 @@ export function CreateWorkspaceModal({
             type="submit"
             isLoading={createMutation.isPending}
           >
-            Create Workspace
+            <T k="ui.createWorkspaceModal.createWorkspace" />
           </Button>
         </div>
       </form>

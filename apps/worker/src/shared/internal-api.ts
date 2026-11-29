@@ -21,3 +21,17 @@ export async function callInternalApi<T>(
   }
   return (json.data ?? json) as T;
 }
+
+const DEV_WORKER_SECRET = 'dev-internal-worker-secret';
+
+/**
+ * The shared secret the API checks on /api/v1/internal calls. The development
+ * default is only allowed outside production; a production worker without the
+ * real secret must fail loudly, not send a value the API will always reject.
+ */
+export function internalWorkerSecret(env: NodeJS.ProcessEnv = process.env): string {
+  const secret = env.INTERNAL_WORKER_SECRET;
+  if (secret) return secret;
+  if (env.NODE_ENV === 'production') throw new Error('INTERNAL_WORKER_SECRET is required in production');
+  return DEV_WORKER_SECRET;
+}

@@ -1,5 +1,8 @@
 'use client';
 
+import { useI18n } from '@/lib/i18n/provider';
+import { T } from '../../../components/i18n/t';
+
 import * as React from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
 import { useSocialAccounts, useDisconnectSocialAccount } from '../../../lib/query/hooks/use-social';
@@ -7,9 +10,60 @@ import { useTenantStore } from '../../../lib/tenant/tenant-store';
 import { SocialProviderList } from '../../../components/social/social-provider-list';
 import { ConnectedAccountCard } from '../../../components/social/connected-account-card';
 import { socialApi } from '../../../lib/api/social';
+import { planUpgradeMessage } from '../../../lib/billing/plan-error';
 import { Spinner, EmptyState, Button } from '@voxera/ui';
+import { apiClient } from '../../../lib/api/client';
+import { EMPTY_LIST } from '@/lib/query/empty';
+import { QueryErrorState } from '@/components/feedback/query-error-state';
+import { notify } from '@/lib/feedback/notify';
+
+function SnapchatConnect() {
+  const [note, setNote] = React.useState<string | null>(null);
+  const [busy, setBusy] = React.useState(false);
+
+  React.useEffect(() => {
+    apiClient
+      .get<{ available?: boolean; connected?: boolean; note?: string | null }>('/api/v1/snapchat/status')
+      .then((data) => {
+        if (data.note) setNote(data.note);
+        else if (!data.available) setNote('Snapchat stays hidden until SNAPCHAT_CLIENT_ID is set.');
+      })
+      .catch((err: Error) => setNote(err.message || 'Snapchat stays hidden until SNAPCHAT_CLIENT_ID is set.'));
+  }, []);
+
+  const connect = async () => {
+    setBusy(true);
+    setNote(null);
+    try {
+      const data = await apiClient.get<{ authorizationUrl?: string; note?: string }>('/api/v1/snapchat/connect');
+      if (data.authorizationUrl) {
+        window.location.href = data.authorizationUrl;
+        return;
+      }
+      setNote(data.note || 'Snapchat stays hidden until SNAPCHAT_CLIENT_ID is set.');
+    } catch (err: any) {
+      setNote(err?.message || 'Snapchat stays hidden until SNAPCHAT_CLIENT_ID is set.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <div className="rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900">
+      <h3 className="text-sm font-bold text-slate-900 dark:text-white"><T k="ui.social.snapchat" /></h3>
+      <p className="mt-1 text-xs text-slate-500">
+        <T k="ui.social.connectOnlyWhenSnapchatClient" />
+      </p>
+      {note ? <p className="mt-2 text-xs text-slate-500">{note}</p> : null}
+      <Button className="mt-3" size="sm" variant="outline" isLoading={busy} onClick={connect}>
+        <T k="ui.social.connectSnapchat" />
+      </Button>
+    </div>
+  );
+}
 
 function SocialAccountsContent() {
+  const { t } = useI18n();
   const router = useRouter();
   const searchParams = useSearchParams();
   const connectionSessionId = searchParams.get('connectionSessionId');
@@ -17,7 +71,7 @@ function SocialAccountsContent() {
   const errorParam = searchParams.get('error');
   const cancelledParam = searchParams.get('cancelled') === '1';
   const { activeWorkspace } = useTenantStore();
-  const { data: accounts = [], isLoading, refetch } = useSocialAccounts();
+  const { data: accounts = EMPTY_LIST, isLoading, refetch, isError: loadFailed, error: loadError } = useSocialAccounts();
   const disconnectMutation = useDisconnectSocialAccount();
   const [isConfirming, setIsConfirming] = React.useState(false);
   const [isRefreshingMeta, setIsRefreshingMeta] = React.useState(false);
@@ -66,7 +120,7 @@ function SocialAccountsContent() {
         }
       })
       .catch((err: any) => {
-        setErrorMessage(err?.message || 'Could not finish connecting this channel. Please try again.');
+        setErrorMessage(planUpgradeMessage(err, 'Could not finish connecting this channel. Please try again.'));
       })
       .finally(() => {
         setIsConfirming(false);
@@ -78,7 +132,7 @@ function SocialAccountsContent() {
     try {
       await disconnectMutation.mutateAsync(accountId);
     } catch (err: any) {
-      alert(err.message || 'Failed to disconnect account');
+      notify.error(err.message || 'Failed to disconnect account');
     }
   };
 
@@ -121,12 +175,10 @@ function SocialAccountsContent() {
       {/* Header */}
       <div>
         <h1 className="text-2xl font-semibold tracking-tight text-slate-900 dark:text-white">
-          Social Accounts Hub
+          <T k="pages.social" />
         </h1>
         <p className="mt-1 max-w-2xl text-sm text-slate-500 dark:text-slate-400">
-          Connect Facebook Pages with Facebook Login. Instagram Professional accounts are linked through
-          that same login unless a separate Instagram App ID is configured. Inbox uses Meta webhooks;
-          insights sync on a schedule. New Pages appear after you refresh or reconnect.
+          <T k="ui.social.connectFacebookPagesWithFacebook" />
         </p>
 
         {successMessage && (
@@ -200,7 +252,7 @@ function SocialAccountsContent() {
                   }}
                   className="px-3 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 font-medium hover:bg-white/60 dark:hover:bg-slate-800/60 transition"
                 >
-                  Dismiss
+                  <T k="feedback.dismiss" />
                 </button>
               </div>
             )}
@@ -222,18 +274,20 @@ function SocialAccountsContent() {
               isLoading={isRefreshingMeta}
               onClick={handleRefreshMeta}
             >
-              Refresh Facebook & Instagram
+              <T k="ui.social.refreshFacebookInstagram" />
             </Button>
           ) : null}
         </div>
 
-        {isLoading ? (
+        {loadFailed ? (
+        <QueryErrorState error={loadError} what="your channels" onRetry={() => refetch()} />
+      ) : isLoading ? (
           <div className="flex h-40 items-center justify-center rounded-2xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
             <Spinner size="md" color="primary" />
           </div>
         ) : accounts.length === 0 ? (
           <EmptyState
-            title="No connected channels"
+            title={t('ui.social.noConnectedChannels')}
             description="Authorize your first social media channel below to start scheduling and publishing."
           />
         ) : (
@@ -252,10 +306,12 @@ function SocialAccountsContent() {
       {/* Connect New Channel Section */}
       <div className="space-y-4">
         <h2 className="text-xs font-semibold uppercase tracking-wider text-slate-500">
-          Available Social Platforms
+          <T k="ui.social.availableSocialPlatforms" />
         </h2>
         <SocialProviderList />
       </div>
+
+      <SnapchatConnect />
     </div>
   );
 }

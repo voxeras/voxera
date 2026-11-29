@@ -41,7 +41,15 @@ export function createApp(): Application {
   );
 
   // 7. Body parser (urlencoded)
-  app.use(express.urlencoded({ extended: true, limit: '10mb' }));
+  app.use(
+    express.urlencoded({
+      extended: true,
+      limit: '10mb',
+      verify: (req: any, _res, buf) => {
+        req.rawBody = buf;
+      },
+    })
+  );
 
   // 8. Rate limiter (Applied after Redis is connected in server.ts or lazily inside)
   app.use(createRateLimiter());

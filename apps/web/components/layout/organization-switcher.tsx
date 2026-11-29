@@ -1,3 +1,4 @@
+import { T } from '@/components/i18n/t';
 import * as React from 'react';
 import { useTenantStore } from '../../lib/tenant/tenant-store';
 import { Dropdown, type DropdownItem, Avatar } from '@voxera/ui';
@@ -19,7 +20,7 @@ export function OrganizationSwitcher({ onCreateOrganization }: OrganizationSwitc
           </span>
           {activeOrganization?._id === org._id && (
             <span className="text-[10px] uppercase font-bold text-primary-600 dark:text-primary-400">
-              Active
+              <T k="ui.layoutOrganizationSwitcher.active" />
             </span>
           )}
         </div>

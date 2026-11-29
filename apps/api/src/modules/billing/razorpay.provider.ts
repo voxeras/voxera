@@ -66,12 +66,45 @@ export class RazorpayBillingProvider implements IBillingProvider {
     return { id: customer.id };
   }
 
+  /** A one-time order (used for add-ons, charged for the rest of the current period). */
+  public async createOrder(params: { amount: number; currency: string; receipt: string; notes: Record<string, string> }): Promise<{
+    id: string;
+    amount: number;
+    currency: string;
+  }> {
+    return this.razorpayRequest('POST', '/orders', {
+      amount: Math.round(params.amount * 100),
+      currency: params.currency.toUpperCase(),
+      receipt: params.receipt.slice(0, 40),
+      notes: params.notes,
+    });
+  }
+
+  /** Public key id for the browser checkout. */
+  public get publicKeyId() {
+    return this.keyId;
+  }
+
+  /** Reads an order back from Razorpay; its notes are the trusted record of what was bought. */
+  public async fetchOrder(orderId: string): Promise<{
+    id: string;
+    amount: number;
+    amount_paid: number;
+    currency: string;
+    status: string;
+    notes: Record<string, string>;
+  }> {
+    return this.razorpayRequest('GET', `/orders/${encodeURIComponent(orderId)}`);
+  }
+
   public async createCheckoutSession(
     params: CheckoutSessionParams
   ): Promise<CheckoutSessionResult> {
-    // Razorpay amount is in smallest currency sub-unit (paise for INR, cents for USD)
-    const multiplier = params.currency.toUpperCase() === 'INR' ? 100 : 100;
-    const amountInSmallestUnit = Math.round((params.amount || 3999) * multiplier);
+    if (!params.amount || params.amount <= 0) {
+      throw new Error('Razorpay checkout requires a positive amount');
+    }
+    // Razorpay amount is in the smallest currency sub-unit (paise, cents).
+    const amountInSmallestUnit = Math.round(params.amount * 100);
 
     // Create a Razorpay Order for instant UPI / NetBanking checkout
     const order = await this.razorpayRequest<{ id: string; amount: number; currency: string }>(

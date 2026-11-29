@@ -13,6 +13,7 @@ import {
   sessionIdParamSchema,
   updateOnboardingStepSchema,
   updateChecklistSchema,
+  updatePreferencesSchema,
 } from '@voxera/validation';
 
 const router: Router = Router();
@@ -39,6 +40,13 @@ router.post('/logout', authenticate, (req, res, next) =>
 
 router.get('/me', authenticate, (req, res, next) =>
   authController.me(req, res, next)
+);
+
+router.patch(
+  '/me',
+  authenticate,
+  validate(updatePreferencesSchema, 'body'),
+  (req, res, next) => authController.updatePreferences(req, res, next)
 );
 
 router.post('/refresh', (req, res, next) =>

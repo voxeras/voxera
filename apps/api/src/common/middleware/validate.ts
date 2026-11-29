@@ -12,7 +12,7 @@ export function validate(schema: SchemaType, source: 'body' | 'query' | 'params'
       next();
     } catch (error) {
       if (error instanceof ZodError) {
-        next(new ValidationError('Validation failed', error.errors));
+        next(new ValidationError('Validation failed', error.issues));
       } else {
         next(error);
       }

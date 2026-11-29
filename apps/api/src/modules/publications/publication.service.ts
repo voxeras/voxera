@@ -1,10 +1,10 @@
-import { PublicationModel, IPublicationDocument } from '../../database/models/publication.model';
-import { ContentItemModel } from '../../database/models/content-item.model';
-import { SocialProviderAccountModel } from '../../database/models/social-provider-account.model';
-import { SocialAccountConnectionModel } from '../../database/models/social-account-connection.model';
-import { MediaAssetModel } from '../../database/models/media-asset.model';
-import { LinkPreviewModel } from '../../database/models/link-preview.model';
-import { OutboxEventModel } from '../../database/models/outbox-event.model';
+import { PublicationModel, IPublicationDocument } from '@voxera/db/models/publication.model';
+import { ContentItemModel } from '@voxera/db/models/content-item.model';
+import { SocialProviderAccountModel } from '@voxera/db/models/social-provider-account.model';
+import { SocialAccountConnectionModel } from '@voxera/db/models/social-account-connection.model';
+import { MediaAssetModel } from '@voxera/db/models/media-asset.model';
+import { LinkPreviewModel } from '@voxera/db/models/link-preview.model';
+import { OutboxEventModel } from '@voxera/db/models/outbox-event.model';
 import { NotFoundError } from '../../common/errors/not-found-error';
 import { BadRequestError } from '../../common/errors/bad-request-error';
 import { ForbiddenError } from '../../common/errors/forbidden-error';

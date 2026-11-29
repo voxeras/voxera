@@ -1,25 +1,46 @@
 'use client';
 
+import { useI18n } from '@/lib/i18n/provider';
+import { T } from '../../../components/i18n/t';
+
 import * as React from 'react';
 import Link from 'next/link';
 import { useReports } from '../../../features/reports/hooks/use-reports';
-import { Button, Badge, Spinner, EmptyState } from '@voxera/ui';
+import { Button, Badge, Spinner, EmptyState, Select } from '@voxera/ui';
+import { campaignsApi, type CampaignRecord } from '../../../lib/api/campaigns';
+import { EMPTY_LIST } from '@/lib/query/empty';
+import { QueryErrorState } from '@/components/feedback/query-error-state';
+import { fmt } from '../../../lib/i18n/format';
 
 export default function ReportsIndexPage() {
-  const { data: reports = [], isLoading } = useReports();
+  const { t } = useI18n();
+  const { data: reports = EMPTY_LIST, isLoading, isError: loadFailed, error: loadError, refetch: retryLoad } = useReports();
+  const [campaignId, setCampaignId] = React.useState('all');
+  const [campaigns, setCampaigns] = React.useState<CampaignRecord[]>([]);
+  const visible = campaignId === 'all' ? reports : reports.filter((report) => report.campaignId === campaignId);
+
+  React.useEffect(() => {
+    campaignsApi.list().then(setCampaigns).catch(() => setCampaigns([]));
+  }, []);
 
   return (
     <div className="space-y-6">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h1 className="text-2xl font-semibold tracking-tight text-slate-900 dark:text-white">
-            Reports & Business Intelligence
+            <T k="pages.reports" />
           </h1>
           <p className="mt-1 max-w-2xl text-sm text-slate-500 dark:text-slate-400">
-            Build, customize, schedule, and export modular performance intelligence dossiers.
+            <T k="ui.reports.buildCustomizeScheduleAndExport" />
           </p>
         </div>
 
+        <Select
+          value={campaignId}
+          onChange={(event: any) => setCampaignId(event.target.value)}
+          options={[{ value: 'all', label: 'All campaigns' }, ...campaigns.map((campaign) => ({ value: campaign.id, label: campaign.name }))]}
+          className="w-44"
+        />
         <Link href="/reports/create">
           <Button variant="default" size="sm" className="font-semibold shadow-xs">
             + Create New Report
@@ -27,18 +48,20 @@ export default function ReportsIndexPage() {
         </Link>
       </div>
 
-      {isLoading ? (
+      {loadFailed ? (
+        <QueryErrorState error={loadError} what="your reports" onRetry={() => retryLoad()} />
+      ) : isLoading ? (
         <div className="flex h-64 items-center justify-center rounded-2xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
           <Spinner size="lg" color="primary" />
         </div>
-      ) : reports.length === 0 ? (
+      ) : visible.length === 0 ? (
         <EmptyState
-          title="No Reports Generated"
+          title={t('ui.reports.noReportsGenerated')}
           description="Create your first custom performance report or load a preset executive template."
         />
       ) : (
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {reports.map((report) => (
+          {visible.map((report) => (
             <div
               key={report.id}
               className="flex flex-col justify-between rounded-2xl border border-slate-200 bg-white p-5 shadow-xs transition hover:border-slate-300 dark:border-slate-800 dark:bg-slate-900"
@@ -66,19 +89,19 @@ export default function ReportsIndexPage() {
 
                 <div className="flex items-center justify-between text-[11px] text-slate-400 border-t border-slate-100 pt-2 dark:border-slate-800">
                   <span>Range: {report.dateRange}</span>
-                  <span>Updated: {new Date(report.updatedAt).toLocaleDateString()}</span>
+                  <span>Updated: {fmt.date(report.updatedAt)}</span>
                 </div>
               </div>
 
               <div className="mt-4 flex items-center gap-2 border-t border-slate-100 pt-3 dark:border-slate-800">
-                <Link href={`/`} className="flex-1">
+                <Link href={`/reports/${report.id}`} className="flex-1">
                   <Button variant="default" size="sm" className="w-full text-xs">
-                    View Report
+                    <T k="ui.reports.viewReport" />
                   </Button>
                 </Link>
-                <Link href={`/`}>
+                <Link href={`/reports/${report.id}/edit`}>
                   <Button variant="outline" size="sm" className="text-xs">
-                    Edit
+                    <T k="common.edit" />
                   </Button>
                 </Link>
               </div>

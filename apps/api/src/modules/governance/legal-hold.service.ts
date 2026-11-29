@@ -1,5 +1,5 @@
-import { LegalHoldModel } from '../../database/models/legal-hold.model';
-import { AuditLogModel } from '../../database/models/audit-log.model';
+import { LegalHoldModel } from '@voxera/db/models/legal-hold.model';
+import { AuditLogModel } from '@voxera/db/models/audit-log.model';
 import { NotFoundError } from '../../common/errors';
 
 export class LegalHoldService {

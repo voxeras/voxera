@@ -1,5 +1,6 @@
 'use client';
 
+import { T } from '@/components/i18n/t';
 import * as React from 'react';
 import Link from 'next/link';
 import { useAuthStore } from '../../lib/auth/auth-store';
@@ -110,14 +111,14 @@ export function OnboardingChecklist({
           <div>
             <div className="flex items-center gap-2.5">
               <h3 className="text-base font-semibold tracking-tight text-slate-900 dark:text-white">
-                Getting Started with Voxera
+                <T k="ui.dashboardOnboardingChecklist.gettingStartedWithVoxera" />
               </h3>
               <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-primary-100 text-primary-700 dark:bg-primary-950 dark:text-primary-300">
                 {completedCount} of {items.length} completed ({progressPercent}%)
               </span>
             </div>
             <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-              Follow these recommended milestones to get the most value out of your brand command center.
+              <T k="ui.dashboardOnboardingChecklist.followTheseRecommendedMilestonesTo" />
             </p>
           </div>
         </div>
@@ -138,7 +139,7 @@ export function OnboardingChecklist({
             disabled={isDismissing}
             className="text-xs text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
           >
-            Dismiss ✕
+            <T k="ui.dashboardOnboardingChecklist.dismiss" />
           </Button>
         </div>
       </div>
@@ -192,7 +193,7 @@ export function OnboardingChecklist({
               <div className="shrink-0">
                 {item.completed ? (
                   <span className="text-[11px] font-bold text-emerald-600 dark:text-emerald-400">
-                    Completed
+                    <T k="ui.dashboardOnboardingChecklist.completed" />
                   </span>
                 ) : (
                   <Link href={item.href}>
@@ -212,7 +213,7 @@ export function OnboardingChecklist({
         <div className="mt-4 p-3.5 rounded-2xl bg-emerald-500 text-white flex items-center justify-between shadow-md shadow-emerald-500/20">
           <div className="flex items-center gap-2.5 text-xs font-bold">
             <span className="text-base">🎉</span>
-            <span>Amazing job! You have completed all getting started steps!</span>
+            <span><T k="ui.dashboardOnboardingChecklist.amazingJobYouHaveCompleted" /></span>
           </div>
           <Button
             variant="ghost"
@@ -220,7 +221,7 @@ export function OnboardingChecklist({
             onClick={handleDismiss}
             className="text-white hover:bg-emerald-600 text-xs font-bold"
           >
-            Hide Banner
+            <T k="ui.dashboardOnboardingChecklist.hideBanner" />
           </Button>
         </div>
       )}

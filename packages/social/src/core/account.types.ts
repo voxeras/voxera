@@ -13,6 +13,12 @@ export type SocialAccountType =
   | 'pinterest_user'
   | 'pinterest_board'
   | 'threads_user'
+  | 'bluesky_user'
+  | 'reddit_user'
+  | 'google_business_location'
+  | 'mastodon_user'
+  | 'whatsapp_number'
+  | 'telegram_channel'
   | 'generic_account';
 
 export type AccountStatus =

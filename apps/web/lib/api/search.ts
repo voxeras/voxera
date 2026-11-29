@@ -14,10 +14,7 @@ export const searchApi = {
   async query(params: { q: string; category?: string }): Promise<SearchResultItem[]> {
     if (!params.q.trim()) return [];
 
-    try {
-      return await apiClient.get<SearchResultItem[]>('/api/v1/search', { params });
-    } catch {
-      return [];
-    }
+    // Errors propagate so the UI can show them instead of an empty or fake-success state.
+    return apiClient.get<SearchResultItem[]>('/api/v1/search', { params });
   },
 };

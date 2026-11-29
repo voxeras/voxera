@@ -1,6 +1,6 @@
 import crypto from 'crypto';
-import { EnterpriseDomainModel } from '../../database/models/enterprise-domain.model';
-import { AuditLogModel } from '../../database/models/audit-log.model';
+import { EnterpriseDomainModel } from '@voxera/db/models/enterprise-domain.model';
+import { AuditLogModel } from '@voxera/db/models/audit-log.model';
 import { NotFoundError, ConflictError } from '../../common/errors';
 
 export class EnterpriseDomainService {

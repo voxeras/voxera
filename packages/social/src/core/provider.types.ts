@@ -8,7 +8,13 @@ export type SocialProvider =
   | 'twitter'
   | 'youtube'
   | 'tiktok'
-  | 'pinterest';
+  | 'pinterest'
+  | 'bluesky'
+  | 'reddit'
+  | 'google_business'
+  | 'mastodon'
+  | 'whatsapp'
+  | 'telegram';
 
 export interface ProviderBaseConfig {
   clientId: string;

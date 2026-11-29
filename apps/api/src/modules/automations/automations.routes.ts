@@ -5,12 +5,14 @@ import { requirePermission } from '../../common/middleware/rbac';
 import { validate } from '../../common/middleware/validate';
 import { createAutomationSchema } from '@voxera/validation';
 import { AutomationsController } from './automations.controller';
+import { requirePlanFeature } from '../billing/require-plan';
 
 const router: Router = Router();
 const controller = new AutomationsController();
 
 router.use(authenticate);
 router.use(resolveTenantContext);
+router.use(requirePlanFeature('automations'));
 
 router.get(
   '/',
@@ -19,6 +21,7 @@ router.get(
 );
 router.post(
   '/',
+  requirePlanFeature('automations', { write: true }),
   requirePermission('automations:create'),
   validate(createAutomationSchema, 'body'),
   (req: Request, res: Response, next: NextFunction) => controller.create(req, res, next)
@@ -30,11 +33,13 @@ router.get(
 );
 router.patch(
   '/:automationId',
+  requirePlanFeature('automations', { write: true }),
   requirePermission('automations:update'),
   (req: Request, res: Response, next: NextFunction) => controller.update(req, res, next)
 );
 router.delete(
   '/:automationId',
+  requirePlanFeature('automations', { write: true }),
   requirePermission('automations:delete'),
   (req: Request, res: Response, next: NextFunction) => controller.delete(req, res, next)
 );

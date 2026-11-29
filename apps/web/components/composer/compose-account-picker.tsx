@@ -1,5 +1,7 @@
 'use client';
 
+import { T } from '@/components/i18n/t';
+import { useI18n } from '@/lib/i18n/provider';
 import * as React from 'react';
 import Link from 'next/link';
 import type { SocialProviderAccount } from '@voxera/types';
@@ -14,10 +16,11 @@ export function ComposeAccountPicker({
   selectedAccountIds: string[];
   onToggleAccount: (accountId: string) => void;
 }) {
+  const { t } = useI18n();
   return (
     <div className="flex items-center gap-3 overflow-x-auto px-5 py-3">
       <span className="shrink-0 text-xs font-semibold uppercase tracking-wider text-slate-400">
-        Post to
+        <T k="ui.composeAccountPicker.postTo" />
       </span>
       <div className="flex items-center gap-2">
         {accounts.map((acc) => {
@@ -40,7 +43,6 @@ export function ComposeAccountPicker({
                 }`}
               >
                 {acc.profilePictureUrl ? (
-                  // eslint-disable-next-line @next/next/no-img-element
                   <img src={acc.profilePictureUrl} alt="" className="h-full w-full object-cover" />
                 ) : (
                   initials(name)
@@ -58,13 +60,13 @@ export function ComposeAccountPicker({
         <Link
           href="/social"
           className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full border border-dashed border-slate-300 text-lg text-slate-400 hover:border-indigo-400 hover:text-indigo-600 dark:border-slate-700"
-          title="Connect another account"
+          title={t('ui.composeAccountPicker.connectAnotherAccount')}
         >
           +
         </Link>
       </div>
       {selectedAccountIds.length === 0 ? (
-        <p className="hidden text-xs text-slate-500 sm:block">Select at least one social account.</p>
+        <p className="hidden text-xs text-slate-500 sm:block"><T k="ui.composeAccountPicker.selectAtLeastOneSocial" /></p>
       ) : (
         <p className="hidden text-xs text-slate-400 sm:block">
           {selectedAccountIds.length} account{selectedAccountIds.length === 1 ? '' : 's'} selected

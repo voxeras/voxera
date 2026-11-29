@@ -5,6 +5,7 @@ import { publishingService } from '../publishing/publishing.service';
 import { publicationSchedulerService } from '../publishing/publication-scheduler.service';
 import { insightsService } from '../analytics/insights.service';
 import { UnauthorizedError } from '../../common/errors/unauthorized-error';
+import { PublicationModel } from '@voxera/db/models/publication.model';
 
 export class PublicationController extends BaseController {
   async create(req: Request, res: Response, next: NextFunction): Promise<void> {
@@ -266,6 +267,43 @@ export class PublicationController extends BaseController {
       const { publicationId } = req.params;
       const result = await insightsService.getPublicationInsights(req.tenantContext, publicationId);
       this.ok(res, result);
+    } catch (error) {
+      next(error);
+    }
+  }
+
+  async emergencyPause(req: Request, res: Response, next: NextFunction): Promise<void> {
+    try {
+      if (!req.tenantContext) throw new UnauthorizedError('Tenant context required');
+      const { organizationId, workspaceId } = req.tenantContext;
+      const result = await PublicationModel.updateMany(
+        { organizationId, workspaceId, status: { $in: ['scheduled', 'ready'] }, deletedAt: null },
+        { $set: { status: 'paused' } }
+      );
+      this.ok(res, {
+        success: true,
+        pausedCount: result.modifiedCount,
+        message:
+          'Scheduled and ready posts are paused. In-flight sends that already left the worker may still finish.',
+      });
+    } catch (error) {
+      next(error);
+    }
+  }
+
+  async resumeAll(req: Request, res: Response, next: NextFunction): Promise<void> {
+    try {
+      if (!req.tenantContext) throw new UnauthorizedError('Tenant context required');
+      const { organizationId, workspaceId } = req.tenantContext;
+      const scheduled = await PublicationModel.updateMany(
+        { organizationId, workspaceId, status: 'paused', scheduledAtUtc: { $ne: null }, deletedAt: null },
+        { $set: { status: 'scheduled' } }
+      );
+      const ready = await PublicationModel.updateMany(
+        { organizationId, workspaceId, status: 'paused', scheduledAtUtc: null, deletedAt: null },
+        { $set: { status: 'ready' } }
+      );
+      this.ok(res, { success: true, resumedCount: scheduled.modifiedCount + ready.modifiedCount });
     } catch (error) {
       next(error);
     }

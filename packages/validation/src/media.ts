@@ -5,6 +5,10 @@ export const mediaIdParamSchema = z.object({
   mediaId: objectIdSchema,
 });
 
+export const updateMediaAltTextSchema = z.object({
+  altText: z.string().trim().max(300),
+});
+
 export const uploadSessionIdParamSchema = z.object({
   sessionId: objectIdSchema,
 });

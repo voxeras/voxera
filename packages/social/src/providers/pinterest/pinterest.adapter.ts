@@ -7,7 +7,8 @@ import type { DiscoveredSocialAccount } from '../../core/account.types';
 import { resolveAccountCapabilities } from '../../core/provider.capabilities';
 import { SocialOAuthFailedError, SocialCredentialExpiredError } from '../../core/errors';
 import { categorizeHttpStatus, publishFailure, readJson } from '../../core/provider-http';
-import type { PublishInput, PublishResult } from '../../core/publishing.types';
+import type { FetchPostInsightsInput, PostInsights, PublishInput, PublishResult } from '../../core/publishing.types';
+import { PinterestStudioClient } from './pinterest-client';
 
 export class PinterestProviderAdapter extends BaseSocialProviderAdapter<ProviderBaseConfig> {
   constructor(config?: ProviderBaseConfig) {
@@ -239,5 +240,27 @@ export class PinterestProviderAdapter extends BaseSocialProviderAdapter<Provider
     } catch (error: any) {
       return publishFailure('PINTEREST_PUBLISH_FAILED', error.message, 'transient', error);
     }
+  }
+
+  async fetchPostInsights(input: FetchPostInsightsInput): Promise<PostInsights> {
+    const end = new Date().toISOString().slice(0, 10);
+    const start = new Date(Date.now() - 30 * 86400000).toISOString().slice(0, 10);
+    const client = new PinterestStudioClient(input.credentials.accessToken);
+    const data = await client.pinAnalytics(input.providerPublicationId, start, end);
+    const summary = data.all?.summary_metrics || data.summary_metrics || {};
+    const impressions = Number(summary.IMPRESSION || 0);
+    const saves = Number(summary.SAVE || 0);
+    const clicks = Number(summary.PIN_CLICK || summary.OUTBOUND_CLICK || 0);
+    return {
+      provider: 'pinterest',
+      providerPublicationId: input.providerPublicationId,
+      fetchedAt: new Date().toISOString(),
+      impressions,
+      reach: impressions,
+      saves,
+      clicks,
+      engagements: saves + clicks,
+      raw: { impressions, saves, clicks },
+    };
   }
 }

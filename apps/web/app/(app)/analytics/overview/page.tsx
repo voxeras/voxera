@@ -1,5 +1,7 @@
 'use client';
 
+import { T } from '@/components/i18n/t';
+import { useI18n } from '@/lib/i18n/provider';
 import * as React from 'react';
 import { useAnalyticsOverview, useLatestPostInsights } from '../../../../lib/query/hooks/use-analytics';
 import {
@@ -11,8 +13,10 @@ import {
   PerformanceTable,
   AnalyticsFilterBar,
 } from '@voxera/ui';
+import { fmt } from '../../../../lib/i18n/format';
 
 export default function AnalyticsOverviewPage() {
+  const { t } = useI18n();
   const [dateRange, setDateRange] = React.useState('30d');
   const [comparison, setComparison] = React.useState('prev_period');
   const [provider, setProvider] = React.useState('all');
@@ -37,25 +41,25 @@ export default function AnalyticsOverviewPage() {
       {/* Top 4 Primary KPIs */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <MetricCard
-          label="Total Audience"
-          value={data?.totalFollowers?.toLocaleString() || '0'}
+          label={t('ui.analyticsOverview.totalAudience')}
+          value={fmt.number(data?.totalFollowers) || '0'}
           change={data?.followersChange}
           isLoading={isLoading}
         />
         <MetricCard
-          label="Impressions"
-          value={data?.impressions?.toLocaleString() || '0'}
+          label={t('ads.impressions')}
+          value={fmt.number(data?.impressions) || '0'}
           change={data?.impressionsChange}
           isLoading={isLoading}
         />
         <MetricCard
-          label="Total Reach"
-          value={data?.reach?.toLocaleString() || '0'}
+          label={t('ui.analyticsOverview.totalReach')}
+          value={fmt.number(data?.reach) || '0'}
           change={data?.reachChange}
           isLoading={isLoading}
         />
         <MetricCard
-          label="Engagement Rate"
+          label={t('ui.analyticsOverview.engagementRate')}
           value={`${data?.engagementRate || 0}%`}
           change={data?.engagementRateChange}
           isLoading={isLoading}
@@ -65,20 +69,20 @@ export default function AnalyticsOverviewPage() {
       {/* Secondary KPIs */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
         <MetricCard
-          label="Total Engagements"
-          value={data?.engagement?.toLocaleString() || '0'}
+          label={t('ui.analyticsOverview.totalEngagements')}
+          value={fmt.number(data?.engagement) || '0'}
           change={data?.engagementChange}
           isLoading={isLoading}
         />
         <MetricCard
-          label="Link Clicks"
-          value={data?.clicks?.toLocaleString() || '0'}
+          label={t('ui.analyticsOverview.linkClicks')}
+          value={fmt.number(data?.clicks) || '0'}
           change={data?.clicksChange}
           isLoading={isLoading}
         />
         <MetricCard
-          label="Video Views"
-          value={data?.videoViews?.toLocaleString() || '0'}
+          label={t('ui.analyticsOverview.videoViews')}
+          value={fmt.number(data?.videoViews) || '0'}
           change={data?.videoViewsChange}
           isLoading={isLoading}
         />
@@ -87,8 +91,9 @@ export default function AnalyticsOverviewPage() {
       {/* Main Charts Row */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
         <div className="lg:col-span-2">
+          {data?.growthTimeline?.series?.some((series) => series.data?.some((value) => value > 0)) ? (
           <ChartContainer
-            title="Multi-Platform Growth Trend"
+            title={t('ui.analyticsOverview.multiPlatformGrowthTrend')}
             description="Net audience acquisition across connected social channels"
             isLoading={isLoading}
           >
@@ -100,11 +105,13 @@ export default function AnalyticsOverviewPage() {
               />
             )}
           </ChartContainer>
+          ) : null}
         </div>
 
         <div>
+          {data?.channelDistribution?.some((row) => row.value > 0) ? (
           <ChartContainer
-            title="Share of Voice by Channel"
+            title={t('ui.analyticsOverview.shareOfVoiceByChannel')}
             description="Audience distribution by social network"
             isLoading={isLoading}
           >
@@ -117,13 +124,15 @@ export default function AnalyticsOverviewPage() {
               />
             )}
           </ChartContainer>
+          ) : null}
         </div>
       </div>
 
       {/* Impressions Area Chart & Leaderboard */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+        {data?.impressionsTimeline?.data?.some((value) => value > 0) ? (
         <ChartContainer
-          title="Impression Trajectory"
+          title={t('ui.analyticsOverview.impressionTrajectory')}
           description="Cumulative impressions generated in the selected timeframe"
           isLoading={isLoading}
         >
@@ -135,18 +144,19 @@ export default function AnalyticsOverviewPage() {
             />
           )}
         </ChartContainer>
+        ) : null}
 
         <div className="space-y-3">
           <h3 className="text-sm font-bold text-slate-900 dark:text-white">
-            Latest published post insights
+            <T k="ui.analyticsOverview.latestPublishedPostInsights" />
           </h3>
           {latestLoading ? (
-            <p className="text-xs text-slate-400">Fetching live Facebook, Instagram, and YouTube metrics…</p>
+            <p className="text-xs text-slate-400"><T k="ui.analyticsOverview.fetchingLiveFacebookInstagramAnd" /></p>
           ) : (
             <div className="space-y-2">
               {(latestPosts?.items || []).length === 0 ? (
                 <p className="text-xs text-slate-400">
-                  Publish to Facebook, Instagram, or YouTube, then reconnect those channels if they were linked before this update.
+                  <T k="ui.analyticsOverview.publishToFacebookInstagramOr" />
                 </p>
               ) : (
                 (latestPosts?.items || []).map((item) => (
@@ -162,9 +172,9 @@ export default function AnalyticsOverviewPage() {
                       <p className="mt-2 text-rose-500">{item.error}</p>
                     ) : (
                       <div className="mt-2 grid grid-cols-3 gap-2 text-slate-600 dark:text-slate-300">
-                        <span>Impr. {(item.insights?.impressions || 0).toLocaleString()}</span>
-                        <span>Eng. {(item.insights?.engagements || 0).toLocaleString()}</span>
-                        <span>Views {(item.insights?.videoViews || 0).toLocaleString()}</span>
+                        <span>Impr. {fmt.number(item.insights?.impressions || 0)}</span>
+                        <span>Eng. {fmt.number(item.insights?.engagements || 0)}</span>
+                        <span>Views {fmt.number(item.insights?.videoViews || 0)}</span>
                       </div>
                     )}
                   </div>
@@ -173,7 +183,7 @@ export default function AnalyticsOverviewPage() {
             </div>
           )}
           <h3 className="text-sm font-bold text-slate-900 dark:text-white">
-            Top Performing Content
+            <T k="ui.analyticsOverview.topPerformingContent" />
           </h3>
           <PerformanceTable rows={data?.topContent || []} />
         </div>

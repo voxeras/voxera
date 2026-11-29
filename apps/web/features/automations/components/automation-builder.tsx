@@ -1,5 +1,7 @@
 'use client';
 
+import { T } from '@/components/i18n/t';
+import { useI18n } from '@/lib/i18n/provider';
 import * as React from 'react';
 import { useRouter } from 'next/navigation';
 import { WorkflowNode } from './workflow-node';
@@ -14,12 +16,14 @@ import type {
   WorkflowCondition,
   WorkflowAction,
 } from '../types/automation.types';
+import { notify } from '@/lib/feedback/notify';
 
 export interface AutomationBuilderProps {
   initialRule?: AutomationRule;
 }
 
 export function AutomationBuilder({ initialRule }: AutomationBuilderProps) {
+  const { t } = useI18n();
   const router = useRouter();
   const createMutation = useCreateAutomation();
   const updateMutation = useUpdateAutomation();
@@ -28,7 +32,7 @@ export function AutomationBuilder({ initialRule }: AutomationBuilderProps) {
   const [description, setDescription] = React.useState(initialRule?.description || '');
   const [enabled, setEnabled] = React.useState(initialRule?.enabled ?? true);
   const [triggerType, setTriggerType] = React.useState<TriggerType>(
-    initialRule?.trigger?.type || 'new_comment'
+    initialRule?.trigger?.type || 'inbox.message_received'
   );
   const [conditions, setConditions] = React.useState<WorkflowCondition[]>(
     initialRule?.conditions || [
@@ -66,9 +70,9 @@ export function AutomationBuilder({ initialRule }: AutomationBuilderProps) {
           actions,
         });
       }
-      router.push('/');
+      router.push('/automations');
     } catch (err: any) {
-      alert(err.message || 'Failed to save automation rule');
+      notify.error(err.message || 'Failed to save automation rule');
     }
   };
 
@@ -79,24 +83,24 @@ export function AutomationBuilder({ initialRule }: AutomationBuilderProps) {
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="flex-1 space-y-3">
             <Input
-              label="Automation Rule Name"
+              label={t('ui.componentsAutomationBuilder.automationRuleName')}
               value={name}
               onChange={(e) => setName(e.target.value)}
-              placeholder="e.g. VIP Customer Ticket Escalation"
+              placeholder={t('ui.componentsAutomationBuilder.eGVipCustomerTicket')}
               required
             />
             <Input
-              label="Description (Optional)"
+              label={t('ui.analyticsCustomMetrics.descriptionOptional')}
               value={description}
               onChange={(e) => setDescription(e.target.value)}
-              placeholder="Describe the workflow intent..."
+              placeholder={t('ui.componentsAutomationBuilder.describeTheWorkflowIntent')}
             />
           </div>
 
           <div className="flex items-center gap-3 self-start sm:self-auto rounded-xl bg-slate-50 p-4 dark:bg-slate-950/40">
             <div>
               <span className="text-xs font-bold text-slate-900 dark:text-white block">
-                Rule Status
+                <T k="ui.componentsAutomationBuilder.ruleStatus" />
               </span>
               <span className="text-[11px] text-slate-400">
                 {enabled ? 'Active and executing' : 'Paused / Inactive'}
@@ -113,7 +117,7 @@ export function AutomationBuilder({ initialRule }: AutomationBuilderProps) {
         <WorkflowNode
           stepNumber={1}
           type="Trigger"
-          title="Event Trigger"
+          title={t('ui.automationsAutomationId.eventTrigger')}
           subtitle="Define which social media or publishing lifecycle event starts this workflow."
         >
           <TriggerSelector value={triggerType} onChange={setTriggerType} />
@@ -123,7 +127,7 @@ export function AutomationBuilder({ initialRule }: AutomationBuilderProps) {
         <WorkflowNode
           stepNumber={2}
           type="Condition"
-          title="Logical Filters (Optional)"
+          title={t('ui.componentsAutomationBuilder.logicalFiltersOptional')}
           subtitle="Specify match criteria to execute actions only when conditions are met."
         >
           <ConditionBuilder conditions={conditions} onChange={setConditions} />
@@ -133,7 +137,7 @@ export function AutomationBuilder({ initialRule }: AutomationBuilderProps) {
         <WorkflowNode
           stepNumber={3}
           type="Action"
-          title="Workflow Actions"
+          title={t('ui.componentsAutomationBuilder.workflowActions')}
           subtitle="Sequential operations executed automatically by the background engine."
         >
           <ActionSelector actions={actions} onChange={setActions} />
@@ -142,8 +146,8 @@ export function AutomationBuilder({ initialRule }: AutomationBuilderProps) {
 
       {/* Footer Controls */}
       <div className="flex items-center justify-end gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-xs dark:border-slate-800 dark:bg-slate-900">
-        <Button variant="outline" size="sm" type="button" onClick={() => router.push('/')}>
-          Cancel
+        <Button variant="outline" size="sm" type="button" onClick={() => router.push('/automations')}>
+          <T k="feedback.cancel" />
         </Button>
         <Button
           variant="default"
@@ -152,7 +156,7 @@ export function AutomationBuilder({ initialRule }: AutomationBuilderProps) {
           isLoading={createMutation.isPending || updateMutation.isPending}
           className="font-bold shadow-xs"
         >
-          Save Automation Rule
+          <T k="ui.componentsAutomationBuilder.saveAutomationRule" />
         </Button>
       </div>
     </form>

@@ -20,6 +20,7 @@ export interface PublishMediaItem {
   width?: number;
   height?: number;
   durationSeconds?: number | null;
+  altText?: string;
 }
 
 export interface PublishThreadItem {
@@ -112,6 +113,9 @@ export interface SendReplyInput {
   providerConversationId: string;
   customerId?: string;
   text: string;
+  metadata?: Record<string, unknown>;
+  /** Tappable answers shown under the message. Networks without them ignore this. */
+  quickReplies?: string[];
 }
 
 export interface SendReplyResult {
@@ -137,6 +141,9 @@ export interface PostInsights {
   clicks?: number;
   videoViews?: number;
   saves?: number;
+  age?: Array<{ label: string; value: number }>;
+  gender?: Array<{ name: string; value: number }>;
+  location?: Array<{ label: string; value: number }>;
   raw: Record<string, number>;
 }
 

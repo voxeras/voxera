@@ -1,5 +1,5 @@
-import { ComplianceReportModel } from '../../database/models/compliance-report.model';
-import { AuditLogModel } from '../../database/models/audit-log.model';
+import { ComplianceReportModel } from '@voxera/db/models/compliance-report.model';
+import { AuditLogModel } from '@voxera/db/models/audit-log.model';
 import { ComplianceReportType } from '@voxera/types';
 import { NotFoundError } from '../../common/errors';
 
@@ -18,9 +18,8 @@ export class ComplianceReportService {
     const report = await ComplianceReportModel.create({
       organizationId,
       reportType,
-      status: 'completed',
+      status: 'requested',
       requestedBy: userId,
-      downloadUrl: `https://compliance.voxera.io/reports/${organizationId}/${reportType}-${Date.now()}.pdf?sig=valid_token`,
       expiresAt,
       parameters: parameters || {},
     });

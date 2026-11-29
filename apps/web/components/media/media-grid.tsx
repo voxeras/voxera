@@ -1,8 +1,10 @@
 'use client';
 
+import { T } from '@/components/i18n/t';
 import * as React from 'react';
 import { type MediaAssetRecord } from '../../lib/api/media';
 import { Badge, Button } from '@voxera/ui';
+import { fmt } from '../../lib/i18n/format';
 
 export interface MediaGridProps {
   assets: MediaAssetRecord[];
@@ -68,7 +70,7 @@ export function MediaGrid({
                     {asset.originalFilename}
                   </span>
                   <span className="text-[11px] text-slate-400">
-                    {formatBytes(asset.sizeBytes)} • {new Date(asset.createdAt).toLocaleDateString()}
+                    {formatBytes(asset.sizeBytes)} • {fmt.date(asset.createdAt)}
                   </span>
                 </div>
               </div>
@@ -87,7 +89,7 @@ export function MediaGrid({
                     }}
                     className="text-error-600 hover:bg-error-50 dark:hover:bg-error-950/40"
                   >
-                    Delete
+                    <T k="common.delete" />
                   </Button>
                 )}
               </div>
@@ -123,14 +125,14 @@ export function MediaGrid({
                   <svg className="h-8 w-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z" />
                   </svg>
-                  <span className="text-[10px] uppercase font-bold tracking-wider">Video</span>
+                  <span className="text-[10px] uppercase font-bold tracking-wider"><T k="ui.mediaMediaGrid.video" /></span>
                 </div>
               ) : (
                 <div className="flex flex-col items-center gap-1 text-slate-400">
                   <svg className="h-8 w-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
                   </svg>
-                  <span className="text-[10px] uppercase font-bold tracking-wider">Image</span>
+                  <span className="text-[10px] uppercase font-bold tracking-wider"><T k="ui.mediaMediaGrid.image" /></span>
                 </div>
               )}
 

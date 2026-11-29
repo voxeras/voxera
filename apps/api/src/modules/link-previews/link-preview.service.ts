@@ -1,5 +1,5 @@
-import { LinkPreviewModel, ILinkPreviewDocument } from '../../database/models/link-preview.model';
-import { OutboxEventModel } from '../../database/models/outbox-event.model';
+import { LinkPreviewModel, ILinkPreviewDocument } from '@voxera/db/models/link-preview.model';
+import { OutboxEventModel } from '@voxera/db/models/outbox-event.model';
 import { BadRequestError } from '../../common/errors/bad-request-error';
 import { NotFoundError } from '../../common/errors/not-found-error';
 import { normalizeUrl, isSafeUrl } from '@voxera/utils';

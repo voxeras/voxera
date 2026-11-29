@@ -1,7 +1,7 @@
-import { PublicationModel, IPublicationDocument } from '../../database/models/publication.model';
-import { ContentItemModel } from '../../database/models/content-item.model';
+import { PublicationModel, IPublicationDocument } from '@voxera/db/models/publication.model';
+import { ContentItemModel } from '@voxera/db/models/content-item.model';
 import { PublicationStateMachine } from '../publications/publication-state-machine';
-import { OutboxEventModel } from '../../database/models/outbox-event.model';
+import { OutboxEventModel } from '@voxera/db/models/outbox-event.model';
 import { NotFoundError } from '../../common/errors/not-found-error';
 import { BadRequestError } from '../../common/errors/bad-request-error';
 import { ConflictError } from '../../common/errors/conflict-error';
@@ -307,6 +307,17 @@ export class PublicationSchedulerService {
     if (tenantContext.workspaceId) filter.workspaceId = tenantContext.workspaceId;
     if (query.provider) filter.provider = query.provider;
     if (query.status) filter.status = query.status;
+    if (query.campaignId || query.label) {
+      const contentFilter: Record<string, unknown> = {
+        organizationId: tenantContext.organizationId,
+        ...(tenantContext.workspaceId ? { workspaceId: tenantContext.workspaceId } : {}),
+        deletedAt: null,
+      };
+      if (query.campaignId) contentFilter.campaignId = query.campaignId;
+      if (query.label) contentFilter.labels = query.label;
+      const items = await ContentItemModel.find(contentFilter).select('_id');
+      filter.contentItemId = { $in: items.map((item) => item._id.toString()) };
+    }
 
     return PublicationModel.find(filter).sort({ scheduledAtUtc: 1 }).exec();
   }

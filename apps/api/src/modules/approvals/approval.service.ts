@@ -1,17 +1,17 @@
 import {
   ApprovalWorkflowModel,
   IApprovalWorkflowDocument,
-} from '../../database/models/approval-workflow.model';
+} from '@voxera/db/models/approval-workflow.model';
 import {
   ApprovalRequestModel,
   IApprovalRequestDocument,
-} from '../../database/models/approval-request.model';
-import { ApprovalStepModel, IApprovalStepDocument } from '../../database/models/approval-step.model';
-import { ApprovalActionModel } from '../../database/models/approval-action.model';
-import { ContentItemModel } from '../../database/models/content-item.model';
-import { ContentVersionModel } from '../../database/models/content-version.model';
-import { PublicationModel } from '../../database/models/publication.model';
-import { OutboxEventModel } from '../../database/models/outbox-event.model';
+} from '@voxera/db/models/approval-request.model';
+import { ApprovalStepModel, IApprovalStepDocument } from '@voxera/db/models/approval-step.model';
+import { ApprovalActionModel } from '@voxera/db/models/approval-action.model';
+import { ContentItemModel } from '@voxera/db/models/content-item.model';
+import { ContentVersionModel } from '@voxera/db/models/content-version.model';
+import { PublicationModel } from '@voxera/db/models/publication.model';
+import { OutboxEventModel } from '@voxera/db/models/outbox-event.model';
 import { NotFoundError } from '../../common/errors/not-found-error';
 import { BadRequestError } from '../../common/errors/bad-request-error';
 import { ForbiddenError } from '../../common/errors/forbidden-error';
@@ -29,6 +29,9 @@ import type {
   SubmitApprovalActionInput,
 } from '@voxera/validation';
 import { v4 as uuidv4 } from 'uuid';
+import { notifyApprovalRequest } from '../integrations/publish-notifier';
+import { notifyWorkspaceMembers } from '../notifications/workspace-notify';
+import { enqueueAutomations } from '../automations/automation-runner';
 
 export class ApprovalService {
   /**
@@ -318,6 +321,24 @@ export class ApprovalService {
       });
     }
 
+    const snapshot = (contentItem.metadata || {}) as { text?: string };
+    void notifyApprovalRequest({
+      organizationId: tenantContext.organizationId,
+      workspaceId: tenantContext.workspaceId,
+      requestId: request._id.toString(),
+      title: contentItem.title || 'Post',
+      text: snapshot.text || contentItem.notes || '',
+    }).catch(() => undefined);
+    void notifyWorkspaceMembers({
+      organizationId: tenantContext.organizationId,
+      workspaceId: tenantContext.workspaceId,
+      category: 'approval',
+      title: 'Approval needed',
+      message: contentItem.title || 'Post',
+      deepLink: '/approvals',
+      metadata: { approvalRequestId: request._id.toString() },
+    }).catch(() => undefined);
+
     return { request, steps };
   }
 
@@ -471,6 +492,14 @@ export class ApprovalService {
         deliveryStatus: 'pending',
       });
 
+      void enqueueAutomations({
+        trigger: 'approval.rejected',
+        organizationId: tenantContext.organizationId,
+        workspaceId: request.workspaceId,
+        title: contentItem.title || 'Post',
+        text: input.comment || contentItem.notes || '',
+      }).catch(() => undefined);
+
       return { request, step: currentStep };
     }
 
@@ -598,6 +627,14 @@ export class ApprovalService {
             },
             deliveryStatus: 'pending',
           });
+
+          void enqueueAutomations({
+            trigger: 'approval.approved',
+            organizationId: tenantContext.organizationId,
+            workspaceId: request.workspaceId,
+            title: contentItem.title || 'Post',
+            text: contentItem.notes || '',
+          }).catch(() => undefined);
         }
       }
 

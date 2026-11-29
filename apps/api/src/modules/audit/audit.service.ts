@@ -1,4 +1,4 @@
-import { AuditLogModel } from '../../database/models/audit-log.model';
+import { AuditLogModel } from '@voxera/db/models/audit-log.model';
 
 export class AuditService {
   public async listLogs(

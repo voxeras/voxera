@@ -1,6 +1,6 @@
 import crypto from 'crypto';
-import { WebhookDeliveryModel } from '../../database/models/webhook-delivery.model';
-import { WebhookEndpointModel } from '../../database/models/webhook-endpoint.model';
+import { WebhookDeliveryModel } from '@voxera/db/models/webhook-delivery.model';
+import { WebhookEndpointModel } from '@voxera/db/models/webhook-endpoint.model';
 
 export interface DeliverWebhookParams {
   organizationId: string;

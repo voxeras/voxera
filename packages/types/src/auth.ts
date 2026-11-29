@@ -13,6 +13,10 @@ export interface AuthenticatedUser {
   onboardingStep?: number;
   onboardingMetadata?: OnboardingMetadata;
   checklistDismissed?: boolean;
+  locale?: string;
+  timezone?: string;
+  theme?: 'light' | 'dark' | 'system';
+  density?: 'comfortable' | 'compact';
 }
 
 export interface TenantContext {

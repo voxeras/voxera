@@ -7,6 +7,7 @@ export interface OAuthAuthorizationParams {
   codeChallenge?: string;
   codeChallengeMethod?: 'S256' | 'plain';
   prompt?: string;
+  oauthContext?: Record<string, string>;
 }
 
 export interface OAuthCallbackParams {
@@ -14,6 +15,7 @@ export interface OAuthCallbackParams {
   state: string;
   codeVerifier?: string;
   redirectUri?: string;
+  oauthContext?: Record<string, string>;
 }
 
 export interface OAuthTokens {
@@ -35,4 +37,5 @@ export interface OAuthStatePayload {
   issuedAt: number;
   expiresAt: number;
   codeVerifier?: string;
+  oauthContext?: Record<string, string>;
 }

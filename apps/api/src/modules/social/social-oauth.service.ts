@@ -1,7 +1,7 @@
 import { createHmac, createHash, randomBytes } from 'crypto';
 import { providerRegistry, ProviderRegistry } from './provider-registry.service';
-import { SocialConnectionSessionModel } from '../../database/models/social-connection-session.model';
-import { OutboxEventModel } from '../../database/models/outbox-event.model';
+import { SocialConnectionSessionModel } from '@voxera/db/models/social-connection-session.model';
+import { OutboxEventModel } from '@voxera/db/models/outbox-event.model';
 import { encryptionService } from '../../common/services/encryption.service';
 import { config } from '../../config/index';
 import { EVENT_TYPES } from '@voxera/constants';
@@ -10,7 +10,7 @@ import {
   SocialOAuthStateExpiredError,
 } from '@voxera/social';
 import type { AuthenticatedUser, TenantContext } from '@voxera/types';
-import type { OAuthStatePayload } from '@voxera/social';
+import type { OAuthStatePayload, DiscoveryResult } from '@voxera/social';
 import { randomUUID } from 'crypto';
 
 export class SocialOAuthService {
@@ -27,13 +27,15 @@ export class SocialOAuthService {
     user: AuthenticatedUser,
     tenantContext: TenantContext,
     workspaceIds?: string[],
-    scopes?: string[]
+    scopes?: string[],
+    context?: Record<string, string>
   ): Promise<{ authorizationUrl: string; state: string }> {
     const adapter = this.registry.getOrThrowIfUnconfigured(provider);
+    const prepared = adapter.prepareOAuth ? await adapter.prepareOAuth({ context }) : {};
 
     // Generate state payload
     const nonce = randomBytes(16).toString('hex');
-    const codeVerifier = provider === 'x' ? randomBytes(32).toString('base64url') : undefined;
+    const codeVerifier = prepared.codeVerifier || (provider === 'x' ? randomBytes(32).toString('base64url') : undefined);
     const codeChallenge = codeVerifier
       ? createHash('sha256').update(codeVerifier).digest('base64url')
       : undefined;
@@ -47,6 +49,10 @@ export class SocialOAuthService {
       issuedAt: Date.now(),
       expiresAt: Date.now() + this.STATE_TTL_MS,
       codeVerifier,
+      oauthContext: {
+        ...(prepared.oauthContext || {}),
+        ...(context?.appReturn === '1' ? { appReturn: '1' } : {}),
+      },
     };
 
     const stateString = this.signState(statePayload);
@@ -56,6 +62,7 @@ export class SocialOAuthService {
       scopes,
       codeChallenge,
       codeChallengeMethod: codeVerifier ? 'S256' : undefined,
+      oauthContext: prepared.oauthContext,
     });
 
     // Write transactional outbox event
@@ -112,17 +119,29 @@ export class SocialOAuthService {
       code,
       state: stateString,
       codeVerifier: statePayload.codeVerifier,
+      oauthContext: statePayload.oauthContext,
     });
 
     // 2. Discover accessible accounts
     const grantedScopes = tokens.scope
       ? tokens.scope.split(/[,\s]+/).filter(Boolean)
       : undefined;
+    const raw = tokens.rawResponse || {};
     const discovery = await adapter.discoverAccounts({
       credentials: {
         accessToken: tokens.accessToken,
         refreshToken: tokens.refreshToken,
+        expiresAt: tokens.expiresIn ? new Date(Date.now() + tokens.expiresIn * 1000) : undefined,
         scopes: grantedScopes,
+        tokenMetadata: {
+          did: raw.did,
+          pds: raw.pds,
+          dpopPrivateJwk: raw.privateJwk,
+          dpopPublicJwk: raw.publicJwk,
+          instance: raw.instance,
+          clientId: raw.clientId,
+          clientSecret: raw.clientSecret,
+        },
       },
       requestedScopes: grantedScopes,
       userId: statePayload.userId,
@@ -204,6 +223,38 @@ export class SocialOAuthService {
       provider: adapter.provider,
       discoveredAccounts: discovery.accounts,
       requestedWorkspaceIds: session.requestedWorkspaceIds,
+      appReturn: statePayload.oauthContext?.appReturn === '1',
+    };
+  }
+
+  async persistDiscovery(input: {
+    provider: string;
+    userId: string;
+    organizationId: string;
+    workspaceIds?: string[];
+    discovery: DiscoveryResult;
+  }) {
+    const encryptedTempCredentials = encryptionService.encrypt(
+      JSON.stringify({
+        primary: input.discovery.primaryCredentials,
+        accountMap: input.discovery.accountCredentialsMap || {},
+      })
+    );
+    const session = await SocialConnectionSessionModel.create({
+      organizationId: input.organizationId,
+      userId: input.userId,
+      provider: input.provider,
+      encryptedTempCredentials,
+      discoveredAccounts: input.discovery.accounts,
+      requestedWorkspaceIds: input.workspaceIds || [],
+      status: 'pending',
+      expiresAt: new Date(Date.now() + this.SESSION_TTL_MS),
+    });
+    return {
+      sessionId: session._id.toString(),
+      provider: input.provider,
+      discoveredAccounts: input.discovery.accounts,
+      requestedWorkspaceIds: input.workspaceIds || [],
     };
   }
 

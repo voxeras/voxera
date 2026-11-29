@@ -9,7 +9,8 @@
     "lint": "eslint src/"
   },
   "dependencies": {
-    "zod": "^3.23.0"
+    "@voxera/constants": "workspace:*",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "typescript": "^5.5.0"

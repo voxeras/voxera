@@ -1,8 +1,12 @@
+'use client';
+
+import { useI18n } from '@/lib/i18n/provider';
 import * as React from 'react';
 import { useAuthStore } from '../../lib/auth/auth-store';
 import { Dropdown, type DropdownItem, Avatar } from '@voxera/ui';
 
 export function UserMenu() {
+  const { t } = useI18n();
   const { user, logout } = useAuthStore();
 
   const dropdownItems: DropdownItem[] = [
@@ -23,14 +27,14 @@ export function UserMenu() {
       id: 'profile',
       label: 'Profile & Account',
       onClick: () => {
-        window.location.href = '/';
+        window.location.href = '/settings/profile';
       },
     },
     {
       id: 'sessions',
       label: 'Active Sessions',
       onClick: () => {
-        window.location.href = '/';
+        window.location.href = '/settings/security';
       },
     },
     { id: 'div-2', label: '', divider: true },
@@ -52,7 +56,7 @@ export function UserMenu() {
         <button
           type="button"
           className="flex items-center gap-2 rounded-full ring-2 ring-transparent transition hover:ring-slate-300 dark:hover:ring-slate-700"
-          aria-label="Open user menu"
+          aria-label={t('user.openMenu')}
         >
           <Avatar
             src={user?.avatar}

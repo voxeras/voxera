@@ -1,9 +1,9 @@
-import { FeatureFlagModel } from '../models/feature-flag.model';
-import { ProviderRateLimitModel } from '../models/provider-rate-limit.model';
-import { DataRetentionPolicyModel } from '../models/data-retention-policy.model';
-import { PrivacyExportRequestModel } from '../models/privacy-export-request.model';
-import { PrivacyDeletionRequestModel } from '../models/privacy-deletion-request.model';
-import { BackupVerificationModel } from '../models/backup-verification.model';
+import { FeatureFlagModel } from '@voxera/db/models/feature-flag.model';
+import { ProviderRateLimitModel } from '@voxera/db/models/provider-rate-limit.model';
+import { DataRetentionPolicyModel } from '@voxera/db/models/data-retention-policy.model';
+import { PrivacyExportRequestModel } from '@voxera/db/models/privacy-export-request.model';
+import { PrivacyDeletionRequestModel } from '@voxera/db/models/privacy-deletion-request.model';
+import { BackupVerificationModel } from '@voxera/db/models/backup-verification.model';
 
 /**
  * Ensures all Phase 9 indexes are cleanly created across MongoDB collections.

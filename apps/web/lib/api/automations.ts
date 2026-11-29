@@ -3,11 +3,8 @@ import type { AutomationRule, AutomationExecutionRun } from '../../features/auto
 
 export const automationsApi = {
   async list(): Promise<AutomationRule[]> {
-    try {
-      return await apiClient.get<AutomationRule[]>('/api/v1/automations');
-    } catch {
-      return [];
-    }
+    // Errors propagate so the UI can show them instead of an empty or fake-success state.
+    return apiClient.get<AutomationRule[]>('/api/v1/automations');
   },
 
   async getById(automationId: string): Promise<AutomationRule> {
@@ -27,10 +24,7 @@ export const automationsApi = {
   },
 
   async getRuns(automationId: string): Promise<AutomationExecutionRun[]> {
-    try {
-      return await apiClient.get<AutomationExecutionRun[]>(`/api/v1/automations/${automationId}/runs`);
-    } catch {
-      return [];
-    }
+    // Errors propagate so the UI can show them instead of an empty or fake-success state.
+    return apiClient.get<AutomationExecutionRun[]>(`/api/v1/automations/${automationId}/runs`);
   },
 };

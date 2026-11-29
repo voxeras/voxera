@@ -1,15 +1,24 @@
-import { SocialConversationModel } from '../../database/models/social-conversation.model';
-import { SocialMessageModel } from '../../database/models/social-message.model';
-import { SocialProviderAccountModel } from '../../database/models/social-provider-account.model';
-import { SocialAccountConnectionModel } from '../../database/models/social-account-connection.model';
-import { SocialWebhookEventModel } from '../../database/models/social-webhook-event.model';
+import { SocialConversationModel } from '@voxera/db/models/social-conversation.model';
+import { SocialMessageModel } from '@voxera/db/models/social-message.model';
+import { SocialProviderAccountModel } from '@voxera/db/models/social-provider-account.model';
+import { SocialAccountConnectionModel } from '@voxera/db/models/social-account-connection.model';
+import { SocialWebhookEventModel } from '@voxera/db/models/social-webhook-event.model';
 import { loadDecryptedCredentials } from '../social/social-credentials.helper';
 import { providerRegistry } from '../social/provider-registry.service';
+import { notifyInboxComment } from '../integrations/publish-notifier';
+import { applyCommentSentiment, recordListeningMatches } from '../listening/listening.service';
+import { upsertInboxContact } from './inbox.service';
+import { notifyWorkspaceMembers } from '../notifications/workspace-notify';
+import { onIncomingMessage } from '../inbox-automation/inbox-automation.service';
 import type { NormalizedWebhookEvent, ProviderInboxComment } from '@voxera/social';
+
+const RECENT_COMMENT_MS = 60 * 60 * 1000;
 
 export interface InboxIngestResult {
   ingested: boolean;
   conversationId?: string;
+  organizationId?: string;
+  workspaceId?: string;
   reason?: string;
 }
 
@@ -40,7 +49,40 @@ export class InboxIngestService {
           timestamp: doc.receivedAt,
           payload: (doc.payload || {}) as Record<string, unknown>,
         });
-        if (result.ingested) ingested += 1;
+        if (result.ingested) {
+          ingested += 1;
+          // Webhook messages (Facebook, Instagram, WhatsApp…) get the same treatment as polled
+          // comments: notifications, reply-time timer, away message and automation rules.
+          if (result.organizationId && result.workspaceId && result.conversationId) {
+            const mapped = mapWebhookEventToComment({
+              provider: doc.provider as any,
+              providerEventId: doc.providerEventId,
+              providerAccountId: doc.socialProviderAccountId || undefined,
+              eventType: doc.eventType,
+              timestamp: doc.receivedAt,
+              payload: (doc.payload || {}) as Record<string, unknown>,
+            });
+            const text = mapped?.text || '';
+            // Notify for direct messages only: busy pages get hundreds of comments an hour, which
+            // would flood every member's phone. Comments still land in the inbox and run automations.
+            if ((mapped?.metadata as { kind?: string } | undefined)?.kind === 'message') await notifyWorkspaceMembers({
+              organizationId: result.organizationId,
+              workspaceId: result.workspaceId,
+              category: 'inbox',
+              title: 'New message',
+              message: `New ${doc.provider} message: ${text.replace(/\s+/g, ' ').trim().slice(0, 180)}`,
+              deepLink: `/inbox/${result.conversationId}`,
+              metadata: { conversationId: result.conversationId },
+            }).catch(() => undefined);
+            await onIncomingMessage({
+              organizationId: result.organizationId,
+              workspaceId: result.workspaceId,
+              conversationId: result.conversationId,
+              text,
+              provider: doc.provider,
+            }).catch(() => undefined);
+          }
+        }
         doc.processingStatus = 'processed';
         doc.processedAt = new Date();
         await doc.save();
@@ -72,20 +114,54 @@ export class InboxIngestService {
       );
       if (!credentials) continue;
 
-      const recent = await adapter.listRecentComments({
-        credentials,
-        account: {
-          id: account._id.toString(),
-          providerAccountId: account.providerAccountId,
-          providerAccountType: account.providerAccountType,
-          username: account.username,
-          displayName: account.displayName,
-        },
-      });
+      let recent: ProviderInboxComment[] = [];
+      try {
+        recent = await adapter.listRecentComments({
+          credentials,
+          account: {
+            id: account._id.toString(),
+            providerAccountId: account.providerAccountId,
+            providerAccountType: account.providerAccountType,
+            username: account.username,
+            displayName: account.displayName,
+          },
+        });
+      } catch {
+        continue;
+      }
 
       for (const comment of recent) {
         const result = await this.upsertIncoming(comment, account.provider);
-        if (result.ingested) comments += 1;
+        if (!result.ingested) continue;
+        comments += 1;
+        const sentAt = comment.sentAt instanceof Date ? comment.sentAt.getTime() : new Date(comment.sentAt).getTime();
+        if (result.organizationId && result.workspaceId && Number.isFinite(sentAt) && Date.now() - sentAt <= RECENT_COMMENT_MS) {
+          const provider = comment.provider || account.provider;
+          const sentence = `New ${provider} comment: ${comment.text.replace(/\s+/g, ' ').trim().slice(0, 180)}`;
+          await notifyInboxComment({
+            organizationId: result.organizationId,
+            workspaceId: result.workspaceId,
+            provider,
+            text: comment.text,
+          }).catch(() => undefined);
+          await notifyWorkspaceMembers({
+            organizationId: result.organizationId,
+            workspaceId: result.workspaceId,
+            category: 'inbox',
+            title: 'New comment',
+            message: sentence,
+            deepLink: '/inbox',
+          }).catch(() => undefined);
+          if (result.conversationId) {
+            await onIncomingMessage({
+              organizationId: result.organizationId,
+              workspaceId: result.workspaceId,
+              conversationId: result.conversationId,
+              text: comment.text,
+              provider,
+            }).catch(() => undefined);
+          }
+        }
       }
     }
 
@@ -179,7 +255,40 @@ export class InboxIngestService {
       return { ingested: false, conversationId: conversation._id.toString(), reason: 'duplicate_message' };
     }
 
-    return { ingested: true, conversationId: conversation._id.toString() };
+    await upsertInboxContact({
+      organizationId: account.organizationId,
+      workspaceId: connectionWorkspaceId,
+      customerId: comment.customer.id,
+      name: comment.customer.name,
+      handle: comment.customer.handle,
+      conversationId: conversation._id.toString(),
+      lastMessageAt: comment.sentAt,
+    }).catch(() => undefined);
+
+    await recordListeningMatches({
+      organizationId: account.organizationId,
+      workspaceId: connectionWorkspaceId,
+      provider: comment.provider || fallbackProvider,
+      sourceId: comment.providerMessageId,
+      text: comment.text,
+      authorName: comment.customer?.name || 'Someone',
+      authorHandle: comment.customer?.handle || comment.provider || fallbackProvider,
+      publishedAt: comment.sentAt,
+    }).catch(() => undefined);
+
+    await applyCommentSentiment({
+      organizationId: account.organizationId,
+      userId: account.createdBy,
+      sourceId: comment.providerMessageId,
+      text: comment.text,
+    });
+
+    return {
+      ingested: true,
+      conversationId: conversation._id.toString(),
+      organizationId: account.organizationId,
+      workspaceId: connectionWorkspaceId,
+    };
   }
 }
 
@@ -198,7 +307,7 @@ function findAccountForInbox(providerAccountId: string, provider: string) {
   });
 }
 
-function mapWebhookEventToComment(event: NormalizedWebhookEvent): ProviderInboxComment | null {
+export function mapWebhookEventToComment(event: NormalizedWebhookEvent): ProviderInboxComment | null {
   const payload = event.payload || {};
   const eventType = event.eventType || '';
   const provider = String(event.provider || 'facebook');
@@ -244,6 +353,9 @@ function mapWebhookEventToComment(event: NormalizedWebhookEvent): ProviderInboxC
 
   const from = (payload.from || {}) as Record<string, any>;
   const customerId = String(from.id || from.username || 'unknown');
+  // The brand's own replies come back as comments from the Page/account itself. Treating them as
+  // customer messages would start reply timers on our own replies, and loop with auto-replies.
+  if (accountId && (String(from.id || '') === accountId || String(payload.sender_id || '') === accountId)) return null;
 
   const media = payload.media as { id?: string } | undefined;
   return {

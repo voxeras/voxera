@@ -1,5 +1,7 @@
 'use client';
 
+import { T } from '@/components/i18n/t';
+import { useI18n } from '@/lib/i18n/provider';
 import * as React from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { useAutomation } from '../../../../features/automations/hooks/use-automations';
@@ -7,6 +9,7 @@ import { WorkflowNode } from '../../../../features/automations/components/workfl
 import { Button, Badge, Spinner } from '@voxera/ui';
 
 export default function AutomationDetailPage() {
+  const { t } = useI18n();
   const params = useParams();
   const router = useRouter();
   const automationId = params.automationId as string;
@@ -24,9 +27,9 @@ export default function AutomationDetailPage() {
   if (!rule) {
     return (
       <div className="rounded-2xl border border-slate-200 bg-white p-8 text-center dark:border-slate-800 dark:bg-slate-900">
-        <h2 className="text-lg font-semibold tracking-tight text-slate-900 dark:text-white">Rule Not Found</h2>
-        <Button variant="outline" size="sm" className="mt-4" onClick={() => router.push('/')}>
-          Return to Automations
+        <h2 className="text-lg font-semibold tracking-tight text-slate-900 dark:text-white"><T k="ui.automationsAutomationIdEdit.ruleNotFound" /></h2>
+        <Button variant="outline" size="sm" className="mt-4" onClick={() => router.push('/automations')}>
+          <T k="ui.automationsAutomationIdEdit.returnToAutomations" />
         </Button>
       </div>
     );
@@ -53,7 +56,7 @@ export default function AutomationDetailPage() {
           <Button
             variant="outline"
             size="sm"
-            onClick={() => router.push(`/`)}
+            onClick={() => router.push(`/automations/${automationId}/runs`)}
             className="text-xs"
           >
             View Run History ({rule.stats?.runsCount || 0})
@@ -61,10 +64,10 @@ export default function AutomationDetailPage() {
           <Button
             variant="default"
             size="sm"
-            onClick={() => router.push(`/`)}
+            onClick={() => router.push(`/automations/${automationId}/edit`)}
             className="text-xs"
           >
-            Edit Workflow
+            <T k="ui.automationsAutomationId.editWorkflow" />
           </Button>
         </div>
       </div>
@@ -74,7 +77,7 @@ export default function AutomationDetailPage() {
         <WorkflowNode
           stepNumber={1}
           type="Trigger"
-          title="Event Trigger"
+          title={t('ui.automationsAutomationId.eventTrigger')}
           subtitle={`Fires when: ${rule.trigger.type}`}
         />
 
@@ -82,7 +85,7 @@ export default function AutomationDetailPage() {
           <WorkflowNode
             stepNumber={2}
             type="Condition"
-            title="Filters & Guardrails"
+            title={t('ui.automationsAutomationId.filtersGuardrails')}
             subtitle={`${rule.conditions.length} condition rule(s) active`}
           >
             <div className="space-y-1 text-xs text-slate-600 dark:text-slate-300">
@@ -98,7 +101,7 @@ export default function AutomationDetailPage() {
         <WorkflowNode
           stepNumber={rule.conditions.length > 0 ? 3 : 2}
           type="Action"
-          title="Automated Actions"
+          title={t('ui.automationsAutomationId.automatedActions')}
           subtitle={`${rule.actions.length} action(s) executed upon match`}
         >
           <div className="space-y-1 text-xs text-slate-600 dark:text-slate-300">

@@ -34,6 +34,8 @@ export interface User extends SoftDeletableDocument {
   avatar: string | null;
   timezone: string;
   locale: string;
+  theme?: 'light' | 'dark' | 'system';
+  density?: 'comfortable' | 'compact';
   status: UserStatus;
   lastLoginAt: Date | null;
   mfaEnabled: boolean;
@@ -120,6 +122,31 @@ export interface Organization extends SoftDeletableDocument {
   usageCounters: UsageCounters;
   settings: OrganizationSettings;
   ownerId: string;
+  limitOverrides?: {
+    workspaces?: number;
+    socialAccounts?: number;
+    members?: number;
+    aiCredits?: number;
+    storageMb?: number;
+  } | null;
+  /** White-label settings (Business and Enterprise plans). */
+  branding?: OrganizationBranding;
+  /** Colors, fonts and logo used by the image editor (all plans). */
+  brandKit?: OrganizationBrandKit;
+}
+
+export interface OrganizationBrandKit {
+  colors: string[];
+  /** Small logo stored inline as a data: URL (PNG, JPEG or WebP, max 300 KB). */
+  logoDataUrl: string | null;
+  headingFont: string;
+  bodyFont: string;
+}
+
+export interface OrganizationBranding {
+  displayName?: string | null;
+  primaryColor?: string | null;
+  hidePoweredBy?: boolean;
 }
 
 export type SubscriptionStatus = 'trialing' | 'active' | 'past_due' | 'canceled';
@@ -152,6 +179,16 @@ export interface Workspace extends WorkspaceDocument {
 export interface WorkspaceSettings {
   timezone: string;
   defaultApprovalWorkflowId: string | null;
+  clientViewJti?: string | null;
+  clientViewExpiresAt?: Date | null;
+  queueSlots?: Array<{ weekday: number; time: string; paused?: boolean }>;
+  rssFeeds?: Array<{ url: string; socialProviderAccountId: string; paused?: boolean }>;
+  rssSeen?: string[];
+  hashtagGroups?: Array<{ name: string; tags: string[] }>;
+  bioLinks?: Array<{ title: string; code: string }>;
+  bioText?: string;
+  bioAvatarUrl?: string;
+  bioSocials?: Array<{ label: string; url: string }>;
 }
 
 // --- Memberships ---
@@ -205,7 +242,13 @@ export type SocialProviderType =
   | 'threads'
   | 'instagram'
   | 'facebook'
-  | 'twitter';
+  | 'twitter'
+  | 'bluesky'
+  | 'reddit'
+  | 'google_business'
+  | 'mastodon'
+  | 'whatsapp'
+  | 'telegram';
 
 export type CanonicalSocialAccountStatus =
   | 'pending'
@@ -219,6 +262,7 @@ export interface SocialProviderAccount extends TenantDocument {
   provider: SocialProviderType;
   providerAccountId: string;
   providerAccountType: string;
+  accountPurpose?: 'workspace' | 'advocacy';
   username: string;
   displayName: string;
   profilePictureUrl: string | null;
@@ -373,6 +417,7 @@ export type PublicationStatus =
   | 'approved'
   | 'ready'
   | 'scheduled'
+  | 'paused'
   | 'publishing'
   | 'published'
   | 'failed'
@@ -687,6 +732,9 @@ export interface ApprovalRequest extends WorkspaceDocument {
   requestedAt: Date;
   completedAt: Date | null;
   currentStepSequence: number;
+  clientLinkJti?: string | null;
+  clientLinkExpiresAt?: Date | null;
+  lastRemindedAt?: Date | null;
 }
 
 export type ApprovalStepStatus =
@@ -798,7 +846,18 @@ export interface SocialConversation extends WorkspaceDocument {
   status: ConversationStatus;
   priority: ConversationPriority;
   assignedToUserId: string | null;
+  internalNotes?: string;
+  dueAt?: Date | null;
+  dueRemindedAt?: Date | null;
+  replyingUserId?: string | null;
+  replyingUserName?: string | null;
+  replyingAt?: Date | null;
   unreadCount: number;
+  /** When the oldest unanswered customer message must be answered by (reply-time target). */
+  slaDueAt?: Date | null;
+  slaBreachedAt?: Date | null;
+  lastRespondedAt?: Date | null;
+  awayRepliedAt?: Date | null;
   metadata?: Record<string, unknown>;
 }
 
@@ -846,6 +905,8 @@ export interface ListeningQuery extends WorkspaceDocument {
   languages: string[];
   providers: SocialProviderType[];
   enabled: boolean;
+  note?: string | null;
+  lastIngestedAt?: Date | null;
   createdBy: string;
 }
 
@@ -876,7 +937,7 @@ export interface ListeningMatch extends WorkspaceDocument {
 export interface ListeningAlertRule extends WorkspaceDocument {
   queryId: string;
   name: string;
-  thresholdType: 'volume_spike' | 'negative_sentiment_spike' | 'influencer_mention';
+  thresholdType: 'volume_spike' | 'negative_sentiment_spike' | 'influencer_mention' | 'relative_spike';
   thresholdValue: number;
   evaluationWindowMinutes: number;
   channels: ('email' | 'in_app' | 'webhook')[];
@@ -942,6 +1003,7 @@ export interface Report extends WorkspaceDocument {
   description?: string;
   templateType: 'executive' | 'monthly' | 'content' | 'engagement' | 'campaign' | 'custom';
   dateRange: string;
+  campaignId?: string | null;
   sections: ReportSectionConfig[];
   createdBy: string;
 }
@@ -974,13 +1036,13 @@ export type AutomationTriggerType =
 export interface AutomationCondition {
   id: string;
   field: string;
-  operator: 'equals' | 'contains' | 'greater_than' | 'less_than' | 'matches_sentiment';
+  operator: 'equals' | 'contains' | 'greater_than' | 'less_than' | 'matches_sentiment' | 'matches_intent';
   value: string | number;
 }
 
 export interface AutomationAction {
   id: string;
-  type: 'send_notification' | 'assign_conversation' | 'change_priority' | 'add_tag' | 'call_webhook';
+  type: 'send_notification' | 'assign_conversation' | 'change_priority' | 'add_tag' | 'call_webhook' | 'send_reply' | 'assign_round_robin' | 'ai_answer';
   config: Record<string, unknown>;
 }
 

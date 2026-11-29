@@ -1,5 +1,6 @@
 'use client';
 
+import { useI18n } from '@/lib/i18n/provider';
 import * as React from 'react';
 import { NotificationItem } from './notification-item';
 import { EmptyState, Spinner } from '@voxera/ui';
@@ -18,6 +19,7 @@ export function NotificationList({
   onItemClick,
   isLoading = false,
 }: NotificationListProps) {
+  const { t } = useI18n();
   if (isLoading) {
     return (
       <div className="flex h-40 items-center justify-center">
@@ -30,7 +32,7 @@ export function NotificationList({
     return (
       <div className="p-4">
         <EmptyState
-          title="No Notifications"
+          title={t('ui.notificationsNotificationList.noNotifications')}
           description="You are caught up with all updates and team activities."
         />
       </div>

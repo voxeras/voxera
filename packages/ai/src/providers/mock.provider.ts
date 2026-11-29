@@ -46,6 +46,8 @@ export class MockAiProvider implements AiProvider {
       rewritten = `Executive Brief: ${text.trim()}\n\nKey takeaways demonstrate operational performance efficiency.`;
     } else if (tone === 'concise') {
       rewritten = text.slice(0, 120).trim() + '...';
+    } else if (tone === 'clear') {
+      rewritten = text.trim();
     }
 
     return {

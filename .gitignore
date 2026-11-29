@@ -43,3 +43,30 @@ minio-data/
 # Misc
 *.tgz
 *.tsbuildinfo
+
+# React Native / iOS
+apps/mobile/ios/Pods/
+apps/mobile/ios/build/
+apps/mobile/ios/.xcode.env.local
+xcuserdata/
+DerivedData/
+*.xcuserstate
+
+# React Native / Android
+apps/mobile/android/.gradle/
+apps/mobile/android/app/build/
+apps/mobile/android/local.properties
+*.keystore
+!debug.keystore
+# Firebase config files come from the Firebase project; never commit real ones.
+apps/mobile/ios/VoxeraMobile/GoogleService-Info.plist
+apps/mobile/android/app/google-services.json
+apps/mobile/android/.kotlin/
+apps/mobile/.maestro/test-account.local.env
+apps/mobile/ios/build.log
+
+# Penetration test accounts (passwords) produced by apps/api/src/scripts/seed-pentest.ts
+pentest-accounts*.json
+
+# Android native (CMake) build output
+apps/mobile/android/app/.cxx/

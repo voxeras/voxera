@@ -40,10 +40,21 @@ export const approvalsApi = {
   async createWorkflow(data: {
     name: string;
     description?: string;
-    stages: ApprovalWorkflowRecord['stages'];
-    isDefault?: boolean;
+    steps: Array<{
+      sequence: number;
+      name: string;
+      mode?: 'sequential' | 'parallel';
+      assignedActors: Array<{ type: 'user' | 'org_role' | 'workspace_role'; id: string }>;
+      requiredApprovals?: number;
+    }>;
   }): Promise<ApprovalWorkflowRecord> {
     return apiClient.post<ApprovalWorkflowRecord>('/api/v1/approvals/workflows', data);
+  },
+
+  async requestReview(contentId: string, workflowId?: string): Promise<{ request: { _id: string } }> {
+    return apiClient.post<{ request: { _id: string } }>(`/api/v1/content/${contentId}/approval-requests`, {
+      ...(workflowId ? { workflowId } : {}),
+    });
   },
 
   async listRequests(params?: { status?: string }): Promise<ApprovalRequestRecord[]> {

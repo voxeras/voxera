@@ -1,16 +1,19 @@
 'use client';
 
+import { T } from '@/components/i18n/t';
 import * as React from 'react';
 import Link from 'next/link';
 import { authApi } from '../../../lib/api/auth';
 import { Button, Input } from '@voxera/ui';
 import { AuthShell } from '../../../components/layout/auth-shell';
+import { useI18n } from '../../../lib/i18n/provider';
 
 export default function ForgotPasswordPage() {
   const [email, setEmail] = React.useState('');
   const [isLoading, setIsLoading] = React.useState(false);
   const [isSubmitted, setIsSubmitted] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
+  const { t } = useI18n();
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -29,13 +32,12 @@ export default function ForgotPasswordPage() {
 
   return (
     <AuthShell
-      title="Reset password"
-      subtitle="We’ll email a recovery link if that account exists."
+      title={t('auth.forgotTitle')}
+      subtitle={t('auth.forgotSubtitle')}
       footer={
         <p className="text-center text-sm text-slate-500 dark:text-slate-400">
-          Remembered it?{' '}
           <Link href="/login" className="font-semibold text-indigo-600 hover:text-indigo-500 dark:text-indigo-400">
-            Sign in
+            {t('auth.signInLink')}
           </Link>
         </p>
       }
@@ -47,7 +49,7 @@ export default function ForgotPasswordPage() {
           </div>
           <Link href="/login">
             <Button variant="outline" size="md" className="w-full">
-              Back to sign in
+              <T k="auth.backToSignIn" />
             </Button>
           </Link>
         </div>
@@ -59,15 +61,15 @@ export default function ForgotPasswordPage() {
             </div>
           )}
           <Input
-            label="Email"
+            label={t('auth.email')}
             type="email"
-            placeholder="you@company.com"
+            placeholder={t('ui.forgotPassword.youCompanyCom')}
             required
             value={email}
             onChange={(e) => setEmail(e.target.value)}
           />
           <Button type="submit" variant="default" size="md" className="w-full" isLoading={isLoading}>
-            Send reset link
+            {t('auth.sendReset')}
           </Button>
         </form>
       )}

@@ -1,7 +1,7 @@
-import { WorkspaceMembershipModel } from '../../database/models/workspace-membership.model';
-import { OrganizationMembershipModel } from '../../database/models/organization-membership.model';
-import { UserModel } from '../../database/models/user.model';
-import { OutboxEventModel } from '../../database/models/outbox-event.model';
+import { WorkspaceMembershipModel } from '@voxera/db/models/workspace-membership.model';
+import { OrganizationMembershipModel } from '@voxera/db/models/organization-membership.model';
+import { UserModel } from '@voxera/db/models/user.model';
+import { OutboxEventModel } from '@voxera/db/models/outbox-event.model';
 import { NotFoundError } from '../../common/errors/not-found-error';
 import { ConflictError } from '../../common/errors/conflict-error';
 import { ForbiddenError } from '../../common/errors/forbidden-error';

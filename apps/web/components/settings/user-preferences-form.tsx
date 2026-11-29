@@ -2,121 +2,96 @@
 
 import * as React from 'react';
 import { Select, Button } from '@voxera/ui';
+import { useTheme } from '../../app/providers';
+import { useI18n } from '../../lib/i18n/provider';
+import { LOCALES, type LocaleId } from '../../lib/i18n/locales';
 
 export function UserPreferencesForm() {
-  const [theme, setTheme] = React.useState('system');
-  const [defaultLanding, setDefaultLanding] = React.useState('/');
+  const { theme, setTheme, density, setDensity } = useTheme();
+  const { locale, setLocale, t } = useI18n();
+  const [defaultLanding, setDefaultLanding] = React.useState('/home');
   const [calendarView, setCalendarView] = React.useState('month');
-  const [density, setDensity] = React.useState('comfortable');
   const [saved, setSaved] = React.useState(false);
 
   React.useEffect(() => {
-    try {
-      const storedTheme = localStorage.getItem('voxera_theme');
-      const storedLanding = localStorage.getItem('voxera_landing');
-      const storedCal = localStorage.getItem('voxera_cal_view');
-      const storedDensity = localStorage.getItem('voxera_density');
-
-      if (storedTheme) setTheme(storedTheme);
-      if (storedLanding) setDefaultLanding(storedLanding);
-      if (storedCal) setCalendarView(storedCal);
-      if (storedDensity) setDensity(storedDensity);
-    } catch (_err) {
-      // LocalStorage may be unavailable
-    }
+    const landing = localStorage.getItem('voxera_landing');
+    const calendar = localStorage.getItem('voxera_cal_view');
+    if (landing) setDefaultLanding(landing);
+    if (calendar) setCalendarView(calendar);
   }, []);
 
-  const handleSave = (e: React.FormEvent) => {
-    e.preventDefault();
-    try {
-      localStorage.setItem('voxera_theme', theme);
-      localStorage.setItem('voxera_landing', defaultLanding);
-      localStorage.setItem('voxera_cal_view', calendarView);
-      localStorage.setItem('voxera_density', density);
-
-      if (theme === 'dark') {
-        document.documentElement.classList.add('dark');
-      } else if (theme === 'light') {
-        document.documentElement.classList.remove('dark');
-      } else {
-        const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
-        if (prefersDark) {
-          document.documentElement.classList.add('dark');
-        } else {
-          document.documentElement.classList.remove('dark');
-        }
-      }
-
-      setSaved(true);
-      setTimeout(() => setSaved(false), 2500);
-    } catch (_err) {
-      // LocalStorage may be unavailable
-    }
+  const handleSave = (event: React.FormEvent) => {
+    event.preventDefault();
+    localStorage.setItem('voxera_landing', defaultLanding);
+    localStorage.setItem('voxera_cal_view', calendarView);
+    localStorage.setItem('voxera-theme', theme);
+    localStorage.setItem('voxera-density', density);
+    localStorage.setItem('voxera-locale', locale);
+    setSaved(true);
+    window.setTimeout(() => setSaved(false), 2500);
   };
 
   return (
     <form onSubmit={handleSave} className="space-y-6">
-      {saved && (
+      {saved ? (
         <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-xs font-semibold text-emerald-800 dark:border-emerald-900/50 dark:bg-emerald-950/40 dark:text-emerald-300">
-          ✓ Preferences saved successfully to this browser.
+          {t('settings.saved')}
         </div>
-      )}
+      ) : null}
 
-      <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs dark:border-slate-800 dark:bg-slate-900 space-y-4">
-        <h3 className="text-sm font-bold text-slate-900 dark:text-white">
-          Appearance & Themes
-        </h3>
-
+      <div className="space-y-4 rounded-2xl border border-line bg-card p-4 shadow-xs sm:p-6">
+        <h3 className="text-sm font-semibold text-ink">{t('settings.appearanceTitle')}</h3>
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <Select
-            label="Visual Theme"
+            label={t('settings.theme')}
             value={theme}
-            onChange={(e: any) => setTheme(e.target.value)}
+            onChange={(event) => setTheme(event.target.value as 'light' | 'dark' | 'system')}
             options={[
-              { value: 'system', label: 'System Default' },
-              { value: 'light', label: 'Light Mode' },
-              { value: 'dark', label: 'Dark Mode' },
+              { value: 'system', label: t('common.system') },
+              { value: 'light', label: t('common.light') },
+              { value: 'dark', label: t('common.dark') },
             ]}
           />
-
           <Select
-            label="Interface Density"
+            label={t('settings.density')}
             value={density}
-            onChange={(e: any) => setDensity(e.target.value)}
+            onChange={(event) => setDensity(event.target.value as 'comfortable' | 'compact')}
             options={[
-              { value: 'comfortable', label: 'Comfortable (Standard)' },
-              { value: 'compact', label: 'Compact (Dense)' },
+              { value: 'comfortable', label: t('settings.comfortable') },
+              { value: 'compact', label: t('settings.compact') },
             ]}
+          />
+          <Select
+            label={t('settings.language')}
+            value={locale}
+            onChange={(event) => setLocale(event.target.value as LocaleId)}
+            options={LOCALES.map((item) => ({ value: item.id, label: item.label }))}
           />
         </div>
       </div>
 
-      <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs dark:border-slate-800 dark:bg-slate-900 space-y-4">
-        <h3 className="text-sm font-bold text-slate-900 dark:text-white">
-          Navigation & Defaults
-        </h3>
-
+      <div className="space-y-4 rounded-2xl border border-line bg-card p-4 shadow-xs sm:p-6">
+        <h3 className="text-sm font-semibold text-ink">{t('settings.navigation')}</h3>
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <Select
-            label="Default Landing View"
+            label={t('settings.landing')}
             value={defaultLanding}
-            onChange={(e: any) => setDefaultLanding(e.target.value)}
+            onChange={(event) => setDefaultLanding(event.target.value)}
             options={[
-              { value: '/', label: 'Dashboard Overview' },
-              { value: '/', label: 'Content Planner' },
-              { value: '/', label: 'Publishing Calendar' },
-              { value: '/', label: 'Universal Composer' },
+              { value: '/home', label: t('nav.home') },
+              { value: '/planner', label: t('nav.planner') },
+              { value: '/calendar', label: t('nav.calendar') },
+              { value: '/compose', label: t('nav.compose') },
             ]}
           />
-
           <Select
-            label="Default Calendar View"
+            label={t('settings.calendarView')}
             value={calendarView}
-            onChange={(e: any) => setCalendarView(e.target.value)}
+            onChange={(event) => setCalendarView(event.target.value)}
             options={[
-              { value: 'month', label: 'Month Grid View' },
-              { value: 'week', label: 'Weekly Columns' },
-              { value: 'agenda', label: 'List / Agenda View' },
+              { value: 'month', label: t('settings.month') },
+              { value: 'week', label: t('settings.week') },
+              { value: 'agenda', label: t('settings.agenda') },
             ]}
           />
         </div>
@@ -124,7 +99,7 @@ export function UserPreferencesForm() {
 
       <div className="flex justify-end">
         <Button variant="default" size="sm" type="submit">
-          Save Preferences
+          {t('settings.save')}
         </Button>
       </div>
     </form>

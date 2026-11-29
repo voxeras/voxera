@@ -1,12 +1,13 @@
 'use client';
 
+import { T } from '@/components/i18n/t';
+import { useI18n } from '@/lib/i18n/provider';
 import * as React from 'react';
 import { MediaPickerModal } from '../media/media-picker-modal';
 import type { MediaAssetRecord } from '../../lib/api/media';
 import { providerCharLimit, providerLabel } from './provider-meta';
 
 const EMOJIS = ['😀', '🔥', '✨', '❤️', '🙌', '🎉', '📈', '💡', '✅', '🙏'];
-const SAMPLE_TAGS = ['socialmedia', 'marketing', 'voxera', 'growth'];
 
 export interface ComposerEditorProps {
   title: string;
@@ -16,6 +17,8 @@ export interface ComposerEditorProps {
   attachedMedia: MediaAssetRecord[];
   onAddMedia: (assets: MediaAssetRecord[]) => void;
   onRemoveMedia: (assetId: string) => void;
+  /** Opens the image editor for an attached image. */
+  onEditMedia?: (assetId: string) => void;
   linkUrl: string;
   onChangeLinkUrl: (val: string) => void;
   selectedProviders: string[];
@@ -32,6 +35,7 @@ export function ComposerEditor({
   attachedMedia,
   onAddMedia,
   onRemoveMedia,
+  onEditMedia,
   linkUrl,
   onChangeLinkUrl,
   selectedProviders,
@@ -39,6 +43,7 @@ export function ComposerEditor({
   onResetVariant,
   isCustomized,
 }: ComposerEditorProps) {
+  const { t } = useI18n();
   const [isMediaPickerOpen, setIsMediaPickerOpen] = React.useState(false);
   const [showLink, setShowLink] = React.useState(Boolean(linkUrl));
   const [showEmoji, setShowEmoji] = React.useState(false);
@@ -79,7 +84,7 @@ export function ComposerEditor({
         </p>
         {activeTab !== 'all' && isCustomized && onResetVariant ? (
           <button type="button" onClick={onResetVariant} className="text-xs font-medium text-indigo-600 hover:text-indigo-500">
-            Reset to original
+            <T k="ui.composerComposerEditor.resetToOriginal" />
           </button>
         ) : null}
       </div>
@@ -89,7 +94,7 @@ export function ComposerEditor({
           <input
             value={title}
             onChange={(e) => onChangeTitle(e.target.value)}
-            placeholder="Post title (YouTube & internal)"
+            placeholder={t('ui.composerComposerEditor.postTitleYoutubeInternal')}
             className="border-b border-slate-100 bg-transparent px-4 py-2.5 text-sm font-medium text-slate-900 placeholder:text-slate-400 focus:outline-none dark:border-slate-800 dark:text-white"
           />
         ) : null}
@@ -98,7 +103,7 @@ export function ComposerEditor({
           ref={textareaRef}
           value={text}
           onChange={(e) => onChangeText(e.target.value)}
-          placeholder="Write something..."
+          placeholder={t('ui.composerComposerEditor.writeSomething')}
           className="min-h-[180px] flex-1 resize-none bg-transparent px-4 py-3 text-[15px] leading-relaxed text-slate-900 placeholder:text-slate-400 focus:outline-none dark:text-white"
         />
 
@@ -109,16 +114,24 @@ export function ComposerEditor({
               return (
                 <div key={asset._id} className="group relative h-20 w-20 shrink-0 overflow-hidden rounded-xl bg-slate-100">
                   {previewUrl ? (
-                    // eslint-disable-next-line @next/next/no-img-element
                     <img src={previewUrl} alt="" className="h-full w-full object-cover" />
                   ) : (
-                    <div className="flex h-full items-center justify-center text-[10px] text-slate-400">File</div>
+                    <div className="flex h-full items-center justify-center text-[10px] text-slate-400"><T k="ui.composerComposerEditor.file" /></div>
                   )}
+                  {onEditMedia && (asset.mediaType === 'image' || asset.mediaType === 'video') ? (
+                    <button
+                      type="button"
+                      onClick={() => onEditMedia(asset._id)}
+                      className="absolute bottom-1 left-1 rounded-md bg-black/70 px-1.5 py-0.5 text-[10px] font-semibold text-white opacity-0 focus:opacity-100 group-hover:opacity-100"
+                    >
+                      <T k="common.edit" />
+                    </button>
+                  ) : null}
                   <button
                     type="button"
                     onClick={() => onRemoveMedia(asset._id)}
                     className="absolute right-1 top-1 flex h-5 w-5 items-center justify-center rounded-full bg-black/70 text-xs text-white opacity-0 group-hover:opacity-100"
-                    aria-label="Remove media"
+                    aria-label={t('ui.composerComposerEditor.removeMedia')}
                   >
                     ×
                   </button>
@@ -133,7 +146,7 @@ export function ComposerEditor({
             <input
               value={linkUrl}
               onChange={(e) => onChangeLinkUrl(e.target.value)}
-              placeholder="https:// Add a link"
+              placeholder={t('composer.linkPlaceholder')}
               className="w-full bg-transparent text-sm text-slate-700 placeholder:text-slate-400 focus:outline-none dark:text-slate-200"
             />
           </div>
@@ -141,22 +154,22 @@ export function ComposerEditor({
 
         <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 px-3 py-2 dark:border-slate-800">
           <div className="relative flex items-center gap-0.5">
-            <ToolbarIcon label="Add media" onClick={() => setIsMediaPickerOpen(true)}>
+            <ToolbarIcon label={t('ui.composerComposerEditor.addMedia')} onClick={() => setIsMediaPickerOpen(true)}>
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.75} d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
             </ToolbarIcon>
-            <ToolbarIcon label="Add link" onClick={() => setShowLink((v) => !v)}>
+            <ToolbarIcon label={t('ui.workspacesWorkspaceIdSettings.addLink')} onClick={() => setShowLink((v) => !v)}>
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.75} d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1" />
             </ToolbarIcon>
             <ToolbarIcon
-              label="Add hashtag"
+              label={t('ui.composerComposerEditor.addHashtag')}
               onClick={() => insertAtCursor(text && !text.endsWith(' ') ? ' #' : '#')}
             >
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.75} d="M7 20l4-16m2 16l4-16M6 9h14M4 15h14" />
             </ToolbarIcon>
-            <ToolbarIcon label="Emoji" onClick={() => setShowEmoji((v) => !v)}>
+            <ToolbarIcon label={t('ui.composerComposerEditor.emoji')} onClick={() => setShowEmoji((v) => !v)}>
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.75} d="M14.828 14.828a4 4 0 01-5.656 0M9 10h.01M15 10h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
             </ToolbarIcon>
-            <ToolbarIcon label="Post title" onClick={() => setShowTitle((v) => !v)}>
+            <ToolbarIcon label={t('ui.composerComposerEditor.postTitle')} onClick={() => setShowTitle((v) => !v)}>
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.75} d="M4 6h16M4 12h10M4 18h7" />
             </ToolbarIcon>
             {showEmoji ? (
@@ -196,23 +209,10 @@ export function ComposerEditor({
               ))
             )}
             {tightest?.over ? (
-              <span className="text-[11px] font-medium text-rose-600">Over limit</span>
+              <span className="text-[11px] font-medium text-rose-600"><T k="ui.composerComposerEditor.overLimit" /></span>
             ) : null}
           </div>
         </div>
-      </div>
-
-      <div className="mt-3 flex flex-wrap items-center gap-1.5">
-        {SAMPLE_TAGS.map((tag) => (
-          <button
-            key={tag}
-            type="button"
-            onClick={() => insertAtCursor(`${text && !text.endsWith(' ') ? ' ' : ''}#${tag}`)}
-            className="rounded-full bg-slate-100 px-2.5 py-1 text-[11px] font-medium text-slate-600 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300"
-          >
-            #{tag}
-          </button>
-        ))}
       </div>
 
       <MediaPickerModal

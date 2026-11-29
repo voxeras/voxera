@@ -1,12 +1,18 @@
 'use client';
 
+import { T } from '@/components/i18n/t';
+import { useI18n } from '@/lib/i18n/provider';
 import * as React from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { useOrganization, useUpdateOrganization, useDeleteOrganization } from '../../../../../lib/query/hooks/use-organizations';
 import { DangerZone } from '../../../../../components/settings/danger-zone';
+import { BrandingSettings } from '../../../../../components/settings/branding-settings';
+import { BrandKitSettings } from '../../../../../components/settings/brand-kit-settings';
 import { Input, Select, Button, Spinner } from '@voxera/ui';
+import { notify } from '@/lib/feedback/notify';
 
 export default function OrganizationSettingsPage() {
+  const { t } = useI18n();
   const params = useParams();
   const router = useRouter();
   const orgId = params.organizationId as string;
@@ -42,9 +48,9 @@ export default function OrganizationSettingsPage() {
   if (!org) {
     return (
       <div className="rounded-2xl border border-slate-200 bg-white p-8 text-center dark:border-slate-800 dark:bg-slate-900">
-        <h2 className="text-lg font-semibold tracking-tight text-slate-900 dark:text-white">Organization Not Found</h2>
-        <Button variant="outline" size="sm" className="mt-4" onClick={() => router.push('/')}>
-          Return to Organizations
+        <h2 className="text-lg font-semibold tracking-tight text-slate-900 dark:text-white"><T k="ui.organizationsOrganizationId.organizationNotFound" /></h2>
+        <Button variant="outline" size="sm" className="mt-4" onClick={() => router.push('/organizations')}>
+          <T k="ui.organizationsOrganizationId.returnToOrganizations" />
         </Button>
       </div>
     );
@@ -78,9 +84,9 @@ export default function OrganizationSettingsPage() {
   const handleDelete = async () => {
     try {
       await deleteMutation.mutateAsync(orgId);
-      router.push('/');
+      router.push('/organizations');
     } catch (err: any) {
-      alert(err.message || 'Failed to delete organization');
+      notify.error(err.message || 'Failed to delete organization');
     }
   };
 
@@ -88,7 +94,7 @@ export default function OrganizationSettingsPage() {
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-3">
-          <Button variant="ghost" size="sm" onClick={() => router.push(`/`)}>
+          <Button variant="ghost" size="sm" onClick={() => router.push(`/organizations/${orgId}`)}>
             ← Back
           </Button>
           <h1 className="text-2xl font-semibold tracking-tight text-slate-900 dark:text-white">
@@ -111,11 +117,11 @@ export default function OrganizationSettingsPage() {
 
       <form onSubmit={handleSave} className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs dark:border-slate-800 dark:bg-slate-900 space-y-4">
         <h3 className="text-sm font-bold text-slate-900 dark:text-white">
-          General Organization Info
+          <T k="ui.organizationsOrganizationIdSettings.generalOrganizationInfo" />
         </h3>
 
         <Input
-          label="Organization Name"
+          label={t('ui.organizationsOrganizationIdSettings.organizationName')}
           value={name}
           onChange={(e) => setName(e.target.value)}
           required
@@ -123,7 +129,7 @@ export default function OrganizationSettingsPage() {
 
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <Select
-            label="Industry"
+            label={t('ui.organizationsOrganizationIdSettings.industry')}
             value={industry}
             onChange={(e: any) => setIndustry(e.target.value)}
             options={[
@@ -136,7 +142,7 @@ export default function OrganizationSettingsPage() {
           />
 
           <Select
-            label="Default Timezone"
+            label={t('ui.organizationsOrganizationIdSettings.defaultTimezone')}
             value={timezone}
             onChange={(e: any) => setTimezone(e.target.value)}
             options={[
@@ -150,7 +156,7 @@ export default function OrganizationSettingsPage() {
         </div>
 
         <Input
-          label="Billing Email"
+          label={t('ui.organizationsOrganizationIdSettings.billingEmail')}
           type="email"
           value={billingEmail}
           onChange={(e) => setBillingEmail(e.target.value)}
@@ -158,13 +164,16 @@ export default function OrganizationSettingsPage() {
 
         <div className="flex justify-end pt-2">
           <Button variant="default" size="sm" type="submit" isLoading={updateMutation.isPending}>
-            Save Changes
+            <T k="ui.organizationsOrganizationIdSettings.saveChanges" />
           </Button>
         </div>
       </form>
 
+      <BrandKitSettings organization={org} />
+      <BrandingSettings organization={org} />
+
       <DangerZone
-        title="Delete Organization"
+        title={t('ui.organizationsOrganizationId.deleteOrganization')}
         description={`Permanently delete "${org.name}" and all associated workspaces, accounts, and scheduled publications.`}
         actionLabel="Delete Organization"
         confirmTextRequired={org.name}

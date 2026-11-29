@@ -4,12 +4,14 @@ import type { ProviderConfigs } from '@voxera/social';
 export { ProviderRegistry };
 
 export function createProviderRegistry(): ProviderRegistry {
-  const apiBaseUrl =
+  // OAuth callbacks must point at this API. Render provides RENDER_EXTERNAL_URL; API_URL is
+  // the documented override. No hardcoded production host: it breaks every other environment.
+  const apiBaseUrl = (
+    process.env.API_URL ||
     process.env.RENDER_EXTERNAL_URL ||
     process.env.API_BASE_URL ||
-    (process.env.NODE_ENV === 'production'
-      ? 'https://voxera-api-wuvl.onrender.com'
-      : 'http://localhost:4000');
+    `http://localhost:${process.env.PORT || 4000}`
+  ).replace(/\/+$/, '');
 
   const instagramAppId = process.env.INSTAGRAM_CLIENT_ID || process.env.INSTAGRAM_APP_ID || '';
   const metaAppId = process.env.META_CLIENT_ID || process.env.FACEBOOK_CLIENT_ID || '';
@@ -58,6 +60,8 @@ export function createProviderRegistry(): ProviderRegistry {
       redirectUri:
         process.env.LINKEDIN_REDIRECT_URI ||
         `${apiBaseUrl}/api/v1/social/linkedin/callback`,
+      // Turn on after LinkedIn approves Community Management API access: adds company Page scopes.
+      additionalSettings: { organizationAccess: process.env.LINKEDIN_ORGANIZATION_ACCESS === 'true' },
     },
     x: {
       clientId: process.env.X_CLIENT_ID || '',
@@ -89,6 +93,32 @@ export function createProviderRegistry(): ProviderRegistry {
       clientSecret: process.env.THREADS_CLIENT_SECRET || '',
       redirectUri:
         process.env.THREADS_REDIRECT_URI || `${apiBaseUrl}/api/v1/social/threads/callback`,
+    },
+    bluesky: {
+      clientId: 'voxera',
+      clientSecret: 'voxera',
+      redirectUri: process.env.BLUESKY_REDIRECT_URI || `${apiBaseUrl}/api/v1/social/bluesky/callback`,
+    },
+    reddit: {
+      clientId: process.env.REDDIT_CLIENT_ID || '',
+      clientSecret: process.env.REDDIT_CLIENT_SECRET || '',
+      redirectUri: process.env.REDDIT_REDIRECT_URI || `${apiBaseUrl}/api/v1/social/reddit/callback`,
+    },
+    google_business: {
+      clientId: process.env.GOOGLE_BUSINESS_CLIENT_ID || process.env.YOUTUBE_CLIENT_ID || '',
+      clientSecret: process.env.GOOGLE_BUSINESS_CLIENT_SECRET || process.env.YOUTUBE_CLIENT_SECRET || '',
+      redirectUri:
+        process.env.GOOGLE_BUSINESS_REDIRECT_URI || `${apiBaseUrl}/api/v1/social/google_business/callback`,
+    },
+    mastodon: {
+      clientId: 'voxera',
+      clientSecret: 'voxera',
+      redirectUri: process.env.MASTODON_REDIRECT_URI || `${apiBaseUrl}/api/v1/social/mastodon/callback`,
+    },
+    whatsapp: {
+      clientId: process.env.WHATSAPP_CLIENT_ID || process.env.META_CLIENT_ID || '',
+      clientSecret: process.env.WHATSAPP_CLIENT_SECRET || process.env.META_CLIENT_SECRET || '',
+      redirectUri: process.env.WHATSAPP_REDIRECT_URI || `${apiBaseUrl}/api/v1/social/whatsapp/callback`,
     },
   };
 

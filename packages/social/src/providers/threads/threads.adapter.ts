@@ -7,7 +7,17 @@ import type { DiscoveredSocialAccount } from '../../core/account.types';
 import { resolveAccountCapabilities } from '../../core/provider.capabilities';
 import { SocialOAuthFailedError, SocialCredentialExpiredError } from '../../core/errors';
 import { categorizeHttpStatus, publishFailure, readJson } from '../../core/provider-http';
-import type { PublishInput, PublishResult } from '../../core/publishing.types';
+import type {
+  FetchPostInsightsInput,
+  ListRecentCommentsInput,
+  PostInsights,
+  ProviderInboxComment,
+  PublishInput,
+  PublishResult,
+  SendReplyInput,
+  SendReplyResult,
+} from '../../core/publishing.types';
+import { ThreadsStudioClient } from './threads-client';
 
 export class ThreadsProviderAdapter extends BaseSocialProviderAdapter<ProviderBaseConfig> {
   constructor(config?: ProviderBaseConfig) {
@@ -40,6 +50,7 @@ export class ThreadsProviderAdapter extends BaseSocialProviderAdapter<ProviderBa
       'threads_content_publish',
       'threads_read_replies',
       'threads_manage_replies',
+      'threads_manage_insights',
     ];
     const scopes = params.scopes?.length ? params.scopes : defaultScopes;
 
@@ -239,5 +250,59 @@ export class ThreadsProviderAdapter extends BaseSocialProviderAdapter<ProviderBa
     } catch (error: any) {
       return publishFailure('THREADS_PUBLISH_FAILED', error.message, 'transient', error);
     }
+  }
+
+  async sendReply(input: SendReplyInput): Promise<SendReplyResult> {
+    const client = new ThreadsStudioClient(input.credentials.accessToken);
+    const published = await client.reply(input.account.providerAccountId, input.providerConversationId, input.text);
+    return { providerMessageId: String(published.id || input.providerConversationId) };
+  }
+
+  async fetchPostInsights(input: FetchPostInsightsInput): Promise<PostInsights> {
+    const client = new ThreadsStudioClient(input.credentials.accessToken);
+    const data = await client.postInsights(input.providerPublicationId);
+    const raw: Record<string, number> = {};
+    for (const item of data.data || []) {
+      const value = Number(item.values?.[0]?.value ?? item.total_value?.value ?? 0);
+      raw[String(item.name)] = value;
+    }
+    return {
+      provider: 'threads',
+      providerPublicationId: input.providerPublicationId,
+      fetchedAt: new Date().toISOString(),
+      reach: raw.views,
+      likes: raw.likes,
+      comments: raw.replies,
+      shares: (raw.reposts || 0) + (raw.quotes || 0),
+      engagements: (raw.likes || 0) + (raw.replies || 0),
+      raw,
+    };
+  }
+
+  async listRecentComments(input: ListRecentCommentsInput): Promise<ProviderInboxComment[]> {
+    const client = new ThreadsStudioClient(input.credentials.accessToken);
+    const listed = await client.listPosts(input.account.providerAccountId);
+    const comments: ProviderInboxComment[] = [];
+    for (const post of listed.items.slice(0, 10)) {
+      try {
+        const rows = await client.listReplies(post.id);
+        for (const row of rows) {
+          if (!row.id || !row.text) continue;
+          comments.push({
+            provider: 'threads',
+            providerAccountId: input.account.providerAccountId,
+            providerConversationId: `comment:${row.id}`,
+            providerMessageId: row.id,
+            customer: { id: row.author || 'unknown', name: row.author || 'Threads user', handle: row.author || 'threads' },
+            text: row.text,
+            sentAt: row.createdAt ? new Date(row.createdAt) : new Date(),
+            metadata: { kind: 'comment', postId: post.id },
+          });
+        }
+      } catch {
+        continue;
+      }
+    }
+    return comments;
   }
 }

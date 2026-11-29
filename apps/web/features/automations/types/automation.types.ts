@@ -1,14 +1,13 @@
 export type TriggerType =
-  | 'publication_completed'
-  | 'publication_failed'
-  | 'new_comment'
-  | 'new_message'
-  | 'mention_detected'
-  | 'approval_completed'
-  | 'approval_rejected'
-  | 'performance_threshold';
+  | 'publication.completed'
+  | 'publication.failed'
+  | 'approval.approved'
+  | 'approval.rejected'
+  | 'inbox.message_received'
+  | 'listening.alert_triggered'
+  | 'social.account_expired';
 
-export type ConditionOperator = 'equals' | 'contains' | 'greater_than' | 'less_than' | 'matches_sentiment';
+export type ConditionOperator = 'equals' | 'contains' | 'greater_than' | 'less_than' | 'matches_sentiment' | 'matches_intent';
 
 export interface WorkflowCondition {
   id: string;
@@ -18,12 +17,14 @@ export interface WorkflowCondition {
 }
 
 export type ActionType =
-  | 'assign_conversation'
   | 'send_notification'
-  | 'create_draft'
-  | 'tag_customer'
-  | 'send_webhook'
-  | 'delay';
+  | 'assign_conversation'
+  | 'change_priority'
+  | 'add_tag'
+  | 'call_webhook'
+  | 'send_reply'
+  | 'assign_round_robin'
+  | 'ai_answer';
 
 export interface WorkflowAction {
   id: string;

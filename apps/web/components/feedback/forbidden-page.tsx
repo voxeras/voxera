@@ -1,5 +1,6 @@
 'use client';
 
+import { T } from '@/components/i18n/t';
 import * as React from 'react';
 import Link from 'next/link';
 import { Button } from '@voxera/ui';
@@ -21,7 +22,7 @@ export function ForbiddenPage({
         </svg>
       </div>
       <h1 className="text-xl font-bold tracking-tight text-slate-900 dark:text-white sm:text-2xl">
-        Access Restricted (403)
+        <T k="ui.feedbackForbiddenPage.accessRestricted403" />
       </h1>
       <p className="mt-2 max-w-md text-xs text-slate-600 dark:text-slate-400">
         You do not have sufficient permissions to view this resource.
@@ -35,12 +36,12 @@ export function ForbiddenPage({
       <div className="mt-6 flex items-center gap-3">
         <Link href="/home">
           <Button variant="default" size="sm">
-            Go to Dashboard
+            <T k="ui.feedbackForbiddenPage.goToDashboard" />
           </Button>
         </Link>
         {onSwitchWorkspace && (
           <Button variant="outline" size="sm" onClick={onSwitchWorkspace}>
-            Switch Workspace
+            <T k="ui.feedbackForbiddenPage.switchWorkspace" />
           </Button>
         )}
       </div>

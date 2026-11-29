@@ -1,6 +1,6 @@
-import { AnalyticsAggregateModel } from '../../database/models/analytics-aggregate.model';
-import { PublicationModel } from '../../database/models/publication.model';
-import { SocialProviderAccountModel } from '../../database/models/social-provider-account.model';
+import { AnalyticsAggregateModel } from '@voxera/db/models/analytics-aggregate.model';
+import { PublicationModel } from '@voxera/db/models/publication.model';
+import { SocialProviderAccountModel } from '@voxera/db/models/social-provider-account.model';
 
 const PROVIDER_COLORS: Record<string, string> = {
   instagram: '#E1306C',
@@ -137,47 +137,35 @@ export class AnalyticsService {
         ? Number(((engagements / impressions) * 100).toFixed(2))
         : 0;
 
-    const defaultCategories = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
     const growthTimeline = {
-      categories: timelineDates.length > 0 ? timelineDates : defaultCategories,
-      series: [
-        {
-          name: 'Impressions',
-          color: '#6366F1',
-          data: timelineImpressions.length > 0 ? timelineImpressions : [0, 0, 0, 0, 0, 0, 0],
-        },
-        {
-          name: 'Engagements',
-          color: '#10B981',
-          data: timelineEngagements.length > 0 ? timelineEngagements : [0, 0, 0, 0, 0, 0, 0],
-        },
-      ],
+      categories: timelineDates,
+      series:
+        timelineDates.length > 0
+          ? [
+              { name: 'Impressions', color: '#6366F1', data: timelineImpressions },
+              { name: 'Engagements', color: '#10B981', data: timelineEngagements },
+            ]
+          : [],
     };
 
     const impressionsTimeline = {
-      categories: timelineDates.length > 0 ? timelineDates : defaultCategories,
-      data: timelineImpressions.length > 0 ? timelineImpressions : [0, 0, 0, 0, 0, 0, 0],
+      categories: timelineDates,
+      data: timelineImpressions,
     };
 
-    const channelDistribution =
-      accounts.length > 0
-        ? accounts.map((acc) => {
-            const provKey = (acc.provider || '').toLowerCase();
-            const provName = acc.provider ? acc.provider.charAt(0).toUpperCase() + acc.provider.slice(1) : 'Channel';
-            const meta = (acc.metadata || {}) as Record<string, any>;
-            const accFollowers = Number(meta.followersCount || meta.followerCount || 0);
-            const percentage =
-              totalFollowers > 0
-                ? Math.round((accFollowers / totalFollowers) * 100)
-                : Math.round(100 / accounts.length);
-
-            return {
-              name: acc.displayName || `${provName} (@${acc.username})`,
-              value: percentage > 0 ? percentage : Math.round(100 / accounts.length),
-              color: PROVIDER_COLORS[provKey] || DEFAULT_PROVIDER_COLOR,
-            };
-          })
-        : [];
+    const channelDistribution = accounts
+      .map((acc) => {
+        const provKey = (acc.provider || '').toLowerCase();
+        const provName = acc.provider ? acc.provider.charAt(0).toUpperCase() + acc.provider.slice(1) : 'Channel';
+        const meta = (acc.metadata || {}) as Record<string, any>;
+        const accFollowers = Number(meta.followersCount || meta.followerCount || 0);
+        return {
+          name: acc.displayName || `${provName} (@${acc.username})`,
+          value: accFollowers,
+          color: PROVIDER_COLORS[provKey] || DEFAULT_PROVIDER_COLOR,
+        };
+      })
+      .filter((item) => item.value > 0);
 
     const topContent = recentPubs.map((p) => {
       const text = p.content?.text || 'Untitled Post';
@@ -273,29 +261,78 @@ export class AnalyticsService {
       };
     });
 
-    const bestPostingTimes = [
-      { day: 'Tuesday', time: '10:00 AM', score: 92 },
-      { day: 'Wednesday', time: '2:00 PM', score: 88 },
-      { day: 'Thursday', time: '9:00 AM', score: 85 },
-      { day: 'Friday', time: '1:00 PM', score: 82 },
-    ];
-
-    const timeline = {
-      categories: ['W1', 'W2', 'W3', 'W4'],
-      series: accounts.map((acc) => {
-        const provKey = (acc.provider || '').toLowerCase();
-        return {
-          name: acc.displayName || acc.provider,
-          color: PROVIDER_COLORS[provKey] || DEFAULT_PROVIDER_COLOR,
-          data: [0, 0, 0, 0],
-        };
-      }),
+    const pubQuery: Record<string, any> = {
+      organizationId,
+      status: 'published',
+      deletedAt: null,
     };
+    if (_workspaceId) pubQuery.workspaceId = _workspaceId;
+
+    const pubs = await PublicationModel.find(pubQuery).select('publishedAt publicationMetadata');
+    const days = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+    const buckets = new Map<string, number[]>();
+
+    for (const publication of pubs) {
+      if (!publication.publishedAt) continue;
+      const metrics = ((publication.publicationMetadata as any)?.metrics || {}) as Record<string, unknown>;
+      const hasEngagements = metrics.engagements != null && metrics.engagements !== '';
+      const hasImpressions = metrics.impressions != null && metrics.impressions !== '';
+      if (!hasEngagements && !hasImpressions) continue;
+      const metric = Number(hasEngagements ? metrics.engagements : metrics.impressions);
+      if (!Number.isFinite(metric)) continue;
+      const published = new Date(publication.publishedAt);
+      const key = `${days[published.getUTCDay()]}|${published.getUTCHours()}`;
+      const values = buckets.get(key) || [];
+      values.push(metric);
+      buckets.set(key, values);
+    }
+
+    const means = [...buckets.entries()].map(([key, values]) => {
+      const [day, hour] = key.split('|');
+      return {
+        day,
+        time: `${String(hour).padStart(2, '0')}:00`,
+        mean: values.reduce((sum, value) => sum + value, 0) / values.length,
+      };
+    });
+    const maxMean = Math.max(0, ...means.map((item) => item.mean));
+    const bestPostingTimes =
+      maxMean > 0
+        ? means
+            .map((item) => ({
+              day: item.day,
+              time: item.time,
+              score: Math.round((100 * item.mean) / maxMean),
+            }))
+            .sort((a, b) => b.score - a.score)
+        : [];
+
+    const aggregateQuery: Record<string, any> = { organizationId, deletedAt: null };
+    if (_workspaceId) aggregateQuery.workspaceId = _workspaceId;
+    const aggregates = await AnalyticsAggregateModel.find(aggregateQuery).sort({ periodKey: 1 }).limit(30);
+    const categories: string[] = [];
+    const impressions: number[] = [];
+    const engagements: number[] = [];
+    for (const aggregate of aggregates) {
+      if (!aggregate.periodKey) continue;
+      categories.push(aggregate.periodKey);
+      impressions.push(aggregate.impressions || 0);
+      engagements.push(aggregate.engagements || 0);
+    }
 
     return {
       providers,
       bestPostingTimes,
-      timeline,
+      timeline: {
+        categories,
+        series:
+          categories.length > 0
+            ? [
+                { name: 'Impressions', color: '#6366F1', data: impressions },
+                { name: 'Engagements', color: '#10B981', data: engagements },
+              ]
+            : [],
+      },
     };
   }
 
@@ -343,24 +380,69 @@ export class AnalyticsService {
       };
     });
 
-    const contentTypeBreakdown = [
-      { label: 'Standard Posts', value: 60, color: '#6366F1' },
-      { label: 'Reels / Short Video', value: 25, color: '#EC4899' },
-      { label: 'Carousels', value: 15, color: '#10B981' },
-    ];
+    const typeCounts = new Map<string, number>();
+    const tagScores = new Map<string, number>();
+    const published = await PublicationModel.find({
+      organizationId,
+      status: 'published',
+      deletedAt: null,
+      ...(workspaceId ? { workspaceId } : {}),
+    }).limit(200);
+    for (const publication of published) {
+      const kind = publication.targetType || 'post';
+      typeCounts.set(kind, (typeCounts.get(kind) || 0) + 1);
+      const meta = ((publication.publicationMetadata as any)?.metrics || {}) as Record<string, any>;
+      const value = Number(meta.impressions || meta.engagements || 0);
+      if (!value) continue;
+      for (const tag of publication.content?.hashtags || []) {
+        const label = tag.startsWith('#') ? tag : `#${tag}`;
+        tagScores.set(label, (tagScores.get(label) || 0) + value);
+      }
+      const text = publication.content?.text || '';
+      for (const match of text.match(/#[A-Za-z0-9_]+/g) || []) {
+        tagScores.set(match, (tagScores.get(match) || 0) + value);
+      }
+    }
+    const colors = ['#6366F1', '#10B981', '#F59E0B', '#EF4444', '#0EA5E9'];
+    const contentTypeBreakdown = [...typeCounts.entries()].map(([label, value], index) => ({
+      label,
+      value,
+      color: colors[index % colors.length],
+    }));
+    const hashtagPerformance = [...tagScores.entries()]
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 12)
+      .map(([label, value], index) => ({
+        label,
+        value,
+        color: colors[index % colors.length],
+      }));
 
-    const hashtagPerformance: Array<{ label: string; value: number; color: string }> = [];
+    let partnerHashtags: Array<{ label: string; value: number; color: string }> = [];
+    try {
+      const { queryDataPartner } = await import('../../common/services/data-partner.service');
+      const partner = await queryDataPartner({ kind: 'hashtags', query: organizationId, providers: [] });
+      partnerHashtags = partner.rows
+        .filter((row) => row.text && row.metrics?.volume)
+        .map((row, index) => ({
+          label: String(row.text),
+          value: Number(row.metrics?.volume || 0),
+          color: colors[index % colors.length],
+        }));
+    } catch {
+      partnerHashtags = [];
+    }
 
     return {
       topPosts,
       contentTypeBreakdown,
-      hashtagPerformance,
+      hashtagPerformance: hashtagPerformance.length ? hashtagPerformance : partnerHashtags,
     };
   }
 
   public async getAudience(
     organizationId: string,
-    _workspaceId: string
+    workspaceId: string
   ): Promise<{
     followerGrowth: {
       categories: string[];
@@ -382,29 +464,65 @@ export class AnalyticsService {
       totalFollowers += Number(meta.followersCount || meta.followerCount || 0);
     }
 
+    const pubQuery: Record<string, unknown> = {
+      organizationId,
+      status: 'published',
+      deletedAt: null,
+    };
+    if (workspaceId) pubQuery.workspaceId = workspaceId;
+    const publications = await PublicationModel.find(pubQuery)
+      .select('publicationMetadata provider')
+      .limit(200)
+      .lean();
+
+    const ageTotals = new Map<string, number>();
+    const genderTotals = new Map<string, number>();
+    const locationTotals = new Map<string, number>();
+    for (const publication of publications) {
+      const insights = (publication.publicationMetadata as { insights?: Record<string, any> } | undefined)?.insights;
+      if (!insights) continue;
+      for (const row of Array.isArray(insights.age) ? insights.age : []) {
+        const label = String(row.label || '').trim();
+        const value = Number(row.value);
+        if (!label || !Number.isFinite(value) || value <= 0) continue;
+        ageTotals.set(label, (ageTotals.get(label) || 0) + value);
+      }
+      for (const row of Array.isArray(insights.gender) ? insights.gender : []) {
+        const name = String(row.name || row.label || '').trim();
+        const value = Number(row.value);
+        if (!name || !Number.isFinite(value) || value <= 0) continue;
+        genderTotals.set(name, (genderTotals.get(name) || 0) + value);
+      }
+      for (const row of Array.isArray(insights.location) ? insights.location : []) {
+        const label = String(row.label || '').trim();
+        const value = Number(row.value);
+        if (!label || !Number.isFinite(value) || value <= 0) continue;
+        locationTotals.set(label, (locationTotals.get(label) || 0) + value);
+      }
+    }
+
+    const colors = ['#6366F1', '#22C55E', '#F59E0B', '#EF4444', '#0EA5E9', '#8B5CF6'];
+    const toShare = (totals: Map<string, number>, asName = false) => {
+      const sum = [...totals.values()].reduce((acc, value) => acc + value, 0);
+      return [...totals.entries()]
+        .sort((left, right) => right[1] - left[1])
+        .slice(0, 8)
+        .map(([label, value], index) =>
+          asName
+            ? { name: label, value: sum ? Math.round((value / sum) * 100) : value, color: colors[index % colors.length] }
+            : { label, value: sum ? Math.round((value / sum) * 100) : value, color: colors[index % colors.length] }
+        );
+    };
+
     return {
       followerGrowth: {
-        categories: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun'],
-        data: [0, 0, 0, 0, 0, totalFollowers],
+        categories: totalFollowers > 0 ? ['Current'] : [],
+        data: totalFollowers > 0 ? [totalFollowers] : [],
       },
-      ageDemographics: [
-        { label: '18-24', value: 18, color: '#818cf8' },
-        { label: '25-34', value: 46, color: '#6366f1' },
-        { label: '35-44', value: 24, color: '#4f46e5' },
-        { label: '45+', value: 12, color: '#3730a3' },
-      ],
-      genderDistribution: [
-        { name: 'Female', value: 50, color: '#ec4899' },
-        { name: 'Male', value: 46, color: '#3b82f6' },
-        { name: 'Other', value: 4, color: '#10b981' },
-      ],
-      topLocations: [
-        { label: 'United States', value: 42, color: '#6366f1' },
-        { label: 'United Kingdom', value: 18, color: '#8b5cf6' },
-        { label: 'India', value: 15, color: '#0ea5e9' },
-        { label: 'Germany', value: 10, color: '#10b981' },
-      ],
-      unsupportedProviders: ['pinterest'],
+      ageDemographics: toShare(ageTotals) as Array<{ label: string; value: number; color: string }>,
+      genderDistribution: toShare(genderTotals, true) as Array<{ name: string; value: number; color: string }>,
+      topLocations: toShare(locationTotals) as Array<{ label: string; value: number; color: string }>,
+      unsupportedProviders: [],
     };
   }
 }

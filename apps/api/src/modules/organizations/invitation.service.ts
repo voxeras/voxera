@@ -1,9 +1,9 @@
-import { OrganizationInvitationModel } from '../../database/models/organization-invitation.model';
-import { OrganizationMembershipModel } from '../../database/models/organization-membership.model';
-import { WorkspaceMembershipModel } from '../../database/models/workspace-membership.model';
-import { OrganizationModel } from '../../database/models/organization.model';
-import { UserModel } from '../../database/models/user.model';
-import { OutboxEventModel } from '../../database/models/outbox-event.model';
+import { OrganizationInvitationModel } from '@voxera/db/models/organization-invitation.model';
+import { OrganizationMembershipModel } from '@voxera/db/models/organization-membership.model';
+import { WorkspaceMembershipModel } from '@voxera/db/models/workspace-membership.model';
+import { OrganizationModel } from '@voxera/db/models/organization.model';
+import { UserModel } from '@voxera/db/models/user.model';
+import { OutboxEventModel } from '@voxera/db/models/outbox-event.model';
 import { tokenService, ITokenService } from '../auth/token.service';
 import { emailService, IEmailService } from '../auth/email/email.service';
 import { ConflictError } from '../../common/errors/conflict-error';
@@ -12,6 +12,7 @@ import { ForbiddenError } from '../../common/errors/forbidden-error';
 import { EVENT_TYPES } from '@voxera/constants';
 import { randomUUID } from 'crypto';
 import type { CreateInvitationInput } from '@voxera/validation';
+import { entitlementService } from '../billing/entitlement.service';
 import type { AuthenticatedUser } from '@voxera/types';
 
 export class InvitationService {
@@ -54,6 +55,8 @@ export class InvitationService {
       { status: 'revoked' }
     );
 
+    await entitlementService.assertRoom(organizationId, 'members');
+
     // Generate secure token
     const rawToken = this.tokens.generateSecureToken(32);
     const tokenHash = this.tokens.hashToken(rawToken);
@@ -74,8 +77,9 @@ export class InvitationService {
     const inviterName = inviter ? `${inviter.firstName} ${inviter.lastName}` : 'A team member';
 
     // Dispatch email
+    const invitee = await UserModel.findOne({ email: email.toLowerCase(), deletedAt: null });
     this.emails
-      .sendInvitationEmail(email, org.name, input.orgRole || 'member', rawToken, inviterName)
+      .sendInvitationEmail(email, org.name, input.orgRole || 'member', rawToken, inviterName, invitee?.locale || 'en')
       .catch(() => {});
 
     // Emit outbox event
@@ -269,13 +273,15 @@ export class InvitationService {
     const inviter = await UserModel.findById(operatorUserId);
     const inviterName = inviter ? `${inviter.firstName} ${inviter.lastName}` : 'A team member';
 
+    const invitee = await UserModel.findOne({ email: invitation.email.toLowerCase(), deletedAt: null });
     this.emails
       .sendInvitationEmail(
         invitation.email,
         org?.name || 'an organization',
         invitation.orgRole,
         rawToken,
-        inviterName
+        inviterName,
+        invitee?.locale || 'en'
       )
       .catch(() => {});
 

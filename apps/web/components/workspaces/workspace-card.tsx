@@ -1,5 +1,6 @@
 'use client';
 
+import { T } from '@/components/i18n/t';
 import * as React from 'react';
 import Link from 'next/link';
 import { Badge, Button } from '@voxera/ui';
@@ -59,15 +60,15 @@ export function WorkspaceCard({
       <div className="mt-4 flex items-center gap-2 border-t border-slate-100 pt-3 dark:border-slate-800">
         {!isActive && onSelect && (
           <Button variant="default" size="sm" onClick={onSelect} className="flex-1 text-xs">
-            Switch Workspace
+            <T k="ui.feedbackForbiddenPage.switchWorkspace" />
           </Button>
         )}
         <Link
-          href={`/`}
+          href={`/workspaces/${workspace._id || workspace.workspaceId}`}
           className={!isActive && onSelect ? 'flex-1' : 'w-full'}
         >
           <Button variant="outline" size="sm" className="w-full text-xs">
-            Manage
+            <T k="ui.workspacesWorkspaceCard.manage" />
           </Button>
         </Link>
       </div>

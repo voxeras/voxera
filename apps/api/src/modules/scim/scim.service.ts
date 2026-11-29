@@ -1,7 +1,8 @@
-import { UserModel } from '../../database/models/user.model';
-import { OrganizationMembershipModel } from '../../database/models/organization-membership.model';
-import { AuditLogModel } from '../../database/models/audit-log.model';
+import { UserModel } from '@voxera/db/models/user.model';
+import { OrganizationMembershipModel } from '@voxera/db/models/organization-membership.model';
+import { AuditLogModel } from '@voxera/db/models/audit-log.model';
 import { NotFoundError, BadRequestError } from '../../common/errors';
+import { entitlementService } from '../billing/entitlement.service';
 
 export interface ScimUserResource {
   schemas: string[];
@@ -129,6 +130,7 @@ export class ScimService {
     });
 
     if (!membership) {
+      await entitlementService.assertRoom(organizationId, 'members');
       membership = await OrganizationMembershipModel.create({
         organizationId,
         userId: user._id.toString(),

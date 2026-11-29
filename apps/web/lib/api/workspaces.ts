@@ -22,7 +22,21 @@ export const workspacesApi = {
     return apiClient.get<Workspace>(`/api/v1/workspaces/${workspaceId}`);
   },
 
-  async update(workspaceId: string, data: Partial<CreateWorkspaceInput>): Promise<Workspace> {
+  async update(
+    workspaceId: string,
+    data: Partial<CreateWorkspaceInput> & {
+      settings?: {
+        timezone?: string;
+        queueSlots?: Array<{ weekday: number; time: string; paused?: boolean }>;
+        rssFeeds?: Array<{ url: string; socialProviderAccountId: string; paused?: boolean }>;
+        hashtagGroups?: Array<{ name: string; tags: string[] }>;
+        bioLinks?: Array<{ title: string; code: string }>;
+        bioText?: string;
+        bioAvatarUrl?: string;
+        bioSocials?: Array<{ label: string; url: string }>;
+      };
+    }
+  ): Promise<Workspace> {
     return apiClient.patch<Workspace>(`/api/v1/workspaces/${workspaceId}`, data);
   },
 

@@ -10,8 +10,7 @@ export function TextBlock({ block }: { block: ReportBlock }) {
         {block.title}
       </h4>
       <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed whitespace-pre-wrap">
-        {block.config.textContent ||
-          'Executive summary commentary: Performance across key audience cohorts grew steadily over this reporting cycle. Highest return on engagement was observed on video and carousel formats.'}
+        {block.config.textContent || '—'}
       </p>
     </div>
   );

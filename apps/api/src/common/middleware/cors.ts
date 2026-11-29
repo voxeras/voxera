@@ -59,6 +59,8 @@ export const corsMiddleware = cors({
     'RateLimit-Limit',
     'RateLimit-Remaining',
     'RateLimit-Reset',
+    'X-Org-RateLimit-Limit',
+    'X-Org-RateLimit-Remaining',
     'Retry-After',
     'x-request-id',
     'set-cookie',

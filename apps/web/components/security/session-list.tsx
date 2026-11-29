@@ -1,35 +1,40 @@
 'use client';
 
+import { T } from '@/components/i18n/t';
+import { useI18n } from '@/lib/i18n/provider';
 import * as React from 'react';
 import { useSessions, useRevokeSession, useRevokeAllSessions } from '../../lib/query/hooks/use-sessions';
 import { SessionCard } from './session-card';
 import { Button, Spinner, EmptyState } from '@voxera/ui';
+import { EMPTY_LIST } from '@/lib/query/empty';
+import { confirmAction, notify } from '@/lib/feedback/notify';
 
 export function SessionList() {
-  const { data: sessions = [], isLoading } = useSessions();
+  const { t } = useI18n();
+  const { data: sessions = EMPTY_LIST, isLoading } = useSessions();
   const revokeMutation = useRevokeSession();
   const revokeAllMutation = useRevokeAllSessions();
 
   const handleRevoke = async (sessionId: string) => {
-    if (confirm('Revoke this session? The device will be immediately logged out.')) {
+    if ((await confirmAction('Revoke this session? The device will be immediately logged out.'))) {
       try {
         await revokeMutation.mutateAsync(sessionId);
       } catch (err: any) {
-        alert(err.message || 'Failed to revoke session');
+        notify.error(err.message || 'Failed to revoke session');
       }
     }
   };
 
   const handleRevokeAll = async () => {
     if (
-      confirm(
+      (await confirmAction(
         'Revoke ALL active sessions? This will log out all devices including your current session and require you to sign in again.'
-      )
+      ))
     ) {
       try {
         await revokeAllMutation.mutateAsync();
       } catch (err: any) {
-        alert(err.message || 'Failed to revoke sessions');
+        notify.error(err.message || 'Failed to revoke sessions');
       }
     }
   };
@@ -45,7 +50,7 @@ export function SessionList() {
   if (sessions.length === 0) {
     return (
       <EmptyState
-        title="No active sessions found"
+        title={t('ui.securitySessionList.noActiveSessionsFound')}
         description="Your active authentication sessions will appear here."
       />
     );
@@ -66,7 +71,7 @@ export function SessionList() {
             onClick={handleRevokeAll}
             className="text-xs font-semibold"
           >
-            Revoke All Sessions
+            <T k="ui.securitySessionList.revokeAllSessions" />
           </Button>
         )}
       </div>

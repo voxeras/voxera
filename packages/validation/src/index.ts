@@ -7,6 +7,7 @@ export * from './member';
 export * from './invitation';
 export * from './social';
 export * from './content';
+export * from './campaign';
 export * from './publication';
 export * from './media';
 export * from './approval';

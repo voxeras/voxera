@@ -1,11 +1,14 @@
 'use client';
 
+import { T } from '@/components/i18n/t';
+import { useI18n } from '@/lib/i18n/provider';
 import * as React from 'react';
 import { useMediaList } from '../../lib/query/hooks/use-media';
 import { MediaUploader } from './media-uploader';
 import { MediaGrid } from './media-grid';
 import { Dialog, Tabs, Button, Spinner, EmptyState } from '@voxera/ui';
 import type { MediaAssetRecord } from '../../lib/api/media';
+import { EMPTY_LIST } from '@/lib/query/empty';
 
 export interface MediaPickerModalProps {
   isOpen: boolean;
@@ -22,9 +25,10 @@ export function MediaPickerModal({
   selectedAssetIds = [],
   maxSelect = 10,
 }: MediaPickerModalProps) {
+  const { t } = useI18n();
   const [activeTab, setActiveTab] = React.useState('library');
   const [selected, setSelected] = React.useState<MediaAssetRecord[]>([]);
-  const { data: assets = [], isLoading } = useMediaList();
+  const { data: assets = EMPTY_LIST, isLoading } = useMediaList();
 
   React.useEffect(() => {
     if (isOpen) {
@@ -60,7 +64,7 @@ export function MediaPickerModal({
     <Dialog
       isOpen={isOpen}
       onClose={onClose}
-      title="Select Media Assets"
+      title={t('ui.mediaPickerModal.selectMediaAssets')}
       description="Choose images or videos from your library or upload new files."
       size="xl"
     >
@@ -75,7 +79,7 @@ export function MediaPickerModal({
               </div>
             ) : assets.length === 0 ? (
               <EmptyState
-                title="No media assets yet"
+                title={t('ui.mediaPickerModal.noMediaAssetsYet')}
                 description="Upload assets to start using them across your social posts."
                 action={{
                   label: 'Upload First Media',
@@ -112,7 +116,7 @@ export function MediaPickerModal({
           </span>
           <div className="flex gap-2">
             <Button variant="outline" size="sm" onClick={onClose}>
-              Cancel
+              <T k="feedback.cancel" />
             </Button>
             <Button variant="default" size="sm" onClick={handleConfirm} disabled={selected.length === 0}>
               Attach Selected ({selected.length})

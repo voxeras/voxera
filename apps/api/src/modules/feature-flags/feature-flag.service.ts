@@ -1,5 +1,5 @@
 import crypto from 'crypto';
-import { FeatureFlagModel, type FeatureFlagScope, type IFeatureFlag } from '../../database/models/feature-flag.model';
+import { FeatureFlagModel, type FeatureFlagScope, type IFeatureFlag } from '@voxera/db/models/feature-flag.model';
 import { NotFoundError } from '../../common/errors';
 
 export interface EvaluationContext {

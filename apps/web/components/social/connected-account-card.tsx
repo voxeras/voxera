@@ -1,5 +1,6 @@
 'use client';
 
+import { T } from '@/components/i18n/t';
 import * as React from 'react';
 import { ProviderBadge, SocialAccountAvatar, Button, Badge } from '@voxera/ui';
 import type { SocialProviderAccount } from '@voxera/types';
@@ -43,7 +44,7 @@ export function ConnectedAccountCard({
 
         {/* Status and metadata */}
         <div className="flex items-center justify-between rounded-xl bg-slate-50 p-2.5 dark:bg-slate-950/40">
-          <span className="text-[11px] font-medium text-slate-500">Connection Status</span>
+          <span className="text-[11px] font-medium text-slate-500"><T k="ui.connectedAccountCard.connectionStatus" /></span>
           <Badge variant={account.status === 'active' ? 'success' : 'warning'} size="sm">
             {account.status}
           </Badge>
@@ -54,7 +55,7 @@ export function ConnectedAccountCard({
       <div className="mt-5 flex gap-2 border-t border-slate-100 pt-3 dark:border-slate-800">
         {isConfirmingDisconnect ? (
           <div className="flex w-full items-center justify-between gap-2">
-            <span className="text-[11px] font-semibold text-error-600">Disconnect?</span>
+            <span className="text-[11px] font-semibold text-error-600"><T k="ui.connectedAccountCard.disconnect" /></span>
             <div className="flex gap-1.5">
               <Button
                 variant="ghost"
@@ -62,7 +63,7 @@ export function ConnectedAccountCard({
                 className="text-[11px]"
                 onClick={() => setIsConfirmingDisconnect(false)}
               >
-                Cancel
+                <T k="feedback.cancel" />
               </Button>
               <Button
                 variant="danger"
@@ -73,7 +74,7 @@ export function ConnectedAccountCard({
                   setIsConfirmingDisconnect(false);
                 }}
               >
-                Confirm
+                <T k="feedback.confirm" />
               </Button>
             </div>
           </div>
@@ -85,7 +86,7 @@ export function ConnectedAccountCard({
               className="flex-1 text-xs"
               onClick={() => onManageWorkspaces?.(account)}
             >
-              Workspaces
+              <T k="cmd.workspaces" />
             </Button>
             <Button
               variant="ghost"
@@ -93,7 +94,7 @@ export function ConnectedAccountCard({
               className="text-xs text-error-600 hover:bg-error-50 dark:hover:bg-error-950/40"
               onClick={() => setIsConfirmingDisconnect(true)}
             >
-              Disconnect
+              <T k="common.disconnect" />
             </Button>
           </>
         )}

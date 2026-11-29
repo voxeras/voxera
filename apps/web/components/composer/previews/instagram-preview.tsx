@@ -1,5 +1,6 @@
 'use client';
 
+import { T } from '@/components/i18n/t';
 import * as React from 'react';
 
 export interface InstagramPreviewProps {
@@ -12,8 +13,8 @@ export interface InstagramPreviewProps {
 }
 
 export function InstagramPreview({
-  accountName = 'Voxera',
-  accountHandle = 'voxera_hq',
+  accountName = 'Account',
+  accountHandle = 'account',
   profilePictureUrl,
   text,
   mediaUrls = [],
@@ -22,7 +23,7 @@ export function InstagramPreview({
   const [activeMediaIndex, setActiveMediaIndex] = React.useState(0);
   const [isExpanded, setIsExpanded] = React.useState(false);
 
-  const displayText = text || 'Write your Instagram caption here... #voxera #growth';
+  const displayText = text;
 
   if (mode === 'reel') {
     return (
@@ -33,14 +34,14 @@ export function InstagramPreview({
         ) : (
           <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-purple-900 via-pink-800 to-amber-700 p-6 text-center">
             <span className="text-xs font-semibold text-white/80">
-              Reels Video / Visual Preview
+              <T k="ui.previewsInstagramPreview.reelsVideoVisualPreview" />
             </span>
           </div>
         )}
 
         {/* Top Controls */}
         <div className="absolute top-3 left-0 right-0 flex items-center justify-between px-4 text-xs font-bold text-white drop-shadow-md">
-          <span>Reels</span>
+          <span><T k="ui.previewsInstagramPreview.reels" /></span>
           <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" />
           </svg>
@@ -55,7 +56,7 @@ export function InstagramPreview({
                 <path strokeLinecap="round" strokeLinejoin="round" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z" />
               </svg>
             </div>
-            <span className="text-[10px] font-bold">14.2K</span>
+            <span className="text-[10px] font-bold">0</span>
           </button>
 
           {/* Comment */}
@@ -65,7 +66,7 @@ export function InstagramPreview({
                 <path strokeLinecap="round" strokeLinejoin="round" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" />
               </svg>
             </div>
-            <span className="text-[10px] font-bold">248</span>
+            <span className="text-[10px] font-bold">0</span>
           </button>
 
           {/* Share */}
@@ -75,7 +76,7 @@ export function InstagramPreview({
                 <path strokeLinecap="round" strokeLinejoin="round" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8" />
               </svg>
             </div>
-            <span className="text-[10px] font-bold">1.8K</span>
+            <span className="text-[10px] font-bold">0</span>
           </button>
 
           {/* Music Disc */}
@@ -94,7 +95,7 @@ export function InstagramPreview({
             )}
             <span className="text-xs font-bold">{accountHandle}</span>
             <span className="rounded-md border border-white/40 bg-white/20 px-2 py-0.5 text-[10px] font-semibold">
-              Follow
+              <T k="ui.previewsInstagramPreview.follow" />
             </span>
           </div>
 
@@ -164,10 +165,10 @@ export function InstagramPreview({
               </svg>
             </div>
             <span className="mt-2 text-xs font-bold text-slate-700 dark:text-slate-300">
-              Instagram Post Preview
+              <T k="ui.previewsInstagramPreview.instagramPostPreview" />
             </span>
             <span className="text-[11px] text-slate-400">
-              Attach media to see the photo preview
+              <T k="ui.previewsInstagramPreview.attachMediaToSeeThe" />
             </span>
           </div>
         )}
@@ -221,9 +222,8 @@ export function InstagramPreview({
           </button>
         </div>
 
-        {/* Likes Count */}
         <div className="mt-2 text-xs font-bold text-slate-900 dark:text-white">
-          Liked by <span className="hover:underline">alex_j</span> and <span className="hover:underline">842 others</span>
+          0 likes
         </div>
 
         {/* Caption */}
@@ -240,17 +240,14 @@ export function InstagramPreview({
               onClick={() => setIsExpanded(true)}
               className="text-slate-400 hover:underline ml-1"
             >
-              more
+              <T k="ui.previewsInstagramPreview.more" />
             </button>
           )}
         </div>
 
         {/* Comment Link & Time */}
         <div className="mt-1.5 text-[11px] text-slate-400">
-          <div>View all 18 comments</div>
-          <div className="mt-1 text-[10px] uppercase tracking-wider text-slate-400">
-            2 HOURS AGO
-          </div>
+          <div><T k="ui.previewsInstagramPreview.noCommentsYet" /></div>
         </div>
       </div>
     </div>

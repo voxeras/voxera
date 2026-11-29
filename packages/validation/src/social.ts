@@ -12,6 +12,12 @@ export const socialProviderEnum = z.enum([
   'instagram',
   'facebook',
   'twitter',
+  'bluesky',
+  'reddit',
+  'google_business',
+  'mastodon',
+  'whatsapp',
+  'telegram',
 ]);
 
 export const connectSocialQuerySchema = z.object({
@@ -23,6 +29,13 @@ export const connectSocialQuerySchema = z.object({
     .union([z.string(), z.array(z.string())])
     .transform((val) => (Array.isArray(val) ? val : val.split(',')))
     .optional(),
+  instance: z.string().trim().min(1).optional(),
+  appReturn: z.enum(['1']).optional(),
+});
+
+export const telegramConnectSchema = z.object({
+  botToken: z.string().trim().min(20),
+  channel: z.string().trim().min(2),
 });
 
 export type ConnectSocialQueryInput = z.infer<typeof connectSocialQuerySchema>;

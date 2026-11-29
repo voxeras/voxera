@@ -1,7 +1,9 @@
-import { PrivacyExportRequestModel } from '../../database/models/privacy-export-request.model';
-import { PrivacyDeletionRequestModel } from '../../database/models/privacy-deletion-request.model';
-import { AuditLogModel } from '../../database/models/audit-log.model';
+import { PrivacyExportRequestModel } from '@voxera/db/models/privacy-export-request.model';
+import { PrivacyDeletionRequestModel } from '@voxera/db/models/privacy-deletion-request.model';
+import { AuditLogModel } from '@voxera/db/models/audit-log.model';
 import { NotFoundError } from '../../common/errors';
+import { enqueueJob } from '../../common/services/job-queue';
+import { QUEUE_NAMES } from '@voxera/constants';
 
 export class PrivacyService {
   /**
@@ -13,13 +15,15 @@ export class PrivacyService {
     const exportDoc = await PrivacyExportRequestModel.create({
       userId,
       organizationId,
-      status: 'completed',
-      downloadUrl: `https://exports.voxera.io/downloads/${userId}/export-${Date.now()}.zip?token=mock_sig`,
-      fileSizeBytes: 2457600, // ~2.4 MB
+      status: 'requested',
       expiresAt,
       requestedAt: new Date(),
-      completedAt: new Date(),
     });
+    await enqueueJob(
+      QUEUE_NAMES.PRIVACY_EXPORT,
+      { exportId: exportDoc._id.toString(), userId, organizationId },
+      'privacy-export'
+    );
 
     // Record audit trail
     await AuditLogModel.create({
@@ -36,7 +40,7 @@ export class PrivacyService {
       status: exportDoc.status,
       downloadUrl: exportDoc.downloadUrl,
       expiresAt: exportDoc.expiresAt?.toISOString(),
-      message: 'Your data archive is ready for secure download.',
+      message: 'The archive is being built. Download appears when storage finishes the file.',
     };
   }
 
@@ -107,6 +111,12 @@ export class PrivacyService {
       gracePeriodEndsAt: deletionDoc.gracePeriodEndsAt.toISOString(),
       message: 'Your account deletion request has been scheduled with a 30-day grace period. You may cancel at any time before this date.',
     };
+  }
+
+  /** The person's pending deletion request, if any, so the app can show it and offer to cancel. */
+  public async getPendingDeletion(userId: string) {
+    const doc = await PrivacyDeletionRequestModel.findOne({ userId, status: { $in: ['requested', 'grace_period'] } }).sort({ createdAt: -1 });
+    return doc ? { requestId: doc._id.toString(), status: doc.status, gracePeriodEndsAt: doc.gracePeriodEndsAt.toISOString() } : null;
   }
 
   /**

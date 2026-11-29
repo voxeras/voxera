@@ -1,6 +1,6 @@
 import path from 'path';
 import crypto from 'crypto';
-import { S3Client, PutObjectCommand, GetObjectCommand } from '@aws-sdk/client-s3';
+import { S3Client, PutObjectCommand, GetObjectCommand, DeleteObjectsCommand } from '@aws-sdk/client-s3';
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
 import type { MediaType } from '@voxera/types';
 import { config } from '../../config';
@@ -140,6 +140,51 @@ export class StorageService {
   /**
    * Generates a fast CDN / S3 read URL for an asset.
    */
+  isConfigured(): boolean {
+    return Boolean(this.s3Client && this.bucket);
+  }
+
+  async uploadObject(
+    storageKey: string,
+    body: Buffer,
+    contentType: string
+  ): Promise<{ url: string; bytes: number }> {
+    if (!this.s3Client || !this.bucket) {
+      throw new Error('File storage is not configured.');
+    }
+    await this.s3Client.send(
+      new PutObjectCommand({
+        Bucket: this.bucket,
+        Key: storageKey,
+        Body: body,
+        ContentType: contentType,
+      })
+    );
+    return { url: this.getReadUrl(storageKey), bytes: body.length };
+  }
+
+  /** Reads an object's bytes (used to hand images to the in-browser editor without CORS). */
+  async getObjectBytes(storageKey: string): Promise<{ body: Buffer; contentType: string | undefined }> {
+    if (!this.s3Client || !this.bucket) throw new Error('File storage is not configured.');
+    const result = await this.s3Client.send(new GetObjectCommand({ Bucket: this.bucket, Key: storageKey }));
+    const bytes = await result.Body!.transformToByteArray();
+    return { body: Buffer.from(bytes), contentType: result.ContentType };
+  }
+
+  /** Deletes objects in batches of 1000 (the S3 limit). Returns how many were removed. */
+  async deleteObjects(storageKeys: string[]): Promise<number> {
+    if (!this.s3Client || !this.bucket || storageKeys.length === 0) return 0;
+    let deleted = 0;
+    for (let i = 0; i < storageKeys.length; i += 1000) {
+      const batch = storageKeys.slice(i, i + 1000);
+      const result = await this.s3Client.send(
+        new DeleteObjectsCommand({ Bucket: this.bucket, Delete: { Objects: batch.map((Key) => ({ Key })), Quiet: true } })
+      );
+      deleted += batch.length - (result.Errors?.length || 0);
+    }
+    return deleted;
+  }
+
   getReadUrl(storageKey: string): string {
     if (this.cdnUrl) {
       return `${this.cdnUrl}/${storageKey}`;

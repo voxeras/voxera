@@ -19,6 +19,61 @@ export class ListeningController extends BaseController {
     }
   };
 
+  public getStream = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+    try {
+      if (!req.tenantContext) throw new UnauthorizedError('Tenant context required');
+      const { organizationId, workspaceId } = req.tenantContext;
+      const data = await this.listeningService.getStream(
+        organizationId,
+        workspaceId || '',
+        req.params.streamId
+      );
+      this.ok(res, data);
+    } catch (err) {
+      next(err);
+    }
+  };
+
+  public ingestStream = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+    try {
+      if (!req.tenantContext) throw new UnauthorizedError('Tenant context required');
+      const { organizationId, workspaceId } = req.tenantContext;
+      const data = await this.listeningService.ingestStream(
+        organizationId,
+        workspaceId || '',
+        req.params.streamId
+      );
+      this.ok(res, data);
+    } catch (err) {
+      next(err);
+    }
+  };
+
+  public markIrrelevant = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+    try {
+      const ctx = req.tenantContext!;
+      const data = await this.listeningService.markIrrelevant(ctx.organizationId, ctx.workspaceId || '', String(req.params.matchId), ctx.userId, req.method === 'DELETE');
+      res.json({ success: true, data });
+    } catch (err) {
+      next(err);
+    }
+  };
+
+  public sendToInbox = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+    try {
+      if (!req.tenantContext) throw new UnauthorizedError('Tenant context required');
+      const { organizationId, workspaceId } = req.tenantContext;
+      const data = await this.listeningService.sendToInbox(
+        organizationId,
+        workspaceId || '',
+        req.params.matchId
+      );
+      this.ok(res, data);
+    } catch (err) {
+      next(err);
+    }
+  };
+
   public createStream = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
       if (!req.user) throw new UnauthorizedError('Authentication required');

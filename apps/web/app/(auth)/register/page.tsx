@@ -7,10 +7,12 @@ import { useAuthStore } from '../../../lib/auth/auth-store';
 import { authApi } from '../../../lib/api/auth';
 import { Button, Input } from '@voxera/ui';
 import { AuthShell } from '../../../components/layout/auth-shell';
+import { useI18n } from '../../../lib/i18n/provider';
 
 export default function RegisterPage() {
   const router = useRouter();
   const { login } = useAuthStore();
+  const { t } = useI18n();
   const [firstName, setFirstName] = React.useState('');
   const [lastName, setLastName] = React.useState('');
   const [email, setEmail] = React.useState('');
@@ -41,13 +43,13 @@ export default function RegisterPage() {
 
   return (
     <AuthShell
-      title="Create your account"
-      subtitle="Start publishing across social from one workspace."
+      title={t('auth.registerTitle')}
+      subtitle={t('auth.registerSubtitle')}
       footer={
         <p className="text-center text-sm text-slate-500 dark:text-slate-400">
-          Already have an account?{' '}
+          {t('auth.haveAccount')}{' '}
           <Link href="/login" className="font-semibold text-indigo-600 hover:text-indigo-500 dark:text-indigo-400">
-            Sign in
+            {t('auth.signInLink')}
           </Link>
         </p>
       }
@@ -58,30 +60,43 @@ export default function RegisterPage() {
             {error}
           </div>
         )}
-        <div className="grid grid-cols-2 gap-3">
-          <Input label="First name" placeholder="Jane" required value={firstName} onChange={(e) => setFirstName(e.target.value)} />
-          <Input label="Last name" placeholder="Doe" required value={lastName} onChange={(e) => setLastName(e.target.value)} />
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <Input label={t('auth.firstName')} placeholder={t('ui.register.jane')} required value={firstName} onChange={(e) => setFirstName(e.target.value)} />
+          <Input label={t('auth.lastName')} placeholder={t('ui.register.doe')} required value={lastName} onChange={(e) => setLastName(e.target.value)} />
         </div>
         <Input
-          label="Email"
+          label={t('auth.email')}
           type="email"
-          placeholder="jane@company.com"
+          placeholder={t('ui.register.janeCompanyCom')}
           required
           value={email}
           onChange={(e) => setEmail(e.target.value)}
         />
         <Input
-          label="Password"
+          label={t('auth.password')}
           type="password"
           placeholder="••••••••"
           required
           value={password}
           onChange={(e) => setPassword(e.target.value)}
-          helperText="At least 8 characters."
+          helperText={t('auth.passwordHint')}
         />
         <Button type="submit" variant="default" size="md" className="w-full" isLoading={isLoading}>
-          Get started
+          {t('auth.createAccount')}
         </Button>
+        <p className="text-center text-xs text-slate-500">
+          {t('auth.agreeTerms')
+            .split(/(\{terms\}|\{privacy\})/)
+            .map((part, i) =>
+              part === '{terms}' ? (
+                <Link key={i} href="/terms" className="underline hover:text-ink">{t('legal.terms')}</Link>
+              ) : part === '{privacy}' ? (
+                <Link key={i} href="/privacy" className="underline hover:text-ink">{t('legal.privacy')}</Link>
+              ) : (
+                <React.Fragment key={i}>{part}</React.Fragment>
+              )
+            )}
+        </p>
       </form>
     </AuthShell>
   );

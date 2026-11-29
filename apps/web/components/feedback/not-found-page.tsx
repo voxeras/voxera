@@ -1,5 +1,6 @@
 'use client';
 
+import { T } from '@/components/i18n/t';
 import * as React from 'react';
 import Link from 'next/link';
 import { Button } from '@voxera/ui';
@@ -13,16 +14,16 @@ export function NotFoundPage() {
         </svg>
       </div>
       <h1 className="text-xl font-bold tracking-tight text-slate-900 dark:text-white sm:text-2xl">
-        Page Not Found (404)
+        <T k="ui.notFoundPage.pageNotFound404" />
       </h1>
       <p className="mt-2 max-w-md text-xs text-slate-600 dark:text-slate-400">
-        The page or resource you are looking for does not exist, has been removed, or is temporarily unavailable.
+        <T k="ui.notFoundPage.thePageOrResourceYou" />
       </p>
 
       <div className="mt-6">
         <Link href="/home">
           <Button variant="default" size="sm">
-            Return to Dashboard
+            <T k="ui.notFoundPage.returnToDashboard" />
           </Button>
         </Link>
       </div>

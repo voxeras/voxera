@@ -4,6 +4,7 @@ import * as React from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { cn } from '@voxera/ui';
+import { useI18n } from '../../../lib/i18n/provider';
 
 export default function SettingsLayout({
   children,
@@ -11,25 +12,27 @@ export default function SettingsLayout({
   children: React.ReactNode;
 }) {
   const pathname = usePathname();
+  const { t } = useI18n();
 
   const navItems = [
-    { href: '/settings/profile', label: 'My Profile' },
-    { href: '/settings/security', label: 'Security & Sessions' },
-    { href: '/settings/preferences', label: 'Application Preferences' },
+    { href: '/settings/profile', label: t('settings.profile') },
+    { href: '/settings/security', label: t('settings.security') },
+    { href: '/settings/preferences', label: t('settings.preferences') },
+    { href: '/settings/privacy', label: t('settings.privacy') },
   ];
 
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-semibold tracking-tight text-slate-900 dark:text-white">
-          Account & App Settings
+        <h1 className="text-2xl font-semibold tracking-tight text-ink">
+          {t('settings.title')}
         </h1>
         <p className="mt-1 max-w-2xl text-sm text-slate-500 dark:text-slate-400">
-          Manage your personal profile, security credentials, active sessions, and local app preferences.
+          {t('settings.description')}
         </p>
       </div>
 
-      <div className="flex gap-2 border-b border-slate-200 dark:border-slate-800 pb-2">
+      <div className="flex flex-wrap gap-2 border-b border-slate-200 pb-2 dark:border-slate-800">
         {navItems.map((item) => {
           const isActive = pathname === item.href;
           return (

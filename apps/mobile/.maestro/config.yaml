@@ -1,0 +1,7 @@
+# Maestro workspace config. Run from apps/mobile:
+#   pnpm e2e    (runs .maestro/run.sh, which loads .maestro/test-account.local.env)
+# or: maestro test -e VOXERA_EMAIL=... -e VOXERA_PASSWORD=... .maestro
+flows:
+  - "sign-in.yaml"
+  - "compose.yaml"
+  - "approve.yaml"

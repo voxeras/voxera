@@ -1,5 +1,6 @@
 'use client';
 
+import { T } from '@/components/i18n/t';
 import * as React from 'react';
 import { NotificationList } from './notification-list';
 import { Button } from '@voxera/ui';
@@ -8,6 +9,7 @@ import {
   useMarkNotificationRead,
   useMarkAllNotificationsRead,
 } from '../../lib/query/hooks/use-notifications';
+import { EMPTY_LIST } from '@/lib/query/empty';
 
 export interface NotificationPanelProps {
   onClose?: () => void;
@@ -15,7 +17,7 @@ export interface NotificationPanelProps {
 
 export function NotificationPanel({ onClose }: NotificationPanelProps) {
   const [filter, setFilter] = React.useState<string>('all');
-  const { data: notifications = [], isLoading } = useNotifications(
+  const { data: notifications = EMPTY_LIST, isLoading } = useNotifications(
     filter === 'unread' ? { unreadOnly: true } : filter !== 'all' ? { category: filter } : undefined
   );
 
@@ -34,7 +36,7 @@ export function NotificationPanel({ onClose }: NotificationPanelProps) {
       {/* Header */}
       <div className="flex items-center justify-between border-b border-slate-100 p-3.5 dark:border-slate-800">
         <h3 className="text-xs font-bold uppercase tracking-wider text-slate-900 dark:text-white">
-          Notifications
+          <T k="ui.notificationsNotificationBell.notifications" />
         </h3>
         <Button
           variant="ghost"
@@ -43,7 +45,7 @@ export function NotificationPanel({ onClose }: NotificationPanelProps) {
           isLoading={markAllReadMutation.isPending}
           className="text-[11px] text-primary-600 dark:text-primary-400 font-semibold"
         >
-          Mark all as read
+          <T k="ui.notificationsNotificationPanel.markAllAsRead" />
         </Button>
       </div>
 

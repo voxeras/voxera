@@ -1,28 +1,33 @@
 'use client';
 
+import { T } from '@/components/i18n/t';
+import { useI18n } from '@/lib/i18n/provider';
 import * as React from 'react';
 import { useRouter } from 'next/navigation';
 import { useSavedReplies } from '../../../../features/inbox/hooks/use-inbox';
 import type { SavedReply } from '../../../../features/inbox/types/inbox.types';
 import { Button, Spinner, EmptyState } from '@voxera/ui';
+import { EMPTY_LIST } from '@/lib/query/empty';
+import { QueryErrorState } from '@/components/feedback/query-error-state';
 
 export default function SavedRepliesPage() {
+  const { t } = useI18n();
   const router = useRouter();
-  const { data: savedReplies = [], isLoading } = useSavedReplies();
+  const { data: savedReplies = EMPTY_LIST, isLoading, isError: loadFailed, error: loadError, refetch: retryLoad } = useSavedReplies();
 
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-3">
-          <Button variant="ghost" size="sm" onClick={() => router.push('/')}>
+          <Button variant="ghost" size="sm" onClick={() => router.push('/inbox')}>
             ← Back to Inbox
           </Button>
           <div>
             <h1 className="text-2xl font-semibold tracking-tight text-slate-900 dark:text-white">
-              Saved Canned Responses
+              <T k="ui.inboxSaved.savedCannedResponses" />
             </h1>
             <p className="mt-1 max-w-2xl text-sm text-slate-500 dark:text-slate-400">
-              Create and manage templated macros for rapid customer support and engagement.
+              <T k="ui.inboxSaved.createAndManageTemplatedMacros" />
             </p>
           </div>
         </div>
@@ -32,13 +37,15 @@ export default function SavedRepliesPage() {
         </Button>
       </div>
 
-      {isLoading ? (
+      {loadFailed ? (
+        <QueryErrorState error={loadError} what="your saved replies" onRetry={() => retryLoad()} />
+      ) : isLoading ? (
         <div className="flex h-48 items-center justify-center">
           <Spinner size="md" color="primary" />
         </div>
       ) : savedReplies.length === 0 ? (
         <EmptyState
-          title="No Saved Replies"
+          title={t('ui.inboxSaved.noSavedReplies')}
           description="Create your first canned response to quickly answer frequent customer inquiries."
         />
       ) : (
@@ -64,7 +71,7 @@ export default function SavedRepliesPage() {
 
               <div className="mt-4 flex justify-end gap-2 border-t border-slate-100 pt-3 dark:border-slate-800">
                 <Button variant="outline" size="sm" className="text-xs">
-                  Edit
+                  <T k="common.edit" />
                 </Button>
               </div>
             </div>

@@ -5,54 +5,55 @@ export interface ThirdPartyIntegration {
   name: string;
   category: 'crm' | 'analytics' | 'messaging' | 'storage' | 'ai';
   description: string;
-  logoUrl?: string;
+  destinationKind: 'webhook' | 'token' | 'oauth';
   connected: boolean;
-  config?: Record<string, unknown>;
+  hasDestination: boolean;
+  lastDeliveryAt?: string | null;
+  lastDeliveryError?: string | null;
+  twoWaySync?: boolean;
+  events?: string[];
+  logoUrl?: string;
 }
 
 export const integrationsApi = {
   async list(): Promise<ThirdPartyIntegration[]> {
-    try {
-      return await apiClient.get<ThirdPartyIntegration[]>('/api/v1/integrations');
-    } catch {
-      return [
-        {
-          id: 'int-slack',
-          name: 'Slack',
-          category: 'messaging',
-          description: 'Receive real-time alerts for customer mentions, approval requests, and publication failures.',
-          connected: false,
-        },
-        {
-          id: 'int-hubspot',
-          name: 'HubSpot CRM',
-          category: 'crm',
-          description: 'Sync social lead inquiries and direct message contacts directly to CRM deals.',
-          connected: false,
-        },
-        {
-          id: 'int-canva',
-          name: 'Canva',
-          category: 'storage',
-          description: 'Import creative banners and multi-page graphics directly into the Voxera Media Library.',
-          connected: false,
-        },
-        {
-          id: 'int-zapier',
-          name: 'Zapier',
-          category: 'crm',
-          description: 'Connect Voxera triggers and events to 5,000+ business applications.',
-          connected: false,
-        },
-      ];
-    }
+    return apiClient.get<ThirdPartyIntegration[]>('/api/v1/integrations');
   },
 
-  async toggle(integrationId: string, enabled: boolean): Promise<{ success: boolean }> {
-    try {
-      return await apiClient.post<{ success: boolean }>(`/api/v1/integrations/${integrationId}/toggle`, { enabled });
-    } catch {
-      return { success: true };
-    }
+  async save(
+    integrationId: string,
+    destination: string,
+    signingSecret?: string,
+    fields?: Record<string, string>
+  ): Promise<ThirdPartyIntegration> {
+    return apiClient.put<ThirdPartyIntegration>(`/api/v1/integrations/${integrationId}`, {
+      destination,
+      signingSecret,
+      fields,
+    });
+  },
+
+  /** Where to send the browser to sign in with Salesforce. */
+  async salesforceConnectUrl(): Promise<{ url: string }> {
+    return apiClient.get<{ url: string }>('/api/v1/crm/salesforce/connect');
+  },
+
+  async toggle(integrationId: string, enabled: boolean): Promise<ThirdPartyIntegration> {
+    return apiClient.post<ThirdPartyIntegration>(`/api/v1/integrations/${integrationId}/toggle`, { enabled });
+  },
+
+  async test(integrationId: string): Promise<ThirdPartyIntegration> {
+    return apiClient.post<ThirdPartyIntegration>(`/api/v1/integrations/${integrationId}/test`);
+  },
+
+  async setEvents(integrationId: string, events: string[]): Promise<ThirdPartyIntegration> {
+    return apiClient.post<ThirdPartyIntegration>(`/api/v1/integrations/${integrationId}/events`, { events });
+  },
+
+  async shopifyProducts(): Promise<{
+    products: Array<{ id: string; title: string; image?: string | null }>;
+    note: string | null;
+  }> {
+    return apiClient.get('/api/v1/integrations/shopify/products');
   },
 };

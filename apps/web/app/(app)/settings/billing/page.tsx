@@ -1,10 +1,16 @@
 'use client';
 
+import { T } from '@/components/i18n/t';
 import * as React from 'react';
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { Button, Badge, Spinner } from '@voxera/ui';
 import { billingApi, PlanCatalogResponse, SubscriptionInfo, PlanInfo } from '../../../../lib/api/billing';
+import { planUpgradeMessage } from '../../../../lib/billing/plan-error';
+import { notify } from '@/lib/feedback/notify';
+import { fmt } from '../../../../lib/i18n/format';
+import { AddonsSection } from '../../../../features/billing/addons-section';
+import { useHasPermission } from '../../../../lib/permissions/use-permission';
 
 declare global {
   interface Window {
@@ -16,6 +22,8 @@ export default function BillingOverviewPage() {
   const [subscription, setSubscription] = useState<SubscriptionInfo | null>(null);
   const [catalog, setCatalog] = useState<PlanCatalogResponse | null>(null);
   const [loading, setLoading] = useState(true);
+  const canManageBilling = useHasPermission('billing:manage');
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [checkoutLoading, setCheckoutLoading] = useState(false);
 
   // Country & Pricing state
@@ -36,8 +44,9 @@ export default function BillingOverviewPage() {
         ]);
         setSubscription(subData);
         setCatalog(catalogData);
-      } catch {
-        // Fallbacks handled
+        setLoadError(null);
+      } catch (err) {
+        setLoadError(planUpgradeMessage(err, 'Could not load billing for this organization.'));
       } finally {
         setLoading(false);
       }
@@ -87,9 +96,11 @@ export default function BillingOverviewPage() {
       });
 
       if (res.gateway === 'razorpay' && window.Razorpay && res.razorpayOrderId) {
-        // Trigger 1-Click Razorpay UPI / Card Modal
+        if (!res.keyId) {
+          throw new Error('Razorpay is not configured.');
+        }
         const options = {
-          key: res.keyId || 'rzp_test_mock',
+          key: res.keyId,
           amount: res.amount,
           currency: res.currency || 'INR',
           name: 'Voxera Enterprise',
@@ -103,17 +114,13 @@ export default function BillingOverviewPage() {
                 razorpay_signature: response.razorpay_signature,
                 planSlug: targetPlan.slug,
               });
-              alert('Payment successful! Your subscription is now active.');
+              notify.success('Payment successful! Your subscription is now active.');
               setShowCheckoutModal(false);
               const updatedSub = await billingApi.getSubscription();
               setSubscription(updatedSub);
             } catch (err: any) {
-              alert(err.message || 'Payment verification failed');
+              notify.error(err.message || 'Payment verification failed');
             }
-          },
-          prefill: {
-            name: 'Enterprise Customer',
-            email: 'admin@company.com',
           },
           theme: {
             color: '#4f46e5',
@@ -127,11 +134,11 @@ export default function BillingOverviewPage() {
         // Redirect to Stripe Checkout or Hosted Session
         window.location.href = res.url;
       } else {
-        alert('Checkout initiated. Simulating subscription activation.');
-        setShowCheckoutModal(false);
+        notify.error('Checkout is not configured. No plan was activated.');
+        setCheckoutLoading(false);
       }
     } catch (err: any) {
-      alert(err.message || 'Failed to start checkout session');
+      notify.error(err.message || 'Failed to start checkout session');
       setCheckoutLoading(false);
     }
   };
@@ -146,23 +153,28 @@ export default function BillingOverviewPage() {
 
   return (
     <div className="space-y-8 max-w-6xl mx-auto p-4 sm:p-6">
+      {loadError ? (
+        <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900 dark:border-amber-900/50 dark:bg-amber-950/40 dark:text-amber-200">
+          {loadError}
+        </div>
+      ) : null}
       {/* Header */}
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h1 className="text-2xl font-semibold tracking-tight text-slate-900 dark:text-white">
-            Subscription & Global Billing
+            <T k="ui.settingsBilling.subscriptionGlobalBilling" />
           </h1>
           <p className="text-sm text-slate-500 mt-1">
-            Manage your multi-tenant organization plan, localized currency pricing, and payment gateways.
+            <T k="ui.settingsBilling.manageYourMultiTenantOrganization" />
           </p>
         </div>
 
         <div className="flex items-center gap-2">
           <Link href="/settings/billing/usage">
-            <Button variant="outline" size="sm">Usage Limits</Button>
+            <Button variant="outline" size="sm"><T k="ui.settingsBilling.usageLimits" /></Button>
           </Link>
           <Link href="/settings/billing/invoices">
-            <Button variant="outline" size="sm">Invoices</Button>
+            <Button variant="outline" size="sm"><T k="ui.settingsBilling.invoices" /></Button>
           </Link>
         </div>
       </div>
@@ -186,7 +198,7 @@ export default function BillingOverviewPage() {
                 )}
               </div>
               <p className="text-xs text-slate-400 mt-1">
-                Renews on {new Date(subscription.currentPeriodEnd).toLocaleDateString()} &bull;{' '}
+                Renews on {fmt.date(subscription.currentPeriodEnd)} &bull;{' '}
                 Currency: <span className="font-semibold">{subscription.currency || 'USD'}</span>
               </p>
             </div>
@@ -201,19 +213,19 @@ export default function BillingOverviewPage() {
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-3 text-xs">
             <div className="rounded-xl bg-slate-50 p-4 dark:bg-slate-950/40">
-              <span className="text-slate-400 block mb-1">Team Seats</span>
+              <span className="text-slate-400 block mb-1"><T k="ui.settingsBilling.teamSeats" /></span>
               <span className="font-bold text-slate-900 dark:text-white text-sm">
                 {subscription.seatsCount} Seats Included
               </span>
             </div>
             <div className="rounded-xl bg-slate-50 p-4 dark:bg-slate-950/40">
-              <span className="text-slate-400 block mb-1">Workspaces</span>
+              <span className="text-slate-400 block mb-1"><T k="cmd.workspaces" /></span>
               <span className="font-bold text-slate-900 dark:text-white text-sm">
                 Up to {subscription.workspacesLimit} Workspaces
               </span>
             </div>
             <div className="rounded-xl bg-slate-50 p-4 dark:bg-slate-950/40">
-              <span className="text-slate-400 block mb-1">Connected Social Accounts</span>
+              <span className="text-slate-400 block mb-1"><T k="ui.settingsBilling.connectedSocialAccounts" /></span>
               <span className="font-bold text-slate-900 dark:text-white text-sm">
                 Up to {subscription.accountsLimit} Accounts
               </span>
@@ -222,11 +234,13 @@ export default function BillingOverviewPage() {
         </div>
       )}
 
+      <AddonsSection canManage={canManageBilling} />
+
       {/* Country & Currency Selector Bar */}
       <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 flex flex-col sm:flex-row items-center justify-between gap-4">
         <div className="flex items-center gap-3">
           <span className="text-sm font-semibold text-slate-700 dark:text-slate-300">
-            Regional Pricing (PPP):
+            <T k="ui.settingsBilling.regionalPricingPpp" />
           </span>
           <select
             value={selectedCountry}
@@ -262,7 +276,7 @@ export default function BillingOverviewPage() {
                 : 'text-slate-500 hover:text-slate-900'
             }`}
           >
-            Monthly
+            <T k="ui.settingsBilling.monthly" />
           </button>
           <button
             type="button"
@@ -273,7 +287,7 @@ export default function BillingOverviewPage() {
                 : 'text-slate-500 hover:text-slate-900'
             }`}
           >
-            <span>Annual</span>
+            <span><T k="ui.settingsBilling.annual" /></span>
             <span className="text-[10px] bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300 px-1.5 py-0.5 rounded font-bold">
               2 Months Free
             </span>
@@ -297,7 +311,7 @@ export default function BillingOverviewPage() {
               <div>
                 <div className="flex justify-between items-center mb-4">
                   <h3 className="font-bold text-slate-900 dark:text-white text-lg">{plan.name}</h3>
-                  {plan.slug === 'pro' && <Badge variant="primary">MOST POPULAR</Badge>}
+                  {plan.slug === 'pro' && <Badge variant="primary"><T k="ui.settingsBilling.mostPopular" /></Badge>}
                 </div>
 
                 <div className="mb-6">
@@ -361,7 +375,7 @@ export default function BillingOverviewPage() {
             {/* Select Gateway */}
             <div className="space-y-3">
               <label className="text-xs font-semibold text-slate-700 dark:text-slate-300 uppercase tracking-wider block">
-                Select Preferred Payment Method
+                <T k="ui.settingsBilling.selectPreferredPaymentMethod" />
               </label>
 
               {/* Razorpay Option (India / UPI) */}
@@ -383,12 +397,12 @@ export default function BillingOverviewPage() {
                 <div className="flex-1">
                   <div className="flex justify-between items-center">
                     <span className="font-bold text-slate-900 dark:text-white text-sm">
-                      UPI, NetBanking & Indian Cards
+                      <T k="ui.settingsBilling.upiNetbankingIndianCards" />
                     </span>
-                    <Badge variant="success" size="sm">RAZORPAY</Badge>
+                    <Badge variant="success" size="sm"><T k="ui.settingsBilling.razorpay" /></Badge>
                   </div>
                   <p className="text-[11px] text-slate-500 mt-0.5">
-                    Google Pay, PhonePe, Paytm, RuPay, Indian NetBanking, and Debit Cards.
+                    <T k="ui.settingsBilling.googlePayPhonepePaytmRupay" />
                   </p>
                 </div>
               </label>
@@ -412,12 +426,12 @@ export default function BillingOverviewPage() {
                 <div className="flex-1">
                   <div className="flex justify-between items-center">
                     <span className="font-bold text-slate-900 dark:text-white text-sm">
-                      Credit / Debit Card & Apple Pay
+                      <T k="ui.settingsBilling.creditDebitCardApplePay" />
                     </span>
-                    <Badge variant="primary" size="sm">STRIPE</Badge>
+                    <Badge variant="primary" size="sm"><T k="ui.settingsBilling.stripe" /></Badge>
                   </div>
                   <p className="text-[11px] text-slate-500 mt-0.5">
-                    Visa, Mastercard, American Express, Apple Pay, Google Pay, and SEPA.
+                    <T k="ui.settingsBilling.visaMastercardAmericanExpressApple" />
                   </p>
                 </div>
               </label>
@@ -429,7 +443,7 @@ export default function BillingOverviewPage() {
                 onClick={() => setShowCheckoutModal(false)}
                 disabled={checkoutLoading}
               >
-                Cancel
+                <T k="feedback.cancel" />
               </Button>
               <Button
                 variant="primary"

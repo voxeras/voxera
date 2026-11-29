@@ -10,5 +10,5 @@ export const listNotificationsSchema = z.object({
 export const updateNotificationPreferencesSchema = z.object({
   emailNotifications: z.boolean().optional(),
   inAppNotifications: z.boolean().optional(),
-  categories: z.record(z.boolean()).optional(),
+  categories: z.record(z.string(), z.boolean()).optional(),
 });

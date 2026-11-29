@@ -17,10 +17,7 @@ export interface AuditLogEntry {
 
 export const auditApi = {
   async list(params?: { action?: string; resourceType?: string }): Promise<AuditLogEntry[]> {
-    try {
-      return await apiClient.get<AuditLogEntry[]>('/api/v1/audit-logs', { params });
-    } catch {
-      return [];
-    }
+    // Errors propagate so the UI can show them instead of an empty or fake-success state.
+    return apiClient.get<AuditLogEntry[]>('/api/v1/audit-logs', { params });
   },
 };

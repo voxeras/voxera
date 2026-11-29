@@ -1,15 +1,20 @@
 'use client';
 
+import { T } from '@/components/i18n/t';
+import { useI18n } from '@/lib/i18n/provider';
 import * as React from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuthStore } from '../../lib/auth/auth-store';
 import { useTenantStore } from '../../lib/tenant/tenant-store';
 import { authApi } from '../../lib/api/auth';
 import { socialApi } from '../../lib/api/social';
+import { useSocialProviders } from '../../lib/query/hooks/use-social';
 import { billingApi } from '../../lib/api/billing';
 import { organizationsApi } from '../../lib/api/organizations';
 import { workspacesApi } from '../../lib/api/workspaces';
 import { Button, Input, Spinner } from '@voxera/ui';
+import { getPppPricingForCountry, yearlySavingsPercent } from '@voxera/constants';
+import { fmt } from '../../lib/i18n/format';
 
 declare global {
   interface Window {
@@ -73,15 +78,32 @@ const GOAL_OPTIONS = [
   '🎯 Brand Campaign Tracking',
 ];
 
-const CHANNELS = [
-  { id: 'youtube', name: 'YouTube', color: 'text-red-500 bg-red-50 dark:bg-red-950/40' },
-  { id: 'meta', name: 'Meta / Instagram', color: 'text-pink-500 bg-pink-50 dark:bg-pink-950/40' },
-  { id: 'linkedin', name: 'LinkedIn', color: 'text-blue-600 bg-blue-50 dark:bg-blue-950/40' },
-  { id: 'x', name: 'X (Twitter)', color: 'text-slate-800 dark:text-slate-200 bg-slate-100 dark:bg-slate-800' },
-  { id: 'tiktok', name: 'TikTok', color: 'text-cyan-500 bg-cyan-50 dark:bg-cyan-950/40' },
-  { id: 'pinterest', name: 'Pinterest', color: 'text-red-600 bg-red-50 dark:bg-red-950/40' },
-  { id: 'threads', name: 'Threads', color: 'text-slate-900 dark:text-slate-100 bg-slate-100 dark:bg-slate-800' },
-];
+const CHANNEL_COLORS: Record<string, string> = {
+  youtube: 'text-red-500 bg-red-50 dark:bg-red-950/40',
+  facebook: 'text-blue-600 bg-blue-50 dark:bg-blue-950/40',
+  instagram: 'text-pink-500 bg-pink-50 dark:bg-pink-950/40',
+  meta: 'text-pink-500 bg-pink-50 dark:bg-pink-950/40',
+  linkedin: 'text-blue-600 bg-blue-50 dark:bg-blue-950/40',
+  x: 'text-slate-800 dark:text-slate-200 bg-slate-100 dark:bg-slate-800',
+  tiktok: 'text-cyan-500 bg-cyan-50 dark:bg-cyan-950/40',
+  pinterest: 'text-red-600 bg-red-50 dark:bg-red-950/40',
+  threads: 'text-slate-900 dark:text-slate-100 bg-slate-100 dark:bg-slate-800',
+  bluesky: 'text-sky-500 bg-sky-50 dark:bg-sky-950/40',
+  reddit: 'text-orange-600 bg-orange-50 dark:bg-orange-950/40',
+  google_business: 'text-emerald-600 bg-emerald-50 dark:bg-emerald-950/40',
+  mastodon: 'text-violet-600 bg-violet-50 dark:bg-violet-950/40',
+  whatsapp: 'text-green-600 bg-green-50 dark:bg-green-950/40',
+  telegram: 'text-sky-600 bg-sky-50 dark:bg-sky-950/40',
+};
+
+/** Networks that need extra details (Mastodon instance, Telegram bot token); set up on the Channels page. */
+const SETUP_ON_CHANNELS_PAGE = new Set(['mastodon', 'telegram']);
+
+interface ProviderInfo {
+  provider: string;
+  displayName: string;
+  isConfigured: boolean;
+}
 
 const COMMON_TIMEZONES = [
   { label: 'Asia/Kolkata (IST +5:30) - India', value: 'Asia/Kolkata' },
@@ -98,79 +120,31 @@ const COMMON_TIMEZONES = [
   { label: 'Australia/Sydney (AEST/AEDT)', value: 'Australia/Sydney' },
 ];
 
-const PLANS = [
-  {
-    slug: 'free',
-    name: 'Starter',
-    monthlyPrice: 0,
-    yearlyPrice: 0,
-    desc: 'Perfect for creators getting started with social publishing',
-    features: [
-      '1 Workspace',
-      '3 Social Accounts',
-      '500 AI Credits / month',
-      '1 GB Media Storage',
-      'Standard Calendar Publishing',
-    ],
-    badge: 'Forever Free',
-    isPopular: false,
-  },
-  {
-    slug: 'pro',
-    name: 'Professional',
-    monthlyPrice: 3999,
-    yearlyPrice: 39990,
-    desc: 'For active creators & brands seeking AI automation and growth',
-    features: [
-      '10 Workspaces',
-      '25 Social Accounts',
-      '5,000 AI Credits / month',
-      '10 GB Media Storage',
-      'Unified Social Inbox',
-      'Live Social Listening & Alerts',
-      'Team & Client Approvals',
-    ],
-    badge: 'Most Popular 🔥',
-    isPopular: true,
-  },
-  {
-    slug: 'business',
-    name: 'Business',
-    monthlyPrice: 9999,
-    yearlyPrice: 99990,
-    desc: 'For high-growth brands & marketing agencies managing scale',
-    features: [
-      '100 Workspaces',
-      '100 Social Accounts',
-      '25,000 AI Credits / month',
-      '100 GB Cloud Storage',
-      'Custom BI & Audience Reports',
-      'Priority 24/7 SLA Support',
-    ],
-    badge: 'Agencies & Scale',
-    isPopular: false,
-  },
-  {
-    slug: 'enterprise',
-    name: 'Enterprise',
-    monthlyPrice: 24999,
-    yearlyPrice: 249990,
-    desc: 'Custom security, SAML SSO, and dedicated success manager',
-    features: [
-      '1,000 Workspaces',
-      '500 Social Accounts',
-      '100,000 AI Credits / month',
-      '1 TB Storage',
-      'Audit Logs Export',
-      'SCIM 2.0 & SAML SSO',
-      'Dedicated Account Manager',
-    ],
-    badge: 'Enterprise Security',
-    isPopular: false,
-  },
-];
+// Marketing copy only. Names, prices, limits and feature bullets come from the shared
+// plan catalog in @voxera/constants so what we sell matches what the API enforces.
+const PLAN_COPY: Record<string, { desc: string; badge: string; isPopular: boolean }> = {
+  free: { desc: 'Perfect for creators getting started with social publishing', badge: 'Forever Free', isPopular: false },
+  pro: { desc: 'For active creators & brands seeking AI automation and growth', badge: 'Most Popular', isPopular: true },
+  business: { desc: 'For high-growth brands & marketing agencies managing scale', badge: 'Agencies', isPopular: false },
+  enterprise: { desc: 'Custom security, SAML SSO, and dedicated success manager', badge: 'Enterprise', isPopular: false },
+};
+
+const PLANS = getPppPricingForCountry('IN', 'INR').plans.map((plan) => ({
+  slug: plan.slug,
+  name: plan.name,
+  monthlyPrice: plan.priceMonthly,
+  yearlyPrice: plan.priceYearly,
+  features: plan.features,
+  ...(PLAN_COPY[plan.slug] ?? { desc: '', badge: '', isPopular: false }),
+}));
+
+// Real saving of yearly billing, e.g. 10x monthly = 17%. Never hardcode this.
+const YEARLY_SAVINGS_PERCENT = Math.max(
+  ...PLANS.filter((plan) => plan.monthlyPrice > 0).map((plan) => yearlySavingsPercent(plan.monthlyPrice, plan.yearlyPrice))
+);
 
 export default function OnboardingPage() {
+  const { t } = useI18n();
   const router = useRouter();
   const { user, setUser, status, isInitialized } = useAuthStore();
   const {
@@ -205,6 +179,18 @@ export default function OnboardingPage() {
   // Connected accounts for Step 4
   const [connectedAccounts, setConnectedAccounts] = React.useState<any[]>([]);
   const [connectingProvider, setConnectingProvider] = React.useState<string | null>(null);
+  const [pageNotice, setPageNotice] = React.useState<{ tone: 'error' | 'success'; text: string } | null>(null);
+  const [connectError, setConnectError] = React.useState<string | null>(null);
+  const { data: providerResponse, isError: providersFailed } = useSocialProviders();
+  const channels = React.useMemo<ProviderInfo[]>(() => {
+    const raw = (Array.isArray(providerResponse) ? providerResponse : (providerResponse as any)?.providers || []) as ProviderInfo[];
+    const ids = new Set(raw.map((item) => item.provider));
+    // Facebook and Instagram have their own flows; hide the combined legacy "meta" entry.
+    const list = raw.filter((item) => !(item.provider === 'meta' && ids.has('facebook') && ids.has('instagram')));
+    // Networks you can connect right now first.
+    return [...list].sort((a, b) => Number(b.isConfigured) - Number(a.isConfigured));
+  }, [providerResponse]);
+  const availableCount = channels.filter((item) => item.isConfigured).length;
 
   // Load Razorpay Checkout SDK dynamically
   React.useEffect(() => {
@@ -298,7 +284,7 @@ export default function OnboardingPage() {
       if (res?.user) setUser(res.user);
       setCurrentStep(2);
     } catch (err: any) {
-      alert(err?.message || 'Failed to save details. Moving to next step.');
+      setPageNotice({ tone: 'error', text: err?.message || "We couldn't save your answers, but you can continue." });
       setCurrentStep(2);
     } finally {
       setIsSubmitting(false);
@@ -329,7 +315,7 @@ export default function OnboardingPage() {
 
       setCurrentStep(3);
     } catch (err: any) {
-      alert(err?.message || 'Failed to save workspace settings.');
+      setPageNotice({ tone: 'error', text: err?.message || "We couldn't save your workspace settings." });
       setCurrentStep(3);
     } finally {
       setIsSubmitting(false);
@@ -372,9 +358,12 @@ export default function OnboardingPage() {
       });
 
       if (window.Razorpay && checkoutSession.razorpayOrderId) {
+        if (!checkoutSession.keyId) {
+          throw new Error('Razorpay is not configured.');
+        }
         const targetPlan = PLANS.find((p) => p.slug === planSlug) || PLANS[1];
         const options = {
-          key: checkoutSession.keyId || 'rzp_test_mock',
+          key: checkoutSession.keyId,
           amount: checkoutSession.amount,
           currency: checkoutSession.currency || 'INR',
           name: 'Voxera Platform',
@@ -398,10 +387,10 @@ export default function OnboardingPage() {
               });
               if (res?.user) setUser(res.user);
 
-              alert('🎉 Payment successful! Your plan is now activated.');
+              setPageNotice({ tone: 'success', text: 'Payment successful. Your plan is now active.' });
               setCurrentStep(4);
             } catch (err: any) {
-              alert(err.message || 'Payment verification failed');
+              setPageNotice({ tone: 'error', text: err.message || "We couldn't confirm your payment yet. If money left your account, contact support and we'll sort it out." });
             }
           },
           prefill: {
@@ -415,28 +404,32 @@ export default function OnboardingPage() {
 
         const rzp = new window.Razorpay(options);
         rzp.open();
-      } else {
-        // Fallback if Razorpay order ID is simulated or sandbox
+      } else if (planSlug === 'free') {
         const res = await authApi.updateOnboarding({
           step: 4,
-          selectedPlan: planSlug as any,
+          selectedPlan: 'free' as any,
           billingInterval,
           currency,
         });
         if (res?.user) setUser(res.user);
         setCurrentStep(4);
+      } else {
+        throw new Error('Checkout did not return a payment order. The plan was not activated.');
       }
     } catch (err: any) {
-      alert(err?.response?.data?.error?.message || err?.message || 'Could not initiate Razorpay checkout');
-      // Graceful fallback to step 4
-      setCurrentStep(4);
+      setPageNotice({ tone: 'error', text: err?.message || "We couldn't open checkout. Please try again." });
     } finally {
       setIsProcessingPayment(false);
     }
   };
 
   const handleConnectProvider = async (provider: string) => {
+    if (SETUP_ON_CHANNELS_PAGE.has(provider)) {
+      router.push(`/social?connect=${provider}`);
+      return;
+    }
     try {
+      setConnectError(null);
       setConnectingProvider(provider);
       const res = await socialApi.initiateConnect(provider);
       if (res?.authorizationUrl) {
@@ -445,7 +438,7 @@ export default function OnboardingPage() {
         throw new Error('No authorization URL returned');
       }
     } catch (err: any) {
-      alert(err?.response?.data?.error?.message || err?.message || `Failed to initiate ${provider} OAuth`);
+      setConnectError(err?.message || `Couldn't start connecting ${provider}. Please try again.`);
       setConnectingProvider(null);
     }
   };
@@ -503,7 +496,7 @@ export default function OnboardingPage() {
             </div>
             <div>
               <span className="font-extrabold text-lg tracking-tight bg-gradient-to-r from-slate-900 to-slate-700 dark:from-white dark:to-slate-300 bg-clip-text text-transparent">
-                Voxera
+                {'Voxera'}
               </span>
               <span className="hidden sm:inline-block ml-2 text-xs font-semibold px-2 py-0.5 rounded-full bg-primary-100 text-primary-700 dark:bg-primary-950 dark:text-primary-300">
                 🇮🇳 India-First Platform
@@ -519,7 +512,7 @@ export default function OnboardingPage() {
               disabled={isSubmitting || isProcessingPayment}
               className="text-xs text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white"
             >
-              Skip Setup →
+              <T k="ui.onboarding.skipSetup" />
             </Button>
           </div>
         </div>
@@ -574,15 +567,31 @@ export default function OnboardingPage() {
           </div>
         </div>
 
+        {pageNotice && (
+          <div
+            role={pageNotice.tone === 'error' ? 'alert' : 'status'}
+            className={`mb-4 flex items-start justify-between gap-3 rounded-xl border px-4 py-3 text-sm ${
+              pageNotice.tone === 'error'
+                ? 'border-rose-200 bg-rose-50 text-rose-700 dark:border-rose-900/50 dark:bg-rose-950/40 dark:text-rose-300'
+                : 'border-emerald-200 bg-emerald-50 text-emerald-800 dark:border-emerald-900/50 dark:bg-emerald-950/40 dark:text-emerald-300'
+            }`}
+          >
+            <span>{pageNotice.text}</span>
+            <button type="button" aria-label={t('feedback.dismiss')} className="opacity-60 hover:opacity-100" onClick={() => setPageNotice(null)}>
+              ×
+            </button>
+          </div>
+        )}
+
         {/* STEP 1: Role & Goals */}
         {currentStep === 1 && (
           <div className="bg-white/90 dark:bg-slate-900/90 rounded-3xl border border-slate-200/90 dark:border-slate-800/90 p-6 sm:p-10 shadow-xl shadow-slate-200/40 dark:shadow-none backdrop-blur-sm">
             <div className="mb-6 text-center sm:text-left">
               <h2 className="text-2xl sm:text-3xl font-semibold tracking-tight text-slate-900 dark:text-white">
-                Tell us about how you manage social media
+                <T k="ui.onboarding.tellUsAboutHowYou" />
               </h2>
               <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
-                We will tailor your workspace, AI templates, and publishing presets to your workflow.
+                <T k="ui.onboarding.weWillTailorYourWorkspace" />
               </p>
             </div>
 
@@ -590,7 +599,7 @@ export default function OnboardingPage() {
               {/* Persona Cards */}
               <div className="space-y-3">
                 <label className="text-xs font-bold uppercase tracking-wider text-slate-500">
-                  Which best describes you?
+                  <T k="ui.onboarding.whichBestDescribesYou" />
                 </label>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                   {ROLES.map((role) => {
@@ -646,7 +655,7 @@ export default function OnboardingPage() {
               {/* Primary Goals */}
               <div className="space-y-3">
                 <label className="text-xs font-bold uppercase tracking-wider text-slate-500">
-                  What are your main goals with Voxera? (Select all that apply)
+                  <T k="ui.onboarding.whatAreYourMainGoals" />
                 </label>
                 <div className="flex flex-wrap gap-2.5">
                   {GOAL_OPTIONS.map((goal) => {
@@ -678,7 +687,7 @@ export default function OnboardingPage() {
                   disabled={isSubmitting}
                   className="text-xs text-slate-500"
                 >
-                  Skip for now
+                  <T k="ui.onboarding.skipForNow" />
                 </Button>
                 <Button
                   type="submit"
@@ -698,10 +707,10 @@ export default function OnboardingPage() {
           <div className="bg-white/90 dark:bg-slate-900/90 rounded-3xl border border-slate-200/90 dark:border-slate-800/90 p-6 sm:p-10 shadow-xl shadow-slate-200/40 dark:shadow-none backdrop-blur-sm">
             <div className="mb-6 text-center sm:text-left">
               <h2 className="text-2xl sm:text-3xl font-semibold tracking-tight text-slate-900 dark:text-white">
-                Configure your Brand & Default Workspace
+                <T k="ui.onboarding.configureYourBrandDefaultWorkspace" />
               </h2>
               <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
-                Workspaces isolate social channels, media libraries, team approvals, and publishing schedules.
+                <T k="ui.onboarding.workspacesIsolateSocialChannelsMedia" />
               </p>
             </div>
 
@@ -709,38 +718,38 @@ export default function OnboardingPage() {
               <div className="space-y-4">
                 <div>
                   <label className="block text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-400 mb-1.5">
-                    Brand / Organization Name
+                    <T k="ui.onboarding.brandOrganizationName" />
                   </label>
                   <Input
                     type="text"
                     required
                     value={orgName}
                     onChange={(e) => setOrgName(e.target.value)}
-                    placeholder="e.g. Acme Media or Alex Studio"
+                    placeholder={t('ui.onboarding.eGAcmeMediaOr')}
                     className="w-full text-base font-semibold"
                   />
                   <span className="text-[11px] text-slate-400 mt-1 block">
-                    This is your overarching entity for billing, memberships, and analytics.
+                    <T k="ui.onboarding.thisIsYourOverarchingEntity" />
                   </span>
                 </div>
 
                 <div>
                   <label className="block text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-400 mb-1.5">
-                    Workspace Name
+                    <T k="ui.workspacesWorkspaceIdSettings.workspaceName" />
                   </label>
                   <Input
                     type="text"
                     required
                     value={workspaceName}
                     onChange={(e) => setWorkspaceName(e.target.value)}
-                    placeholder="e.g. General or Main Channels"
+                    placeholder={t('ui.onboarding.eGGeneralOrMain')}
                     className="w-full text-base font-semibold"
                   />
                 </div>
 
                 <div>
                   <label className="block text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-400 mb-1.5">
-                    Primary Timezone for Scheduling
+                    <T k="ui.onboarding.primaryTimezoneForScheduling" />
                   </label>
                   <select
                     value={timezone}
@@ -754,7 +763,7 @@ export default function OnboardingPage() {
                     ))}
                   </select>
                   <span className="text-[11px] text-slate-400 mt-1 block">
-                    Your scheduled posts and calendar slots will synchronize to this timezone.
+                    <T k="ui.onboarding.yourScheduledPostsAndCalendar" />
                   </span>
                 </div>
               </div>
@@ -792,10 +801,10 @@ export default function OnboardingPage() {
                   <span>🇮🇳 India-First Pricing &amp; Razorpay UPI</span>
                 </div>
                 <h2 className="text-2xl sm:text-3xl font-semibold tracking-tight text-slate-900 dark:text-white">
-                  Choose the right plan for your brand
+                  <T k="ui.onboarding.chooseTheRightPlanFor" />
                 </h2>
                 <p className="mt-1 text-xs sm:text-sm text-slate-500 dark:text-slate-400">
-                  All user capabilities, AI limits, and workspace quotas are determined by your chosen plan.
+                  <T k="ui.onboarding.allUserCapabilitiesAiLimits" />
                 </p>
               </div>
 
@@ -810,7 +819,7 @@ export default function OnboardingPage() {
                       : 'text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white'
                   }`}
                 >
-                  Monthly
+                  <T k="ui.settingsBilling.monthly" />
                 </button>
                 <button
                   type="button"
@@ -821,9 +830,9 @@ export default function OnboardingPage() {
                       : 'text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white'
                   }`}
                 >
-                  <span>Yearly</span>
+                  <span><T k="ui.onboarding.yearly" /></span>
                   <span className="text-[10px] font-black px-1.5 py-0.5 rounded-full bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300">
-                    -20%
+                    -{YEARLY_SAVINGS_PERCENT}%
                   </span>
                 </button>
               </div>
@@ -877,13 +886,13 @@ export default function OnboardingPage() {
                       <div className="mt-3 mb-4 pb-3 border-b border-slate-200 dark:border-slate-800">
                         <div className="flex items-baseline gap-1">
                           <span className="text-2xl font-black text-slate-900 dark:text-white">
-                            {price === 0 ? '₹0' : `₹${price.toLocaleString()}`}
+                            {price === 0 ? '₹0' : `₹${fmt.number(price)}`}
                           </span>
                           <span className="text-xs text-slate-400">/mo</span>
                         </div>
                         {billingInterval === 'yearly' && plan.yearlyPrice > 0 && (
                           <span className="text-[10px] text-emerald-600 dark:text-emerald-400 font-bold block mt-0.5">
-                            Billed ₹{plan.yearlyPrice.toLocaleString()} annually (Save 20%)
+                            Billed ₹{fmt.number(plan.yearlyPrice)} annually (Save {yearlySavingsPercent(plan.monthlyPrice, plan.yearlyPrice)}%)
                           </span>
                         )}
                       </div>
@@ -912,7 +921,7 @@ export default function OnboardingPage() {
                           }}
                           className="w-full font-bold text-xs"
                         >
-                          Choose Starter (Free)
+                          <T k="ui.onboarding.chooseStarterFree" />
                         </Button>
                       ) : (
                         <Button
@@ -944,7 +953,7 @@ export default function OnboardingPage() {
               <div className="flex items-center gap-2">
                 <span className="text-base">🛡️</span>
                 <span>
-                  Razorpay Secured Payments: Supports <strong>UPI (GPay, PhonePe, Paytm)</strong>, NetBanking, Debit &amp; Credit Cards, and GST Invoicing.
+                  <T k="ui.onboarding.razorpaySecuredPaymentsSupports" />{' '}<strong><T k="ui.onboarding.upiGpayPhonepePaytm" /></strong>, NetBanking, Debit &amp; Credit Cards, and GST Invoicing.
                 </span>
               </div>
               <button
@@ -952,7 +961,7 @@ export default function OnboardingPage() {
                 onClick={() => handleSelectPlanAndCheckout('free')}
                 className="text-xs font-semibold text-primary-600 dark:text-primary-400 hover:underline shrink-0 text-left sm:text-right"
               >
-                Continue with Free Plan (Skip Payment) →
+                <T k="ui.onboarding.continueWithFreePlanSkip" />
               </button>
             </div>
 
@@ -984,80 +993,84 @@ export default function OnboardingPage() {
         {currentStep === 4 && (
           <div className="bg-white/90 dark:bg-slate-900/90 rounded-3xl border border-slate-200/90 dark:border-slate-800/90 p-6 sm:p-10 shadow-xl shadow-slate-200/40 dark:shadow-none backdrop-blur-sm">
             <div className="mb-6 text-center sm:text-left">
-              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 dark:text-emerald-400 text-xs font-bold mb-2">
-                <span>⚡ Live OAuth Ready</span>
-              </div>
+              {channels.length > 0 && (
+                <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 text-xs font-bold mb-2">
+                  <span>
+                    {availableCount} of {channels.length} networks available
+                  </span>
+                </div>
+              )}
               <h2 className="text-2xl sm:text-3xl font-semibold tracking-tight text-slate-900 dark:text-white">
-                Connect your Social Accounts
+                <T k="ui.onboarding.connectYourSocialAccounts" />
               </h2>
               <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
-                Link your active YouTube channel or social profiles to schedule posts and collect metrics.
+                <T k="ui.onboarding.linkYourSocialProfilesTo" />
               </p>
             </div>
 
+            {connectError && (
+              <p role="alert" className="mb-4 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-700 dark:border-rose-900/50 dark:bg-rose-950/40 dark:text-rose-300">
+                {connectError}
+              </p>
+            )}
+            {providersFailed && (
+              <p role="alert" className="mb-4 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-700 dark:border-rose-900/50 dark:bg-rose-950/40 dark:text-rose-300">
+                <T k="ui.onboarding.weCouldnAposTLoad" />
+              </p>
+            )}
+
             {/* Channels Grid */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 mb-8">
-              {CHANNELS.map((ch) => {
+              {channels.map((ch) => {
                 const connectedAcc = connectedAccounts.find(
-                  (a) => a.provider?.toLowerCase() === ch.id.toLowerCase()
+                  (a) => a.provider?.toLowerCase() === ch.provider.toLowerCase()
                 );
                 const isConnected = Boolean(connectedAcc);
-                const isYouTube = ch.id === 'youtube';
+                const needsSetup = SETUP_ON_CHANNELS_PAGE.has(ch.provider);
 
                 return (
                   <div
-                    key={ch.id}
+                    key={ch.provider}
                     className={`p-4 rounded-2xl border transition-all flex items-center justify-between ${
                       isConnected
                         ? 'border-emerald-500 bg-emerald-50/30 dark:bg-emerald-950/20'
                         : 'border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/30'
-                    }`}
+                    } ${!ch.isConfigured && !isConnected ? 'opacity-60' : ''}`}
                   >
-                    <div className="flex items-center gap-3">
-                      <div className={`h-10 w-10 rounded-xl flex items-center justify-center font-black ${ch.color}`}>
-                        {ch.name.charAt(0)}
+                    <div className="flex items-center gap-3 min-w-0">
+                      <div className={`h-10 w-10 shrink-0 rounded-xl flex items-center justify-center font-black ${CHANNEL_COLORS[ch.provider] || 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-200'}`}>
+                        {ch.displayName.charAt(0)}
                       </div>
-                      <div>
-                        <div className="flex items-center gap-2">
-                          <h4 className="text-sm font-bold text-slate-900 dark:text-white">
-                            {ch.name}
-                          </h4>
-                          {isYouTube && (
-                            <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-red-100 text-red-700 dark:bg-red-950 dark:text-red-300">
-                              Active
-                            </span>
-                          )}
-                        </div>
-                        <p className="text-xs text-slate-500 dark:text-slate-400">
+                      <div className="min-w-0">
+                        <h4 className="truncate text-sm font-bold text-slate-900 dark:text-white">{ch.displayName}</h4>
+                        <p className="truncate text-xs text-slate-500 dark:text-slate-400">
                           {isConnected
                             ? connectedAcc.displayName || `@${connectedAcc.username}` || 'Connected'
-                            : isYouTube
-                            ? 'Ready for instant 1-click connect'
-                            : 'Connect via OAuth'}
+                            : !ch.isConfigured
+                            ? 'Not available yet'
+                            : needsSetup
+                            ? 'Needs a few details to connect'
+                            : 'Sign in to connect'}
                         </p>
                       </div>
                     </div>
 
-                    <div>
+                    <div className="shrink-0">
                       {isConnected ? (
                         <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-emerald-100 text-emerald-800 dark:bg-emerald-900/50 dark:text-emerald-300 text-xs font-bold">
-                          <span>✓</span> Connected
+                          <span>✓</span>{' '}<T k="ui.onboarding.connected" />
                         </span>
-                      ) : (
+                      ) : ch.isConfigured ? (
                         <Button
                           variant="outline"
                           size="sm"
-                          disabled={connectingProvider === ch.id}
-                          onClick={() => handleConnectProvider(ch.id)}
+                          disabled={connectingProvider === ch.provider}
+                          onClick={() => handleConnectProvider(ch.provider)}
                           className="font-bold text-xs shadow-xs"
                         >
-                          {connectingProvider === ch.id ? (
-                            <Spinner size="xs" />
-                          ) : (
-                            'Connect +'
-                          )}
+                          {connectingProvider === ch.provider ? <Spinner size="xs" /> : needsSetup ? 'Set up' : 'Connect'}
                         </Button>
-                      )}
+                      ) : null}
                     </div>
                   </div>
                 );
@@ -1096,10 +1109,10 @@ export default function OnboardingPage() {
                 🚀
               </div>
               <h2 className="text-2xl sm:text-3xl font-semibold tracking-tight text-slate-900 dark:text-white">
-                You are all set to grow with Voxera!
+                <T k="ui.onboarding.youAreAllSetTo" />
               </h2>
               <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
-                Your workspace and plan limits are active. Choose your starting point below or jump directly to your main command center.
+                <T k="ui.onboarding.yourWorkspaceAndPlanLimits" />
               </p>
             </div>
 
@@ -1114,14 +1127,14 @@ export default function OnboardingPage() {
                     🪄
                   </div>
                   <h4 className="text-sm font-bold text-slate-900 dark:text-white group-hover:text-primary-600 dark:group-hover:text-primary-400">
-                    Draft First Post with AI
+                    <T k="ui.onboarding.draftFirstPostWithAi" />
                   </h4>
                   <p className="mt-1 text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
-                    Generate engaging captions, hashtags &amp; media ideas tailored to your channels in seconds.
+                    <T k="ui.onboarding.generateEngagingCaptionsHashtagsAmp" />
                   </p>
                 </div>
                 <div className="mt-4 text-xs font-bold text-primary-600 dark:text-primary-400 flex items-center gap-1">
-                  Start with AI →
+                  <T k="ui.onboarding.startWithAi" />
                 </div>
               </div>
 
@@ -1134,14 +1147,14 @@ export default function OnboardingPage() {
                     📅
                   </div>
                   <h4 className="text-sm font-bold text-slate-900 dark:text-white">
-                    Publishing Calendar
+                    <T k="ui.onboarding.publishingCalendar" />
                   </h4>
                   <p className="mt-1 text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
-                    View interactive weekly and monthly schedule grids to organize your upcoming pipeline.
+                    <T k="ui.onboarding.viewInteractiveWeeklyAndMonthly" />
                   </p>
                 </div>
                 <div className="mt-4 text-xs font-bold text-slate-700 dark:text-slate-300 flex items-center gap-1">
-                  Open Calendar →
+                  <T k="ui.home.openCalendar" />
                 </div>
               </div>
 
@@ -1154,14 +1167,14 @@ export default function OnboardingPage() {
                     📊
                   </div>
                   <h4 className="text-sm font-bold text-slate-900 dark:text-white">
-                    Dashboard Overview
+                    <T k="ui.onboarding.dashboardOverview" />
                   </h4>
                   <p className="mt-1 text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
-                    Track unified analytics, real-time activity timelines, and getting-started milestones.
+                    <T k="ui.onboarding.trackUnifiedAnalyticsRealTime" />
                   </p>
                 </div>
                 <div className="mt-4 text-xs font-bold text-slate-700 dark:text-slate-300 flex items-center gap-1">
-                  Go to Home →
+                  <T k="ui.onboarding.goToHome" />
                 </div>
               </div>
             </div>

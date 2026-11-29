@@ -1,8 +1,8 @@
-import { OrganizationSecurityPolicyModel } from '../../database/models/organization-security-policy.model';
-import { DataResidencyPolicyModel } from '../../database/models/data-residency-policy.model';
-import { SessionModel } from '../../database/models/session.model';
-import { OrganizationMembershipModel } from '../../database/models/organization-membership.model';
-import { AuditLogModel } from '../../database/models/audit-log.model';
+import { OrganizationSecurityPolicyModel } from '@voxera/db/models/organization-security-policy.model';
+import { DataResidencyPolicyModel } from '@voxera/db/models/data-residency-policy.model';
+import { SessionModel } from '@voxera/db/models/session.model';
+import { OrganizationMembershipModel } from '@voxera/db/models/organization-membership.model';
+import { AuditLogModel } from '@voxera/db/models/audit-log.model';
 import { RegionResolver } from '@voxera/platform';
 
 export class SecurityPolicyService {

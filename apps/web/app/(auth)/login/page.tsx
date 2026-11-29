@@ -1,5 +1,6 @@
 'use client';
 
+import { T } from '@/components/i18n/t';
 import * as React from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -7,12 +8,16 @@ import { useAuthStore } from '../../../lib/auth/auth-store';
 import { authApi } from '../../../lib/api/auth';
 import { Button, Input } from '@voxera/ui';
 import { AuthShell } from '../../../components/layout/auth-shell';
+import { useI18n } from '../../../lib/i18n/provider';
 
 export default function LoginPage() {
   const router = useRouter();
   const { login } = useAuthStore();
+  const { t } = useI18n();
   const [email, setEmail] = React.useState('');
   const [password, setPassword] = React.useState('');
+  const [orgSlug, setOrgSlug] = React.useState('');
+  const [showSso, setShowSso] = React.useState(false);
   const [isLoading, setIsLoading] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
 
@@ -24,9 +29,10 @@ export default function LoginPage() {
     try {
       const response = await authApi.login({ email, password });
       login(response.user, response.accessToken);
-      router.push('/home');
+      const landing = typeof window !== 'undefined' ? window.localStorage.getItem('voxera_landing') : null;
+      router.push(landing === '/calendar' || landing === '/planner' || landing === '/inbox' ? landing : '/home');
     } catch (err: any) {
-      setError(err.message || 'Invalid email or password');
+      setError(err.message || t('auth.invalid'));
     } finally {
       setIsLoading(false);
     }
@@ -34,13 +40,13 @@ export default function LoginPage() {
 
   return (
     <AuthShell
-      title="Welcome back"
-      subtitle="Sign in to continue to your workspace."
+      title={t('auth.welcome')}
+      subtitle={t('auth.signInSubtitle')}
       footer={
         <p className="text-center text-sm text-slate-500 dark:text-slate-400">
-          Don&apos;t have an account?{' '}
+          {t('auth.noAccount')}{' '}
           <Link href="/register" className="font-semibold text-indigo-600 hover:text-indigo-500 dark:text-indigo-400">
-            Create one
+            {t('auth.createOne')}
           </Link>
         </p>
       }
@@ -52,15 +58,15 @@ export default function LoginPage() {
           </div>
         )}
         <Input
-          label="Email"
+          label={t('auth.email')}
           type="email"
-          placeholder="you@company.com"
+          placeholder={t('ui.forgotPassword.youCompanyCom')}
           required
           value={email}
           onChange={(e) => setEmail(e.target.value)}
         />
         <Input
-          label="Password"
+          label={t('auth.password')}
           type="password"
           placeholder="••••••••"
           required
@@ -69,12 +75,45 @@ export default function LoginPage() {
         />
         <div className="flex justify-end">
           <Link href="/forgot-password" className="text-xs font-medium text-indigo-600 hover:text-indigo-500 dark:text-indigo-400">
-            Forgot password?
+            {t('auth.forgot')}
           </Link>
         </div>
         <Button type="submit" variant="default" size="md" className="w-full" isLoading={isLoading}>
-          Sign in
+          {t('auth.signIn')}
         </Button>
+        <div className="pt-2">
+          {showSso ? (
+            <div className="space-y-3">
+              <Input
+                label={t('ui.login.organizationSlug')}
+                placeholder={t('ui.login.acme')}
+                value={orgSlug}
+                onChange={(e) => setOrgSlug(e.target.value)}
+              />
+              <Button
+                type="button"
+                variant="outline"
+                size="md"
+                className="w-full"
+                onClick={() => {
+                  const slug = orgSlug.trim();
+                  if (!slug) {
+                    setError('Enter the organization slug for SSO.');
+                    return;
+                  }
+                  const base = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000';
+                  window.location.href = `${base}/api/v1/enterprise/sso/login/${encodeURIComponent(slug)}`;
+                }}
+              >
+                <T k="ui.login.continueWithSso" />
+              </Button>
+            </div>
+          ) : (
+            <Button type="button" variant="outline" size="md" className="w-full" onClick={() => setShowSso(true)}>
+              <T k="ui.login.continueWithSso" />
+            </Button>
+          )}
+        </div>
       </form>
     </AuthShell>
   );

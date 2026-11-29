@@ -1,6 +1,6 @@
 import { Request, Response, NextFunction } from 'express';
 import { tokenService } from '../token.service';
-import { UserModel } from '../../../database/models/user.model';
+import { UserModel } from '@voxera/db/models/user.model';
 import { UnauthorizedError } from '../../../common/errors/unauthorized-error';
 import { ForbiddenError } from '../../../common/errors/forbidden-error';
 
@@ -49,6 +49,10 @@ export async function authenticate(
       onboardingStep: user.onboardingStep ?? 1,
       onboardingMetadata: user.onboardingMetadata,
       checklistDismissed: user.checklistDismissed ?? false,
+      locale: user.locale || 'en',
+      timezone: user.timezone || 'UTC',
+      theme: user.theme || 'system',
+      density: user.density || 'comfortable',
     };
     req.sessionId = payload.sessionId;
 

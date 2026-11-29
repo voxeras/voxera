@@ -1,4 +1,4 @@
-import { AnalyticsAnomalyModel } from '../../database/models/analytics-anomaly.model';
+import { AnalyticsAnomalyModel } from '@voxera/db/models/analytics-anomaly.model';
 import { AnomalySeverity, AnomalyStatus } from '@voxera/types';
 import { NotFoundError } from '../../common/errors';
 

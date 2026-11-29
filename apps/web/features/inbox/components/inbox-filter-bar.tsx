@@ -1,5 +1,6 @@
 'use client';
 
+import { useI18n } from '@/lib/i18n/provider';
 import * as React from 'react';
 import { Select, SearchInput } from '@voxera/ui';
 
@@ -24,10 +25,11 @@ export function InboxFilterBar({
   search,
   onSearchChange,
 }: InboxFilterBarProps) {
+  const { t } = useI18n();
   return (
     <div className="flex flex-wrap items-center gap-2.5 border-b border-slate-200 bg-white p-3 dark:border-slate-800 dark:bg-slate-900">
       <SearchInput
-        placeholder="Filter conversations..."
+        placeholder={t('ui.inboxFilterBar.filterConversations')}
         value={search}
         onChange={onSearchChange}
         onClear={() => onSearchChange('')}

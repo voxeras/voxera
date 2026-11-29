@@ -1,7 +1,7 @@
-import { ContentItemModel } from '../../database/models/content-item.model';
-import { PublicationModel } from '../../database/models/publication.model';
-import { MediaAssetModel } from '../../database/models/media-asset.model';
-import { SocialConversationModel } from '../../database/models/social-conversation.model';
+import { ContentItemModel } from '@voxera/db/models/content-item.model';
+import { PublicationModel } from '@voxera/db/models/publication.model';
+import { MediaAssetModel } from '@voxera/db/models/media-asset.model';
+import { SocialConversationModel } from '@voxera/db/models/social-conversation.model';
 import { defaultSearchProvider, SearchQuery, SearchResult } from '@voxera/search';
 
 export interface SearchResultItem {

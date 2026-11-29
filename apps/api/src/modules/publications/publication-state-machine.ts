@@ -1,6 +1,6 @@
-import { IPublicationDocument } from '../../database/models/publication.model';
-import { PublicationStatusHistoryModel } from '../../database/models/publication-status-history.model';
-import { OutboxEventModel } from '../../database/models/outbox-event.model';
+import { IPublicationDocument } from '@voxera/db/models/publication.model';
+import { PublicationStatusHistoryModel } from '@voxera/db/models/publication-status-history.model';
+import { OutboxEventModel } from '@voxera/db/models/outbox-event.model';
 import { ConflictError } from '../../common/errors/conflict-error';
 import {
   isValidPublicationStatusTransition,

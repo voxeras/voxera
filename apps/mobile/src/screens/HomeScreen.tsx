@@ -1,224 +1,243 @@
-import React, { useState } from 'react';
-import {
-  View,
-  Text,
-  StyleSheet,
-  TouchableOpacity,
-  ScrollView,
-  Alert,
-} from 'react-native';
-import { apiClient } from '../services/api';
+import React, { useCallback, useState } from 'react';
+import { Pressable, Text, View, Alert } from 'react-native';
+import { desk, idOf, rows, textOf } from '../services/desk';
+import { useSession } from '../session';
+import { Button, Card, Empty, ErrorText, KpiCard, ListBody, Loading, Screen, color, t, SectionLabel } from '../ui';
 
-export const HomeScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
-  const [killSwitchActive, setKillSwitchActive] = useState(false);
-  const [loading, setLoading] = useState(false);
+interface NeedsGroup {
+  title: string;
+  screen: string;
+  items: Array<{ id: string; label: string }>;
+}
 
-  const handleToggleKillSwitch = () => {
-    if (!killSwitchActive) {
-      Alert.alert(
-        '🚨 Trigger Emergency Kill-Switch?',
-        'This will immediately pause all scheduled posts across all brand accounts and workspaces.',
-        [
-          { text: 'Cancel', style: 'cancel' },
-          {
-            text: 'Pause All Posts',
-            style: 'destructive',
-            onPress: async () => {
-              setLoading(true);
-              try {
-                await apiClient.emergencyPauseAll();
-                setKillSwitchActive(true);
-                Alert.alert('Publishing Paused', 'All scheduled publications have been halted.');
-              } catch {
-                Alert.alert('Error', 'Failed to activate kill switch.');
-              } finally {
-                setLoading(false);
-              }
-            },
-          },
-        ]
+function greeting() {
+  const hour = new Date().getHours();
+  if (hour < 12) return t('home.morning');
+  if (hour < 18) return t('home.afternoon');
+  return t('home.evening');
+}
+
+export function HomeScreen({ onOpen }: { onOpen: (screen: string, extra?: { id?: string }) => void }) {
+  const { user, workspace } = useSession();
+  const [groups, setGroups] = useState<NeedsGroup[]>([]);
+  const [counts, setCounts] = useState<Array<{ label: string; value: number; screen: string; danger?: boolean }>>([]);
+  const [upcoming, setUpcoming] = useState<any[]>([]);
+  const [paused, setPaused] = useState(0);
+  const [error, setError] = useState<string | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [busy, setBusy] = useState(false);
+
+  const load = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const [content, publications, approvals, accounts, inbox] = await Promise.all([
+        desk.get('/api/v1/content').then(rows).catch(() => []),
+        desk.get('/api/v1/publications').then(rows).catch(() => []),
+        desk.get('/api/v1/approvals/requests', { status: 'pending' }).then(rows).catch(() => []),
+        desk.get('/api/v1/social/accounts').then(rows).catch(() => []),
+        desk.get('/api/v1/inbox/conversations').then(rows).catch(() => null),
+      ]);
+      const now = new Date();
+      const end = new Date();
+      end.setHours(23, 59, 59, 999);
+      const dayAgo = now.getTime() - 24 * 60 * 60 * 1000;
+      const scheduledToday = publications.filter((item) => {
+        if (item.status !== 'scheduled' || !item.scheduledAtUtc) return false;
+        const when = new Date(item.scheduledAtUtc);
+        return when >= now && when <= end;
+      });
+      const failed = publications.filter((item) => item.status === 'failed');
+      const drafts = content.filter((item) => item.status === 'draft');
+      const pending = approvals.filter((item) => item.status === 'pending' || !item.status);
+      const overdue = inbox
+        ? inbox
+            .filter((item) => {
+              if (item.status !== 'open' && item.status !== 'pending') return false;
+              if (!item.dueAt) return false;
+              const due = new Date(item.dueAt);
+              return !Number.isNaN(due.getTime()) && due.getTime() < now.getTime();
+            })
+            .slice(0, 5)
+            .map((item) => ({ id: idOf(item), label: item.customer?.name || textOf(item) || t('home.inboxThread') }))
+        : [];
+      const waiting = pending
+        .filter((item) => {
+          const requested = new Date(item.requestedAt || '');
+          return !Number.isNaN(requested.getTime()) && requested.getTime() <= dayAgo;
+        })
+        .slice(0, 5)
+        .map((item) => ({
+          id: idOf(item),
+          label: item.contentItem?.title || item.contentSnapshot?.title || t('home.approval'),
+        }));
+      const failedItems = failed.slice(0, 5).map((item) => ({ id: idOf(item), label: textOf(item) || t('home.failedPost') }));
+      const expired = accounts
+        .filter((item) => item.status === 'expired')
+        .slice(0, 5)
+        .map((item) => ({ id: idOf(item), label: item.displayName || item.username || item.provider }));
+      const nextGroups = [
+        overdue.length ? { title: t('home.overdueInbox'), screen: 'inbox', items: overdue } : null,
+        waiting.length ? { title: t('home.approvalsWaiting'), screen: 'approvals', items: waiting } : null,
+        failedItems.length ? { title: t('home.failedPosts'), screen: 'history', items: failedItems } : null,
+        expired.length ? { title: t('home.expiredLogins'), screen: 'social', items: expired } : null,
+      ].filter((group): group is NeedsGroup => Boolean(group));
+      setGroups(nextGroups);
+      setCounts([
+        { label: t('home.drafts'), value: drafts.length, screen: 'content' },
+        { label: t('home.inReview'), value: pending.length, screen: 'approvals' },
+        { label: t('home.scheduledToday'), value: scheduledToday.length, screen: 'queue' },
+        { label: t('home.publishingErrors'), value: failed.length, screen: 'history', danger: failed.length > 0 },
+        { label: t('home.channels'), value: accounts.length, screen: 'social' },
+      ]);
+      setUpcoming(
+        publications
+          .filter((item) => item.status === 'scheduled' || item.status === 'ready' || item.status === 'publishing')
+          .sort((a, b) => new Date(a.scheduledAtUtc || 0).getTime() - new Date(b.scheduledAtUtc || 0).getTime())
+          .slice(0, 5)
       );
-    } else {
-      Alert.alert(
-        'Resume Publishing?',
-        'This will restore all paused publications back to their scheduled queues.',
-        [
-          { text: 'Cancel', style: 'cancel' },
-          {
-            text: 'Resume All',
-            onPress: async () => {
-              setLoading(true);
-              try {
-                await apiClient.resumeAll();
-                setKillSwitchActive(false);
-                Alert.alert('Publishing Resumed', 'Queue is now active.');
-              } catch {
-                Alert.alert('Error', 'Failed to resume publishing.');
-              } finally {
-                setLoading(false);
-              }
-            },
-          },
-        ]
-      );
+      setPaused(publications.filter((item) => item.status === 'paused').length);
+    } catch (err: any) {
+      setError(err?.message || t('home.loadFailed'));
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  React.useEffect(() => {
+    load();
+  }, [load]);
+
+  const confirmPause = () => {
+    if (paused > 0) {
+      pause();
+      return;
+    }
+    Alert.alert(
+      t('home.pauseQ'),
+      t('home.pauseBody'),
+      [
+        { text: t('common.cancel'), style: 'cancel' },
+        { text: t('home.pausePosts'), style: 'destructive', onPress: pause },
+      ]
+    );
+  };
+
+  const pause = async () => {
+    setBusy(true);
+    setError(null);
+    try {
+      // Pause scheduled and ready posts. In-flight sends that already left the worker may still finish.
+      if (paused > 0) {
+        await desk.post<{ resumedCount: number }>('/api/v1/publications/resume-all');
+        setPaused(0);
+        await load();
+      } else {
+        const result = await desk.post<{ pausedCount: number }>('/api/v1/publications/emergency-pause');
+        setPaused(result.pausedCount);
+        await load();
+      }
+    } catch (err: any) {
+      setError(err?.message || t('home.pauseFailed'));
+    } finally {
+      setBusy(false);
     }
   };
 
+  const name = user?.firstName || t('home.there');
+  const place = [workspace?.workspaceName, workspace?.orgName].filter(Boolean).join(' · ');
+
   return (
-    <ScrollView style={styles.container}>
-      {/* Emergency Kill-Switch Banner */}
-      <View style={[styles.killSwitchCard, killSwitchActive ? styles.killSwitchActive : styles.killSwitchInactive]}>
-        <View style={styles.killSwitchHeader}>
-          <Text style={styles.killSwitchTitle}>
-            {killSwitchActive ? '🚨 KILL-SWITCH ACTIVE' : '🛡️ Emergency Protection'}
-          </Text>
-          <Text style={styles.killSwitchSubtitle}>
-            {killSwitchActive
-              ? 'All outbound social publishing is currently halted.'
-              : 'One tap to freeze all scheduled posts across all channels.'}
-          </Text>
+    <Screen
+      eyebrow={greeting()}
+      title={name}
+      subtitle={place}
+      actions={
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 14 }}>
+          <Pressable onPress={() => onOpen('compose')} style={{ backgroundColor: color.primary, borderRadius: 10, paddingHorizontal: 12, paddingVertical: 8 }}>
+            <Text style={{ color: color.white, fontWeight: '600', fontSize: 13 }}>{t('home.createPost')}</Text>
+          </Pressable>
+          <Pressable
+            onPress={() => onOpen('social')}
+            style={{ backgroundColor: color.card, borderWidth: 1, borderColor: color.line, borderRadius: 10, paddingHorizontal: 12, paddingVertical: 8 }}
+          >
+            <Text style={{ color: color.ink, fontWeight: '600', fontSize: 13 }}>{t('home.channels')}</Text>
+          </Pressable>
+          <Pressable
+            onPress={() => onOpen('analytics')}
+            style={{ backgroundColor: color.card, borderWidth: 1, borderColor: color.line, borderRadius: 10, paddingHorizontal: 12, paddingVertical: 8 }}
+          >
+            <Text style={{ color: color.ink, fontWeight: '600', fontSize: 13 }}>{t('more.analytics')}</Text>
+          </Pressable>
         </View>
-
-        <TouchableOpacity
-          style={[styles.killSwitchButton, killSwitchActive ? styles.resumeButton : styles.pauseButton]}
-          onPress={handleToggleKillSwitch}
-          disabled={loading}
-        >
-          <Text style={styles.killSwitchButtonText}>
-            {killSwitchActive ? '▶️ Resume All Publishing' : '🚨 Pause All Scheduled Posts'}
-          </Text>
-        </TouchableOpacity>
-      </View>
-
-      {/* Quick Metrics Grid */}
-      <View style={styles.metricsGrid}>
-        <TouchableOpacity style={styles.metricCard} onPress={() => navigation.navigate('Queue')}>
-          <Text style={styles.metricLabel}>SCHEDULED</Text>
-          <Text style={styles.metricValue}>14</Text>
-          <Text style={styles.metricHint}>Next: Today 3:00 PM</Text>
-        </TouchableOpacity>
-
-        <TouchableOpacity style={styles.metricCard} onPress={() => navigation.navigate('Approvals')}>
-          <Text style={styles.metricLabel}>PENDING APPROVAL</Text>
-          <Text style={[styles.metricValue, { color: '#f59e0b' }]}>3</Text>
-          <Text style={styles.metricHint}>Requires review</Text>
-        </TouchableOpacity>
-
-        <TouchableOpacity style={styles.metricCard} onPress={() => navigation.navigate('Inbox')}>
-          <Text style={styles.metricLabel}>COMMUNITY INBOX</Text>
-          <Text style={[styles.metricValue, { color: '#6366f1' }]}>28</Text>
-          <Text style={styles.metricHint}>6 Unread DMs</Text>
-        </TouchableOpacity>
-      </View>
-
-      {/* Fast Action Composer Button */}
-      <TouchableOpacity
-        style={styles.composeFloatingButton}
-        onPress={() => navigation.navigate('Compose')}
-      >
-        <Text style={styles.composeFloatingText}>✍️ Fast Mobile Composer</Text>
-      </TouchableOpacity>
-    </ScrollView>
+      }
+    >
+      <ErrorText message={error} />
+      {loading ? <Loading /> : null}
+      <ListBody>
+        {groups.length > 0 ? (
+          <Card>
+            <Text style={{ fontSize: 14, fontWeight: '700', color: color.ink, marginBottom: 12 }}>{t('home.needsYou')}</Text>
+            {groups.map((group) => (
+              <View key={group.title} style={{ marginBottom: 12 }}>
+                <Text style={{ fontSize: 11, fontWeight: '700', color: color.faint, letterSpacing: 0.8, textTransform: 'uppercase', marginBottom: 6 }}>
+                  {group.title}
+                </Text>
+                {group.items.map((item) => (
+                  <Pressable key={item.id} onPress={() => onOpen(group.screen, { id: item.id })}>
+                    <Text style={{ color: color.ink, fontSize: 14, marginBottom: 4 }} numberOfLines={1}>
+                      {item.label}
+                    </Text>
+                  </Pressable>
+                ))}
+              </View>
+            ))}
+          </Card>
+        ) : null}
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginHorizontal: -5, marginBottom: 8 }}>
+          {counts.map((count) => (
+            <View key={count.label} style={{ width: '50%', padding: 5 }}>
+              <KpiCard title={count.label} value={count.value} danger={count.danger} onPress={() => onOpen(count.screen)} />
+            </View>
+          ))}
+        </View>
+        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 8, marginBottom: 8 }}>
+          <Text style={{ fontSize: 14, fontWeight: '700', color: color.ink }}>{t('home.upcoming')}</Text>
+          <Pressable onPress={() => onOpen('calendar')}>
+            <Text style={{ color: color.primary, fontWeight: '600', fontSize: 12 }}>{t('home.openCalendar')}</Text>
+          </Pressable>
+        </View>
+        {upcoming.length === 0 ? (
+          <Card>
+            <Empty label={t('home.noUpcoming')} />
+            <Button label={t('home.schedulePost')} onPress={() => onOpen('compose')} />
+          </Card>
+        ) : (
+          upcoming.map((item) => (
+            <Card key={idOf(item)}>
+              <Text style={{ color: color.primaryText, fontWeight: '700', fontSize: 12 }}>{item.provider || item.status}</Text>
+              <Text style={{ color: color.ink, marginTop: 6, fontWeight: '600' }} numberOfLines={2}>
+                {textOf(item) || item.platformContent?.text || t('home.scheduledPost')}
+              </Text>
+              <Text style={{ color: color.muted, marginTop: 4, fontSize: 12 }}>
+                {item.scheduledAtUtc ? new Date(item.scheduledAtUtc).toLocaleString() : item.status}
+              </Text>
+            </Card>
+          ))
+        )}
+        <SectionLabel label={t('home.emergencyStop')} />
+        <Text style={{ color: color.muted, fontSize: 12, marginBottom: 8 }}>
+          {paused > 0
+            ? t(paused === 1 ? 'home.pausedOne' : 'home.pausedMany', { count: paused })
+            : t('home.stopHint')}
+        </Text>
+        <Button
+          label={paused > 0 ? t(paused === 1 ? 'home.resumeOne' : 'home.resumeMany', { count: paused }) : t('home.pauseAll')}
+          tone={paused > 0 ? 'primary' : 'danger'}
+          onPress={confirmPause}
+          disabled={busy}
+        />
+      </ListBody>
+    </Screen>
   );
-};
-
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: '#f8fafc',
-    padding: 16,
-  },
-  killSwitchCard: {
-    borderRadius: 16,
-    padding: 18,
-    marginBottom: 20,
-  },
-  killSwitchInactive: {
-    backgroundColor: '#ffffff',
-    borderWidth: 1,
-    borderColor: '#e2e8f0',
-  },
-  killSwitchActive: {
-    backgroundColor: '#fef2f2',
-    borderWidth: 1.5,
-    borderColor: '#ef4444',
-  },
-  killSwitchHeader: {
-    marginBottom: 14,
-  },
-  killSwitchTitle: {
-    fontSize: 16,
-    fontWeight: '800',
-    color: '#0f172a',
-    marginBottom: 4,
-  },
-  killSwitchSubtitle: {
-    fontSize: 12,
-    color: '#64748b',
-    lineHeight: 16,
-  },
-  killSwitchButton: {
-    borderRadius: 10,
-    paddingVertical: 12,
-    alignItems: 'center',
-  },
-  pauseButton: {
-    backgroundColor: '#ef4444',
-  },
-  resumeButton: {
-    backgroundColor: '#10b981',
-  },
-  killSwitchButtonText: {
-    color: '#ffffff',
-    fontSize: 13,
-    fontWeight: '700',
-  },
-  metricsGrid: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 12,
-    marginBottom: 20,
-  },
-  metricCard: {
-    flex: 1,
-    minWidth: '45%',
-    backgroundColor: '#ffffff',
-    borderRadius: 14,
-    padding: 16,
-    borderWidth: 1,
-    borderColor: '#e2e8f0',
-  },
-  metricLabel: {
-    fontSize: 10,
-    fontWeight: '700',
-    color: '#64748b',
-    letterSpacing: 0.5,
-    marginBottom: 6,
-  },
-  metricValue: {
-    fontSize: 26,
-    fontWeight: '900',
-    color: '#0f172a',
-    marginBottom: 4,
-  },
-  metricHint: {
-    fontSize: 11,
-    color: '#94a3b8',
-  },
-  composeFloatingButton: {
-    backgroundColor: '#4f46e5',
-    borderRadius: 14,
-    paddingVertical: 16,
-    alignItems: 'center',
-    shadowColor: '#4f46e5',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.3,
-    shadowRadius: 8,
-    elevation: 4,
-  },
-  composeFloatingText: {
-    color: '#ffffff',
-    fontSize: 15,
-    fontWeight: '700',
-  },
-});
+}

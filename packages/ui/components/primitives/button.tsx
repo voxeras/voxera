@@ -14,7 +14,7 @@ const buttonVariants = cva(
         secondary:
           'bg-slate-100 text-slate-900 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-100 dark:hover:bg-slate-700',
         outline:
-          'border border-slate-200 bg-white text-slate-700 shadow-xs hover:bg-slate-50 dark:border-slate-700 dark:bg-transparent dark:text-slate-200 dark:hover:bg-slate-800',
+          'border border-line bg-card text-ink shadow-xs hover:bg-slate-50 dark:hover:bg-slate-800',
         ghost: 'text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800',
         danger: 'bg-rose-600 text-white hover:bg-rose-500 focus-visible:ring-rose-500',
       },

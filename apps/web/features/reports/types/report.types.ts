@@ -39,6 +39,8 @@ export interface ReportDocument {
   description?: string;
   templateType?: 'executive' | 'monthly' | 'content' | 'engagement' | 'campaign' | 'custom';
   dateRange: string;
+  campaignId?: string | null;
+  posts?: Array<{ id: string; provider: string; status: string; text: string; at?: string | null }>;
   sections: ReportSection[];
   schedule?: ReportSchedule | null;
   createdAt: string;
