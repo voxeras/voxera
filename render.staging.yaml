@@ -16,6 +16,13 @@ services:
     healthCheckPath: /health/live
     envVars:
       - fromGroup: voxera-vendor-secrets-staging
+      - fromGroup: voxera-integrations-staging
+      # Vendor budget alerts (API) go to this Slack incoming webhook.
+      - key: ALERT_SLACK_WEBHOOK_URL
+        sync: false
+      # Staging only: lets apps/api/src/scripts/seed-pentest.ts create the pen-test accounts.
+      - key: PENTEST_SEED_ALLOWED
+        value: "true"
       - key: NODE_VERSION
         value: "20.14.0"
       - key: NODE_ENV
@@ -82,6 +89,8 @@ services:
     startCommand: tsx apps/worker/src/main.ts
     envVars:
       - fromGroup: voxera-vendor-secrets-staging
+      # The worker publishes and refreshes network tokens, so it needs the same app credentials.
+      - fromGroup: voxera-integrations-staging
       - key: NODE_VERSION
         value: "20.14.0"
       - key: NODE_ENV
@@ -169,6 +178,9 @@ services:
         sync: false
       - key: OPS_WEB_ORIGIN
         sync: false
+      # Support SLA breach alerts go to this Slack incoming webhook.
+      - key: ALERT_SLACK_WEBHOOK_URL
+        sync: false
 
 envVarGroups:
   - name: voxera-staff-auth-staging
@@ -183,4 +195,69 @@ envVarGroups:
       # 64 hex characters (openssl rand -hex 32). Encrypts vendor keys saved in the admin console.
       # Shared by the API, worker and admin API; keep it stable or saved keys can't be read.
       - key: VENDOR_SECRETS_KEY
+        sync: false
+  # Network apps (development mode), payments in TEST mode, push and AI. Leave a value empty
+  # until that account exists; the feature then explains what's missing instead of failing.
+  - name: voxera-integrations-staging
+    envVars:
+      # Payments: Stripe test keys (sk_test_…) and Razorpay test keys (rzp_test_…) only.
+      - key: STRIPE_SECRET_KEY
+        sync: false
+      - key: STRIPE_WEBHOOK_SECRET
+        sync: false
+      - key: STRIPE_PUBLISHABLE_KEY
+        sync: false
+      - key: RAZORPAY_KEY_ID
+        sync: false
+      - key: RAZORPAY_KEY_SECRET
+        sync: false
+      - key: RAZORPAY_WEBHOOK_SECRET
+        sync: false
+      # Meta (Facebook, Instagram, Messenger)
+      - key: META_CLIENT_ID
+        sync: false
+      - key: META_CLIENT_SECRET
+        sync: false
+      - key: META_REDIRECT_URI
+        sync: false
+      - key: META_WEBHOOK_VERIFY_TOKEN
+        sync: false
+      - key: META_WEBHOOK_APP_SECRET
+        sync: false
+      - key: INSTAGRAM_CLIENT_ID
+        sync: false
+      - key: INSTAGRAM_CLIENT_SECRET
+        sync: false
+      - key: INSTAGRAM_REDIRECT_URI
+        sync: false
+      # Other networks
+      - key: LINKEDIN_CLIENT_ID
+        sync: false
+      - key: LINKEDIN_CLIENT_SECRET
+        sync: false
+      - key: LINKEDIN_REDIRECT_URI
+        sync: false
+      - key: X_CLIENT_ID
+        sync: false
+      - key: X_CLIENT_SECRET
+        sync: false
+      - key: X_REDIRECT_URI
+        sync: false
+      - key: YOUTUBE_CLIENT_ID
+        sync: false
+      - key: YOUTUBE_CLIENT_SECRET
+        sync: false
+      - key: YOUTUBE_REDIRECT_URI
+        sync: false
+      - key: TIKTOK_CLIENT_ID
+        sync: false
+      - key: TIKTOK_CLIENT_SECRET
+        sync: false
+      - key: TIKTOK_REDIRECT_URI
+        sync: false
+      # Push notifications (Firebase service account JSON, one line)
+      - key: FIREBASE_SERVICE_ACCOUNT_JSON
+        sync: false
+      # AI images (either is enough)
+      - key: GOOGLE_AI_API_KEY
         sync: false

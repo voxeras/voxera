@@ -1,6 +1,6 @@
 # Remaining Work Plan: from "built" to "launched and enterprise-ready"
 
-**Date:** 2026-11-29 · **Follows:** [competitive-gap-plan.md](competitive-gap-plan.md), [completion-plan.md](completion-plan.md), [vendor-implementation-plan.md](vendor-implementation-plan.md) · **Branch:** `feat/platform-expansion` (nothing since `05c2cc1` committed yet)
+**Date:** 2026-11-29 · **Follows:** [competitive-gap-plan.md](competitive-gap-plan.md), [completion-plan.md](completion-plan.md), [vendor-implementation-plan.md](vendor-implementation-plan.md) · **Branch:** `main` (PR #2 merged 2026-11-29)
 
 Every engineering item in the competitive gap plan is built and tested. What's left is mostly outside the code: network approvals, vendor keys, staging, compliance, and decisions. This file lists all of it, then puts it into phases.
 
@@ -48,6 +48,8 @@ Weeks count from the day the pull request is opened. Phases overlap where nothin
 ### Phase A: Ship what's built (week 1)
 
 **Goal:** the code is on `main`, CI is green, staging runs.
+
+**Progress (2026-11-29):** A1 done (PR #2 merged). Step-by-step setup for A2–A6, the staging blueprint (now with payments, network apps, push, AI and alert settings) and a staging smoke check (`scripts/staging/check-staging.mjs`) are in [phase-a-checklist.md](phase-a-checklist.md).
 
 | # | Task | Owner |
 |---|---|---|
