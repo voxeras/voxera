@@ -110,7 +110,7 @@ jobs:
             adb reverse tcp:4000 tcp:4000
             maestro test --format junit --output "$RUNNER_TEMP/maestro-android.xml" -e VOXERA_EMAIL="$E2E_EMAIL" -e VOXERA_PASSWORD="$E2E_PASSWORD" apps/mobile/.maestro
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: maestro-android
@@ -188,7 +188,7 @@ jobs:
           xcrun simctl install "$UDID" "$APP"
           maestro --device "$UDID" test --format junit --output "$RUNNER_TEMP/maestro-ios.xml" -e VOXERA_EMAIL="$E2E_EMAIL" -e VOXERA_PASSWORD="$E2E_PASSWORD" apps/mobile/.maestro
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: maestro-ios
