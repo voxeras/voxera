@@ -66,6 +66,8 @@ Weeks count from the day the pull request is opened. Phases overlap where nothin
 
 **Goal:** everything with a multi-week lead time is submitted.
 
+**Progress (2026-11-29):** nothing submitted yet. B1–B2 (network reviews) are blocked until A5's real legal details are on production; B3–B8 are ready to do. The network review kit is updated for everything built since Phase 0, and each task's packet is in [phase-b-checklist.md](phase-b-checklist.md).
+
 | # | Task | Owner |
 |---|---|---|
 | B1 | Meta Business verification, then App Review with the [review kit](../compliance/network-review-kit.md) | F |
