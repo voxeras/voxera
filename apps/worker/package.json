@@ -23,13 +23,13 @@
     "@voxera/social": "workspace:*",
     "@voxera/types": "workspace:*",
     "@voxera/utils": "workspace:*",
-    "bullmq": "^5.12.0",
+    "bullmq": "^5.81.6",
     "ffmpeg-static": "^5.2.0",
     "ioredis": "^5.4.0",
-    "mongoose": "^8.5.0",
+    "mongoose": "^8.24.11",
     "pino": "^9.3.0",
     "pino-pretty": "^11.2.0",
-    "tsx": "^4.19.0",
+    "tsx": "^4.23.15",
     "zod": "^4.6.7"
   },
   "devDependencies": {
@@ -37,7 +37,7 @@
     "@types/node": "^20.14.0",
     "jest": "^29.7.0",
     "nodemon": "^3.1.0",
-    "ts-jest": "^29.2.0",
+    "ts-jest": "^29.4.15",
     "ts-node": "^10.9.0",
     "typescript": "^5.5.0"
   }
