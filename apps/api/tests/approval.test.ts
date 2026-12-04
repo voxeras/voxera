@@ -10,6 +10,13 @@ import { ForbiddenError } from '../src/common/errors/forbidden-error';
 import { ConflictError } from '../src/common/errors/conflict-error';
 import type { TenantContext } from '@voxera/types';
 
+// Submitting for approval notifies Slack/Teams in the background; keep it out of these tests
+// so it can't run after the file finishes (an error when Jest runs in band, as in CI).
+jest.mock('../src/modules/integrations/publish-notifier', () => ({
+  ...jest.requireActual('../src/modules/integrations/publish-notifier'),
+  notifyApprovalRequest: jest.fn().mockResolvedValue(undefined),
+}));
+
 describe('Approval Workflow Engine (Phase 5 Suite)', () => {
   let approvalService: ApprovalService;
 
