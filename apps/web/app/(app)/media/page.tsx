@@ -122,7 +122,7 @@ export default function MediaLibraryPage() {
       ) : assets.length === 0 ? (
         <EmptyState
           title={t('ui.media.noMediaAssetsFound')}
-          description="Upload brand imagery and videos to use across your social campaigns."
+          description={t('media.uploadBrandImageryAnd')}
           action={{
             label: 'Upload Media Asset',
             onClick: () => setShowUploader(true),

@@ -56,7 +56,7 @@ export default function ListeningStreamsPage() {
       ) : streams.length === 0 ? (
         <EmptyState
           title={t('ui.listeningStreams.noListeningStreams')}
-          description="Create your first query stream to start tracking brand conversations."
+          description={t('streams.createYourFirstQuery')}
         />
       ) : (
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">

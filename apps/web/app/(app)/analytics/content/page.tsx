@@ -35,7 +35,7 @@ export default function ContentAnalyticsPage() {
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         <ChartContainer
           title={t('ui.analyticsContent.performanceByContentType')}
-          description="Average engagement score by creative asset format"
+          description={t('content.averageEngagementScoreBy')}
           isLoading={isLoading}
         >
           {data?.contentTypeBreakdown && (
@@ -49,7 +49,7 @@ export default function ContentAnalyticsPage() {
 
         <ChartContainer
           title={t('ui.analyticsContent.topPerformingHashtags')}
-          description="Total impressions driven by tagged hashtags"
+          description={t('content.totalImpressionsDrivenBy')}
           isLoading={isLoading}
         >
           {data?.hashtagPerformance && (

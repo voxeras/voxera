@@ -1,6 +1,7 @@
 'use client';
 
 import { T } from '@/components/i18n/t';
+import { useI18n } from '@/lib/i18n/provider';
 import * as React from 'react';
 
 export interface YouTubePreviewProps {
@@ -18,6 +19,7 @@ export function YouTubePreview({
   mediaUrls = [],
   mode = 'community',
 }: YouTubePreviewProps) {
+  const { t } = useI18n();
   const displayText = text;
 
   if (mode === 'video') {
@@ -26,7 +28,7 @@ export function YouTubePreview({
         {/* Video Player Mock */}
         <div className="relative aspect-video w-full overflow-hidden bg-black">
           {mediaUrls.length > 0 ? (
-            <img src={mediaUrls[0]} alt="YouTube Video Thumbnail" className="h-full w-full object-cover" />
+            <img src={mediaUrls[0]} alt={t('youtubePreview.youTubeVideoThumbnail')} className="h-full w-full object-cover" />
           ) : (
             <div className="flex h-full w-full flex-col items-center justify-center bg-slate-900 text-white">
               <div className="flex h-12 w-12 items-center justify-center rounded-full bg-red-600 text-white shadow-lg">
@@ -122,7 +124,7 @@ export function YouTubePreview({
       {/* Attached Media */}
       {mediaUrls.length > 0 && (
         <div className="aspect-video w-full overflow-hidden bg-slate-100 dark:bg-slate-950">
-          <img src={mediaUrls[0]} alt="YouTube community post visual" className="h-full w-full object-cover" />
+          <img src={mediaUrls[0]} alt={t('youtubePreview.youTubeCommunityPostVisual')} className="h-full w-full object-cover" />
         </div>
       )}
 

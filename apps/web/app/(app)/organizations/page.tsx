@@ -50,7 +50,7 @@ export default function OrganizationsPage() {
       ) : organizations.length === 0 ? (
         <EmptyState
           title={t('ui.organizations.noOrganizationsFound')}
-          description="Create your first organization to get started with Voxera."
+          description={t('organizations.createYourFirstOrganization')}
           action={{
             label: 'Create Organization',
             onClick: () => setIsCreateModalOpen(true),

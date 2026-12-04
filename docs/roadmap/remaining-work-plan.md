@@ -27,6 +27,7 @@ The single list of everything still open. Details and dependencies are in sectio
 | 9 | Review and approve the 7 policy drafts in `docs/compliance/policies/` (D2) | D1, D6 |
 | 10 | Send the Enterprise SLA draft to a lawyer, then publish it with the status page (D5) | Enterprise deals |
 | 11 | Run the 60-minute tabletop exercise in the incident runbook (D3) | D3 done |
+| 12 | Create a Sentry (or GlitchTip) project; set `SENTRY_DSN` in the Render `voxera-error-tracking` group and `SENTRY_DSN` + `NEXT_PUBLIC_SENTRY_DSN` on Vercel | Error reports |
 
 ### Founder: postponed on purpose
 
@@ -37,12 +38,12 @@ The single list of everything still open. Details and dependencies are in sectio
 
 ### Engineering: can do now
 
-| Item |
-|---|
-| Push `chore/phase-d-compliance` and open the PR (policies, runbook, SLOs, SLA draft, decision record) |
-| Monthly SLO report job for the SLOs not measured yet (API latency, publishing on time and success, inbox freshness, job success) |
-| Error tracking (Sentry or similar) wired into api, worker and web, switched on by a key |
-| Remaining sentence-level web strings; lower the hard-coded ratchet below 34 |
+| Item | Status |
+|---|---|
+| Push `chore/phase-d-compliance` and open the PR | ✅ PR #10 |
+| Monthly SLO report (admin → SLOs, saved and posted to Slack on the 1st) | ✅ Built 2026-12-04; API latency uses the health probe until there are request metrics |
+| Error tracking in api, worker, admin, ops and web, switched on by `SENTRY_DSN` / `NEXT_PUBLIC_SENTRY_DSN` | ✅ Built 2026-12-04; founder creates the Sentry (or GlitchTip) project and sets the DSN |
+| Web strings: scanner now also checks descriptions, hints, alt text and sentences built around values; 100 strings moved onto keys (es/pt/fr/hi); ratchet at 0 | ✅ Done 2026-12-04 |
 
 ### Engineering: when the blocker clears
 
@@ -56,6 +57,7 @@ The single list of everything still open. Details and dependencies are in sectio
 | Connect the compliance platform and fix failing controls (D1) | B5 |
 | Pen test, fixes, retest (D4) | Staging, B5 |
 | Paging for SEV-1 alerts (PagerDuty, Opsgenie or Better Stack) | Tool chosen and paid for |
+| Request-level API latency for the SLO report | Error tracker or APM chosen |
 | Confirm Atlas backup policy and S3 cross-region replication on production | Production access review |
 
 ### Outside: waiting on others

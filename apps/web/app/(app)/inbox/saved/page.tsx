@@ -46,7 +46,7 @@ export default function SavedRepliesPage() {
       ) : savedReplies.length === 0 ? (
         <EmptyState
           title={t('ui.inboxSaved.noSavedReplies')}
-          description="Create your first canned response to quickly answer frequent customer inquiries."
+          description={t('saved.createYourFirstCanned')}
         />
       ) : (
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">

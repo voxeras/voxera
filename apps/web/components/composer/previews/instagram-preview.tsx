@@ -1,6 +1,7 @@
 'use client';
 
 import { T } from '@/components/i18n/t';
+import { useI18n } from '@/lib/i18n/provider';
 import * as React from 'react';
 
 export interface InstagramPreviewProps {
@@ -20,6 +21,7 @@ export function InstagramPreview({
   mediaUrls = [],
   mode = 'feed',
 }: InstagramPreviewProps) {
+  const { t } = useI18n();
   const [activeMediaIndex, setActiveMediaIndex] = React.useState(0);
   const [isExpanded, setIsExpanded] = React.useState(false);
 
@@ -30,7 +32,7 @@ export function InstagramPreview({
       <div className="relative mx-auto aspect-[9/16] w-full max-w-[340px] overflow-hidden rounded-3xl border-4 border-slate-800 bg-slate-950 font-sans text-white shadow-2xl">
         {/* Media Background */}
         {mediaUrls.length > 0 ? (
-          <img src={mediaUrls[0]} alt="Reel media" className="h-full w-full object-cover" />
+          <img src={mediaUrls[0]} alt={t('instagramPreview.reelMedia')} className="h-full w-full object-cover" />
         ) : (
           <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-purple-900 via-pink-800 to-amber-700 p-6 text-center">
             <span className="text-xs font-semibold text-white/80">
@@ -154,7 +156,7 @@ export function InstagramPreview({
         {mediaUrls.length > 0 ? (
           <img
             src={mediaUrls[activeMediaIndex] || mediaUrls[0]}
-            alt="Instagram Post"
+            alt={t('instagramPreview.instagramPost')}
             className="h-full w-full object-cover"
           />
         ) : (

@@ -40,7 +40,7 @@ export function ApprovalActionModal({
       isOpen={isOpen}
       onClose={onClose}
       title={t('ui.approvalActionModal.approvalDecision')}
-      description="Review content and submit your official evaluation."
+      description={t('approvalActionModal.reviewContentAndSubmit')}
       size="lg"
     >
       <form onSubmit={handleSubmit} className="space-y-4 pt-2">

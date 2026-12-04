@@ -26,7 +26,7 @@ export function ListeningFeed({
     return (
       <EmptyState
         title={t('ui.componentsListeningFeed.noMentionsDiscovered')}
-        description="No social posts or comments matched your listening query criteria."
+        description={t('listeningFeed.noSocialPostsOr')}
       />
     );
   }

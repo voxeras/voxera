@@ -48,7 +48,7 @@ export default function AudienceAnalyticsPage() {
           {/* Follower Growth Trajectory */}
           <ChartContainer
             title={t('ui.analyticsAudience.followerGrowthTrajectory')}
-            description="Net audience expansion over time"
+            description={t('audience.netAudienceExpansionOver')}
             isLoading={isLoading}
           >
             {data?.followerGrowth && (
@@ -65,7 +65,7 @@ export default function AudienceAnalyticsPage() {
             {data?.ageDemographics && data.ageDemographics.length > 0 ? (
               <ChartContainer
                 title={t('ui.analyticsAudience.ageDistribution')}
-                description="Audience segmentation by age group"
+                description={t('audience.audienceSegmentationByAge')}
                 isLoading={isLoading}
               >
                 <BarChart
@@ -79,7 +79,7 @@ export default function AudienceAnalyticsPage() {
             {data?.genderDistribution && data.genderDistribution.length > 0 ? (
               <ChartContainer
                 title={t('ui.analyticsAudience.genderBreakdown')}
-                description="Audience gender distribution"
+                description={t('audience.audienceGenderDistribution')}
                 isLoading={isLoading}
               >
                 <DonutChart
@@ -94,7 +94,7 @@ export default function AudienceAnalyticsPage() {
             {data?.topLocations && data.topLocations.length > 0 ? (
               <ChartContainer
                 title={t('ui.analyticsAudience.topGeographies')}
-                description="Audience distribution by country"
+                description={t('audience.audienceDistributionByCountry')}
                 isLoading={isLoading}
               >
                 <BarChart

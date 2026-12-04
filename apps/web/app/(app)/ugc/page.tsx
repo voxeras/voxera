@@ -73,7 +73,7 @@ export default function UgcPage() {
             {candidates.length === 0 ? (
               <EmptyState
                 title={t('ui.ugc.noCandidates')}
-                description="No listening matches have a follower count from the network."
+                description={t('ugc.noListeningMatchesHave')}
               />
             ) : (
               <ul className="space-y-3">

@@ -71,7 +71,7 @@ export default function SearchPage() {
         ) : results.length === 0 ? (
           <EmptyState
             title={t('ui.search.noResultsFound')}
-            description={`No items matching "${query}" were found under the selected category.`}
+            description={t('search.noItemsMatchingWere', { query: String(query) })}
           />
         ) : (
           <div className="divide-y divide-slate-100 rounded-2xl border border-slate-200 bg-white shadow-xs dark:divide-slate-800 dark:border-slate-800 dark:bg-slate-900 overflow-hidden">

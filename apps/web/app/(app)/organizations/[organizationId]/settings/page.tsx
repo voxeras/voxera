@@ -174,7 +174,7 @@ export default function OrganizationSettingsPage() {
 
       <DangerZone
         title={t('ui.organizationsOrganizationId.deleteOrganization')}
-        description={`Permanently delete "${org.name}" and all associated workspaces, accounts, and scheduled publications.`}
+        description={t('settings.permanentlyDeleteAndAll', { name: String(org.name) })}
         actionLabel="Delete Organization"
         confirmTextRequired={org.name}
         onConfirm={handleDelete}

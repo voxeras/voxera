@@ -42,7 +42,7 @@ export default function AutomationsIndexPage() {
       ) : automations.length === 0 ? (
         <EmptyState
           title={t('ui.automations.noAutomationRules')}
-          description="Create your first automated workflow to streamline social community operations."
+          description={t('automations.createYourFirstAutomated')}
         />
       ) : (
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">

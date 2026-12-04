@@ -94,7 +94,7 @@ export default function AnalyticsOverviewPage() {
           {data?.growthTimeline?.series?.some((series) => series.data?.some((value) => value > 0)) ? (
           <ChartContainer
             title={t('ui.analyticsOverview.multiPlatformGrowthTrend')}
-            description="Net audience acquisition across connected social channels"
+            description={t('overview.netAudienceAcquisitionAcross')}
             isLoading={isLoading}
           >
             {data?.growthTimeline && (
@@ -112,7 +112,7 @@ export default function AnalyticsOverviewPage() {
           {data?.channelDistribution?.some((row) => row.value > 0) ? (
           <ChartContainer
             title={t('ui.analyticsOverview.shareOfVoiceByChannel')}
-            description="Audience distribution by social network"
+            description={t('overview.audienceDistributionBySocial')}
             isLoading={isLoading}
           >
             {data?.channelDistribution && (
@@ -133,7 +133,7 @@ export default function AnalyticsOverviewPage() {
         {data?.impressionsTimeline?.data?.some((value) => value > 0) ? (
         <ChartContainer
           title={t('ui.analyticsOverview.impressionTrajectory')}
-          description="Cumulative impressions generated in the selected timeframe"
+          description={t('overview.cumulativeImpressionsGeneratedIn')}
           isLoading={isLoading}
         >
           {data?.impressionsTimeline && (

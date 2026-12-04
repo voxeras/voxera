@@ -17,7 +17,7 @@ export function UpcomingPosts({ publications }: UpcomingPostsProps) {
     return (
       <EmptyState
         title={t('ui.dashboardUpcomingPosts.noScheduledPosts')}
-        description="Your upcoming scheduled publishing queue will appear here. Create a post to schedule content."
+        description={t('upcomingPosts.yourUpcomingScheduledPublishing')}
         action={
           <Link href="/compose">
             <span className="inline-flex items-center justify-center rounded-lg bg-primary-600 px-3 py-1.5 text-xs font-semibold text-white shadow-xs hover:bg-primary-500">

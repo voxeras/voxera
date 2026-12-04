@@ -35,7 +35,7 @@ export default function AuditLogsPage() {
         ) : logs.length === 0 ? (
           <EmptyState
             title={t('ui.audit.noAuditLogs')}
-            description="No administrative security events recorded for this organization."
+            description={t('audit.noAdministrativeSecurityEvents')}
           />
         ) : (
           <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs dark:border-slate-800 dark:bg-slate-900">

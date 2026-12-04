@@ -65,7 +65,7 @@ export function MediaPickerModal({
       isOpen={isOpen}
       onClose={onClose}
       title={t('ui.mediaPickerModal.selectMediaAssets')}
-      description="Choose images or videos from your library or upload new files."
+      description={t('mediaPickerModal.chooseImagesOrVideos')}
       size="xl"
     >
       <div className="space-y-4">
@@ -80,7 +80,7 @@ export function MediaPickerModal({
             ) : assets.length === 0 ? (
               <EmptyState
                 title={t('ui.mediaPickerModal.noMediaAssetsYet')}
-                description="Upload assets to start using them across your social posts."
+                description={t('mediaPickerModal.uploadAssetsToStart')}
                 action={{
                   label: 'Upload First Media',
                   onClick: () => setActiveTab('upload'),
