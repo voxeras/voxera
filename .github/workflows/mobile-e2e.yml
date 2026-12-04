@@ -140,6 +140,8 @@ jobs:
       - name: Start MongoDB and Redis
         run: |
           brew tap mongodb/brew
+          # Newer Homebrew only installs from third-party taps marked as trusted (MongoDB's official tap).
+          brew trust mongodb/brew 2>/dev/null || true
           brew install mongodb-community@7.0 redis
           brew services start mongodb/brew/mongodb-community@7.0
           brew services start redis
