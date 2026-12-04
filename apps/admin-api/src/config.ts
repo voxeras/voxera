@@ -14,6 +14,10 @@ const schema = z.object({
   WEB_URL: z.string().default('http://localhost:3000'),
   /** Slack incoming webhook for component up/down alerts. Optional. */
   ALERT_SLACK_WEBHOOK_URL: z.string().url().optional(),
+  /** Pages on-call when a component goes down (SEV-1). Set one or both; empty = Slack only. */
+  PAGERDUTY_ROUTING_KEY: z.string().optional(),
+  OPSGENIE_API_KEY: z.string().optional(),
+  OPSGENIE_API_URL: z.string().url().optional(),
   /** Public URL of this console, linked from alerts. */
   ADMIN_PUBLIC_URL: z.string().optional(),
   /** Set to false to run the API without the minute-by-minute monitor (e.g. in tests). */
@@ -35,6 +39,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env) {
     ],
     staffAuth: loadStaffAuthConfig('admin', env),
     alertWebhookUrl: e.ALERT_SLACK_WEBHOOK_URL,
+    pager: { pagerDutyRoutingKey: e.PAGERDUTY_ROUTING_KEY || undefined, opsgenieApiKey: e.OPSGENIE_API_KEY || undefined, opsgenieApiUrl: e.OPSGENIE_API_URL },
     adminUrl: e.ADMIN_PUBLIC_URL || e.ADMIN_WEB_ORIGIN,
     monitorEnabled: e.MONITOR_ENABLED === 'true',
   };

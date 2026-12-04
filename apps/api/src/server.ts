@@ -5,6 +5,7 @@ import { connectRedis, disconnectRedis } from './config/redis';
 import { logger } from './common/utils/logger';
 import { errorReporter } from './common/utils/error-reporter';
 import { reportProcessErrors } from '@voxera/utils';
+import { latencyRecorder } from './common/middleware/latency-recorder';
 
 reportProcessErrors(errorReporter, process, (err) => logger.fatal({ err }, 'Uncaught error'));
 
@@ -19,6 +20,7 @@ async function bootstrap() {
     // Create the express application AFTER async deps are ready
     const app = createApp();
 
+    latencyRecorder.start();
     const server = app.listen(config.port, () => {
       logger.info(`Server is listening on port ${config.port} in ${config.nodeEnv} mode`);
     });
@@ -35,6 +37,7 @@ async function bootstrap() {
         }
 
         try {
+          await latencyRecorder.stop().catch(() => undefined);
           await disconnectRedis();
           await disconnectDatabase();
           logger.info('Graceful shutdown completed successfully');

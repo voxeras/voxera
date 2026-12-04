@@ -7,6 +7,7 @@ import { requestLogger } from './common/middleware/request-logger';
 import { createRateLimiter } from './common/middleware/rate-limiter';
 import { notFoundHandler } from './common/middleware/not-found';
 import { errorHandler } from './common/middleware/error-handler';
+import { latencyRecorder } from './common/middleware/latency-recorder';
 import routes from './routes/index';
 
 export function createApp(): Application {
@@ -24,8 +25,9 @@ export function createApp(): Application {
   // 3. Request ID
   app.use(requestIdMiddleware);
 
-  // 4. Request logger
+  // 4. Request logger, and request durations for the latency SLO
   app.use(requestLogger);
+  app.use(latencyRecorder.middleware());
 
   // 5. Cookie parser
   app.use(cookieParser());

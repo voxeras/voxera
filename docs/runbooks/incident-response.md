@@ -7,7 +7,7 @@
 | Item | Today | Target |
 |---|---|---|
 | Who | Engineering lead (primary), founder (backup) | Weekly rotation once there are 3+ engineers |
-| Alerts | Admin monitor checks api, web, database, publishing and inbox every minute; failures post to Slack (`ALERT_SLACK_WEBHOOK_URL`) | ⬜ Page by phone (PagerDuty / Opsgenie / Better Stack) for SEV-1 alerts |
+| Alerts | Admin monitor checks api, web, database, publishing and inbox every minute; every change posts to Slack (`ALERT_SLACK_WEBHOOK_URL`); an **outage** pages on-call through PagerDuty (`PAGERDUTY_ROUTING_KEY`) or Opsgenie (`OPSGENIE_API_KEY`) and resolves the page on recovery | ⬜ Choose PagerDuty or Opsgenie and set its key on admin-api |
 | Status page owner | Founder (communications); engineering lead if the founder can't be reached in 15 minutes | — |
 | Hand-off | Note open incidents and anything odd in `#ops` at the end of each on-call week | — |
 

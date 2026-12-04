@@ -154,6 +154,11 @@ services:
         sync: false
       - key: ADMIN_PUBLIC_URL
         sync: false
+      # Paging for outages (SEV-1): set one. Empty = Slack only.
+      - key: PAGERDUTY_ROUTING_KEY
+        sync: false
+      - key: OPSGENIE_API_KEY
+        sync: false
 
   # ---------------------------------------------------------------------------
   # Voxera Ops console (config + CRM): ops-api serves the built ops-web.

@@ -4,11 +4,13 @@ import { PublicationModel } from '@voxera/db/models/publication.model';
 import { PublicationAttemptModel } from '@voxera/db/models/publication-attempt.model';
 import { SocialMessageModel } from '@voxera/db/models/social-message.model';
 import { SloReportModel } from '@voxera/db/models/slo-report.model';
+import { ApiLatencyModel, bucketCounts, LATENCY_BUCKETS_MS } from '@voxera/db/models/api-latency.model';
 import type { QueueService } from '../queues/queue.service';
 import {
   availabilityFromChecks,
   freshnessFromMessages,
   jobSuccessFromMetrics,
+  latencyFromHistogram,
   latencyResult,
   monthRange,
   onTimeFromPosts,
@@ -32,6 +34,14 @@ export interface SloReport {
   results: SloResult[];
 }
 
+/** Request histogram when the API has recorded any; otherwise the monitor's health probe. */
+function apiLatency(histograms: { counts?: Record<string, number> }[], probeMs: number[]): SloResult {
+  const totals = Array(LATENCY_BUCKETS_MS.length + 1).fill(0) as number[];
+  for (const h of histograms) bucketCounts(h.counts).forEach((n, i) => (totals[i] += n));
+  if (totals.some((n) => n > 0)) return latencyFromHistogram(LATENCY_BUCKETS_MS, totals);
+  return latencyResult(sloDef('api_latency'), probeMs, 'No request timings recorded yet; using the monitor’s health probe');
+}
+
 /** Grades a calendar month (UTC) against the SLOs, from data Voxera already stores. */
 export class SloService {
   constructor(private readonly queues: Pick<QueueService, 'jobMetrics'>) {}
@@ -40,9 +50,10 @@ export class SloService {
     const range = monthRange(month);
     const window = { $gte: range.from, $lt: range.to };
 
-    const [checks, apiLatencies, posts, attempts, lags, jobs] = await Promise.all([
+    const [checks, apiLatencies, histograms, posts, attempts, lags, jobs] = await Promise.all([
       ServiceCheckModel.find({ component: { $in: ['api', 'web'] }, checkedAt: window }, { component: 1, state: 1, checkedAt: 1, _id: 0 }).lean(),
       ServiceCheckModel.find({ component: 'api', checkedAt: window, latencyMs: { $ne: null } }, { latencyMs: 1, _id: 0 }).lean(),
+      ApiLatencyModel.find({ service: 'api', hour: window }, { counts: 1, _id: 0 }).lean(),
       PublicationModel.find({ status: 'published', scheduledAtUtc: window, publishedAt: { $ne: null } }, { scheduledAtUtc: 1, publishedAt: 1, _id: 0 }).lean(),
       PublicationAttemptModel.find({ queuedAt: window, status: { $in: ['published', 'partial_success', 'failed'] } }, { status: 1, errorCategory: 1, _id: 0 }).lean(),
       SocialMessageModel.find({ direction: 'incoming', sentAt: window }, { sentAt: 1, createdAt: 1, _id: 0 }).limit(MAX_MESSAGES).lean(),
@@ -51,7 +62,7 @@ export class SloService {
 
     const results: SloResult[] = [
       availabilityFromChecks(checks as any, range, now),
-      latencyResult(sloDef('api_latency'), apiLatencies.map((c: any) => c.latencyMs as number), 'Measured by the monitor’s once-a-minute API health probe'),
+      apiLatency(histograms as any, apiLatencies.map((c: any) => c.latencyMs as number)),
       onTimeFromPosts(posts as any),
       successFromAttempts(attempts as any),
       freshnessFromMessages(lags as any),

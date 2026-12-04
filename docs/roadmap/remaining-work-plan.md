@@ -28,6 +28,8 @@ The single list of everything still open. Details and dependencies are in sectio
 | 10 | Send the Enterprise SLA draft to a lawyer, then publish it with the status page (D5) | Enterprise deals |
 | 11 | Run the 60-minute tabletop exercise in the incident runbook (D3) | D3 done |
 | 12 | Create a Sentry (or GlitchTip) project; set `SENTRY_DSN` in the Render `voxera-error-tracking` group and `SENTRY_DSN` + `NEXT_PUBLIC_SENTRY_DSN` on Vercel | Error reports |
+| 13 | Pick PagerDuty or Opsgenie; set `PAGERDUTY_ROUTING_KEY` or `OPSGENIE_API_KEY` on admin-api in Render | Phone paging for outages |
+| 14 | Remove or disconnect the `voxera-api` project in Vercel (the API runs on Render; that project fails on every PR) | Green PR checks |
 
 ### Founder: postponed on purpose
 
@@ -38,12 +40,19 @@ The single list of everything still open. Details and dependencies are in sectio
 
 ### Engineering: can do now
 
-| Item | Status |
+Nothing left. Done 2026-12-04:
+
+| Item | Result |
 |---|---|
-| Push `chore/phase-d-compliance` and open the PR | ✅ PR #10 |
-| Monthly SLO report (admin → SLOs, saved and posted to Slack on the 1st) | ✅ Built 2026-12-04; API latency uses the health probe until there are request metrics |
-| Error tracking in api, worker, admin, ops and web, switched on by `SENTRY_DSN` / `NEXT_PUBLIC_SENTRY_DSN` | ✅ Built 2026-12-04; founder creates the Sentry (or GlitchTip) project and sets the DSN |
-| Web strings: scanner now also checks descriptions, hints, alt text and sentences built around values; 100 strings moved onto keys (es/pt/fr/hi); ratchet at 0 | ✅ Done 2026-12-04 |
+| Phase D PR | PR #10 |
+| Monthly SLO report | Admin → SLOs; saved and posted to Slack on the 1st |
+| Request-level API latency | Hourly histogram of every API request feeds the latency SLO |
+| Error tracking | api, worker, admin, ops and web; on when `SENTRY_DSN` / `NEXT_PUBLIC_SENTRY_DSN` is set |
+| SEV-1 paging | Outages page PagerDuty or Opsgenie and resolve on recovery; on when a key is set |
+| Backup settings check | `scripts/dr/check-backups.mjs` (Atlas + S3, read-only) |
+| Web strings | 100 more strings translated (es/pt/fr/hi); ratchet at 0 |
+| Security advisories | 7 new high/critical fixed (React Router 7 in the consoles; patched cross-spawn, ws, websocket-driver, mongoose) |
+| iOS CI job | Moved off the retired `macos-14` runner |
 
 ### Engineering: when the blocker clears
 
@@ -56,9 +65,7 @@ The single list of everything still open. Details and dependencies are in sectio
 | Push on real phones, TestFlight and Play internal testing (C6) | Accounts (B7) |
 | Connect the compliance platform and fix failing controls (D1) | B5 |
 | Pen test, fixes, retest (D4) | Staging, B5 |
-| Paging for SEV-1 alerts (PagerDuty, Opsgenie or Better Stack) | Tool chosen and paid for |
-| Request-level API latency for the SLO report | Error tracker or APM chosen |
-| Confirm Atlas backup policy and S3 cross-region replication on production | Production access review |
+| Run `scripts/dr/check-backups.mjs` on production and fix what it flags | Atlas read-only API key and AWS read access |
 
 ### Outside: waiting on others
 

@@ -7,6 +7,7 @@ import { loadStaffAuthConfig, signStaffAccessToken } from '@voxera/staff-auth';
 import {
   availabilityFromChecks,
   freshnessFromMessages,
+  latencyFromHistogram,
   jobSuccessFromMetrics,
   monthRange,
   onTimeFromPosts,
@@ -102,6 +103,13 @@ describe('SLO maths', () => {
     expect(r).toEqual({ total: 10, covered: false });
     expect(jobSuccessFromMetrics(995, 5, true).status).toBe('met');
     expect(jobSuccessFromMetrics(0, 0, true).status).toBe('no_data');
+  });
+
+  it('reads p95 from a latency histogram, pessimistically', () => {
+    const bounds = [100, 200, 500];
+    expect(latencyFromHistogram(bounds, [90, 6, 4, 0])).toMatchObject({ value: 200, status: 'met', sample: 100 });
+    expect(latencyFromHistogram(bounds, [50, 10, 30, 10])).toMatchObject({ value: 500, status: 'missed' });
+    expect(latencyFromHistogram(bounds, [0, 0, 0, 0]).status).toBe('no_data');
   });
 
   it('writes one CSV row per SLO', () => {

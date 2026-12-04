@@ -18,7 +18,7 @@ export interface SloDefinition {
 
 export const SLOS: SloDefinition[] = [
   { id: 'availability', name: 'Web app and API availability', measure: 'Minutes where the monitor found both the API and the web app up', direction: 'min', target: 99.9, unit: '%' },
-  { id: 'api_latency', name: 'API latency (p95)', measure: 'p95 of the monitor’s API health probe; request-level latency needs error tracking or APM', direction: 'max', target: 500, unit: 'ms' },
+  { id: 'api_latency', name: 'API latency (p95)', measure: 'p95 of API request durations (uploads, exports and health checks excluded)', direction: 'max', target: 500, unit: 'ms' },
   { id: 'publishing_on_time', name: 'Publishing on time', measure: 'Scheduled posts published within 5 minutes of their time (network-side failures excluded)', direction: 'min', target: 99.5, unit: '%' },
   { id: 'publishing_success', name: 'Publishing success', measure: 'Publish attempts that did not end in an internal error', direction: 'min', target: 99.9, unit: '%' },
   { id: 'inbox_freshness', name: 'Inbox freshness (p95)', measure: 'p95 time from a message being sent on the network to it being stored', direction: 'max', target: 120_000, unit: 'ms' },
@@ -171,6 +171,30 @@ export function sumMetricsInRange(metrics: { meta: { prevTS: number }; data: num
 export function jobSuccessFromMetrics(completed: number, failed: number, fullyCovered: boolean): SloResult {
   const note = fullyCovered ? undefined : 'Job metrics don’t cover the whole month (they started later or the retention ran out)';
   return ratioResult(sloDef('job_success'), completed, completed + failed, note);
+}
+
+/**
+ * p95 from a latency histogram: the upper bound of the bucket where 95% of requests are
+ * reached (so it's slightly pessimistic). The overflow bucket reports the last bound.
+ */
+export function latencyFromHistogram(bounds: readonly number[], counts: number[]): SloResult {
+  const def = sloDef('api_latency');
+  const total = counts.reduce((a, b) => a + b, 0);
+  if (!total) return { ...base(def), value: null, status: 'no_data', sample: 0, budgetUsedPct: null };
+  const need = Math.ceil(total * 0.95);
+  let seen = 0;
+  let p95 = bounds[bounds.length - 1]!;
+  let overflow = true;
+  for (let i = 0; i < counts.length; i++) {
+    seen += counts[i]!;
+    if (seen >= need) {
+      overflow = i >= bounds.length;
+      p95 = bounds[Math.min(i, bounds.length - 1)]!;
+      break;
+    }
+  }
+  const note = overflow ? `Over ${p95} ms (slowest bucket)` : `Within the ${p95} ms bucket`;
+  return { ...base(def), value: p95, status: !overflow && p95 <= def.target ? 'met' : 'missed', sample: total, budgetUsedPct: null, note };
 }
 
 /** CSV with one row per SLO. */

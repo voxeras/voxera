@@ -14,8 +14,8 @@
 
 | Data | How | Retention |
 |---|---|---|
-| MongoDB (all customer and system data) | MongoDB Atlas continuous cloud backup with point-in-time restore | ⬜ Confirm the Atlas backup policy on production: point-in-time restore window of at least 7 days, daily snapshots kept 30 days |
-| Media files (S3) | Bucket versioning; ⬜ cross-region replication on production | 30 days of previous versions |
+| MongoDB (all customer and system data) | MongoDB Atlas continuous cloud backup with point-in-time restore | Restore window of at least 7 days, daily snapshots kept 30 days. Checked by `node scripts/dr/check-backups.mjs` (read-only; run quarterly with the restore drill). ⬜ First run on production |
+| Media files (S3) | Bucket versioning and cross-region replication, checked by the same script. ⬜ Turn on replication on production | 30 days of previous versions |
 | Redis | Queues and caches only; rebuilt from MongoDB, no backup needed | — |
 | Configuration | Render blueprints and code in Git; environment variables documented in `.env.example` and the blueprints | Git history |
 | Secrets | Password manager; encryption keys (`ENCRYPTION_KEYS`, `VENDOR_SECRETS_KEY`, `STAFF_ENCRYPTION_KEY`) stored separately from backups | — |

@@ -6,6 +6,7 @@ import { createAdminApp } from './app';
 import { QueueService } from './modules/queues/queue.service';
 import { HealthService } from './modules/health/health.service';
 import { Monitor } from './modules/monitoring/monitor';
+import { Pager } from './modules/monitoring/pager';
 import { SloReporter, SloService } from './modules/slo/slo.service';
 import { logger } from './logger';
 import { errorReporter } from './error-reporter';
@@ -21,7 +22,9 @@ async function main() {
 
   const queues = QueueService.forRedis(config.redisUrl);
   const health = new HealthService(redis, config.services);
-  const monitor = new Monitor({ redis, health, queues, alertWebhookUrl: config.alertWebhookUrl, adminUrl: config.adminUrl, logger });
+  const pager = new Pager({ ...config.pager, adminUrl: config.adminUrl, logger });
+  const monitor = new Monitor({ redis, health, queues, alertWebhookUrl: config.alertWebhookUrl, adminUrl: config.adminUrl, logger, pager });
+  if (config.monitorEnabled && !pager.enabled) logger.info('No PagerDuty or Opsgenie key: outages alert Slack only');
   if (config.monitorEnabled) monitor.start();
   const slo = new SloService(queues);
   const sloReporter = new SloReporter({ slo, redis, alertWebhookUrl: config.alertWebhookUrl, adminUrl: config.adminUrl, logger });

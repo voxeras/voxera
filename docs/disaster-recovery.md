@@ -25,3 +25,19 @@ For a real drill, restore an **Atlas snapshot** into a scratch cluster (Atlas �
 | 2026-11-29 | localhost / voxera_qc (development data) | 110 | 5,636 | 0.1 MB | 0.1s | 11.9s | 12.0s | Pass (development only) |
 
 **Still to do:** run it against a restored Atlas snapshot of production-sized data on staging (postponed with A3), and record the time to bring the API and worker back up on the restored cluster, which is what the 1-hour RTO measures.
+
+## Backup settings check
+
+`node scripts/dr/check-backups.mjs` reads (never changes) the production backup settings and fails if any is below the continuity policy:
+
+| Check | Target |
+|---|---|
+| Atlas cloud backup | On |
+| Atlas point-in-time restore | On (RPO 15 minutes) |
+| Atlas restore window | ≥ 7 days |
+| Atlas daily snapshot retention | ≥ 30 days |
+| S3 versioning | On |
+| S3 cross-region replication | On |
+| S3 old-version retention | ≥ 30 days |
+
+It needs an Atlas API key with Project Read Only (`ATLAS_PUBLIC_KEY`, `ATLAS_PRIVATE_KEY`, `ATLAS_GROUP_ID`, `ATLAS_CLUSTER`) and AWS credentials allowed to read the bucket's versioning, replication and lifecycle settings (`S3_BUCKET`, `S3_REGION`). Run it each quarter with the restore drill and record the output.

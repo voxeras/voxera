@@ -23,7 +23,7 @@ All of them are on **admin console → SLOs** (any month, month to date, CSV dow
 | # | Source |
 |---|---|
 | 1 | Monitor checks of `api` and `web` every minute (`service_checks`); a minute is down if either is in outage. Gaps in monitoring are reported as coverage, not counted as uptime |
-| 2 | p95 of the monitor's API health probe. ⬜ True request-level latency needs request metrics or APM; the probe is a stand-in |
+| 2 | Every API request's duration, kept as an hourly histogram (`api_latency`; uploads, exports, streams and health checks excluded). p95 is the upper bound of the bucket it falls in. Falls back to the monitor's health probe when no timings exist |
 | 3 | Published posts scheduled in the month: `publishedAt` within 5 minutes of `scheduledAtUtc` |
 | 4 | Publish attempts in the month; only `internal` and `unknown` error categories count as failures |
 | 5 | Incoming inbox messages: time stored minus time sent on the network (p95). Backfilled or polled messages raise it |
