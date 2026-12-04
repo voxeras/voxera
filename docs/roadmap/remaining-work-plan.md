@@ -1,10 +1,71 @@
 # Remaining Work Plan: from "built" to "launched and enterprise-ready"
 
-**Date:** 2026-11-29 · **Follows:** [competitive-gap-plan.md](competitive-gap-plan.md), [completion-plan.md](completion-plan.md), [vendor-implementation-plan.md](vendor-implementation-plan.md) · **Branch:** `main` (PR #2 merged 2026-11-29)
+**Date:** 2026-11-29 (pending list updated 2026-12-04) · **Follows:** [competitive-gap-plan.md](competitive-gap-plan.md), [completion-plan.md](completion-plan.md), [vendor-implementation-plan.md](vendor-implementation-plan.md) · **Branch:** `main` (PR #2 merged 2026-11-29)
 
 Every engineering item in the competitive gap plan is built and tested. What's left is mostly outside the code: network approvals, vendor keys, staging, compliance, and decisions. This file lists all of it, then puts it into phases.
 
 **Owners:** **F** = founder or PM, **E** = engineering, **V** = an outside vendor.
+
+---
+
+## 0. Pending work (updated 2026-12-04)
+
+The single list of everything still open. Details and dependencies are in sections 1–2 and the phase checklists.
+
+### Founder: do now (nothing blocks these)
+
+| # | Item | Unblocks |
+|---|---|---|
+| 1 | Name the **finance** second approver for paid vendors and budget increases (A6) | Two-person rule in admin → Vendors |
+| 2 | Sign the SOC 2 platform (Sprinto or Vanta) and book a pen-test firm (B5) | D1, D4, D6 |
+| 3 | Sign the listening (Webz.io or NewsAPI.ai), Modash and translation contracts; send the agency the English files (B6) | C4, Phase E translations |
+| 4 | Firebase project, Apple and Google developer accounts, Android upload key (B7) | C6, store launch |
+| 5 | Freshdesk, HubSpot, Zendesk and Salesforce sandbox accounts (B8) | C3 |
+| 6 | Buy the X paid tier; enter its monthly budget with hard cap in admin → Vendors → X; save the bearer token (B3) | C4 (X usage pull) |
+| 7 | Apply to the Trustpilot partner program (B4) | Live Trustpilot |
+| 8 | Upgrade GitHub to Pro or Team, then run `scripts/compliance/protect-main.sh` (A2) | Enforced reviews (change management policy) |
+| 9 | Review and approve the 7 policy drafts in `docs/compliance/policies/` (D2) | D1, D6 |
+| 10 | Send the Enterprise SLA draft to a lawyer, then publish it with the status page (D5) | Enterprise deals |
+| 11 | Run the 60-minute tabletop exercise in the incident runbook (D3) | D3 done |
+
+### Founder: postponed on purpose
+
+| Item | Unblocks |
+|---|---|
+| Real company details in `NEXT_PUBLIC_LEGAL_*` and lawyer review of privacy, terms and deletion pages (A5) | All network reviews (B1–B2), production launch |
+| Staging on Render and Vercel (A3), then alerts webhook and test keys on it (A4) | C1, C2 (real drill), C5, D4 |
+
+### Engineering: can do now
+
+| Item |
+|---|
+| Push `chore/phase-d-compliance` and open the PR (policies, runbook, SLOs, SLA draft, decision record) |
+| Monthly SLO report job for the SLOs not measured yet (API latency, publishing on time and success, inbox freshness, job success) |
+| Error tracking (Sentry or similar) wired into api, worker and web, switched on by a key |
+| Remaining sentence-level web strings; lower the hard-coded ratchet below 34 |
+
+### Engineering: when the blocker clears
+
+| Item | Waiting for |
+|---|---|
+| Load tests (C1), real restore drill on an Atlas snapshot (C2) | Staging |
+| Add-on purchase in Stripe and Razorpay test mode (C5) | Test keys (A4) |
+| CRM sandbox checks (C3) | Sandbox accounts (B8) |
+| Live vendor checks and spike thresholds (C4) | Vendor keys (B6), X tier (B3) |
+| Push on real phones, TestFlight and Play internal testing (C6) | Accounts (B7) |
+| Connect the compliance platform and fix failing controls (D1) | B5 |
+| Pen test, fixes, retest (D4) | Staging, B5 |
+| Paging for SEV-1 alerts (PagerDuty, Opsgenie or Better Stack) | Tool chosen and paid for |
+| Confirm Atlas backup policy and S3 cross-region replication on production | Production access review |
+
+### Outside: waiting on others
+
+| Item | Then (Phase E) |
+|---|---|
+| Meta, TikTok, LinkedIn and YouTube approvals (after A5) | Switch on publishing, messaging, hashtags, boosting, reviews |
+| Trustpilot partner approval | Partner keys in admin, live connect and reply |
+| Translation agency files | `i18n:import`, native review, layout fixes |
+| Pen test report, SOC 2 Type I (D6) | Type II observation, enterprise sales letter |
 
 ---
 
@@ -24,8 +85,8 @@ Every engineering item in the competitive gap plan is built and tested. What's l
 | **G10 Reviews** | Google, Facebook, Trustpilot, Yelp (paid add-on), AI replies, alerts, PDF report | Trustpilot partner approval; live Facebook recommendations check | F, E | Trustpilot approval, G1 |
 | **G11 Localization** | 12 languages; es/pt/fr/hi complete on web and mobile; web hard-coded strings 1,590 → 34; agency import tool | Agency translations for the 7 regional languages plus native review; second web pass for English left in tab names, dropdown options and sentences built around values; legal pages after legal review | V, E | Translation agency |
 | **G12 Reliability** | Monitoring and alerts, status page, per-plan rate limits, in-app help and docs site, k6 load tests written | Run the load tests on staging and fix what breaks; backup restore drill timed and written up | E | Staging (U2) |
-| **G13 Add-on billing** | Listening Plus, Creator discovery and Yelp reviews on Stripe and Razorpay, entitlements, Billing page | Leadership confirms prices (decision 4; current prices are placeholders); one purchase in Stripe test mode | F, E | Decision 4 |
-| **Enterprise support (Phase 3)** | Support tiers, SLA clocks, breach alerts, monthly SLA report in ops | Enterprise SLA document (99.9% uptime, response targets, service credits) | F | — |
+| **G13 Add-on billing** | Listening Plus, Creator discovery and Yelp reviews on Stripe and Razorpay, entitlements, Billing page | One purchase in Stripe and Razorpay test mode (prices confirmed 2026-12-04) | F, E | Decision 4 |
+| **Enterprise support (Phase 3)** | Support tiers, SLA clocks, breach alerts, monthly SLA report in ops | Legal review and publishing of the Enterprise SLA draft | F | Lawyer |
 
 ### Not tied to one gap
 
@@ -34,7 +95,6 @@ Every engineering item in the competitive gap plan is built and tested. What's l
 | Commit the work, open the pull request into `main`, get CI green on GitHub (U1) | E + F |
 | Branch protection on `main` (needs GitHub Pro or Team) | F |
 | Legal: company details in `NEXT_PUBLIC_LEGAL_*`, lawyer review of privacy, terms and deletion pages (U3) | F |
-| Leadership decisions 1–4: team, budget, X spend, add-on pricing (U7) | F |
 | Vendor contracts signed (Webz.io/NewsAPI.ai, Modash, translation agency, SOC 2 platform, pen-test firm) | F |
 | X app bearer token saved in admin → Vendors → X → Keys (for usage pulls) | F |
 | `ALERT_SLACK_WEBHOOK_URL` set on API and ops-api (budget and SLA alerts) | F |
@@ -49,7 +109,7 @@ Weeks count from the day the pull request is opened. Phases overlap where nothin
 
 **Goal:** the code is on `main`, CI is green, staging runs.
 
-**Progress (2026-11-29):** A1 done (PR #2 merged). A3–A4 (staging) are postponed and A5 uses dummy legal details for now (both decided 2026-11-29). Step-by-step setup for A2–A6, the staging blueprint (now with payments, network apps, push, AI and alert settings) and a staging smoke check (`scripts/staging/check-staging.mjs`) are in [phase-a-checklist.md](phase-a-checklist.md).
+**Progress (2026-12-04):** A1 done (PR #2 merged). A6 done: all defaults kept. A3–A4 (staging) are postponed and A5 uses dummy legal details for now (both decided 2026-11-29). Step-by-step setup for A2–A6, the staging blueprint (now with payments, network apps, push, AI and alert settings) and a staging smoke check (`scripts/staging/check-staging.mjs`) are in [phase-a-checklist.md](phase-a-checklist.md).
 
 | # | Task | Owner |
 |---|---|---|
@@ -58,7 +118,7 @@ Weeks count from the day the pull request is opened. Phases overlap where nothin
 | A3 | Create staging from `render.staging.yaml`; fill in the staff-auth env group; create staff accounts with 2FA | F + E |
 | A4 | Set `ALERT_SLACK_WEBHOOK_URL`, the X bearer token, and test keys (Stripe test mode, Razorpay test) on staging | F |
 | A5 | Fill in `NEXT_PUBLIC_LEGAL_*` and send privacy, terms and deletion pages to a lawyer | F |
-| A6 | Make leadership decisions 1–4 | F |
+| A6 | Make leadership decisions 1–4 (✅ 2026-12-04: all defaults kept) | F |
 
 **Exit:** `main` has everything, CI green, staging live with alerts working, decisions recorded.
 

@@ -1,6 +1,6 @@
 # Phase A checklist: ship what's built
 
-**Part of:** [remaining-work-plan.md](remaining-work-plan.md) · **Updated:** 2026-11-29
+**Part of:** [remaining-work-plan.md](remaining-work-plan.md) · **Updated:** 2026-12-04
 
 | # | Task | Status |
 |---|---|---|
@@ -9,7 +9,7 @@
 | A3 | Staging on Render (+ web on Vercel) | ⏸ Postponed (decided 2026-11-29): a separate staging environment will be set up later. Blueprint and steps below are ready for then. |
 | A4 | Alerts, test keys and tokens on staging | ⏸ Postponed with A3 |
 | A5 | Company details + lawyer review of legal pages | 🟡 Dummy details in use for development (decided 2026-11-29); real details and lawyer review later. Must be done before production launch and before submitting network reviews (B1–B2). |
-| A6 | Leadership decisions 1–4 | ⏳ Decision sheet below (defaults are what the code uses today) |
+| A6 | Leadership decisions 1–4 | ✅ Decided 2026-12-04: all defaults kept (see the decision record below). Still to name: the finance second approver. |
 
 When A3–A5 are done, this must pass:
 
@@ -188,6 +188,15 @@ File: `packages/constants/src/addons.ts` (`ADDON_CATALOG`). Prices are per month
 
 Prices matched against Sprout, Agorapulse, Modash and Birdeye on 2026-11-29 (see [pricing-benchmark.md](pricing-benchmark.md)). Still to settle: offer Yelp at all in year 1 (the gap plan's decision 4)?
 
-### Record the outcome
+### Decision record
 
-Write the answers into this section (or a short decision log) with the date and who decided. Engineering then updates the two constants files in one small PR.
+**2026-12-04, decided by the founder: keep all defaults.** No code change is needed; `vendors.ts` and `addons.ts` already enforce these values.
+
+| # | Decision | Outcome |
+|---|---|---|
+| 1 | Team | Plan assumption kept (4 full-stack, 1 mobile, 1 designer, 1 PM or founder). On-call follows the incident runbook default: engineering lead primary, founder backup. ⬜ Name the person with the **finance** role who is second approver for paid vendors and budget increases. |
+| 2 | Vendor allowances | Kept as in the table above |
+| 3 | X spend | Monthly budget with hard cap on, set in admin → Vendors → X → Control when the X paid tier is bought (B3); a budget per paid vendor with alerts at 50/80/100%. ⬜ Enter the amounts in the admin console. |
+| 4 | Add-ons and pricing | Kept: Listening Plus $199 / ₹7,999, Creator discovery $149 / ₹5,999, Yelp reviews $29 / ₹999 (Business and up); yearly 10× monthly. Yelp is offered in year 1. |
+
+Revisit allowances and prices after three months of real usage data (vendor usage pulls and add-on sales).
