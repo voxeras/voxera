@@ -175,8 +175,20 @@ jobs:
           sudo xcode-select -s "$XCODE"
           xcodebuild -version
           swift --version
+      # CocoaPods sometimes fails in pnpm monorepos with "pathname contains null byte"
+      # (CocoaPods issues 12798 and 12866, still open). It's intermittent, so retry from a clean state.
       - name: Install pods
-        run: cd apps/mobile/ios && pod install
+        env:
+          LANG: en_US.UTF-8
+          LC_ALL: en_US.UTF-8
+        run: |
+          cd apps/mobile/ios
+          for attempt in 1 2 3; do
+            if pod install; then exit 0; fi
+            echo "pod install failed (attempt $attempt); retrying from a clean Pods folder"
+            rm -rf Pods
+          done
+          exit 1
 
       - name: Start Metro
         run: |
