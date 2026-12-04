@@ -50,6 +50,14 @@ jobs:
           --health-cmd "redis-cli ping"
           --health-interval 5s --health-timeout 5s --health-retries 10
     steps:
+      # The Gradle build plus the emulator image don't fit on the default runner disk.
+      # Remove preinstalled toolchains this job never uses (.NET, Haskell, CodeQL, Swift, Boost, cached Docker images).
+      - name: Free disk space
+        run: |
+          df -h /
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/.ghcup /opt/hostedtoolcache/CodeQL /usr/share/swift /usr/local/share/boost /usr/local/julia* /opt/az
+          sudo docker image prune --all --force > /dev/null || true
+          df -h /
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
         with:
@@ -160,6 +168,13 @@ jobs:
       - name: Seed the test account and a pending approval
         run: pnpm --filter @voxera/api exec tsx src/scripts/seed-e2e.ts
 
+      # firebase-ios-sdk needs Swift 6.2+; the runner's default Xcode can be older. Use the newest installed.
+      - name: Select the newest Xcode
+        run: |
+          XCODE=$(ls -d /Applications/Xcode_*.app | sort -V | tail -1)
+          sudo xcode-select -s "$XCODE"
+          xcodebuild -version
+          swift --version
       - name: Install pods
         run: cd apps/mobile/ios && pod install
 

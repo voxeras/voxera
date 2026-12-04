@@ -6,6 +6,7 @@ import { logger } from './common/utils/logger';
 import { errorReporter } from './common/utils/error-reporter';
 import { reportProcessErrors } from '@voxera/utils';
 import { latencyRecorder } from './common/middleware/latency-recorder';
+import { closeQueues } from './common/services/job-queue';
 
 reportProcessErrors(errorReporter, process, (err) => logger.fatal({ err }, 'Uncaught error'));
 
@@ -38,6 +39,7 @@ async function bootstrap() {
 
         try {
           await latencyRecorder.stop().catch(() => undefined);
+          await closeQueues();
           await disconnectRedis();
           await disconnectDatabase();
           logger.info('Graceful shutdown completed successfully');

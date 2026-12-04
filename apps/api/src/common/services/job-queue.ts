@@ -21,3 +21,10 @@ function getQueue(name: string): Queue {
 export async function enqueueJob(name: string, data: unknown, jobName = name) {
   await getQueue(name).add(jobName, data);
 }
+
+/** Closes every queue opened by enqueueJob (used on shutdown and after each test file). */
+export async function closeQueues(): Promise<void> {
+  const open = [...queues.values()];
+  queues.clear();
+  await Promise.all(open.map((q) => q.close().catch(() => undefined)));
+}
