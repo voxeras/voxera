@@ -22,9 +22,9 @@
 
 | Check | Where |
 |---|---|
-| Which components are red, and since when | Admin console → Overview (monitor); `/status` |
+| Which components are red, and since when | Admin console → Platform health (monitor) and → SLOs (error budget used this month); `/status` |
 | Recent deploys | Render and Vercel deploy logs; `git log main` |
-| Errors | Render logs (structured JSON, filter by `requestId`); admin console → Failed jobs. ⬜ Error tracking service (Sentry or similar) not set up yet |
+| Errors | Error tracker (Sentry or compatible, once `SENTRY_DSN` is set): 5xx from every service, failed jobs with no retries left, browser errors; Render logs (structured JSON, filter by `requestId`); admin console → Failed jobs |
 | Database | Atlas metrics (connections, CPU, slow queries); `/health/ready` on the API |
 | Queues | Admin console → Queues (BullMQ waiting / failed counts); Redis memory |
 | External | Network and vendor status pages (Meta, X, Google, LinkedIn, TikTok, Stripe, Razorpay, Modash, NewsAPI.ai); admin → Vendors errors |

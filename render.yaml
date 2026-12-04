@@ -10,6 +10,7 @@ services:
     startCommand: tsx apps/api/src/server.ts
     healthCheckPath: /health/live
     envVars:
+      - fromGroup: voxera-error-tracking
       - fromGroup: voxera-vendor-secrets
       - key: NODE_VERSION
         value: "20.14.0"
@@ -75,6 +76,7 @@ services:
     buildCommand: npm install -g pnpm@9.12.0 turbo tsx && pnpm install --prod=false && pnpm --filter=@voxera/worker... build
     startCommand: tsx apps/worker/src/main.ts
     envVars:
+      - fromGroup: voxera-error-tracking
       - fromGroup: voxera-vendor-secrets
       - key: NODE_VERSION
         value: "20.14.0"
@@ -107,6 +109,7 @@ services:
     startCommand: tsx apps/admin-api/src/server.ts
     healthCheckPath: /health
     envVars:
+      - fromGroup: voxera-error-tracking
       - fromGroup: voxera-vendor-secrets
       - key: NODE_VERSION
         value: "20.14.0"
@@ -147,6 +150,7 @@ services:
     startCommand: tsx apps/ops-api/src/server.ts
     healthCheckPath: /health
     envVars:
+      - fromGroup: voxera-error-tracking
       - key: NODE_VERSION
         value: "20.14.0"
       - key: NODE_ENV
@@ -163,6 +167,14 @@ services:
         sync: false
 
 envVarGroups:
+  # Error tracking (Sentry or any service that accepts Sentry's format). Leave SENTRY_DSN empty to turn it off.
+  # The web app on Vercel needs SENTRY_DSN (server) and NEXT_PUBLIC_SENTRY_DSN (browser) set there too.
+  - name: voxera-error-tracking
+    envVars:
+      - key: SENTRY_DSN
+        sync: false
+      - key: SENTRY_ENVIRONMENT
+        value: production
   - name: voxera-staff-auth
     envVars:
       - key: STAFF_JWT_SECRET

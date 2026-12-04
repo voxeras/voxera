@@ -3,6 +3,10 @@ import { config } from './config/index';
 import { connectDatabase, disconnectDatabase } from './config/database';
 import { connectRedis, disconnectRedis } from './config/redis';
 import { logger } from './common/utils/logger';
+import { errorReporter } from './common/utils/error-reporter';
+import { reportProcessErrors } from '@voxera/utils';
+
+reportProcessErrors(errorReporter, process, (err) => logger.fatal({ err }, 'Uncaught error'));
 
 async function bootstrap() {
   try {

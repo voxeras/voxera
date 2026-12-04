@@ -4,6 +4,16 @@ import mongoose from 'mongoose';
 import { AppError } from '../errors/app-error';
 import { logger } from '../utils/logger';
 import { config } from '../../config/index';
+import { errorReporter } from '../utils/error-reporter';
+
+/** Report server-side failures (5xx) to the error tracker, with who and where but no body. */
+function report(err: Error, req: Request) {
+  void errorReporter.capture(err, {
+    request: { method: req.method, url: req.originalUrl?.split('?')[0] },
+    user: req.user ? { id: req.user.id } : undefined,
+    tags: { requestId: req.id as string | undefined },
+  });
+}
 
 export function errorHandler(
   err: Error,
@@ -22,6 +32,7 @@ export function errorHandler(
     const operationalErr = err as any;
     const statusCode = operationalErr.statusCode || operationalErr.status || 500;
     const code = operationalErr.code || 'OPERATIONAL_ERROR';
+    if (statusCode >= 500) report(err, req);
 
     if (!operationalErr.isOperational || config.nodeEnv === 'development') {
       logger.error({ err, requestId }, err.message);
@@ -71,6 +82,7 @@ export function errorHandler(
 
   // Fallback for unhandled errors
   logger.error({ err, requestId }, 'Unhandled Exception');
+  report(err, req);
 
   const isProduction = config.nodeEnv === 'production';
   res.status(500).json({
