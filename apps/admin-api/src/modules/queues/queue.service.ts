@@ -2,6 +2,7 @@ import { Queue } from 'bullmq';
 import { QUEUE_NAMES } from '@voxera/constants';
 import { redactSensitiveData } from '@voxera/observability';
 import { badRequest, notFound } from '@voxera/staff-auth';
+import { sumMetricsInRange } from '../slo/compute';
 
 export const KNOWN_QUEUES: string[] = Object.values(QUEUE_NAMES);
 
@@ -35,7 +36,7 @@ export interface StuckJob {
   data: Record<string, unknown>;
 }
 
-type QueueFactory = (name: string) => Pick<Queue, 'getJobCounts' | 'isPaused' | 'getFailed' | 'getActive' | 'getJob' | 'pause' | 'resume' | 'close'>;
+type QueueFactory = (name: string) => Pick<Queue, 'getJobCounts' | 'getMetrics' | 'isPaused' | 'getFailed' | 'getActive' | 'getJob' | 'pause' | 'resume' | 'close'>;
 
 /** Strip machine-specific paths from stack traces before they reach the browser. */
 function sanitizeStack(stack?: string[] | null): string[] {
@@ -93,6 +94,27 @@ export class QueueService {
         };
       })
     );
+  }
+
+  /**
+   * Completed and failed job runs across all queues in a time range, from BullMQ's
+   * per-minute metrics (the worker records them). `covered` is false when the metrics
+   * don't reach back to the start of the range.
+   */
+  async jobMetrics(range: { from: Date; to: Date }): Promise<{ completed: number; failed: number; covered: boolean }> {
+    let completed = 0;
+    let failed = 0;
+    let covered = true;
+    for (const name of KNOWN_QUEUES) {
+      const q = this.queue(name);
+      const [done, bad] = await Promise.all([q.getMetrics('completed', 0, -1), q.getMetrics('failed', 0, -1)]);
+      const c = sumMetricsInRange(done, range);
+      const f = sumMetricsInRange(bad, range);
+      completed += c.total;
+      failed += f.total;
+      if (!c.covered || !f.covered) covered = false;
+    }
+    return { completed, failed, covered };
   }
 
   async stuck(maxRunMs = 5 * 60_000): Promise<StuckJob[]> {

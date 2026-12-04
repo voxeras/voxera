@@ -18,10 +18,18 @@ SLOs are internal targets, tighter than or equal to what the [Enterprise SLA](en
 
 ## Where the numbers come from
 
-- **1** is live today: admin monitor and `/status`.
-- **7** is live today: ops console SLA report (CSV export).
-- **2–6**: ⬜ add a monthly SLO report job (from request logs, publish job records and the inbox `receivedAt` vs network timestamp). Until then, review Render logs and metrics and admin → Queues each week.
-- **8–9**: tested by the quarterly restore drill.
+All of them are on **admin console → SLOs** (any month, month to date, CSV download). On the 1st of each month the admin API saves last month's report and posts a summary to Slack (`ALERT_SLACK_WEBHOOK_URL`). Code: `apps/admin-api/src/modules/slo/`; command line: `tsx apps/admin-api/src/scripts/slo-report.ts [YYYY-MM] [--save]`.
+
+| # | Source |
+|---|---|
+| 1 | Monitor checks of `api` and `web` every minute (`service_checks`); a minute is down if either is in outage. Gaps in monitoring are reported as coverage, not counted as uptime |
+| 2 | p95 of the monitor's API health probe. ⬜ True request-level latency needs request metrics or APM; the probe is a stand-in |
+| 3 | Published posts scheduled in the month: `publishedAt` within 5 minutes of `scheduledAtUtc` |
+| 4 | Publish attempts in the month; only `internal` and `unknown` error categories count as failures |
+| 5 | Incoming inbox messages: time stored minus time sent on the network (p95). Backfilled or polled messages raise it |
+| 6 | BullMQ per-minute completed/failed metrics from the worker (kept 5 weeks), all queues |
+| 7 | Ops console → SLA report |
+| 8–9 | The quarterly restore drill |
 
 ## Review
 
