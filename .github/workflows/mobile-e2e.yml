@@ -123,7 +123,8 @@ jobs:
 
   ios:
     name: iOS simulator
-    runs-on: macos-14
+    # macos-14 images were retired; keep this on a supported macOS runner.
+    runs-on: macos-15
     timeout-minutes: 75
     steps:
       - uses: actions/checkout@v4
