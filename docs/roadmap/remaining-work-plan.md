@@ -8,7 +8,7 @@ Every engineering item in the competitive gap plan is built and tested. What's l
 
 ---
 
-## 0. Pending work (updated 2026-12-04)
+## 0. Pending work (updated 2026-12-06)
 
 The single list of everything still open. Details and dependencies are in sections 1–2 and the phase checklists.
 
@@ -29,7 +29,7 @@ The single list of everything still open. Details and dependencies are in sectio
 | 11 | Run the 60-minute tabletop exercise in the incident runbook (D3) | D3 done |
 | 12 | Create a Sentry (or GlitchTip) project; set `SENTRY_DSN` in the Render `voxera-error-tracking` group and `SENTRY_DSN` + `NEXT_PUBLIC_SENTRY_DSN` on Vercel | Error reports |
 | 13 | Pick PagerDuty or Opsgenie; set `PAGERDUTY_ROUTING_KEY` or `OPSGENIE_API_KEY` on admin-api in Render | Phone paging for outages |
-| 14 | Remove or disconnect the `voxera-api` project in Vercel (the API runs on Render; that project fails on every PR) | Green PR checks |
+| 14 | Optional: delete the unused `voxera-api` project in Vercel. `apps/api/vercel.json` already makes it skip every build, so it no longer fails PRs | Tidier Vercel account |
 
 ### Founder: postponed on purpose
 
@@ -52,7 +52,8 @@ Nothing left. Done 2026-12-04:
 | Backup settings check | `scripts/dr/check-backups.mjs` (Atlas + S3, read-only) |
 | Web strings | 100 more strings translated (es/pt/fr/hi); ratchet at 0 |
 | Security advisories | 7 new high/critical fixed (React Router 7 in the consoles; patched cross-spawn, ws, websocket-driver, mongoose) |
-| iOS CI job | Moved off the retired `macos-14` runner |
+| CI green again | Main job passing for the first time since September: the API tests hung when Jest ran in band (an open BullMQ/Redis connection and background work outliving test files); Gitleaks given PR read access; `voxera-api` Vercel builds skipped |
+| Mobile end-to-end CI | iOS on `macos-15` with the newest Xcode, CocoaPods null-byte retry, Maestro driver timeout; Android disk cleanup; Metro bundle warmed before the flows (final run pending) |
 
 ### Engineering: when the blocker clears
 
