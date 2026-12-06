@@ -92,6 +92,11 @@ jobs:
           for i in $(seq 1 60); do curl -sf http://localhost:8081/status | grep -q running && exit 0; sleep 2; done
           cat "$RUNNER_TEMP/metro.log"; exit 1
 
+      # The debug app loads its JavaScript from Metro. Build the bundle now so the first app
+      # launch doesn't spend the flow's wait time on a cold bundle.
+      - name: Warm the JavaScript bundle
+        run: curl -sSf --max-time 600 -o /dev/null "http://localhost:8081/index.bundle?platform=android&dev=true&minify=false"
+
       - name: Build the debug app
         run: cd apps/mobile/android && ./gradlew assembleDebug --no-daemon
 
@@ -197,6 +202,11 @@ jobs:
           for i in $(seq 1 60); do curl -sf http://localhost:8081/status | grep -q running && exit 0; sleep 2; done
           cat "$RUNNER_TEMP/metro.log"; exit 1
 
+      # The debug app loads its JavaScript from Metro. Build the bundle now so the first app
+      # launch doesn't spend the flow's wait time on a cold bundle.
+      - name: Warm the JavaScript bundle
+        run: curl -sSf --max-time 600 -o /dev/null "http://localhost:8081/index.bundle?platform=ios&dev=true&minify=false"
+
       - name: Build for the simulator
         run: |
           cd apps/mobile/ios
@@ -211,9 +221,13 @@ jobs:
           echo "$HOME/.maestro/bin" >> "$GITHUB_PATH"
 
       - name: Run the flows on a simulator
+        env:
+          # Maestro's iOS driver (XCTest runner) starts slowly on CI runners; the default is too short.
+          MAESTRO_DRIVER_STARTUP_TIMEOUT: '240000'
         run: |
           UDID=$(xcrun simctl list devices available -j | python3 -c 'import json,sys; d=json.load(sys.stdin)["devices"]; print(next(x["udid"] for k,v in d.items() if "iOS" in k for x in v if x["name"].startswith("iPhone")))')
           xcrun simctl boot "$UDID"
+          xcrun simctl bootstatus "$UDID" -b
           APP=$(ls -d "$RUNNER_TEMP"/dd/Build/Products/Debug-iphonesimulator/*.app | head -1)
           xcrun simctl install "$UDID" "$APP"
           maestro --device "$UDID" test --format junit --output "$RUNNER_TEMP/maestro-ios.xml" -e VOXERA_EMAIL="$E2E_EMAIL" -e VOXERA_PASSWORD="$E2E_PASSWORD" apps/mobile/.maestro

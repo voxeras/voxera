@@ -6,9 +6,10 @@ appId: com.voxera.mobile
     clearKeychain: true
     permissions:
       notifications: allow
+# A fresh install can take a while to load its JavaScript, especially on CI.
 - extendedWaitUntil:
     visible: "you@company.com"
-    timeout: 20000
+    timeout: 60000
 - tapOn: "you@company.com"
 - inputText: ${VOXERA_EMAIL}
 - tapOn: "••••••••"
