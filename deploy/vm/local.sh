@@ -73,7 +73,7 @@ EOF
 
 quick_url() {
   "${COMPOSE[@]}" --profile quick logs --no-log-prefix "tunnel-$1" 2>/dev/null \
-    | grep -oE 'https://[a-z0-9-]+\.trycloudflare\.com' | tail -1
+    | grep -oE 'https://[a-z0-9-]+\.trycloudflare\.com' | tail -1 || true
 }
 
 wait_healthy() {
@@ -99,6 +99,14 @@ cmd_up() {
   "${COMPOSE[@]}" --profile "$m" up -d
   wait_healthy
   if [ "$m" = quick ]; then
+    # Cloudflare deletes a quick tunnel after its connection has been gone a while (the
+    # computer slept or went offline); the container keeps running but the address is dead.
+    local current; current=$(quick_url api)  # empty if the tunnel hasn't printed one yet
+    if [ -n "$current" ] && ! curl -fsS --max-time 15 "$current/health/live" >/dev/null 2>&1; then
+      echo "== The tunnel addresses stopped working; getting new ones"
+      "${COMPOSE[@]}" --profile quick up -d --force-recreate tunnel-api tunnel-admin tunnel-ops
+      sleep 5
+    fi
     echo "== Waiting for the tunnel addresses"
     local api="" admin="" ops=""
     for _ in $(seq 1 45); do
