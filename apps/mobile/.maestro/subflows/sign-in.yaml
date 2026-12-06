@@ -4,6 +4,9 @@ appId: com.voxera.mobile
 - launchApp:
     clearState: true
     clearKeychain: true
+    # Hides React Native's debug warning bar, which covers the tab bar (see index.js).
+    arguments:
+      voxeraE2E: "1"
     permissions:
       notifications: allow
 # A fresh install can take a while to load its JavaScript, especially on CI.
@@ -28,7 +31,9 @@ appId: com.voxera.mobile
     when:
       visible: "Allow"
     commands:
-      - tapOn: "Allow"
+      - tapOn:
+          text: "Allow"
+          optional: true
 - extendedWaitUntil:
     visible: "Home"
     timeout: 20000
