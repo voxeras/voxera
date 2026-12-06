@@ -1,8 +1,66 @@
-# Run the backend on one free server
+# Run the backend on one machine
 
-The whole backend (customer API, worker, admin and ops consoles, Redis, HTTPS) on a single
-server, with Docker Compose. Built for an **Oracle Cloud Always Free** ARM VM, but works on any
-Ubuntu server with ~2 CPUs and 4 GB of memory or more (Hetzner, DigitalOcean, Lightsail…).
+The whole backend (customer API, worker, admin and ops consoles, Redis, HTTPS) on one machine,
+with Docker Compose. Two ways:
+
+- **[Free: on your own computer](#free-run-it-on-your-computer)** with Cloudflare Tunnel. $0, no
+  card, no open ports. Online only while the computer is on.
+- **[On a server](#1-create-the-server-oracle-cloud)**: an Oracle Cloud Always Free ARM VM or any
+  Ubuntu server with ~2 CPUs and 4 GB of memory (DigitalOcean, Vultr, Hetzner, about $4–6 a month).
+
+The backend uses about 1 GB of memory in total.
+
+## Free: run it on your computer
+
+Needs Docker Desktop (Mac or Windows) or Docker (Linux). Everything runs in containers: the
+backend, Redis, MongoDB, and `cloudflared`, which gives the API and consoles public HTTPS
+addresses without opening any ports on your network.
+
+```bash
+bash deploy/vm/local.sh up         # first run builds the image (~5 min) and creates deploy/vm/.env
+bash deploy/vm/local.sh keepawake  # Mac: don't sleep while plugged in
+```
+
+It prints three addresses (API, admin, ops). Then:
+
+1. Create the first staff account:
+   `docker compose -f deploy/vm/docker-compose.yml -f deploy/vm/docker-compose.tunnel.yml exec admin pnpm --filter @voxera/admin-api staff:create`
+2. Point the web app at the API: set `NEXT_PUBLIC_API_URL` on Vercel to the API address and
+   redeploy, or run the web app locally with that value.
+3. Back up `deploy/vm/.env` somewhere safe. It holds the encryption keys; losing it makes the
+   stored data unreadable.
+
+| Task | Command |
+|---|---|
+| Show the addresses | `bash deploy/vm/local.sh urls` |
+| Status / logs | `bash deploy/vm/local.sh status`, `bash deploy/vm/local.sh logs api` |
+| Stop (data is kept) | `bash deploy/vm/local.sh down` |
+| Update after `git pull` | `bash deploy/vm/local.sh up` |
+| Back up the database | `bash deploy/vm/local.sh backup` (to `~/voxera-backups`, kept 7 days) |
+
+**Quick tunnel vs named tunnel.** By default the addresses are random
+`https://….trycloudflare.com` ones that change on every restart, with no account needed.
+Cloudflare offers these for testing, without an uptime guarantee. For addresses that stay the
+same (needed for OAuth callbacks and network webhooks, which you register once):
+
+1. Create a free Cloudflare account and add a domain to it (registering one costs ~$10/year).
+2. **Zero Trust → Networks → Tunnels → Create a tunnel** (Cloudflared), name it `voxera`, and
+   copy the token.
+3. Add three public hostnames: `api.<domain>` → `http://api:4000`, `admin.<domain>` →
+   `http://admin:4100`, `ops.<domain>` → `http://ops:4200`.
+4. In `deploy/vm/.env`: set `TUNNEL_TOKEN`, `API_URL=https://api.<domain>`,
+   `ADMIN_WEB_ORIGIN` and `ADMIN_PUBLIC_URL=https://admin.<domain>`,
+   `OPS_WEB_ORIGIN=https://ops.<domain>`. Then `bash deploy/vm/local.sh up` again.
+
+**Limits.** It's only online while the computer is on, awake and connected, so scheduled posts
+due while it's off go out when it's back. Home internet and a laptop aren't a production
+setup; use this for development, demos and early testing, and move to a server (below) before
+real customers depend on it. The same `.env` and data move over: dump with
+`local.sh backup`, restore into Atlas, copy `.env`.
+
+---
+
+The rest of this guide is for running it on a server.
 
 | Piece | Where it runs | Cost |
 |---|---|---|

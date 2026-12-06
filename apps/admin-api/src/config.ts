@@ -24,8 +24,11 @@ const schema = z.object({
   MONITOR_ENABLED: z.enum(['true', 'false']).default('true'),
 });
 
+/** `KEY=` with nothing after it means "not set", as it does for the other services. */
+const withoutEmpty = (env: NodeJS.ProcessEnv) => Object.fromEntries(Object.entries(env).filter(([, v]) => v !== ''));
+
 export function loadConfig(env: NodeJS.ProcessEnv = process.env) {
-  const e = schema.parse(env);
+  const e = schema.parse(withoutEmpty(env));
   return {
     env: e.NODE_ENV,
     port: e.ADMIN_API_PORT,

@@ -29,7 +29,7 @@ The single list of everything still open. Details and dependencies are in sectio
 | 11 | Run the 60-minute tabletop exercise in the incident runbook (D3) | D3 done |
 | 12 | Create a Sentry (or GlitchTip) project; set `SENTRY_DSN` in the Render `voxera-error-tracking` group and `SENTRY_DSN` + `NEXT_PUBLIC_SENTRY_DSN` on Vercel | Error reports |
 | 13 | Pick PagerDuty or Opsgenie; set `PAGERDUTY_ROUTING_KEY` or `OPSGENIE_API_KEY` on admin-api in Render | Phone paging for outages |
-| 15 | Pay the overdue Render invoice (the workspace is suspended; RBI rules block automatic card charges), or move the backend to the free VM setup in `deploy/vm` | Production API and worker running |
+| 15 | Pay the overdue Render invoice (the workspace is suspended; RBI rules block automatic card charges), or run the backend for free with `deploy/vm/local.sh` (own computer + Cloudflare Tunnel) | Production API and worker running |
 | 14 | Optional: delete the unused `voxera-api` project in Vercel. `apps/api/vercel.json` already makes it skip every build, so it no longer fails PRs | Tidier Vercel account |
 
 ### Founder: postponed on purpose
@@ -37,7 +37,7 @@ The single list of everything still open. Details and dependencies are in sectio
 | Item | Unblocks |
 |---|---|
 | Real company details in `NEXT_PUBLIC_LEGAL_*` and lawyer review of privacy, terms and deletion pages (A5) | All network reviews (B1–B2), production launch |
-| Staging on Render and Vercel (A3), then alerts webhook and test keys on it (A4). A $0 option is ready: one Oracle Cloud Always Free VM with [deploy/vm](../../deploy/vm/README.md) | C1, C2 (real drill), C5, D4 |
+| Staging on Render and Vercel (A3), then alerts webhook and test keys on it (A4). $0 options are ready in [deploy/vm](../../deploy/vm/README.md): your own computer with Cloudflare Tunnel (`local.sh up`), or an Oracle Always Free VM | C1, C2 (real drill), C5, D4 |
 
 ### Engineering: can do now
 

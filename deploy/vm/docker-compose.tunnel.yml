@@ -1,0 +1,100 @@
+# $0 mode: run the backend on your own computer (or any machine) and reach it through
+# Cloudflare Tunnel instead of opening ports. Adds a local MongoDB, replaces Caddy with
+# cloudflared, and keeps everything else from docker-compose.yml.
+#
+#   bash deploy/vm/local.sh up        # see deploy/vm/README.md, "Free: run it on your computer"
+#
+# Two tunnel kinds:
+# - Quick (default, no account): three random https://*.trycloudflare.com addresses that
+#   change on every restart. Fine for trying things out.
+# - Named (free Cloudflare account + a domain on Cloudflare): set TUNNEL_TOKEN in .env and
+#   the addresses stay the same (api., admin., ops. on your domain).
+
+services:
+  # No public ports needed: the tunnel connects out to Cloudflare.
+  caddy:
+    profiles: ["https"]
+
+  mongo:
+    image: mongo:7
+    command: ["mongod", "--replSet", "rs0", "--bind_ip_all"]
+    volumes:
+      - mongo-data:/data/db
+    restart: unless-stopped
+    # Starts the single-node replica set on first run, then just checks it's up.
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "try { rs.status().ok } catch (e) { rs.initiate({ _id: 'rs0', members: [{ _id: 0, host: 'mongo:27017' }] }).ok }"]
+      interval: 10s
+      timeout: 10s
+      retries: 10
+      start_period: 20s
+    logging:
+      driver: json-file
+      options: { max-size: "10m", max-file: "3" }
+
+  api:
+    environment:
+      MONGODB_URI: ${LOCAL_MONGODB_URI:-mongodb://mongo:27017/voxera?replicaSet=rs0}
+    depends_on:
+      mongo:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+  worker:
+    environment:
+      MONGODB_URI: ${LOCAL_MONGODB_URI:-mongodb://mongo:27017/voxera?replicaSet=rs0}
+    depends_on:
+      mongo:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+  admin:
+    environment:
+      MONGODB_URI: ${LOCAL_MONGODB_URI:-mongodb://mongo:27017/voxera?replicaSet=rs0}
+    depends_on:
+      mongo:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+  ops:
+    environment:
+      MONGODB_URI: ${LOCAL_MONGODB_URI:-mongodb://mongo:27017/voxera?replicaSet=rs0}
+    depends_on:
+      mongo:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  # Quick tunnels: one per public service, each with its own random address.
+  tunnel-api:
+    image: cloudflare/cloudflared:latest
+    profiles: ["quick"]
+    command: ["tunnel", "--no-autoupdate", "--protocol", "http2", "--url", "http://api:4000"]
+    depends_on: [api]
+    restart: unless-stopped
+  tunnel-admin:
+    image: cloudflare/cloudflared:latest
+    profiles: ["quick"]
+    command: ["tunnel", "--no-autoupdate", "--protocol", "http2", "--url", "http://admin:4100"]
+    depends_on: [admin]
+    restart: unless-stopped
+  tunnel-ops:
+    image: cloudflare/cloudflared:latest
+    profiles: ["quick"]
+    command: ["tunnel", "--no-autoupdate", "--protocol", "http2", "--url", "http://ops:4200"]
+    depends_on: [ops]
+    restart: unless-stopped
+
+  # Named tunnel: hostnames are set in the Cloudflare dashboard (see README.md).
+  # All tunnels use HTTP/2 over TCP: QUIC (UDP) often drops on home networks.
+  tunnel:
+    image: cloudflare/cloudflared:latest
+    profiles: ["named"]
+    command: ["tunnel", "--no-autoupdate", "--protocol", "http2", "run"]
+    environment:
+      TUNNEL_TOKEN: ${TUNNEL_TOKEN:-}
+    depends_on: [api, admin, ops]
+    restart: unless-stopped
+
+volumes:
+  mongo-data:
