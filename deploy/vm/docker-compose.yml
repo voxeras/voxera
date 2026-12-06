@@ -1,0 +1,118 @@
+# Voxera backend on one server (an Oracle Cloud Always Free VM or any small VPS).
+# Runs the API, worker, admin and ops consoles, Redis and Caddy (automatic HTTPS).
+# MongoDB is external (MongoDB Atlas). The customer web app stays on Vercel.
+#
+#   cd deploy/vm && cp env.example .env   # then fill it in
+#   docker compose up -d --build
+#
+# Setup guide: deploy/vm/README.md
+
+name: voxera
+
+# One image for all four backend services. Only "api" builds it; the others reuse it.
+x-backend: &backend
+  image: voxera-backend:latest
+  pull_policy: never
+  env_file: .env
+  restart: unless-stopped
+  depends_on:
+    redis:
+      condition: service_healthy
+  logging:
+    driver: json-file
+    options: { max-size: "20m", max-file: "5" }
+
+services:
+  api:
+    <<: *backend
+    build:
+      context: ../..
+      dockerfile: deploy/vm/Dockerfile
+    command: ["pnpm", "--filter", "@voxera/api", "exec", "tsx", "src/server.ts"]
+    environment:
+      PORT: "4000"
+      REDIS_URL: redis://redis:6379
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:4000/health/live"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 60s
+
+  worker:
+    <<: *backend
+    command: ["pnpm", "--filter", "@voxera/worker", "exec", "tsx", "src/main.ts"]
+    environment:
+      REDIS_URL: redis://redis:6379
+      # The worker calls the API's internal routes over the private network.
+      API_URL: http://api:4000
+
+  admin:
+    <<: *backend
+    command: ["pnpm", "--filter", "@voxera/admin-api", "exec", "tsx", "src/server.ts"]
+    environment:
+      ADMIN_API_PORT: "4100"
+      REDIS_URL: redis://redis:6379
+      # Health checks the monitor runs against the other services.
+      API_URL: http://api:4000
+      OPS_API_URL: http://ops:4200
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:4100/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 60s
+
+  ops:
+    <<: *backend
+    command: ["pnpm", "--filter", "@voxera/ops-api", "exec", "tsx", "src/server.ts"]
+    environment:
+      OPS_API_PORT: "4200"
+      REDIS_URL: redis://redis:6379
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:4200/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 60s
+
+  redis:
+    image: redis:7-alpine
+    # BullMQ needs every key kept (noeviction) and queued jobs should survive a restart (AOF).
+    command: ["redis-server", "--appendonly", "yes", "--maxmemory", "512mb", "--maxmemory-policy", "noeviction"]
+    volumes:
+      - redis-data:/data
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 10
+    logging:
+      driver: json-file
+      options: { max-size: "10m", max-file: "3" }
+
+  caddy:
+    image: caddy:2-alpine
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    env_file: .env
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    depends_on:
+      - api
+      - admin
+      - ops
+    restart: unless-stopped
+    logging:
+      driver: json-file
+      options: { max-size: "10m", max-file: "3" }
+
+volumes:
+  redis-data:
+  caddy-data:
+  caddy-config:
