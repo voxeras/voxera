@@ -14,7 +14,12 @@ appId: com.voxera.mobile
 - inputText: ${VOXERA_EMAIL}
 - tapOn: "••••••••"
 - inputText: ${VOXERA_PASSWORD}
-- hideKeyboard
+# Maestro can't reliably close the iOS keyboard; the login screen keeps "Sign in" tappable above it.
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - hideKeyboard
 - tapOn:
     text: "Sign in"
     index: 0

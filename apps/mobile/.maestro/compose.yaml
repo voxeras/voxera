@@ -10,7 +10,12 @@ name: Compose a draft
     timeout: 10000
 - tapOn: "Write the post"
 - inputText: "Maestro draft"
-- hideKeyboard
+# Maestro can't reliably close the iOS keyboard; on iOS the scroll below dismisses it.
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - hideKeyboard
 - scrollUntilVisible:
     element: "Save draft"
 - tapOn: "Save draft"
