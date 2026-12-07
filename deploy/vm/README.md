@@ -38,6 +38,24 @@ It prints three addresses (API, admin, ops). Then:
 | Update after `git pull` | `bash deploy/vm/local.sh up` |
 | Back up the database | `bash deploy/vm/local.sh backup` (to `~/voxera-backups`, kept 7 days) |
 
+**Keep it running and Vercel in sync (free quick tunnel).** A quick tunnel's address dies when
+the computer sleeps or goes offline for a while, and the replacement has a new address. Two
+things handle that automatically:
+
+1. **Vercel sync.** Create a token at vercel.com/account/tokens (scope: your team), then in
+   `deploy/vm/.env` set `VERCEL_TOKEN=<token>`, `VERCEL_PROJECT=voxera-web` and
+   `VERCEL_TEAM=<team slug>`. From then on, whenever `local.sh` gets a new address it sets
+   `NEXT_PUBLIC_API_URL` on Vercel and redeploys production (about 2–3 minutes until the site
+   uses it). Run it by hand with `bash deploy/vm/local.sh vercel-sync`.
+2. **Watcher (macOS).** `bash deploy/vm/local.sh watch-install` checks every 5 minutes, and
+   right after the Mac wakes, whether the API answers; if not, it starts Docker if needed, gets
+   new tunnel addresses and syncs Vercel. Log: `~/Library/Logs/voxera-local-backend.log`.
+   Remove with `watch-remove`.
+
+The web app is unreachable from the moment the old address dies until the redeploy finishes
+(usually a few minutes after the Mac wakes). Network OAuth callbacks and webhooks registered with
+the old address also stop working; those need a named tunnel.
+
 **Quick tunnel vs named tunnel.** By default the addresses are random
 `https://….trycloudflare.com` ones that change on every restart, with no account needed.
 Cloudflare offers these for testing, without an uptime guarantee. For addresses that stay the

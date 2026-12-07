@@ -8,12 +8,18 @@
 #   bash deploy/vm/local.sh logs [svc]  # follow logs (api, worker, admin, ops, mongo…)
 #   bash deploy/vm/local.sh down        # stop everything (data is kept)
 #   bash deploy/vm/local.sh backup      # dump the local database to ~/voxera-backups
+#   bash deploy/vm/local.sh check       # recover only if something is down (cheap; for the watcher)
+#   bash deploy/vm/local.sh watch-install / watch-remove   # macOS: run "check" every 5 minutes
+#   bash deploy/vm/local.sh vercel-sync # push the current API address to Vercel and redeploy
+#
+# With VERCEL_TOKEN and VERCEL_PROJECT in .env, a new quick-tunnel address is pushed to Vercel
+# (NEXT_PUBLIC_API_URL) and production is redeployed automatically.
 set -euo pipefail
 
 cd "$(dirname "$0")"
 COMPOSE=(docker compose -f docker-compose.yml -f docker-compose.tunnel.yml)
 
-env_get() { grep -E "^$1=" .env 2>/dev/null | head -1 | cut -d= -f2- | sed -e 's/^["'"'"']//' -e 's/["'"'"']$//'; }
+env_get() { { grep -E "^$1=" .env 2>/dev/null || true; } | head -1 | cut -d= -f2- | sed -e 's/^["'"'"']//' -e 's/["'"'"']$//'; }
 env_set() {
   local key="$1" value="$2"
   if grep -qE "^${key}=" .env; then
@@ -62,6 +68,11 @@ STAFF_ENCRYPTION_KEY=$(openssl rand -hex 32)
 
 # Named tunnel (stable addresses): paste the token from the Cloudflare dashboard.
 TUNNEL_TOKEN=
+
+# Optional: keep the Vercel web app pointed at the quick-tunnel API automatically.
+VERCEL_TOKEN=
+VERCEL_PROJECT=
+VERCEL_TEAM=
 
 SENTRY_DSN=
 SENTRY_ENVIRONMENT=local
@@ -126,12 +137,73 @@ cmd_up() {
       echo "== Restarting with the new addresses"
       "${COMPOSE[@]}" --profile "$m" up -d api worker admin ops
       wait_healthy
+      vercel_sync "$api" || echo "Vercel wasn't updated; run: bash deploy/vm/local.sh vercel-sync" >&2
     fi
   fi
   cmd_urls
   echo
   echo "Keep this computer awake and Docker running, or the backend goes offline."
   echo "On a Mac: bash deploy/vm/local.sh keepawake"
+}
+
+# Push the API address to Vercel and redeploy, when a token is configured.
+vercel_sync() {
+  local url="$1"
+  if [ -z "$(env_get VERCEL_TOKEN)" ] || [ -z "$(env_get VERCEL_PROJECT)" ]; then
+    echo "(Set VERCEL_TOKEN and VERCEL_PROJECT in deploy/vm/.env to update Vercel automatically.)"
+    return 0
+  fi
+  echo "== Updating Vercel and redeploying the web app"
+  VERCEL_TOKEN="$(env_get VERCEL_TOKEN)" VERCEL_PROJECT="$(env_get VERCEL_PROJECT)" VERCEL_TEAM="$(env_get VERCEL_TEAM)" \
+    node vercel-sync.mjs "$url" --no-wait
+}
+
+# Cheap health check for the watcher: does the public API answer?
+# Runs the full "up" (which recovers tunnels and syncs Vercel) only when something is wrong.
+cmd_check() {
+  if ! docker info >/dev/null 2>&1; then
+    command -v open >/dev/null && open -ga Docker
+    for _ in $(seq 1 60); do docker info >/dev/null 2>&1 && break; sleep 3; done
+    docker info >/dev/null 2>&1 || { echo "$(date -u +%FT%TZ) Docker isn't running"; exit 1; }
+  fi
+  local url=""
+  if [ "$(mode)" = quick ]; then url=$(quick_url api); else url=$(env_get API_URL); fi
+  if [ -n "$url" ] && curl -fsS --max-time 15 "$url/health/live" >/dev/null 2>&1; then
+    echo "$(date -u +%FT%TZ) ok $url"
+    return 0
+  fi
+  echo "$(date -u +%FT%TZ) API not reachable at ${url:-<none>}; recovering"
+  cmd_up
+}
+
+PLIST="$HOME/Library/LaunchAgents/com.voxera.local-backend.plist"
+cmd_watch_install() {
+  [ "$(uname)" = Darwin ] || { echo "watch-install is macOS-only; use cron: */5 * * * * bash $(pwd)/local.sh check" >&2; exit 1; }
+  mkdir -p "$HOME/Library/LaunchAgents" "$HOME/Library/Logs"
+  cat > "$PLIST" <<PLISTEOF
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>Label</key><string>com.voxera.local-backend</string>
+  <key>ProgramArguments</key>
+  <array><string>/bin/bash</string><string>$(pwd)/local.sh</string><string>check</string></array>
+  <key>EnvironmentVariables</key><dict><key>PATH</key><string>$PATH</string></dict>
+  <key>StartInterval</key><integer>300</integer>
+  <key>RunAtLoad</key><true/>
+  <key>StandardOutPath</key><string>$HOME/Library/Logs/voxera-local-backend.log</string>
+  <key>StandardErrorPath</key><string>$HOME/Library/Logs/voxera-local-backend.log</string>
+</dict>
+</plist>
+PLISTEOF
+  launchctl unload "$PLIST" 2>/dev/null || true
+  launchctl load "$PLIST"
+  echo "Watching: every 5 minutes (and after wake) the backend is checked and recovered if needed."
+  echo "Log: ~/Library/Logs/voxera-local-backend.log   Stop: bash deploy/vm/local.sh watch-remove"
+}
+cmd_watch_remove() {
+  if [ -f "$PLIST" ]; then launchctl unload "$PLIST" 2>/dev/null || true; rm -f "$PLIST"; fi
+  echo "Watcher removed."
 }
 
 cmd_urls() {
@@ -172,6 +244,14 @@ case "${1:-}" in
     if [ -f .keepawake.pid ]; then kill "$(cat .keepawake.pid)" 2>/dev/null || true; rm -f .keepawake.pid; fi
     ;;
   keepawake) cmd_keepawake ;;
+  check) cmd_check ;;
+  watch-install) cmd_watch_install ;;
+  watch-remove) cmd_watch_remove ;;
+  vercel-sync)
+    if [ "$(mode)" = quick ]; then u=$(quick_url api); else u=$(env_get API_URL); fi
+    [ -n "$u" ] || { echo "No API address yet; run: bash deploy/vm/local.sh up" >&2; exit 1; }
+    vercel_sync "$u"
+    ;;
   backup)
     DEST="${BACKUP_DIR:-$HOME/voxera-backups}"; mkdir -p "$DEST"
     FILE="voxera-local-$(date -u +%Y%m%dT%H%M%SZ).archive.gz"
@@ -179,5 +259,5 @@ case "${1:-}" in
     echo "Saved $DEST/$FILE"
     find "$DEST" -name 'voxera-local-*.archive.gz' -mtime +"${KEEP_DAYS:-7}" -delete
     ;;
-  *) sed -n '2,12p' "$0"; exit 1 ;;
+  *) sed -n '2,18p' "$0"; exit 1 ;;
 esac
