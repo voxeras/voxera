@@ -34,6 +34,8 @@ appId: com.voxera.mobile
       - tapOn:
           text: "Allow"
           optional: true
+# The first sign-in after the API starts is slow on CI (password hashing, first database
+# queries and code compiling on first use), so allow up to a minute.
 - extendedWaitUntil:
     visible: "Home"
-    timeout: 20000
+    timeout: 60000
