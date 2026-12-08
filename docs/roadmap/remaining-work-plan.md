@@ -8,9 +8,28 @@ Every engineering item in the competitive gap plan is built and tested. What's l
 
 ---
 
-## 0. Pending work (updated 2026-12-06)
+## 0. Pending work (updated 2026-12-08)
 
 The single list of everything still open. Details and dependencies are in sections 1–2 and the phase checklists.
+
+**Where things run now (2026-12-08):** the backend runs for free on the founder's Mac
+(`deploy/vm/local.sh`, Docker + Cloudflare quick tunnels); the web app on Vercel
+(`voxera-web-nine.vercel.app`) is connected to it and redeploys automatically when the tunnel
+address changes (`VERCEL_TOKEN` in `deploy/vm/.env`). The repository moved to
+`voxeras/voxera`; Vercel is reconnected to it. Render is suspended (unpaid invoice).
+
+### Founder: quick actions
+
+| # | Item | Why |
+|---|---|---|
+| 1 | Let the background watcher run: System Settings → Privacy & Security → Full Disk Access → add `/bin/bash`, then `bash deploy/vm/local.sh watch-install` (or move the project out of Documents) | macOS blocks it from reading Documents; without it, run `local.sh check` yourself after the Mac wakes |
+| 2 | Rotate the Vercel token (it was shared in chat): create a new one, delete the old one, update `VERCEL_TOKEN` in `deploy/vm/.env` | Security |
+| 3 | Decide Render: pay the overdue invoice, or delete the services and keep the free local setup | Render workspace is suspended |
+| 4 | Optional: a domain (~$10/year) + named Cloudflare tunnel for fixed addresses (`TUNNEL_TOKEN` in `.env`) | Stops address changes; needed for network OAuth callbacks and webhooks |
+| 5 | Optional: PagerDuty or Opsgenie key for phone paging (`PAGERDUTY_ROUTING_KEY`) | Outages page a phone, not just Slack |
+| 6 | Optional: delete the unused `voxera-api` Vercel project (its builds are already skipped) | Tidier account |
+
+Done since the last update: Sentry project `voxera` created and `SENTRY_DSN` / `NEXT_PUBLIC_SENTRY_DSN` set on Vercel (production); GitHub Actions billing fixed; Vercel reconnected to `voxeras/voxera`.
 
 ### Founder: do now (nothing blocks these)
 
@@ -23,14 +42,11 @@ The single list of everything still open. Details and dependencies are in sectio
 | 5 | Freshdesk, HubSpot, Zendesk and Salesforce sandbox accounts (B8) | C3 |
 | 6 | Buy the X paid tier; enter its monthly budget with hard cap in admin → Vendors → X; save the bearer token (B3) | C4 (X usage pull) |
 | 7 | Apply to the Trustpilot partner program (B4) | Live Trustpilot |
-| 8 | Upgrade GitHub to Pro or Team, then run `scripts/compliance/protect-main.sh` (A2) | Enforced reviews (change management policy) |
+| 8 | Upgrade GitHub to Pro or Team (or Team for the `voxeras` organization), then run `scripts/compliance/protect-main.sh` (A2) | Enforced reviews (change management policy) |
 | 9 | Review and approve the 7 policy drafts in `docs/compliance/policies/` (D2) | D1, D6 |
 | 10 | Send the Enterprise SLA draft to a lawyer, then publish it with the status page (D5) | Enterprise deals |
 | 11 | Run the 60-minute tabletop exercise in the incident runbook (D3) | D3 done |
-| 12 | Create a Sentry (or GlitchTip) project; set `SENTRY_DSN` in the Render `voxera-error-tracking` group and `SENTRY_DSN` + `NEXT_PUBLIC_SENTRY_DSN` on Vercel | Error reports |
-| 13 | Pick PagerDuty or Opsgenie; set `PAGERDUTY_ROUTING_KEY` or `OPSGENIE_API_KEY` on admin-api in Render | Phone paging for outages |
-| 15 | Pay the overdue Render invoice (the workspace is suspended; RBI rules block automatic card charges), or run the backend for free with `deploy/vm/local.sh` (own computer + Cloudflare Tunnel) | Production API and worker running |
-| 14 | Optional: delete the unused `voxera-api` project in Vercel. `apps/api/vercel.json` already makes it skip every build, so it no longer fails PRs | Tidier Vercel account |
+| 12 | Review and merge PR #10 into `main` | Everything since 2026-11-29 (policies, SLO report, error tracking, paging, free hosting, CI fixes) reaches `main` |
 
 ### Founder: postponed on purpose
 
