@@ -1,0 +1,23 @@
+# Keep the Docker build context small and free of secrets.
+**/node_modules
+**/.next
+**/dist
+**/build
+**/.turbo
+**/coverage
+**/*.log
+.git
+.claude
+.env
+**/.env
+**/.env.*
+!**/.env.example
+# Skipped apps: keep only their package.json, which pnpm's frozen lockfile still checks.
+apps/mobile/*
+!apps/mobile/package.json
+apps/extension/*
+!apps/extension/package.json
+apps/web/*
+!apps/web/package.json
+infrastructure/docker/data
+deploy/vm/data

@@ -221,7 +221,7 @@ export function PostStudio({
           ) : null}
           {selected && replyPath && replyTo === 'post' && !commentsPath ? (
             <div className="flex gap-2">
-              <Input value={reply} placeholder={`Reply to ${selected.text?.slice(0, 40) || 'post'}`} onChange={(event) => setReply(event.target.value)} />
+              <Input value={reply} placeholder={t('postStudio.replyTo', { text: selected.text?.slice(0, 40) || t('postStudio.post') })} onChange={(event) => setReply(event.target.value)} />
               <Button onClick={() => sendReply(selected.id).catch((err: Error) => setError(err.message))}>{t('common.sendReply')}</Button>
             </div>
           ) : null}

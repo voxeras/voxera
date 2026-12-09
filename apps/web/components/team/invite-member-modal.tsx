@@ -63,7 +63,7 @@ export function InviteMemberModal({
       isOpen={isOpen}
       onClose={onClose}
       title={t('ui.inviteMemberModal.inviteTeamMember')}
-      description="Send an email invitation with access to this organization."
+      description={t('inviteMemberModal.sendAnEmailInvitation')}
       maxWidth="md"
     >
       <form onSubmit={handleSubmit} className="space-y-4 pt-2">

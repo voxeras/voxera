@@ -288,7 +288,7 @@ function SocialAccountsContent() {
         ) : accounts.length === 0 ? (
           <EmptyState
             title={t('ui.social.noConnectedChannels')}
-            description="Authorize your first social media channel below to start scheduling and publishing."
+            description={t('social.authorizeYourFirstSocial')}
           />
         ) : (
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">

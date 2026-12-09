@@ -8,6 +8,7 @@ import type { Organization } from '@voxera/types';
 import { BRAND_KIT_FONTS } from '@voxera/constants';
 import { organizationsApi } from '../../lib/api/organizations';
 import { notify } from '../../lib/feedback/notify';
+import { useI18n } from '../../lib/i18n/provider';
 
 const MAX_LOGO_BYTES = 300 * 1024;
 
@@ -22,6 +23,7 @@ function readAsDataUrl(file: File): Promise<string> {
 
 /** Colors, fonts and logo the image editor offers. Available on every plan. */
 export function BrandKitSettings({ organization }: { organization: Organization }) {
+  const { t } = useI18n();
   const queryClient = useQueryClient();
   const kit = organization.brandKit;
   const [colors, setColors] = React.useState<string[]>(kit?.colors?.length ? kit.colors : ['#4F46E5']);
@@ -70,7 +72,7 @@ export function BrandKitSettings({ organization }: { organization: Organization 
         <p className="text-sm font-medium"><T k="ui.mediaImageEditor.logo" /></p>
         <div className="flex items-center gap-4">
           <div className="flex h-16 w-28 items-center justify-center rounded-xl border border-dashed border-slate-300 bg-[repeating-conic-gradient(#e2e8f0_0%_25%,#f8fafc_0%_50%)] bg-[length:12px_12px] dark:border-slate-700">
-            {logo ? <img src={logo} alt="Brand logo" className="max-h-14 max-w-24 object-contain" /> : <span className="text-xs text-slate-400"><T k="ui.brandKitSettings.noLogo" /></span>}
+            {logo ? <img src={logo} alt={t('brandKitSettings.brandLogo')} className="max-h-14 max-w-24 object-contain" /> : <span className="text-xs text-slate-400"><T k="ui.brandKitSettings.noLogo" /></span>}
           </div>
           <label className="cursor-pointer rounded-xl border border-line px-3 py-1.5 text-sm font-semibold hover:bg-canvas">
             <T k="ui.brandKitSettings.upload" />
@@ -92,7 +94,7 @@ export function BrandKitSettings({ organization }: { organization: Organization 
             <span key={i} className="flex items-center gap-1 rounded-full border border-line py-0.5 pl-0.5 pr-2">
               <input
                 type="color"
-                aria-label={`Brand color ${i + 1}`}
+                aria-label={t('brandKitSettings.brandColor', { n: String(i + 1) })}
                 value={c}
                 onChange={(e) => setColors(colors.map((x, j) => (j === i ? e.target.value.toUpperCase() : x)))}
                 className="h-6 w-6 cursor-pointer rounded-full border-0 bg-transparent p-0"

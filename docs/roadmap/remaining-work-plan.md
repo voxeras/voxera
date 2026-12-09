@@ -1,10 +1,98 @@
 # Remaining Work Plan: from "built" to "launched and enterprise-ready"
 
-**Date:** 2026-11-29 · **Follows:** [competitive-gap-plan.md](competitive-gap-plan.md), [completion-plan.md](completion-plan.md), [vendor-implementation-plan.md](vendor-implementation-plan.md) · **Branch:** `main` (PR #2 merged 2026-11-29)
+**Date:** 2026-11-29 (pending list updated 2026-12-04) · **Follows:** [competitive-gap-plan.md](competitive-gap-plan.md), [completion-plan.md](completion-plan.md), [vendor-implementation-plan.md](vendor-implementation-plan.md) · **Branch:** `main` (PR #2 merged 2026-11-29)
 
 Every engineering item in the competitive gap plan is built and tested. What's left is mostly outside the code: network approvals, vendor keys, staging, compliance, and decisions. This file lists all of it, then puts it into phases.
 
 **Owners:** **F** = founder or PM, **E** = engineering, **V** = an outside vendor.
+
+---
+
+## 0. Pending work (updated 2026-12-08)
+
+The single list of everything still open. Details and dependencies are in sections 1–2 and the phase checklists.
+
+**Where things run now (2026-12-08):** the backend runs for free on the founder's Mac
+(`deploy/vm/local.sh`, Docker + Cloudflare quick tunnels); the web app on Vercel
+(`voxera-web-nine.vercel.app`) is connected to it and redeploys automatically when the tunnel
+address changes (`VERCEL_TOKEN` in `deploy/vm/.env`). The repository moved to
+`voxeras/voxera`; Vercel is reconnected to it. Render is suspended (unpaid invoice).
+
+### Founder: quick actions
+
+| # | Item | Why |
+|---|---|---|
+| 1 | Let the background watcher run: System Settings → Privacy & Security → Full Disk Access → add `/bin/bash`, then `bash deploy/vm/local.sh watch-install` (or move the project out of Documents) | macOS blocks it from reading Documents; without it, run `local.sh check` yourself after the Mac wakes |
+| 2 | Rotate the Vercel token (it was shared in chat): create a new one, delete the old one, update `VERCEL_TOKEN` in `deploy/vm/.env` | Security |
+| 3 | Decide Render: pay the overdue invoice, or delete the services and keep the free local setup | Render workspace is suspended |
+| 4 | Optional: a domain (~$10/year) + named Cloudflare tunnel for fixed addresses (`TUNNEL_TOKEN` in `.env`) | Stops address changes; needed for network OAuth callbacks and webhooks |
+| 5 | Optional: PagerDuty or Opsgenie key for phone paging (`PAGERDUTY_ROUTING_KEY`) | Outages page a phone, not just Slack |
+| 6 | Optional: delete the unused `voxera-api` Vercel project (its builds are already skipped) | Tidier account |
+
+Done since the last update: Sentry project `voxera` created and `SENTRY_DSN` / `NEXT_PUBLIC_SENTRY_DSN` set on Vercel (production); GitHub Actions billing fixed; Vercel reconnected to `voxeras/voxera`.
+
+### Founder: do now (nothing blocks these)
+
+| # | Item | Unblocks |
+|---|---|---|
+| 1 | Name the **finance** second approver for paid vendors and budget increases (A6) | Two-person rule in admin → Vendors |
+| 2 | Sign the SOC 2 platform (Sprinto or Vanta) and book a pen-test firm (B5) | D1, D4, D6 |
+| 3 | Sign the listening (Webz.io or NewsAPI.ai), Modash and translation contracts; send the agency the English files (B6) | C4, Phase E translations |
+| 4 | Firebase project, Apple and Google developer accounts, Android upload key (B7) | C6, store launch |
+| 5 | Freshdesk, HubSpot, Zendesk and Salesforce sandbox accounts (B8) | C3 |
+| 6 | Buy the X paid tier; enter its monthly budget with hard cap in admin → Vendors → X; save the bearer token (B3) | C4 (X usage pull) |
+| 7 | Apply to the Trustpilot partner program (B4) | Live Trustpilot |
+| 8 | Upgrade GitHub to Pro or Team (or Team for the `voxeras` organization), then run `scripts/compliance/protect-main.sh` (A2) | Enforced reviews (change management policy) |
+| 9 | Review and approve the 7 policy drafts in `docs/compliance/policies/` (D2) | D1, D6 |
+| 10 | Send the Enterprise SLA draft to a lawyer, then publish it with the status page (D5) | Enterprise deals |
+| 11 | Run the 60-minute tabletop exercise in the incident runbook (D3) | D3 done |
+| 12 | Review and merge PR #10 into `main` | Everything since 2026-11-29 (policies, SLO report, error tracking, paging, free hosting, CI fixes) reaches `main` |
+
+### Founder: postponed on purpose
+
+| Item | Unblocks |
+|---|---|
+| Real company details in `NEXT_PUBLIC_LEGAL_*` and lawyer review of privacy, terms and deletion pages (A5) | All network reviews (B1–B2), production launch |
+| Staging on Render and Vercel (A3), then alerts webhook and test keys on it (A4). $0 options are ready in [deploy/vm](../../deploy/vm/README.md): your own computer with Cloudflare Tunnel (`local.sh up`), or an Oracle Always Free VM | C1, C2 (real drill), C5, D4 |
+
+### Engineering: can do now
+
+Nothing left. Done 2026-12-04:
+
+| Item | Result |
+|---|---|
+| Phase D PR | PR #10 |
+| Monthly SLO report | Admin → SLOs; saved and posted to Slack on the 1st |
+| Request-level API latency | Hourly histogram of every API request feeds the latency SLO |
+| Error tracking | api, worker, admin, ops and web; on when `SENTRY_DSN` / `NEXT_PUBLIC_SENTRY_DSN` is set |
+| SEV-1 paging | Outages page PagerDuty or Opsgenie and resolve on recovery; on when a key is set |
+| Backup settings check | `scripts/dr/check-backups.mjs` (Atlas + S3, read-only) |
+| Web strings | 100 more strings translated (es/pt/fr/hi); ratchet at 0 |
+| Security advisories | 7 new high/critical fixed (React Router 7 in the consoles; patched cross-spawn, ws, websocket-driver, mongoose) |
+| CI green again | Main job passing for the first time since September: the API tests hung when Jest ran in band (an open BullMQ/Redis connection and background work outliving test files); Gitleaks given PR read access; `voxera-api` Vercel builds skipped |
+| Mobile end-to-end CI | iOS on `macos-15` with the newest Xcode, CocoaPods null-byte retry, Maestro driver timeout; Android disk cleanup; Metro bundle warmed before the flows (final run pending) |
+
+### Engineering: when the blocker clears
+
+| Item | Waiting for |
+|---|---|
+| Load tests (C1), real restore drill on an Atlas snapshot (C2) | Staging |
+| Add-on purchase in Stripe and Razorpay test mode (C5) | Test keys (A4) |
+| CRM sandbox checks (C3) | Sandbox accounts (B8) |
+| Live vendor checks and spike thresholds (C4) | Vendor keys (B6), X tier (B3) |
+| Push on real phones, TestFlight and Play internal testing (C6) | Accounts (B7) |
+| Connect the compliance platform and fix failing controls (D1) | B5 |
+| Pen test, fixes, retest (D4) | Staging, B5 |
+| Run `scripts/dr/check-backups.mjs` on production and fix what it flags | Atlas read-only API key and AWS read access |
+
+### Outside: waiting on others
+
+| Item | Then (Phase E) |
+|---|---|
+| Meta, TikTok, LinkedIn and YouTube approvals (after A5) | Switch on publishing, messaging, hashtags, boosting, reviews |
+| Trustpilot partner approval | Partner keys in admin, live connect and reply |
+| Translation agency files | `i18n:import`, native review, layout fixes |
+| Pen test report, SOC 2 Type I (D6) | Type II observation, enterprise sales letter |
 
 ---
 
@@ -24,8 +112,8 @@ Every engineering item in the competitive gap plan is built and tested. What's l
 | **G10 Reviews** | Google, Facebook, Trustpilot, Yelp (paid add-on), AI replies, alerts, PDF report | Trustpilot partner approval; live Facebook recommendations check | F, E | Trustpilot approval, G1 |
 | **G11 Localization** | 12 languages; es/pt/fr/hi complete on web and mobile; web hard-coded strings 1,590 → 34; agency import tool | Agency translations for the 7 regional languages plus native review; second web pass for English left in tab names, dropdown options and sentences built around values; legal pages after legal review | V, E | Translation agency |
 | **G12 Reliability** | Monitoring and alerts, status page, per-plan rate limits, in-app help and docs site, k6 load tests written | Run the load tests on staging and fix what breaks; backup restore drill timed and written up | E | Staging (U2) |
-| **G13 Add-on billing** | Listening Plus, Creator discovery and Yelp reviews on Stripe and Razorpay, entitlements, Billing page | Leadership confirms prices (decision 4; current prices are placeholders); one purchase in Stripe test mode | F, E | Decision 4 |
-| **Enterprise support (Phase 3)** | Support tiers, SLA clocks, breach alerts, monthly SLA report in ops | Enterprise SLA document (99.9% uptime, response targets, service credits) | F | — |
+| **G13 Add-on billing** | Listening Plus, Creator discovery and Yelp reviews on Stripe and Razorpay, entitlements, Billing page | One purchase in Stripe and Razorpay test mode (prices confirmed 2026-12-04) | F, E | Decision 4 |
+| **Enterprise support (Phase 3)** | Support tiers, SLA clocks, breach alerts, monthly SLA report in ops | Legal review and publishing of the Enterprise SLA draft | F | Lawyer |
 
 ### Not tied to one gap
 
@@ -34,7 +122,6 @@ Every engineering item in the competitive gap plan is built and tested. What's l
 | Commit the work, open the pull request into `main`, get CI green on GitHub (U1) | E + F |
 | Branch protection on `main` (needs GitHub Pro or Team) | F |
 | Legal: company details in `NEXT_PUBLIC_LEGAL_*`, lawyer review of privacy, terms and deletion pages (U3) | F |
-| Leadership decisions 1–4: team, budget, X spend, add-on pricing (U7) | F |
 | Vendor contracts signed (Webz.io/NewsAPI.ai, Modash, translation agency, SOC 2 platform, pen-test firm) | F |
 | X app bearer token saved in admin → Vendors → X → Keys (for usage pulls) | F |
 | `ALERT_SLACK_WEBHOOK_URL` set on API and ops-api (budget and SLA alerts) | F |
@@ -49,7 +136,7 @@ Weeks count from the day the pull request is opened. Phases overlap where nothin
 
 **Goal:** the code is on `main`, CI is green, staging runs.
 
-**Progress (2026-11-29):** A1 done (PR #2 merged). A3–A4 (staging) are postponed and A5 uses dummy legal details for now (both decided 2026-11-29). Step-by-step setup for A2–A6, the staging blueprint (now with payments, network apps, push, AI and alert settings) and a staging smoke check (`scripts/staging/check-staging.mjs`) are in [phase-a-checklist.md](phase-a-checklist.md).
+**Progress (2026-12-04):** A1 done (PR #2 merged). A6 done: all defaults kept. A3–A4 (staging) are postponed and A5 uses dummy legal details for now (both decided 2026-11-29). Step-by-step setup for A2–A6, the staging blueprint (now with payments, network apps, push, AI and alert settings) and a staging smoke check (`scripts/staging/check-staging.mjs`) are in [phase-a-checklist.md](phase-a-checklist.md).
 
 | # | Task | Owner |
 |---|---|---|
@@ -58,7 +145,7 @@ Weeks count from the day the pull request is opened. Phases overlap where nothin
 | A3 | Create staging from `render.staging.yaml`; fill in the staff-auth env group; create staff accounts with 2FA | F + E |
 | A4 | Set `ALERT_SLACK_WEBHOOK_URL`, the X bearer token, and test keys (Stripe test mode, Razorpay test) on staging | F |
 | A5 | Fill in `NEXT_PUBLIC_LEGAL_*` and send privacy, terms and deletion pages to a lawyer | F |
-| A6 | Make leadership decisions 1–4 | F |
+| A6 | Make leadership decisions 1–4 (✅ 2026-12-04: all defaults kept) | F |
 
 **Exit:** `main` has everything, CI green, staging live with alerts working, decisions recorded.
 
@@ -121,6 +208,8 @@ Weeks count from the day the pull request is opened. Phases overlap where nothin
 | D4 | Pen test on staging (seed with `seed-pentest.ts`); fix every high and critical finding; retest | V + E | A3, B5 |
 | D5 | Enterprise SLA document (99.9% uptime, response targets matching the ops support tiers, service credits), published with the status page | F | — |
 | D6 | SOC 2 Type I report; Type II observation starts | V | D1–D4 |
+
+**Progress (2026-11-29):** D2, D3 and D5 drafted, waiting for approval. Seven policy drafts (information security, access control, change management, incident response, business continuity, vendor management, data retention) are in [docs/compliance/policies/](../compliance/policies/README.md), written against what the system does today with gaps marked ⬜. D3: [incident runbook](../runbooks/incident-response.md) (severity, on-call, status page owner, message templates, breach steps, review template, first tabletop scenario) and [SLOs](../compliance/slos.md); the tabletop run itself is still to do. D5: [Enterprise SLA draft](../compliance/enterprise-sla.md) (99.9%, credits 10/25/50%, support targets from `support-sla.ts`) needs legal review before publishing. D1 (needs B5), D4 (needs A3 staging) and D6 (needs D1–D4) are blocked.
 
 **Exit:** Type I report in hand, pen test retest clean, SLA document published. Type II report follows around weeks 30–34.
 

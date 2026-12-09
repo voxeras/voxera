@@ -4,16 +4,25 @@ appId: com.voxera.mobile
 - launchApp:
     clearState: true
     clearKeychain: true
+    # Hides React Native's debug warning bar, which covers the tab bar (see index.js).
+    arguments:
+      voxeraE2E: "1"
     permissions:
       notifications: allow
+# A fresh install can take a while to load its JavaScript, especially on CI.
 - extendedWaitUntil:
     visible: "you@company.com"
-    timeout: 20000
+    timeout: 60000
 - tapOn: "you@company.com"
 - inputText: ${VOXERA_EMAIL}
 - tapOn: "••••••••"
 - inputText: ${VOXERA_PASSWORD}
-- hideKeyboard
+# Maestro can't reliably close the iOS keyboard; the login screen keeps "Sign in" tappable above it.
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - hideKeyboard
 - tapOn:
     text: "Sign in"
     index: 0
@@ -22,7 +31,11 @@ appId: com.voxera.mobile
     when:
       visible: "Allow"
     commands:
-      - tapOn: "Allow"
+      - tapOn:
+          text: "Allow"
+          optional: true
+# The first sign-in after the API starts is slow on CI (password hashing, first database
+# queries and code compiling on first use), so allow up to a minute.
 - extendedWaitUntil:
     visible: "Home"
-    timeout: 20000
+    timeout: 60000

@@ -8,3 +8,4 @@ export * from './ssrf';
 export * from './resilience/circuit-breaker';
 export * from './resilience/circuit-breaker-registry';
 export * from './resilience/retry';
+export * from './error-reporter';

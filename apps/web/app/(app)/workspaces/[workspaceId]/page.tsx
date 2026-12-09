@@ -107,7 +107,7 @@ export default function WorkspaceDetailPage() {
         {connections.length === 0 ? (
           <EmptyState
             title={t('ui.workspacesWorkspaceId.noConnectedSocialAccounts')}
-            description="Attach brand accounts to this workspace to schedule and publish."
+            description={t('workspaceId.attachBrandAccountsTo')}
           />
         ) : (
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -149,7 +149,7 @@ export default function WorkspaceDetailPage() {
       {/* Danger Zone */}
       <DangerZone
         title={t('ui.workspacesWorkspaceId.deleteWorkspace')}
-        description={`Permanently delete "${workspace.name}" and all internal workspace configurations. This will not delete historical analytics.`}
+        description={t('workspaceId.permanentlyDeleteAndAll', { name: String(workspace.name) })}
         actionLabel="Delete Workspace"
         confirmTextRequired={workspace.name}
         onConfirm={handleDelete}

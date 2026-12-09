@@ -11,6 +11,7 @@ import { leadRoutes } from './modules/leads/lead.routes';
 import { configRoutes } from './modules/config/config.routes';
 import { overviewRoutes } from './modules/overview/overview.routes';
 import { logger } from './logger';
+import { errorReporter } from './error-reporter';
 
 /** Who may open the ops console. Superadmin is always allowed. Per-route roles narrow this further. */
 export const OPS_ROLES = ['support', 'sales', 'finance'] as const;
@@ -46,6 +47,10 @@ export function createOpsApp(deps: { staffAuth: StaffAuthConfig; webOrigin: stri
   }
 
   app.use((_req, _res, next) => next(notFound('Route not found')));
-  app.use(consoleErrorHandler(logger));
+  app.use(
+    consoleErrorHandler(logger, (err, req) => {
+      void errorReporter.capture(err, { request: { method: req.method, url: req.path }, user: req.staff ? { id: req.staff.id } : undefined });
+    })
+  );
   return app;
 }

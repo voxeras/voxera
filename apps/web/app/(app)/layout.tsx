@@ -8,8 +8,10 @@ import { organizationsApi } from '../../lib/api/organizations';
 import { workspacesApi } from '../../lib/api/workspaces';
 import { AppShell } from '../../components/layout/app-shell';
 import { LoadingState } from '@voxera/ui';
+import { useI18n } from '../../lib/i18n/provider';
 
 export default function AppLayout({ children }: { children: React.ReactNode }) {
+  const { t } = useI18n();
   const router = useRouter();
   const { status, isInitialized, user } = useAuthStore();
   const {
@@ -90,7 +92,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
   if (!isInitialized || status === 'loading' || isLoadingTenants) {
     return (
       <div className="flex h-screen w-full items-center justify-center bg-slate-50 dark:bg-slate-950">
-        <LoadingState message="Initializing Voxera workspace..." />
+        <LoadingState message={t('app.initializingVoxeraWorkspace')} />
       </div>
     );
   }

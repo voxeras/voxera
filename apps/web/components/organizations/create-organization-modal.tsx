@@ -61,7 +61,7 @@ export function CreateOrganizationModal({
       isOpen={isOpen}
       onClose={onClose}
       title={t('ui.createOrganizationModal.createNewOrganization')}
-      description="Organizations are top-level tenant boundaries for teams, workspaces, and billing."
+      description={t('createOrganizationModal.organizationsAreToplevelTenant')}
       maxWidth="md"
     >
       <form onSubmit={handleSubmit} className="space-y-4 pt-2">

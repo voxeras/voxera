@@ -64,7 +64,7 @@ function SettingsForm({ initial, canEdit }: { initial: InboxSettings; canEdit: b
         save.mutate();
       }}
     >
-      <Card title={t('auto.openingHours')} description="Used for the away message. Outside these hours, direct messages get the away reply.">
+      <Card title={t('auto.openingHours')} description={t('automation.usedForTheAway')}>
         <label className="flex items-center gap-2 text-sm">
           <T k="auto.timeZone" />
           <select className={field} value={s.timezone} onChange={(e) => setS({ ...s, timezone: e.target.value })} disabled={!canEdit}>
@@ -97,7 +97,7 @@ function SettingsForm({ initial, canEdit }: { initial: InboxSettings; canEdit: b
         </div>
       </Card>
 
-      <Card title={t('auto.awayMessage')} description="Sent to direct messages outside opening hours, at most once every 12 hours per conversation. Never sent to public comments.">
+      <Card title={t('auto.awayMessage')} description={t('automation.sentToDirectMessages')}>
         <label className="flex items-center gap-2 text-sm">
           <input type="checkbox" checked={s.away.enabled} disabled={!canEdit} onChange={(e) => setS({ ...s, away: { ...s.away, enabled: e.target.checked } })} />
           <T k="auto.sendAway" />
@@ -105,7 +105,7 @@ function SettingsForm({ initial, canEdit }: { initial: InboxSettings; canEdit: b
         <textarea className={`${field} w-full`} rows={3} maxLength={1000} disabled={!canEdit || !s.away.enabled} value={s.away.text} onChange={(e) => setS({ ...s, away: { ...s.away, text: e.target.value } })} aria-label={t('auto.awayMessage')} />
       </Card>
 
-      <Card title={t('auto.slaTargets')} description="The timer starts at the first unanswered customer message and stops when a person replies. Overdue conversations alert the assignee, or the whole workspace if nobody is assigned.">
+      <Card title={t('auto.slaTargets')} description={t('automation.theTimerStartsAt')}>
         <label className="flex items-center gap-2 text-sm">
           <input type="checkbox" checked={s.sla.enabled} disabled={!canEdit} onChange={(e) => setS({ ...s, sla: { ...s.sla, enabled: e.target.checked } })} />
           <T k="auto.trackSla" />
@@ -131,7 +131,7 @@ function SettingsForm({ initial, canEdit }: { initial: InboxSettings; canEdit: b
         </div>
       </Card>
 
-      <Card title={t('auto.automatedReplies')} description="Added to every automated public reply and DM so customers know a person didn’t write it.">
+      <Card title={t('auto.automatedReplies')} description={t('automation.addedToEveryAutomated')}>
         <input className={`${field} w-full max-w-md`} maxLength={80} disabled={!canEdit} value={s.automatedFooter} onChange={(e) => setS({ ...s, automatedFooter: e.target.value })} aria-label={t('auto.footer')} />
       </Card>
 
@@ -162,7 +162,7 @@ function KnowledgeBase({ canEdit }: { canEdit: boolean }) {
   const remove = useMutation({ mutationFn: (id: string) => inboxAutomationApi.deleteKnowledge(id), onSuccess: refresh, onError: (err) => notify.error(errorText(err)) });
 
   return (
-    <Card title={t('auto.knowledge')} description="Answers the AI may use with the “Answer from the knowledge base” automation. Write them as you’d answer a customer. The AI won’t answer anything these don’t cover.">
+    <Card title={t('auto.knowledge')} description={t('automation.answersTheAIMay')}>
       {list.isError ? (
         <QueryErrorState error={list.error} what="the knowledge base" onRetry={() => list.refetch()} />
       ) : (

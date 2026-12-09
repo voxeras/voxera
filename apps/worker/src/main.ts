@@ -11,7 +11,10 @@ import { ExecuteAutomationProcessor } from './processors/automations/execute-aut
 import { PrivacyExportProcessor } from './processors/privacy/privacy-export.processor';
 import { EvaluateListeningAlertsProcessor } from './processors/listening/evaluate-listening-alerts.processor';
 import { MediaProcessingProcessor } from './processors/media/media-processing.processor';
-import type { BaseProcessor } from './shared/base-processor';
+import { errorReporter, type BaseProcessor } from './shared/base-processor';
+import { reportProcessErrors } from '@voxera/utils';
+
+reportProcessErrors(errorReporter, process, (err) => logger.fatal({ err }, 'Uncaught error'));
 
 const processors: BaseProcessor[] = [];
 let queueRegistry: QueueRegistry;

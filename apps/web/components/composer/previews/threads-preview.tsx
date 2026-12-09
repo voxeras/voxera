@@ -1,6 +1,7 @@
 'use client';
 
 import * as React from 'react';
+import { useI18n } from '../../../lib/i18n/provider';
 
 export interface ThreadsPreviewProps {
   accountName?: string;
@@ -16,6 +17,7 @@ export function ThreadsPreview({
   text,
   mediaUrls = [],
 }: ThreadsPreviewProps) {
+  const { t } = useI18n();
   const displayText = text;
 
   return (
@@ -67,7 +69,7 @@ export function ThreadsPreview({
           {mediaUrls.length > 0 && (
             <div className="mt-2.5 overflow-hidden rounded-xl border border-slate-200 dark:border-slate-800">
               <div className="aspect-video w-full overflow-hidden bg-slate-900">
-                <img src={mediaUrls[0]} alt="Threads media" className="h-full w-full object-cover" />
+                <img src={mediaUrls[0]} alt={t('threadsPreview.threadsMedia')} className="h-full w-full object-cover" />
               </div>
             </div>
           )}

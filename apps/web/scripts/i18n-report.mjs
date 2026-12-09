@@ -1,7 +1,8 @@
 // Counts hard-coded English UI text in pages and components, so translation progress is measurable.
-// Heuristic: JSX text between tags, and common text props (placeholder, title, aria-label, label),
-// that contain letters and aren't already going through t() / <T>.
-// Usage: pnpm --filter @voxera/web i18n:report [--top 30]
+// Heuristic: JSX text between tags, text props (placeholder, title, label, description, message…),
+// and sentences built with template strings in JSX, that contain letters and aren't already going
+// through t() / <T>. Example values (URLs, slugs, IDs) and TypeScript generics are not counted.
+// Usage: pnpm --filter @voxera/web i18n:report [--top 30] [--list] [--json]
 import fs from 'fs';
 import path from 'path';
 
@@ -18,7 +19,50 @@ function* walk(dir) {
 }
 
 const textNode = />\s*([A-Za-z][^<>{}]*[A-Za-z.!?…])\s*</g;
-const textProp = /\b(placeholder|title|aria-label|label)="([^"]*[A-Za-z]{2,}[^"]*)"/g;
+const TEXT_PROPS = 'placeholder|title|aria-label|label|alt|description|subtitle|message|helperText|hint|tooltip|heading|emptyText|confirmText|confirmLabel|cancelText';
+const textProp = new RegExp(`\\b(${TEXT_PROPS})="([^"]*[A-Za-z]{2,}[^"]*)"`, 'g');
+/** `{`Two words or more ${x}`}` in JSX: a sentence built around a value. */
+const templateText = /=\{`([^`]*[A-Za-z]{2,}\s+[A-Za-z]{2,}[^`]*)`\}|>\s*\{`([^`]*[A-Za-z]{2,}\s+[A-Za-z]{2,}[^`]*)`\}/g;
+
+/** TypeScript caught between `>` and `<` (generics, arrow return types), not UI text. */
+function looksLikeCode(text, src, index) {
+  if (/[;=(){}\n]|\?\.|&&|\|\|/.test(text)) return true;
+  if (src[index - 1] === '=') return true; // `=> Promise<…>`
+  return /^[A-Za-z]+(\.[A-Za-z]+)+$/.test(text.trim()); // apiClient.get<…>
+}
+
+/** Example values in placeholders: URLs, paths, domains, slugs and IDs. They read the same in every language. */
+function isExampleValue(value) {
+  return !/\s/.test(value) && (/^(https?:\/\/|\/)/.test(value) || /^[a-z0-9][a-z0-9.\-_…]*$/i.test(value));
+}
+
+/** Template strings that are class names, URLs or keys rather than text. */
+function isTemplateText(value) {
+  if (/^(https?:|\/|#)/.test(value.trim())) return false;
+  const words = value.replace(/\$\{[^}]*\}/g, ' ').match(/[A-Za-z]{2,}/g) || [];
+  if (words.length < 2) return false;
+  return !/^[\w\s:\-\[\]/.%]+$/.test(value.replace(/\$\{[^}]*\}/g, '')) || /[A-Z][a-z]+ [a-z]+/.test(value);
+}
+
+/** Every hard-coded string in one file's source, with its line. */
+export function findHardCoded(src) {
+  const found = [];
+  const line = (i) => src.slice(0, i).split('\n').length;
+  for (const m of src.matchAll(textNode)) {
+    if (!/[a-z]{2,}/i.test(m[1]) || m[1].includes('=>') || looksLikeCode(m[1], src, m.index)) continue;
+    found.push({ line: line(m.index), kind: 'text', value: m[1] });
+  }
+  for (const m of src.matchAll(textProp)) {
+    if (isExampleValue(m[2])) continue;
+    found.push({ line: line(m.index), kind: m[1], value: m[2] });
+  }
+  for (const m of src.matchAll(templateText)) {
+    const value = m[1] ?? m[2];
+    if (!isTemplateText(value)) continue;
+    found.push({ line: line(m.index), kind: 'template', value });
+  }
+  return found;
+}
 
 // Privacy policy and terms are lawyer-reviewed English; they get translated only after legal review,
 // as whole documents, not string by string.
@@ -33,9 +77,9 @@ for (const d of dirs) {
     if (SKIP.some((r) => r.test(path.relative(root, file)))) continue;
     const src = fs.readFileSync(file, 'utf8');
     const translated = (src.match(/\bt\(\s*['"`]/g) || []).length + (src.match(/<T\s+k=/g) || []).length;
-    let count = 0;
-    for (const m of src.matchAll(textNode)) if (/[a-z]{2,}/i.test(m[1]) && !m[1].includes('=>')) count++;
-    for (const _ of src.matchAll(textProp)) count++;
+    const found = findHardCoded(src);
+    const count = found.length;
+    if (count && process.argv.includes('--list')) for (const f of found) console.log(`${path.relative(root, file)}:${f.line}  ${f.kind}  ${JSON.stringify(f.value.slice(0, 160))}`);
     if (count) files.push({ file: path.relative(root, file), count, translated });
     total += count;
   }

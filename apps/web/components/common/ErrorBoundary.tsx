@@ -3,7 +3,7 @@
 import { T } from '@/components/i18n/t';
 import React, { Component, ErrorInfo, ReactNode } from 'react';
 import { Button } from '@voxera/ui';
-import { ErrorReporter } from '../../lib/observability/error-reporter';
+import { browserErrorReporter } from '../../lib/observability/error-reporter';
 
 interface Props {
   children: ReactNode;
@@ -25,13 +25,11 @@ export class ErrorBoundary extends Component<Props, State> {
   }
 
   public componentDidCatch(error: Error, errorInfo: ErrorInfo): void {
-    ErrorReporter.report({
-      message: error.message,
-      stack: error.stack,
-      source: errorInfo.componentStack || undefined,
-      url: typeof window !== 'undefined' ? window.location.href : '',
-      userAgent: typeof navigator !== 'undefined' ? navigator.userAgent : '',
-      timestamp: new Date().toISOString(),
+    if (process.env.NODE_ENV === 'development') console.warn('[Observability] Client error captured:', error.message);
+    void browserErrorReporter.capture(error, {
+      request: typeof window !== 'undefined' ? { method: 'GET', url: window.location.pathname } : undefined,
+      tags: { kind: 'react-error-boundary' },
+      extra: { componentStack: errorInfo.componentStack?.slice(0, 4000) },
     });
   }
 

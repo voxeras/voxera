@@ -118,7 +118,7 @@ export function AutomationBuilder({ initialRule }: AutomationBuilderProps) {
           stepNumber={1}
           type="Trigger"
           title={t('ui.automationsAutomationId.eventTrigger')}
-          subtitle="Define which social media or publishing lifecycle event starts this workflow."
+          subtitle={t('automationBuilder.defineWhichSocialMedia')}
         >
           <TriggerSelector value={triggerType} onChange={setTriggerType} />
         </WorkflowNode>
@@ -128,7 +128,7 @@ export function AutomationBuilder({ initialRule }: AutomationBuilderProps) {
           stepNumber={2}
           type="Condition"
           title={t('ui.componentsAutomationBuilder.logicalFiltersOptional')}
-          subtitle="Specify match criteria to execute actions only when conditions are met."
+          subtitle={t('automationBuilder.specifyMatchCriteriaTo')}
         >
           <ConditionBuilder conditions={conditions} onChange={setConditions} />
         </WorkflowNode>
@@ -138,7 +138,7 @@ export function AutomationBuilder({ initialRule }: AutomationBuilderProps) {
           stepNumber={3}
           type="Action"
           title={t('ui.componentsAutomationBuilder.workflowActions')}
-          subtitle="Sequential operations executed automatically by the background engine."
+          subtitle={t('automationBuilder.sequentialOperationsExecutedAutomatically')}
         >
           <ActionSelector actions={actions} onChange={setActions} />
         </WorkflowNode>

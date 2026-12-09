@@ -5,6 +5,7 @@ import * as React from 'react';
 import { ProviderBadge, Button, Textarea, Badge } from '@voxera/ui';
 import { PROVIDER_CAPABILITIES } from '@voxera/constants';
 import type { SocialProviderAccount } from '@voxera/types';
+import { useI18n } from '../../lib/i18n/provider';
 
 export interface PlatformVariantsProps {
   accounts: SocialProviderAccount[];
@@ -25,6 +26,7 @@ export function PlatformVariants({
   onUpdateVariantText,
   onResetVariant,
 }: PlatformVariantsProps) {
+  const { t } = useI18n();
   const [activeTabProvider, setActiveTabProvider] = React.useState<string>('all');
 
   const selectedAccounts = accounts.filter((a) => selectedAccountIds.includes(a._id));
@@ -141,7 +143,7 @@ export function PlatformVariants({
               </div>
 
               <Textarea
-                placeholder={`Customize copy specifically for ${activeTabProvider}...`}
+                placeholder={t('platformVariants.customizeCopySpecificallyFor', { network: String(activeTabProvider) })}
                 value={variants[activeTabProvider]?.text ?? baseText}
                 onChange={(e) => onUpdateVariantText(activeTabProvider, e.target.value)}
                 rows={3}

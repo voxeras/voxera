@@ -56,6 +56,8 @@ jobs:
         run: pnpm turbo run lint
       - name: Test
         run: pnpm turbo run test
+      - name: Test repository scripts
+        run: node --test scripts/dr/backup-checks.test.mjs
       - name: Build
         run: pnpm turbo run build --filter=@voxera/api --filter=@voxera/worker --filter=@voxera/web --filter=@voxera/admin-web --filter=@voxera/ops-web
 
@@ -63,6 +65,10 @@ jobs:
     name: Dependency and secret scan
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    # The Gitleaks action lists the pull request's commits through the API.
+    permissions:
+      contents: read
+      pull-requests: read
     steps:
       - uses: actions/checkout@v4
         with:
@@ -79,7 +85,21 @@ jobs:
       - name: Dependency audit
         run: node scripts/security/audit-check.mjs
       # Fails if a key, token or password is committed (see .gitleaks.toml for allowed test values).
+      # The Gitleaks CLI is free and open source; the gitleaks-action wrapper needs a paid
+      # license for organization-owned repositories, so run the CLI directly (pinned + checksum).
       - name: Secret scan
-        uses: gitleaks/gitleaks-action@v2
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITLEAKS_VERSION: 8.24.3
+          GITLEAKS_SHA256: 9991e0b2903da4c8f6122b5c3186448b927a5da4deef1fe45271c3793f4ee29c
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          curl -sSfL -o /tmp/gitleaks.tar.gz "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
+          echo "${GITLEAKS_SHA256}  /tmp/gitleaks.tar.gz" | sha256sum -c -
+          tar -xzf /tmp/gitleaks.tar.gz -C /tmp gitleaks
+          # Scan the commits this push or pull request adds; the whole history on a first push.
+          if [ -n "$BASE_SHA" ] && [ "$BASE_SHA" != "0000000000000000000000000000000000000000" ] && git cat-file -e "$BASE_SHA" 2>/dev/null; then
+            RANGE="${BASE_SHA}..${GITHUB_SHA}"
+          else
+            RANGE=""
+          fi
+          /tmp/gitleaks git --config .gitleaks.toml --redact --verbose --exit-code 1 ${RANGE:+--log-opts="$RANGE"} .

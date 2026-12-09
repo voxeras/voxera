@@ -90,7 +90,7 @@ export default function InboxContactsPage() {
           <Spinner size="md" color="primary" />
         </div>
       ) : contacts.length === 0 ? (
-        <EmptyState title={t('ui.inboxContacts.noContactsYet')} description="Contacts appear after a conversation lands in the inbox." />
+        <EmptyState title={t('ui.inboxContacts.noContactsYet')} description={t('contacts.contactsAppearAfterA')} />
       ) : (
         <div className="grid gap-6 lg:grid-cols-[1fr_20rem]">
           <div className="space-y-3">

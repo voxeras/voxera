@@ -1,0 +1,24 @@
+# Caddy gets and renews Let's Encrypt certificates for each domain automatically
+# (no account email needed). The domains come from .env (API_DOMAIN, ADMIN_DOMAIN, OPS_DOMAIN).
+
+(common) {
+	encode zstd gzip
+	header {
+		-Server
+	}
+}
+
+{$API_DOMAIN} {
+	import common
+	reverse_proxy api:4000
+}
+
+{$ADMIN_DOMAIN} {
+	import common
+	reverse_proxy admin:4100
+}
+
+{$OPS_DOMAIN} {
+	import common
+	reverse_proxy ops:4200
+}

@@ -329,7 +329,7 @@ export default function WorkspaceSettingsPage() {
 
       <DangerZone
         title={t('ui.workspacesWorkspaceId.deleteWorkspace')}
-        description={`Permanently delete "${workspace.name}" and all configured workspace links.`}
+        description={t('settings.permanentlyDeleteAndAll2', { name: String(workspace.name) })}
         actionLabel="Delete Workspace"
         confirmTextRequired={workspace.name}
         onConfirm={handleDelete}

@@ -15,6 +15,7 @@ services:
     startCommand: tsx apps/api/src/server.ts
     healthCheckPath: /health/live
     envVars:
+      - fromGroup: voxera-error-tracking-staging
       - fromGroup: voxera-vendor-secrets-staging
       - fromGroup: voxera-integrations-staging
       # Vendor budget alerts (API) go to this Slack incoming webhook.
@@ -88,6 +89,7 @@ services:
     buildCommand: npm install -g pnpm@9.12.0 turbo tsx && pnpm install --prod=false && pnpm --filter=@voxera/worker... build
     startCommand: tsx apps/worker/src/main.ts
     envVars:
+      - fromGroup: voxera-error-tracking-staging
       - fromGroup: voxera-vendor-secrets-staging
       # The worker publishes and refreshes network tokens, so it needs the same app credentials.
       - fromGroup: voxera-integrations-staging
@@ -123,6 +125,7 @@ services:
     startCommand: tsx apps/admin-api/src/server.ts
     healthCheckPath: /health
     envVars:
+      - fromGroup: voxera-error-tracking-staging
       - fromGroup: voxera-vendor-secrets-staging
       - key: NODE_VERSION
         value: "20.14.0"
@@ -151,6 +154,11 @@ services:
         sync: false
       - key: ADMIN_PUBLIC_URL
         sync: false
+      # Paging for outages (SEV-1): set one. Empty = Slack only.
+      - key: PAGERDUTY_ROUTING_KEY
+        sync: false
+      - key: OPSGENIE_API_KEY
+        sync: false
 
   # ---------------------------------------------------------------------------
   # Voxera Ops console (config + CRM): ops-api serves the built ops-web.
@@ -164,6 +172,7 @@ services:
     startCommand: tsx apps/ops-api/src/server.ts
     healthCheckPath: /health
     envVars:
+      - fromGroup: voxera-error-tracking-staging
       - key: NODE_VERSION
         value: "20.14.0"
       - key: NODE_ENV
@@ -183,6 +192,14 @@ services:
         sync: false
 
 envVarGroups:
+  # Error tracking (Sentry or any service that accepts Sentry's format). Leave SENTRY_DSN empty to turn it off.
+  # The web app on Vercel needs SENTRY_DSN (server) and NEXT_PUBLIC_SENTRY_DSN (browser) set there too.
+  - name: voxera-error-tracking-staging
+    envVars:
+      - key: SENTRY_DSN
+        sync: false
+      - key: SENTRY_ENVIRONMENT
+        value: staging
   - name: voxera-staff-auth-staging
     envVars:
       - key: STAFF_JWT_SECRET

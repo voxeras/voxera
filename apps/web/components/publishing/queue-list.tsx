@@ -24,7 +24,7 @@ export function QueueList({
     return (
       <EmptyState
         title={t('ui.publishingQueueList.publishingQueueIsEmpty')}
-        description="No posts are currently queued or scheduled. Create and schedule a post in the Composer to see it here."
+        description={t('queueList.noPostsAreCurrently')}
       />
     );
   }
