@@ -282,7 +282,7 @@ export function SocialProviderList() {
             ? `Configure ${setupModalProvider.charAt(0).toUpperCase() + setupModalProvider.slice(1)} OAuth`
             : 'Configure OAuth Provider'
         }
-        description="OAuth credentials are required on the server to enable channel linking."
+        description={t('socialProviderList.oAuthCredentialsAreRequired')}
         footer={
           <Button variant="default" size="sm" onClick={() => setSetupModalProvider(null)}>
             <T k="ui.socialProviderList.gotIt" />
@@ -377,7 +377,7 @@ export function SocialProviderList() {
         </div>
       </Dialog>
 
-      <Dialog isOpen={showMastodon} onClose={() => setShowMastodon(false)} title={t('ui.socialProviderList.connectMastodon')} description="Enter the server address. Voxera registers itself there, then opens the login.">
+      <Dialog isOpen={showMastodon} onClose={() => setShowMastodon(false)} title={t('ui.socialProviderList.connectMastodon')} description={t('socialProviderList.enterTheServerAddress')}>
         <div className="space-y-3">
           <Input label={t('ui.socialProviderList.server')} value={mastodonHost} placeholder={t('ui.socialProviderList.mastodonSocial')} onChange={(event) => setMastodonHost(event.target.value)} />
           <Button
@@ -397,7 +397,7 @@ export function SocialProviderList() {
         </div>
       </Dialog>
 
-      <Dialog isOpen={showTelegram} onClose={() => setShowTelegram(false)} title={t('ui.socialProviderList.connectTelegram')} description="The bot must already be an administrator of the channel.">
+      <Dialog isOpen={showTelegram} onClose={() => setShowTelegram(false)} title={t('ui.socialProviderList.connectTelegram')} description={t('socialProviderList.theBotMustAlready')}>
         <div className="space-y-3">
           <Input label={t('ui.socialProviderList.botToken')} value={botToken} onChange={(event) => setBotToken(event.target.value)} />
           <Input label={t('ui.youtube.channel')} value={channel} placeholder={t('ui.socialProviderList.channel')} onChange={(event) => setChannel(event.target.value)} />

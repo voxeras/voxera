@@ -68,7 +68,7 @@ export function TransferOwnershipModal({
       isOpen={isOpen}
       onClose={onClose}
       title={t('ui.organizationsOrganizationId.transferOrganizationOwnership')}
-      description={`Transferring ownership of "${orgName}" will grant full ownership privileges to another active member.`}
+      description={t('transferOwnershipModal.transferringOwnershipOfWill', { name: String(orgName) })}
       maxWidth="md"
     >
       <div className="space-y-4 pt-2">

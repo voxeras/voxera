@@ -94,7 +94,7 @@ export default function YoutubeVideoPage() {
         />
         <Input
           label={t('ui.inboxContacts.tags')}
-          hint="Comma separated"
+          hint={t('videoId.commaSeparated')}
           value={(video.tags || []).join(', ')}
           onChange={(event) =>
             setVideo({

@@ -13,7 +13,7 @@ export function ExecutionRunsTable({ runs }: { runs: AutomationExecutionRun[] })
     return (
       <EmptyState
         title={t('ui.executionRunsTable.noExecutionRunsYet')}
-        description="This automation rule has not triggered any executions yet."
+        description={t('executionRunsTable.thisAutomationRuleHas')}
       />
     );
   }

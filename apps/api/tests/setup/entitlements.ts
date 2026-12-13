@@ -44,3 +44,17 @@ jest.mock('../../src/modules/billing/entitlement.service', () => {
     syncOrganizationBillingFields: async () => undefined,
   };
 });
+
+/**
+ * Close any BullMQ queue a test opened through enqueueJob. With REDIS_URL set (as in CI) an
+ * open queue keeps the Redis socket alive, and when Jest runs in band (CI's 2-CPU runners)
+ * the run never exits.
+ */
+afterAll(async () => {
+  try {
+    const { closeQueues } = jest.requireActual('../../src/common/services/job-queue');
+    await closeQueues();
+  } catch {
+    // The module couldn't load in this test file (e.g. config mocked); nothing was opened.
+  }
+});

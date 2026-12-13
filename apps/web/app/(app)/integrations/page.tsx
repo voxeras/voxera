@@ -96,7 +96,7 @@ export default function IntegrationsPage() {
       ) : integrations.length === 0 ? (
         <EmptyState
           title={t('int.none')}
-          description="Third-party ecosystem connectors are currently unavailable."
+          description={t('integrations.thirdpartyEcosystemConnectorsAre')}
         />
       ) : (
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">

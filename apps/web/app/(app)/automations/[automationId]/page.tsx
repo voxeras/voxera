@@ -78,7 +78,7 @@ export default function AutomationDetailPage() {
           stepNumber={1}
           type="Trigger"
           title={t('ui.automationsAutomationId.eventTrigger')}
-          subtitle={`Fires when: ${rule.trigger.type}`}
+          subtitle={t('automationId.firesWhen', { trigger: String(rule.trigger.type) })}
         />
 
         {rule.conditions.length > 0 && (
@@ -86,7 +86,7 @@ export default function AutomationDetailPage() {
             stepNumber={2}
             type="Condition"
             title={t('ui.automationsAutomationId.filtersGuardrails')}
-            subtitle={`${rule.conditions.length} condition rule(s) active`}
+            subtitle={t('automationId.conditionRulesActive', { count: String(rule.conditions.length) })}
           >
             <div className="space-y-1 text-xs text-slate-600 dark:text-slate-300">
               {rule.conditions.map((c) => (
@@ -102,7 +102,7 @@ export default function AutomationDetailPage() {
           stepNumber={rule.conditions.length > 0 ? 3 : 2}
           type="Action"
           title={t('ui.automationsAutomationId.automatedActions')}
-          subtitle={`${rule.actions.length} action(s) executed upon match`}
+          subtitle={t('automationId.actionsExecutedUponMatch', { count: String(rule.actions.length) })}
         >
           <div className="space-y-1 text-xs text-slate-600 dark:text-slate-300">
             {rule.actions.map((a, i) => (

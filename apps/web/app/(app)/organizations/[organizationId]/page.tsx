@@ -230,7 +230,7 @@ export default function OrganizationDetailPage() {
 
           <DangerZone
             title={t('ui.organizationsOrganizationId.leaveOrganization')}
-            description="Remove your own membership and access to all workspaces within this organization."
+            description={t('organizationId.removeYourOwnMembership')}
             actionLabel="Leave Organization"
             onConfirm={handleLeaveOrg}
             isLoading={leaveOrgMutation.isPending}
@@ -238,7 +238,7 @@ export default function OrganizationDetailPage() {
 
           <DangerZone
             title={t('ui.organizationsOrganizationId.deleteOrganization')}
-            description={`Permanently delete "${organization.name}", all workspaces, social connections, publications, and scheduled posts. This action cannot be undone.`}
+            description={t('organizationId.permanentlyDeleteAllWorkspaces', { name: String(organization.name) })}
             actionLabel="Delete Organization"
             confirmTextRequired={organization.name}
             onConfirm={handleDeleteOrg}

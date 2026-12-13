@@ -130,16 +130,16 @@ export function TikTokPublishOptions({
       <div className="space-y-2 border-t border-cyan-200/70 pt-3 dark:border-cyan-900/40">
         <Toggle
           label={t('ui.tiktokPublishOptions.discloseVideoContent')}
-          hint="Turn on if this video promotes yourself, a third party, or both."
+          hint={t('tiktokPublishOptions.turnOnIfThis')}
           checked={value.discloseContent}
           onChange={(v) => set({ discloseContent: v, ...(v ? {} : { yourBrand: false, brandedContent: false }) })}
         />
         {value.discloseContent && (
           <div className="ml-6 space-y-2">
-            <Toggle label={t('ui.tiktokPublishOptions.yourBrand')} hint="You’re promoting yourself or your own business. Labelled “Promotional content”." checked={value.yourBrand} onChange={(v) => set({ yourBrand: v })} />
+            <Toggle label={t('ui.tiktokPublishOptions.yourBrand')} hint={t('tiktokPublishOptions.yourePromotingYourselfOr')} checked={value.yourBrand} onChange={(v) => set({ yourBrand: v })} />
             <Toggle
               label={t('ui.tiktokPublishOptions.brandedContent')}
-              hint="You’re promoting another brand or a third party. Labelled “Paid partnership”."
+              hint={t('tiktokPublishOptions.yourePromotingAnotherBrand')}
               checked={value.brandedContent}
               onChange={(v) => set({ brandedContent: v, ...(v && value.privacyLevel === 'SELF_ONLY' ? { privacyLevel: '' } : {}) })}
             />

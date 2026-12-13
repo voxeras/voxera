@@ -55,7 +55,7 @@ export function InvitationTable({
     return (
       <EmptyState
         title={t('ui.teamInvitationTable.noPendingInvitations')}
-        description="Invite colleagues and collaborators to join your organization."
+        description={t('invitationTable.inviteColleaguesAndCollaborators')}
       />
     );
   }

@@ -11,13 +11,18 @@ import type { HealthService } from './modules/health/health.service';
 import { staffRoutes } from './modules/staff/staff.routes';
 import { incidentRoutes } from './modules/incidents/incident.routes';
 import { vendorRoutes, type PublishVendorChange } from './modules/vendors/vendor.routes';
+import { sloRoutes } from './modules/slo/slo.routes';
+import { SloService } from './modules/slo/slo.service';
 import { logger } from './logger';
+import { errorReporter } from './error-reporter';
 
 export interface AdminAppDeps {
   staffAuth: StaffAuthConfig;
   webOrigin: string;
   queues: QueueService;
   health: HealthService;
+  /** SLO report; defaults to one built on `queues`. */
+  slo?: SloService;
   /** Built admin-web to serve from this process in production (optional). */
   staticDir?: string;
   /** Tells the customer API that vendor settings changed. */
@@ -53,6 +58,7 @@ export function createAdminApp(deps: AdminAppDeps): Express {
   api.use('/queues', requireRole('engineer'), queueRoutes(deps.queues));
   api.use('/staff', requireRole('engineer'), staffRoutes());
   api.use('/incidents', requireRole('engineer'), incidentRoutes());
+  api.use('/slo', requireRole('engineer'), sloRoutes(deps.slo || new SloService(deps.queues)));
   api.use('/vendors', vendorRoutes(deps.publishVendorChange));
   app.use('/api', api);
 
@@ -62,6 +68,10 @@ export function createAdminApp(deps: AdminAppDeps): Express {
   }
 
   app.use((_req, _res, next) => next(notFound('Route not found')));
-  app.use(consoleErrorHandler(logger));
+  app.use(
+    consoleErrorHandler(logger, (err, req) => {
+      void errorReporter.capture(err, { request: { method: req.method, url: req.path }, user: req.staff ? { id: req.staff.id } : undefined });
+    })
+  );
   return app;
 }

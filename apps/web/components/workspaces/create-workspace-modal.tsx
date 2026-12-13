@@ -72,7 +72,7 @@ export function CreateWorkspaceModal({
       isOpen={isOpen}
       onClose={onClose}
       title={t('ui.createWorkspaceModal.createNewWorkspace')}
-      description="Workspaces are isolated environments for campaigns, social accounts, and publishing calendars."
+      description={t('createWorkspaceModal.workspacesAreIsolatedEnvironments')}
       maxWidth="md"
     >
       <form onSubmit={handleSubmit} className="space-y-4 pt-2">

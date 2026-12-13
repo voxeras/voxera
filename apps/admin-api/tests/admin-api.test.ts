@@ -170,3 +170,20 @@ describe('staff sign-in', () => {
     await request(app).post('/api/auth/login').send({ email: 'eng@voxera.io', password }).expect(403);
   });
 });
+
+describe('config', () => {
+  it('treats empty optional settings as not set', () => {
+    const { loadConfig } = jest.requireActual('../src/config');
+    const config = loadConfig({
+      NODE_ENV: 'test',
+      MONGODB_URI: 'mongodb://localhost/test',
+      STAFF_JWT_SECRET: 'x'.repeat(40),
+      STAFF_ENCRYPTION_KEY: 'a'.repeat(64),
+      ALERT_SLACK_WEBHOOK_URL: '',
+      OPSGENIE_API_URL: '',
+      PAGERDUTY_ROUTING_KEY: '',
+    } as NodeJS.ProcessEnv);
+    expect(config.alertWebhookUrl).toBeUndefined();
+    expect(config.pager.pagerDutyRoutingKey).toBeUndefined();
+  });
+});

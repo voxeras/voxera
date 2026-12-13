@@ -33,7 +33,7 @@ export function NotificationList({
       <div className="p-4">
         <EmptyState
           title={t('ui.notificationsNotificationList.noNotifications')}
-          description="You are caught up with all updates and team activities."
+          description={t('notificationList.youAreCaughtUp')}
         />
       </div>
     );

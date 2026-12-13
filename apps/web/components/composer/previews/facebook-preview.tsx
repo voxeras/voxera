@@ -1,6 +1,7 @@
 'use client';
 
 import { T } from '@/components/i18n/t';
+import { useI18n } from '@/lib/i18n/provider';
 import * as React from 'react';
 
 export interface FacebookPreviewProps {
@@ -19,6 +20,7 @@ export function FacebookPreview({
   mediaUrls = [],
   linkPreview,
 }: FacebookPreviewProps) {
+  const { t } = useI18n();
   const displayText = text;
 
   return (
@@ -77,7 +79,7 @@ export function FacebookPreview({
         <div className="w-full bg-slate-100 dark:bg-slate-950">
           {mediaUrls.length === 1 ? (
             <div className="relative aspect-video w-full overflow-hidden bg-slate-900">
-              <img src={mediaUrls[0]} alt="Post media" className="h-full w-full object-cover" />
+              <img src={mediaUrls[0]} alt={t('facebookPreview.postMedia')} className="h-full w-full object-cover" />
             </div>
           ) : mediaUrls.length === 2 ? (
             <div className="grid grid-cols-2 gap-0.5">
@@ -90,13 +92,13 @@ export function FacebookPreview({
           ) : mediaUrls.length === 3 ? (
             <div className="grid grid-cols-2 gap-0.5">
               <div className="row-span-2 aspect-square w-full overflow-hidden">
-                <img src={mediaUrls[0]} alt="Media 0" className="h-full w-full object-cover" />
+                <img src={mediaUrls[0]} alt={t('facebookPreview.media')} className="h-full w-full object-cover" />
               </div>
               <div className="aspect-video w-full overflow-hidden">
-                <img src={mediaUrls[1]} alt="Media 1" className="h-full w-full object-cover" />
+                <img src={mediaUrls[1]} alt={t('facebookPreview.media2')} className="h-full w-full object-cover" />
               </div>
               <div className="aspect-video w-full overflow-hidden">
-                <img src={mediaUrls[2]} alt="Media 2" className="h-full w-full object-cover" />
+                <img src={mediaUrls[2]} alt={t('facebookPreview.media3')} className="h-full w-full object-cover" />
               </div>
             </div>
           ) : (

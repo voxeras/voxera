@@ -75,7 +75,7 @@ export default function AcceptInvitationPage() {
 
   if (isLoading) {
     return (
-      <AuthShell title={t('ui.invitationsToken.teamInvitation')} subtitle="Loading the invite details.">
+      <AuthShell title={t('ui.invitationsToken.teamInvitation')} subtitle={t('token.loadingTheInviteDetails')}>
         <div className="flex flex-col items-center gap-3 py-6">
           <Spinner size="lg" color="primary" />
           <p className="text-sm text-slate-500 dark:text-slate-400"><T k="ui.invitationsToken.loadingInvitation" /></p>
@@ -87,7 +87,7 @@ export default function AcceptInvitationPage() {
   return (
     <AuthShell
       title={t('ui.invitationsToken.youReInvited')}
-      subtitle="Join this organization on Voxera to publish and collaborate together."
+      subtitle={t('token.joinThisOrganizationOn')}
       footer={
         <p className="text-center text-sm text-slate-500 dark:text-slate-400">
           <Link href="/login" className="font-semibold text-indigo-600 hover:text-indigo-500 dark:text-indigo-400">

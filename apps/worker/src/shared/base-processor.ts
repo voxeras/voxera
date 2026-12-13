@@ -1,5 +1,13 @@
-import { Worker, Job } from 'bullmq';
+import { Worker, Job, MetricsTime } from 'bullmq';
+
+/** Per-minute completed/failed counts kept in Redis for the admin SLO report (five weeks: a full month plus margin). */
+export const JOB_METRICS_DATA_POINTS = MetricsTime.ONE_WEEK * 5;
 import type { Logger } from 'pino';
+import { errorReporterFromEnv, type ErrorReporter } from '@voxera/utils';
+import { redactSensitiveData } from '@voxera/observability';
+
+/** Sends jobs that fail for good (no retries left) to the error tracker when SENTRY_DSN is set. */
+export const errorReporter: ErrorReporter = errorReporterFromEnv('worker', process.env, { redact: redactSensitiveData });
 
 export interface ProcessorConfig {
   redisUrl: string;
@@ -50,6 +58,13 @@ export abstract class BaseProcessor<TPayload = unknown> {
         } catch (error) {
           const errMsg = error instanceof Error ? error.message : 'Unknown error';
           jobLogger.error({ error: errMsg, durationMs: Date.now() - startTime }, 'Job failed');
+          const attempts = job.opts?.attempts ?? 1;
+          if (job.attemptsMade + 1 >= attempts) {
+            void errorReporter.capture(error, {
+              tags: { queue: this.queueName, processor: this.processorName, jobName: job.name, attempts },
+              extra: { jobId: job.id },
+            });
+          }
           throw error;
         }
       },
@@ -60,6 +75,7 @@ export abstract class BaseProcessor<TPayload = unknown> {
           password: url.password || undefined,
         },
         concurrency: this.concurrency,
+        metrics: { maxDataPoints: JOB_METRICS_DATA_POINTS },
       },
     );
 

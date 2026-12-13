@@ -26,6 +26,10 @@ describe('Canonical Social Account & Workspace Connection Multi-Tenant Suite (Ph
   beforeEach(() => {
     jest.clearAllMocks();
     mockRegistry = new ProviderRegistry();
+    // Connecting a Facebook Page subscribes it to Meta webhooks over the network; keep tests
+    // offline (that call made this test take 1-10+ s depending on the connection).
+    const meta = mockRegistry.get('meta') as { subscribeAppWebhooks?: (...args: unknown[]) => Promise<void> } | undefined;
+    if (meta?.subscribeAppWebhooks) jest.spyOn(meta, 'subscribeAppWebhooks').mockResolvedValue(undefined);
     accountService = new SocialAccountService(mockRegistry);
 
     jest.spyOn(OutboxEventModel, 'create').mockResolvedValue({} as any);

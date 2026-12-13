@@ -29,7 +29,7 @@ export function HistoryTable({
     return (
       <EmptyState
         title={t('ui.publishingHistoryTable.noPublicationHistory')}
-        description="Completed, failed, and cancelled publication records will be logged here."
+        description={t('historyTable.completedFailedAndCancelled')}
       />
     );
   }

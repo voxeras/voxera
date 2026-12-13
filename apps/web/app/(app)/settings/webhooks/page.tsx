@@ -63,7 +63,7 @@ export default function WebhookSettingsPage() {
       ) : webhooks.length === 0 ? (
         <EmptyState
           title={t('ui.settingsWebhooks.noWebhooksConfigured')}
-          description="Register an HTTPS endpoint to stream real-time events to your external backend."
+          description={t('webhooks.registerAnHTTPSEndpoint')}
         />
       ) : (
         <div className="space-y-3">

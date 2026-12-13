@@ -50,6 +50,14 @@ jobs:
           --health-cmd "redis-cli ping"
           --health-interval 5s --health-timeout 5s --health-retries 10
     steps:
+      # The Gradle build plus the emulator image don't fit on the default runner disk.
+      # Remove preinstalled toolchains this job never uses (.NET, Haskell, CodeQL, Swift, Boost, cached Docker images).
+      - name: Free disk space
+        run: |
+          df -h /
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/.ghcup /opt/hostedtoolcache/CodeQL /usr/share/swift /usr/local/share/boost /usr/local/julia* /opt/az
+          sudo docker image prune --all --force > /dev/null || true
+          df -h /
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
         with:
@@ -77,12 +85,47 @@ jobs:
       - name: Seed the test account and a pending approval
         run: pnpm --filter @voxera/api exec tsx src/scripts/seed-e2e.ts
 
+      # The API's first sign-in on a fresh CI machine took ~40 s (first database queries, code
+      # loaded on first use), which ran past the flows' wait. Sign in once here, untimed.
+      - name: Warm up the API
+        continue-on-error: true
+        run: |
+          for i in $(seq 1 3); do
+            TOKEN=$(curl -sS --max-time 180 -X POST http://localhost:4000/api/v1/auth/login \
+              -H 'Content-Type: application/json' -H 'x-refresh-token-transport: body' \
+              -d "{\"email\":\"$E2E_EMAIL\",\"password\":\"$E2E_PASSWORD\"}" \
+              | python3 -c 'import json,sys; print(json.load(sys.stdin).get("data",{}).get("accessToken",""))' 2>/dev/null || true)
+            [ -n "$TOKEN" ] && break
+            sleep 5
+          done
+          [ -n "$TOKEN" ] || { echo "Warm-up sign-in failed; the flows will show why."; exit 0; }
+          for path in auth/me organizations workspaces; do
+            curl -sS -o /dev/null -w "$path %{http_code} %{time_total}s\n" --max-time 120 -H "Authorization: Bearer $TOKEN" "http://localhost:4000/api/v1/$path" || true
+          done
+
       - name: Start Metro
         run: |
           cd apps/mobile
           nohup npx react-native start --port 8081 > "$RUNNER_TEMP/metro.log" 2>&1 &
           for i in $(seq 1 60); do curl -sf http://localhost:8081/status | grep -q running && exit 0; sleep 2; done
           cat "$RUNNER_TEMP/metro.log"; exit 1
+
+      # The debug app loads its JavaScript from Metro. Build the bundle now so the first app
+      # launch doesn't spend the flow's wait time on a cold bundle.
+      - name: Warm the JavaScript bundle
+        run: curl -sSf --max-time 600 -o /dev/null "http://localhost:8081/index.bundle?platform=android&dev=true&minify=false"
+
+      # Gradle downloads the NDK on demand, and that download sometimes fails on the runner
+      # ("Failed to install ... ndk"). Install it up front, with retries.
+      - name: Install the Android NDK
+        run: |
+          NDK=$(grep -oE 'ndkVersion = "[^"]+"' apps/mobile/android/build.gradle | cut -d'"' -f2)
+          SDKM="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          for i in 1 2 3; do
+            yes | "$SDKM" --install "ndk;$NDK" > /dev/null && [ -d "$ANDROID_HOME/ndk/$NDK" ] && { echo "NDK $NDK installed"; exit 0; }
+            echo "NDK install attempt $i failed; retrying"; sleep 15
+          done
+          exit 1
 
       - name: Build the debug app
         run: cd apps/mobile/android && ./gradlew assembleDebug --no-daemon
@@ -123,7 +166,8 @@ jobs:
 
   ios:
     name: iOS simulator
-    runs-on: macos-14
+    # macos-14 images were retired; keep this on a supported macOS runner.
+    runs-on: macos-15
     timeout-minutes: 75
     steps:
       - uses: actions/checkout@v4
@@ -139,6 +183,8 @@ jobs:
       - name: Start MongoDB and Redis
         run: |
           brew tap mongodb/brew
+          # Newer Homebrew only installs from third-party taps marked as trusted (MongoDB's official tap).
+          brew trust mongodb/brew 2>/dev/null || true
           brew install mongodb-community@7.0 redis
           brew services start mongodb/brew/mongodb-community@7.0
           brew services start redis
@@ -157,8 +203,45 @@ jobs:
       - name: Seed the test account and a pending approval
         run: pnpm --filter @voxera/api exec tsx src/scripts/seed-e2e.ts
 
+      # The API's first sign-in on a fresh CI machine took ~40 s (first database queries, code
+      # loaded on first use), which ran past the flows' wait. Sign in once here, untimed.
+      - name: Warm up the API
+        continue-on-error: true
+        run: |
+          for i in $(seq 1 3); do
+            TOKEN=$(curl -sS --max-time 180 -X POST http://localhost:4000/api/v1/auth/login \
+              -H 'Content-Type: application/json' -H 'x-refresh-token-transport: body' \
+              -d "{\"email\":\"$E2E_EMAIL\",\"password\":\"$E2E_PASSWORD\"}" \
+              | python3 -c 'import json,sys; print(json.load(sys.stdin).get("data",{}).get("accessToken",""))' 2>/dev/null || true)
+            [ -n "$TOKEN" ] && break
+            sleep 5
+          done
+          [ -n "$TOKEN" ] || { echo "Warm-up sign-in failed; the flows will show why."; exit 0; }
+          for path in auth/me organizations workspaces; do
+            curl -sS -o /dev/null -w "$path %{http_code} %{time_total}s\n" --max-time 120 -H "Authorization: Bearer $TOKEN" "http://localhost:4000/api/v1/$path" || true
+          done
+
+      # firebase-ios-sdk needs Swift 6.2+; the runner's default Xcode can be older. Use the newest installed.
+      - name: Select the newest Xcode
+        run: |
+          XCODE=$(ls -d /Applications/Xcode_*.app | sort -V | tail -1)
+          sudo xcode-select -s "$XCODE"
+          xcodebuild -version
+          swift --version
+      # CocoaPods sometimes fails in pnpm monorepos with "pathname contains null byte"
+      # (CocoaPods issues 12798 and 12866, still open). It's intermittent, so retry from a clean state.
       - name: Install pods
-        run: cd apps/mobile/ios && pod install
+        env:
+          LANG: en_US.UTF-8
+          LC_ALL: en_US.UTF-8
+        run: |
+          cd apps/mobile/ios
+          for attempt in 1 2 3; do
+            if pod install; then exit 0; fi
+            echo "pod install failed (attempt $attempt); retrying from a clean Pods folder"
+            rm -rf Pods
+          done
+          exit 1
 
       - name: Start Metro
         run: |
@@ -167,13 +250,22 @@ jobs:
           for i in $(seq 1 60); do curl -sf http://localhost:8081/status | grep -q running && exit 0; sleep 2; done
           cat "$RUNNER_TEMP/metro.log"; exit 1
 
+      # The debug app loads its JavaScript from Metro. Build the bundle now so the first app
+      # launch doesn't spend the flow's wait time on a cold bundle.
+      - name: Warm the JavaScript bundle
+        run: curl -sSf --max-time 600 -o /dev/null "http://localhost:8081/index.bundle?platform=ios&dev=true&minify=false"
+
+      # Sign ad hoc ("Sign to Run Locally"): an unsigned app has no keychain access in the
+      # simulator, so saving the login token fails with errSecMissingEntitlement.
       - name: Build for the simulator
         run: |
           cd apps/mobile/ios
           WORKSPACE=$(ls -d *.xcworkspace | head -1)
           SCHEME=$(basename "$WORKSPACE" .xcworkspace)
           xcodebuild -workspace "$WORKSPACE" -scheme "$SCHEME" -configuration Debug -sdk iphonesimulator \
-            -destination 'generic/platform=iOS Simulator' -derivedDataPath "$RUNNER_TEMP/dd" CODE_SIGNING_ALLOWED=NO build | tail -20
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath "$RUNNER_TEMP/dd" \
+            CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM= PROVISIONING_PROFILE_SPECIFIER= CODE_SIGNING_REQUIRED=NO CODE_SIGNING_ALLOWED=YES \
+            build | tail -20
 
       - name: Install Maestro
         run: |
@@ -181,9 +273,13 @@ jobs:
           echo "$HOME/.maestro/bin" >> "$GITHUB_PATH"
 
       - name: Run the flows on a simulator
+        env:
+          # Maestro's iOS driver (XCTest runner) starts slowly on CI runners; the default is too short.
+          MAESTRO_DRIVER_STARTUP_TIMEOUT: '240000'
         run: |
           UDID=$(xcrun simctl list devices available -j | python3 -c 'import json,sys; d=json.load(sys.stdin)["devices"]; print(next(x["udid"] for k,v in d.items() if "iOS" in k for x in v if x["name"].startswith("iPhone")))')
           xcrun simctl boot "$UDID"
+          xcrun simctl bootstatus "$UDID" -b
           APP=$(ls -d "$RUNNER_TEMP"/dd/Build/Products/Debug-iphonesimulator/*.app | head -1)
           xcrun simctl install "$UDID" "$APP"
           maestro --device "$UDID" test --format junit --output "$RUNNER_TEMP/maestro-ios.xml" -e VOXERA_EMAIL="$E2E_EMAIL" -e VOXERA_PASSWORD="$E2E_PASSWORD" apps/mobile/.maestro

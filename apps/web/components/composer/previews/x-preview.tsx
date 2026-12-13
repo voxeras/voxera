@@ -2,6 +2,7 @@
 
 import { T } from '@/components/i18n/t';
 import * as React from 'react';
+import { useI18n } from '../../../lib/i18n/provider';
 
 export interface XPreviewProps {
   accountName?: string;
@@ -20,6 +21,7 @@ export function XPreview({
   mediaUrls = [],
   linkPreview,
 }: XPreviewProps) {
+  const { t } = useI18n();
   const displayText = text;
 
   return (
@@ -71,7 +73,7 @@ export function XPreview({
               <div className="mt-2.5 overflow-hidden rounded-2xl border border-slate-200 dark:border-slate-800">
                 {mediaUrls.length === 1 ? (
                   <div className="aspect-video w-full overflow-hidden bg-slate-900">
-                    <img src={mediaUrls[0]} alt="Tweet media" className="h-full w-full object-cover" />
+                    <img src={mediaUrls[0]} alt={t('xPreview.tweetMedia')} className="h-full w-full object-cover" />
                   </div>
                 ) : (
                   <div className="grid grid-cols-2 gap-0.5">

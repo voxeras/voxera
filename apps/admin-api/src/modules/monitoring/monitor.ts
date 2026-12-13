@@ -3,6 +3,7 @@ import { ServiceCheckModel, type ComponentState } from '@voxera/db/models/servic
 import type { HealthService } from '../health/health.service';
 import type { QueueService } from '../queues/queue.service';
 import { evaluateComponents, transitions, type ComponentResult } from './evaluate';
+import type { Pager } from './pager';
 
 const LOCK_KEY = 'voxera:monitor:lock';
 const STATE_KEY = 'voxera:monitor:state';
@@ -29,6 +30,8 @@ export class Monitor {
       adminUrl?: string;
       logger: Log;
       fetchImpl?: typeof fetch;
+      /** Pages on-call for outages (PagerDuty / Opsgenie). Optional. */
+      pager?: Pager;
     }
   ) {}
 
@@ -59,7 +62,10 @@ export class Monitor {
     const previous = (await this.deps.redis.hgetall(STATE_KEY)) as Record<string, ComponentState>;
     const changed = transitions(previous, results);
     await this.deps.redis.hset(STATE_KEY, Object.fromEntries(results.map((r) => [r.component, r.state])));
-    if (changed.length) await this.alert(changed);
+    if (changed.length) {
+      await this.alert(changed);
+      await this.deps.pager?.handle(previous, changed);
+    }
     return results;
   }
 

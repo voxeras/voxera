@@ -3,6 +3,10 @@ import { connectMongo, disconnectMongo } from '@voxera/db';
 import { loadConfig } from './config';
 import { createOpsApp } from './app';
 import { logger } from './logger';
+import { errorReporter } from './error-reporter';
+import { reportProcessErrors } from '@voxera/utils';
+
+reportProcessErrors(errorReporter, process, (err) => logger.fatal({ err }, 'Uncaught error'));
 import { startSlaWatch } from './modules/tickets/sla';
 
 async function main() {

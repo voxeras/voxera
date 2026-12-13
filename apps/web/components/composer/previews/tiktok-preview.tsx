@@ -2,6 +2,7 @@
 
 import { T } from '@/components/i18n/t';
 import * as React from 'react';
+import { useI18n } from '../../../lib/i18n/provider';
 
 export interface TikTokPreviewProps {
   accountName?: string;
@@ -17,13 +18,14 @@ export function TikTokPreview({
   text,
   mediaUrls = [],
 }: TikTokPreviewProps) {
+  const { t } = useI18n();
   const displayText = text;
 
   return (
     <div className="relative mx-auto aspect-[9/16] w-full max-w-[340px] overflow-hidden rounded-3xl border-4 border-slate-800 bg-slate-950 font-sans text-white shadow-2xl">
       {/* Background Image / Video Visual */}
       {mediaUrls.length > 0 ? (
-        <img src={mediaUrls[0]} alt="TikTok media" className="h-full w-full object-cover" />
+        <img src={mediaUrls[0]} alt={t('tiktokPreview.tikTokMedia')} className="h-full w-full object-cover" />
       ) : (
         <div className="flex h-full w-full flex-col items-center justify-center bg-gradient-to-b from-slate-900 via-neutral-900 to-black p-6 text-center">
           <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-black text-cyan-400 shadow-xl ring-2 ring-pink-500">

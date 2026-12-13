@@ -164,7 +164,7 @@ export default function ContentLibraryPage() {
       ) : filteredContent.length === 0 ? (
         <EmptyState
           title={i18nT('ui.content.noContentItems')}
-          description="Create your first social media post in the Universal Composer."
+          description={i18nT('content.createYourFirstSocial')}
           action={{
             label: 'Open Composer',
             onClick: () => (window.location.href = '/'),

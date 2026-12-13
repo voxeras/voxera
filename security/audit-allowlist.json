@@ -1,6 +1,16 @@
 {
   "_policy": "High and critical advisories in production dependencies must be fixed by their fix-by date: 7 days for critical, 30 days for high. CI fails on any advisory not listed here and on any listed one past its date. Remove entries as they are fixed.",
   "reviewedBy": "engineering",
-  "reviewedOn": "2026-11-29",
-  "advisories": []
+  "reviewedOn": "2026-12-09",
+  "advisories": [
+    {
+      "id": "GHSA-qmhq-mh7j-xr7c",
+      "package": "mongodb",
+      "severity": "critical",
+      "title": "MongoDB Node.js driver SRV validation can redirect database traffic outside the expected domain",
+      "reason": "Fixed only in driver 7.8+, which needs Mongoose 9 (a major upgrade with breaking changes). Mongoose 8 pins driver ~6.20.",
+      "mitigation": "Only mongodb+srv:// connection strings are affected, and exploiting it needs control of DNS answers. The running backend uses mongodb:// (deploy/vm). Until the upgrade, use Atlas's standard (non-SRV) connection string with the host list for any Atlas cluster.",
+      "fixBy": "2026-12-16"
+    }
+  ]
 }

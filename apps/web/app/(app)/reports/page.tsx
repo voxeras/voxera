@@ -57,7 +57,7 @@ export default function ReportsIndexPage() {
       ) : visible.length === 0 ? (
         <EmptyState
           title={t('ui.reports.noReportsGenerated')}
-          description="Create your first custom performance report or load a preset executive template."
+          description={t('reports.createYourFirstCustom')}
         />
       ) : (
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">

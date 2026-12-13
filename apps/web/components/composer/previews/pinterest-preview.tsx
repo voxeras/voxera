@@ -2,6 +2,7 @@
 
 import { T } from '@/components/i18n/t';
 import * as React from 'react';
+import { useI18n } from '../../../lib/i18n/provider';
 
 export interface PinterestPreviewProps {
   accountName?: string;
@@ -18,6 +19,7 @@ export function PinterestPreview({
   mediaUrls = [],
   linkPreview,
 }: PinterestPreviewProps) {
+  const { t } = useI18n();
   const displayText = text;
 
   return (
@@ -25,7 +27,7 @@ export function PinterestPreview({
       {/* Pin Visual */}
       <div className="group relative aspect-[3/4] w-full overflow-hidden bg-slate-100 dark:bg-slate-950">
         {mediaUrls.length > 0 ? (
-          <img src={mediaUrls[0]} alt="Pin media" className="h-full w-full object-cover" />
+          <img src={mediaUrls[0]} alt={t('pinterestPreview.pinMedia')} className="h-full w-full object-cover" />
         ) : (
           <div className="flex h-full w-full flex-col items-center justify-center bg-gradient-to-tr from-red-100 via-amber-50 to-pink-100 p-4 text-center dark:from-slate-900 dark:to-red-950/40">
             <div className="flex h-10 w-10 items-center justify-center rounded-full bg-[#E60023] text-white shadow-md">

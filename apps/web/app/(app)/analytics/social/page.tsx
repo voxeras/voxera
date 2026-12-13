@@ -64,7 +64,7 @@ export default function SocialAnalyticsPage() {
         <div className="lg:col-span-2">
           <ChartContainer
             title={t('ui.analyticsSocial.channelEngagementVelocity')}
-            description="Comparative weekly engagement volumes across connected profiles"
+            description={t('social.comparativeWeeklyEngagementVolumes')}
             isLoading={isLoading}
           >
             {data?.timeline && (

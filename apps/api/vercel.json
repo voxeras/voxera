@@ -1,0 +1,4 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "ignoreCommand": "echo 'The API is deployed on Render (render.yaml), not Vercel. Skipping this build.' && exit 0"
+}

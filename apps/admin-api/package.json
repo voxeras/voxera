@@ -16,6 +16,7 @@
     "@voxera/db": "workspace:*",
     "@voxera/observability": "workspace:*",
     "@voxera/staff-auth": "workspace:*",
+    "@voxera/utils": "workspace:*",
     "bullmq": "^5.12.0",
     "cookie-parser": "^1.4.6",
     "cors": "^2.8.5",

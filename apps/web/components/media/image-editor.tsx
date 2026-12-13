@@ -275,7 +275,7 @@ export function ImageEditor({
                     <p className="text-[11px] text-slate-500"><T k="ui.mediaImageEditor.textColor" /></p>
                     <div className="flex flex-wrap gap-1.5">
                       {[...new Set([...colors, '#ffffff', '#000000'])].map((c) => (
-                        <button key={c} type="button" aria-label={`Text color ${c}`} onClick={() => setText({ color: c })} className={`h-6 w-6 rounded-full border ${state.text?.color === c ? 'ring-2 ring-indigo-500 ring-offset-1' : 'border-line'}`} style={{ background: c }} />
+                        <button key={c} type="button" aria-label={t('imageEditor.textColor', { color: String(c) })} onClick={() => setText({ color: c })} className={`h-6 w-6 rounded-full border ${state.text?.color === c ? 'ring-2 ring-indigo-500 ring-offset-1' : 'border-line'}`} style={{ background: c }} />
                       ))}
                     </div>
                     <p className="pt-1 text-[11px] text-slate-500"><T k="ui.mediaImageEditor.backgroundBand" /></p>
@@ -284,7 +284,7 @@ export function ImageEditor({
                         <T k="common.none" />
                       </button>
                       {[...new Set([...colors, '#000000'])].map((c) => (
-                        <button key={c} type="button" aria-label={`Band color ${c}`} onClick={() => setText({ band: c })} className={`h-6 w-6 rounded-full border ${state.text?.band === c ? 'ring-2 ring-indigo-500 ring-offset-1' : 'border-line'}`} style={{ background: c }} />
+                        <button key={c} type="button" aria-label={t('imageEditor.bandColor', { color: String(c) })} onClick={() => setText({ band: c })} className={`h-6 w-6 rounded-full border ${state.text?.band === c ? 'ring-2 ring-indigo-500 ring-offset-1' : 'border-line'}`} style={{ background: c }} />
                       ))}
                     </div>
                   </div>

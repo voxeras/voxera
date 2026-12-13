@@ -6,6 +6,13 @@ import { SocialProviderCredentialModel } from '@voxera/db/models/social-provider
 import { providerRegistry } from '../src/modules/social/provider-registry.service';
 import { encryptionService } from '../src/common/services/encryption.service';
 
+// A human reply stops any chatbot flow in the background; keep it out of these tests so it
+// can't run after the file finishes (an error when Jest runs in band, as in CI).
+jest.mock('../src/modules/inbox-automation/chatbot.service', () => ({
+  ...jest.requireActual('../src/modules/inbox-automation/chatbot.service'),
+  stopChatbotForHuman: jest.fn().mockResolvedValue(undefined),
+}));
+
 describe('Phase 7 Unified Inbox & Engagement Service', () => {
   let service: InboxService;
 

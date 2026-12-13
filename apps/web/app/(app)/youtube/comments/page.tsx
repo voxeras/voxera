@@ -40,7 +40,7 @@ export default function YoutubeCommentsPage() {
   return (
     <div className="space-y-4">
       <div className="grid gap-3 sm:grid-cols-3">
-        <Input label={t('ui.youtubeAnalytics.videoId')} value={videoId} onChange={(event) => setVideoId(event.target.value)} hint="Empty lists the channel" />
+        <Input label={t('ui.youtubeAnalytics.videoId')} value={videoId} onChange={(event) => setVideoId(event.target.value)} hint={t('comments.emptyListsTheChannel')} />
         <Select
           label={t('ui.youtubeComments.moderation')}
           value={moderationStatus}

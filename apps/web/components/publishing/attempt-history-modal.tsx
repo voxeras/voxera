@@ -27,7 +27,7 @@ export function AttemptHistoryModal({
       isOpen={isOpen}
       onClose={onClose}
       title={t('ui.attemptHistoryModal.publicationExecutionAttempts')}
-      description="Inspect durable dispatch attempt logs, idempotency keys, and raw provider responses."
+      description={t('attemptHistoryModal.inspectDurableDispatchAttempt')}
       size="lg"
     >
       <div className="space-y-4 pt-2">

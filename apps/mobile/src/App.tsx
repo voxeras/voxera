@@ -122,6 +122,8 @@ function TabBar({ state, navigation }: BottomTabBarProps) {
             key={route.key}
             style={styles.tab}
             accessibilityRole="tab"
+            // Name the tab by its label alone; otherwise iOS reads the glyph too ("+, Compose").
+            accessibilityLabel={t(item.key)}
             accessibilityState={{ selected: active }}
             onPress={() => {
               const event = navigation.emit({ type: 'tabPress', target: route.key, canPreventDefault: true });

@@ -73,7 +73,7 @@ export default function IdeasPage() {
           <Spinner size="md" color="primary" />
         </div>
       ) : drafts.length === 0 ? (
-        <EmptyState title={t('ui.ideas.noUnusedDrafts')} description="Drafts appear here after you save content that has not published yet." />
+        <EmptyState title={t('ui.ideas.noUnusedDrafts')} description={t('ideas.draftsAppearHereAfter')} />
       ) : (
         <ul className="space-y-3">
           {drafts.map((draft) => (

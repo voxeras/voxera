@@ -123,7 +123,7 @@ export default function PlannerPage() {
       ) : filteredContent.length === 0 ? (
         <EmptyState
           title={i18nT('ui.planner.noContentFound')}
-          description="Create your first post or adjust your search filters."
+          description={i18nT('planner.createYourFirstPost')}
           action={{
             label: 'Create Post',
             onClick: () => (window.location.href = '/compose'),

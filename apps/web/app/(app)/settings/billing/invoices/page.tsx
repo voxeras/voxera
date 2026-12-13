@@ -43,7 +43,7 @@ export default function BillingInvoicesPage() {
       ) : invoices.length === 0 ? (
         <EmptyState
           title={t('ui.settingsBillingInvoices.noInvoicesFound')}
-          description="No gateway invoices were returned for this organization."
+          description={t('invoices.noGatewayInvoicesWere')}
         />
       ) : (
         <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs dark:border-slate-800 dark:bg-slate-900">

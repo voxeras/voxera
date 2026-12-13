@@ -70,3 +70,7 @@ pentest-accounts*.json
 
 # Android native (CMake) build output
 apps/mobile/android/app/.cxx/
+
+# Local backend (deploy/vm/local.sh)
+deploy/vm/.keepawake.pid
+deploy/vm/.staff-login

@@ -101,7 +101,7 @@ export default function AdvocacyPage() {
       <div className="grid gap-6 lg:grid-cols-2">
         <div className="space-y-3 rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900">
           <h2 className="text-sm font-bold"><T k="ui.advocacy.shareAPack" /></h2>
-          {packs.length === 0 ? <EmptyState title={t('ui.advocacy.noPacksYet')} description="Save an approved pack first." /> : null}
+          {packs.length === 0 ? <EmptyState title={t('ui.advocacy.noPacksYet')} description={t('advocacy.saveAnApprovedPack')} /> : null}
           <select
             value={packId}
             onChange={(event) => setPackId(event.target.value)}

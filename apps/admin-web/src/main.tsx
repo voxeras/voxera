@@ -9,6 +9,7 @@ import { FailedJobsPage } from './pages/failed-jobs';
 import { StaffPage } from './pages/staff';
 import { AuditPage } from './pages/audit';
 import { IncidentsPage } from './pages/incidents';
+import { SlosPage } from './pages/slos';
 import { VendorsPage } from './pages/vendors';
 import { VendorDetailPage } from './pages/vendor-detail';
 import './index.css';
@@ -27,6 +28,7 @@ const nav: NavItem[] = [
   { to: '/queues', label: 'Queues', roles: ['engineer'] },
   { to: '/failed-jobs', label: 'Failed jobs', roles: ['engineer'] },
   { to: '/incidents', label: 'Incidents', roles: ['engineer'] },
+  { to: '/slos', label: 'SLOs', roles: ['engineer'] },
   { to: '/vendors', label: 'Vendors', roles: ['engineer', 'finance'] },
   { to: '/staff', label: 'Staff', roles: ['superadmin'] },
   { to: '/audit', label: 'Staff audit log', roles: ['superadmin'] },
@@ -59,6 +61,7 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
               <Route path="queues" element={<QueuesPage />} />
               <Route path="failed-jobs" element={<FailedJobsPage />} />
               <Route path="incidents" element={<IncidentsPage />} />
+              <Route path="slos" element={<SlosPage />} />
               <Route path="staff" element={<StaffPage />} />
               <Route path="audit" element={<AuditPage />} />
             </Route>

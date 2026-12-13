@@ -138,7 +138,7 @@ export function InboxLayout({ initialConversationId }: { initialConversationId?:
           <div className="flex h-full items-center justify-center p-8">
             <EmptyState
               title={t('ui.componentsInboxLayout.noConversationSelected')}
-              description="Choose a customer message from the list on the left to start replying."
+              description={t('inboxLayout.chooseACustomerMessage')}
             />
           </div>
         )}

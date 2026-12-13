@@ -259,7 +259,8 @@ export function MenuRow({
   onPress: () => void;
 }) {
   return (
-    <Pressable onPress={onPress} style={styles.menuRow}>
+    // Name the row by its label alone; otherwise iOS also reads the chevron ("Approvals, ›").
+    <Pressable onPress={onPress} style={styles.menuRow} accessibilityRole="button" accessibilityLabel={label}>
       <Text style={styles.menuLabel}>{label}</Text>
       <Text style={styles.menuChevron}>›</Text>
     </Pressable>

@@ -51,7 +51,7 @@ export function SessionList() {
     return (
       <EmptyState
         title={t('ui.securitySessionList.noActiveSessionsFound')}
-        description="Your active authentication sessions will appear here."
+        description={t('sessionList.yourActiveAuthenticationSessions')}
       />
     );
   }

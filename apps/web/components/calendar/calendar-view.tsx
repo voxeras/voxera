@@ -370,7 +370,7 @@ export function CalendarView() {
           {calendarData.length === 0 ? (
             <EmptyState
               title={t('ui.calendarCalendarView.noEventsInThisPeriod')}
-              description="Schedule posts from the Composer to view them on the interactive calendar."
+              description={t('calendarView.schedulePostsFromThe')}
             />
           ) : (
             <div className="divide-y divide-slate-100 dark:divide-slate-800">

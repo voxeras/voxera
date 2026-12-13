@@ -30,10 +30,17 @@ export function route(handler: (req: Request, res: Response) => Promise<unknown>
 
 type Log = { warn: (obj: unknown, msg?: string) => void; error: (obj: unknown, msg?: string) => void };
 
-export function consoleErrorHandler(log: Log) {
+/**
+ * `onServerError` is called for every 5xx (for example to send it to the error tracker);
+ * it must not throw.
+ */
+export function consoleErrorHandler(log: Log, onServerError?: (err: unknown, req: Request) => void) {
   return (err: unknown, req: Request, res: Response, _next: NextFunction): void => {
     if (err instanceof HttpError) {
-      if (err.statusCode >= 500) log.error({ err, path: req.path }, err.message);
+      if (err.statusCode >= 500) {
+        log.error({ err, path: req.path }, err.message);
+        onServerError?.(err, req);
+      }
       res.status(err.statusCode).json({ success: false, error: { code: err.code, message: err.message, details: err.details } });
       return;
     }
@@ -42,6 +49,7 @@ export function consoleErrorHandler(log: Log) {
       return;
     }
     log.error({ err, path: req.path }, 'Unhandled console error');
+    onServerError?.(err, req);
     res.status(500).json({ success: false, error: { code: 'INTERNAL_ERROR', message: 'Something went wrong on our side' } });
   };
 }

@@ -55,7 +55,7 @@ export default function ListeningAlertsPage() {
       ) : alerts.length === 0 ? (
         <EmptyState
           title={t('ui.listeningAlerts.noSpikeAlertsConfigured')}
-          description="Create threshold rules to get notified immediately when brand crises or viral opportunities emerge."
+          description={t('alerts.createThresholdRulesTo')}
         />
       ) : (
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">

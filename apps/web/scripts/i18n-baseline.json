@@ -1,4 +1,4 @@
 {
   "_comment": "Most hard-coded UI strings allowed. Lower this when you move strings onto translation keys; never raise it.",
-  "maxHardCodedStrings": 34
+  "maxHardCodedStrings": 0
 }

@@ -12,6 +12,7 @@ import { useTenantStore } from '../lib/tenant/tenant-store';
 import { authApi } from '../lib/api/auth';
 import { I18nProvider, useI18n } from '../lib/i18n/provider';
 import { UiTextProvider } from '@voxera/ui';
+import { ErrorReporting } from '../components/observability/error-reporting';
 
 /** Lets shared UI components (dropdowns, tabs, badges, empty states) show translated labels. */
 function UiTextBridge({ children }: { children: React.ReactNode }) {
@@ -172,6 +173,7 @@ export function Providers({ children }: { children: React.ReactNode }) {
           {children}
           <LoadErrorBanner />
           <AppFeedback />
+          <ErrorReporting />
         </PermissionProvider>
       </QueryClientProvider>
       </UiTextBridge>

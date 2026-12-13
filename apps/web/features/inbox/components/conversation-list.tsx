@@ -46,7 +46,7 @@ export function ConversationList({
       <div className="p-6">
         <EmptyState
           title={t('ui.componentsConversationList.inboxZero')}
-          description="All customer messages and inquiries for this view have been resolved."
+          description={t('conversationList.allCustomerMessagesAnd')}
         />
       </div>
     );

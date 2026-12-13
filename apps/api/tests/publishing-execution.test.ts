@@ -13,6 +13,9 @@ import { config } from '../src/config';
 import { ConflictError } from '../src/common/errors/conflict-error';
 import { providerRegistry } from '@voxera/social';
 
+// Publishing fires automation events onto a queue; keep this suite off Redis.
+jest.mock('../src/modules/automations/automation-runner', () => ({ enqueueAutomations: jest.fn().mockResolvedValue(undefined) }));
+
 describe('PublishingService (Phase 6 Suite)', () => {
   const encService = createEncryptionService({
     keys: JSON.parse(config.encryptionKeys || '{"1":"0000000000000000000000000000000000000000000000000000000000000000"}'),

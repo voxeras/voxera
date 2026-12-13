@@ -60,7 +60,7 @@ export function ScheduleReportModal({
       isOpen={isOpen}
       onClose={onClose}
       title={t('ui.scheduleReportModal.automatedReportDelivery')}
-      description="Configure recurring scheduled report delivery to executive stakeholders."
+      description={t('scheduleReportModal.configureRecurringScheduledReport')}
       maxWidth="md"
     >
       <form onSubmit={handleSubmit} className="space-y-4 pt-2">

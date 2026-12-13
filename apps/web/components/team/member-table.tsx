@@ -92,7 +92,7 @@ export function MemberTable({
       {filteredMembers.length === 0 ? (
         <EmptyState
           title={t('ui.teamMemberTable.noTeamMembersFound')}
-          description="Adjust your search filters or invite new team members to collaborate."
+          description={t('memberTable.adjustYourSearchFilters')}
         />
       ) : (
         <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs dark:border-slate-800 dark:bg-slate-900">

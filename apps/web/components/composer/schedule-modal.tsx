@@ -89,7 +89,7 @@ export function ScheduleModal({
       isOpen={isOpen}
       onClose={onClose}
       title={i18nT('ui.composerScheduleModal.scheduleForLater')}
-      description="Choose when this post should go out. We'll queue it for each selected account."
+      description={i18nT('scheduleModal.chooseWhenThisPost')}
       size="md"
     >
       <form onSubmit={handleSubmit} className="space-y-4 pt-2">

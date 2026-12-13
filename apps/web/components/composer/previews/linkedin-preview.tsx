@@ -1,6 +1,7 @@
 'use client';
 
 import { T } from '@/components/i18n/t';
+import { useI18n } from '@/lib/i18n/provider';
 import * as React from 'react';
 
 export interface LinkedInPreviewProps {
@@ -18,6 +19,7 @@ export function LinkedInPreview({
   mediaUrls = [],
   linkPreview,
 }: LinkedInPreviewProps) {
+  const { t } = useI18n();
   const displayText = text;
 
   return (
@@ -76,7 +78,7 @@ export function LinkedInPreview({
       {mediaUrls.length > 0 && (
         <div className="w-full bg-slate-100 dark:bg-slate-950">
           <div className="aspect-video w-full overflow-hidden">
-            <img src={mediaUrls[0]} alt="LinkedIn post media" className="h-full w-full object-cover" />
+            <img src={mediaUrls[0]} alt={t('linkedinPreview.linkedInPostMedia')} className="h-full w-full object-cover" />
           </div>
         </div>
       )}

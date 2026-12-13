@@ -62,7 +62,7 @@ export default function DeveloperSettingsPage() {
       ) : keys.length === 0 ? (
         <EmptyState
           title={t('ui.settingsDeveloper.noApiKeysGenerated')}
-          description="Create your first API key to enable external script integration."
+          description={t('developer.createYourFirstAPI')}
         />
       ) : (
         <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs dark:border-slate-800 dark:bg-slate-900">
