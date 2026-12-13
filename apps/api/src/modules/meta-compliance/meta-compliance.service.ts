@@ -7,6 +7,7 @@ import { SocialMessageModel } from '@voxera/db/models/social-message.model';
 import { PlatformDataRequestModel } from '@voxera/db/models/platform-data-request.model';
 import { ReviewModel } from '@voxera/db/models/review.model';
 import { logger } from '../../common/utils/logger';
+import type { SocialProviderType } from '@voxera/types';
 
 const META_PROVIDERS = ['facebook', 'instagram', 'meta'];
 
@@ -18,7 +19,7 @@ export function metaAppSecrets(env: NodeJS.ProcessEnv = process.env): string[] {
 /** Accounts tied to a Meta app-scoped user id: the person who connected them, or the IG account itself. */
 async function accountsFor(providerUserId: string) {
   return SocialProviderAccountModel.find({
-    provider: { $in: META_PROVIDERS },
+    provider: { $in: META_PROVIDERS as SocialProviderType[] },
     deletedAt: null,
     $or: [{ 'metadata.connectedByUserId': providerUserId }, { providerAccountId: providerUserId }, { 'metadata.instagramId': providerUserId }],
   });

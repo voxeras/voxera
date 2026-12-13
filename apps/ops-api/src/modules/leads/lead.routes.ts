@@ -70,8 +70,9 @@ export function leadRoutes(): Router {
     requireRole('sales'),
     route(async (req, res) => {
       const body = z.object(leadFields).parse(req.body);
-      const links = await resolveLinks(body.ownerStaffId === undefined ? { ...body, ownerStaffId: req.staff!.id } : body);
-      const lead = await LeadModel.create({ ...body, ...links });
+      const { ownerStaffId, organizationId, ...fields } = body;
+      const links = await resolveLinks({ ownerStaffId: ownerStaffId === undefined ? req.staff!.id : ownerStaffId, organizationId });
+      const lead = await LeadModel.create({ ...fields, ...links });
       await recordStaffAction(req, 'ops', { action: 'lead.create', targetType: 'lead', targetId: String(lead._id) });
       ok(res, lead, 201);
     })
@@ -84,7 +85,7 @@ export function leadRoutes(): Router {
       const body = z.object(leadFields).partial().parse(req.body);
       const links = await resolveLinks(body);
       const { ownerStaffId: _o, organizationId: _g, ...rest } = body;
-      const lead = await LeadModel.findByIdAndUpdate(objectId.parse(req.params.id), { ...rest, ...links }, { new: true, runValidators: true });
+      const lead = await LeadModel.findByIdAndUpdate(objectId.parse(req.params.id), { ...rest, ...links }, { returnDocument: 'after', runValidators: true });
       if (!lead) throw notFound('Lead not found');
       await recordStaffAction(req, 'ops', { action: 'lead.update', targetType: 'lead', targetId: String(lead._id), metadata: { stage: body.stage } });
       ok(res, lead);

@@ -4,7 +4,7 @@ import { InboxService } from '../inbox/inbox.service';
 export const AUTOMATION_ACTOR = { id: 'automation', name: 'Voxera automation' };
 
 export async function getInboxSettings(organizationId: string, workspaceId: string): Promise<IInboxSettingsDocument> {
-  return InboxSettingsModel.findOneAndUpdate({ workspaceId }, { $setOnInsert: { organizationId, workspaceId } }, { upsert: true, new: true });
+  return InboxSettingsModel.findOneAndUpdate({ workspaceId }, { $setOnInsert: { organizationId, workspaceId } }, { upsert: true, returnDocument: 'after' });
 }
 
 /** Adds the "automated" footer so customers can tell a person didn't write it. */

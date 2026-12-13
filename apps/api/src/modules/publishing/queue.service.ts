@@ -2,6 +2,7 @@ import { PublicationModel } from '@voxera/db/models/publication.model';
 import { WorkspaceModel } from '@voxera/db/models/workspace.model';
 import { publicationSchedulerService } from './publication-scheduler.service';
 import type { TenantContext } from '@voxera/types';
+import type { IPublicationDocument } from '@voxera/db/models/publication.model';
 
 const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
@@ -109,13 +110,13 @@ export async function continueRecurringPublication(publication: {
   workspaceId: string;
   contentItemId: string;
   socialProviderAccountId: string;
-  provider: string;
-  targetType?: string;
-  content?: unknown;
+  provider: IPublicationDocument['provider'];
+  targetType?: IPublicationDocument['targetType'];
+  content?: IPublicationDocument['content'];
   mediaAssetIds?: string[];
-  thread?: unknown;
-  providerOptions?: unknown;
-  validation?: unknown;
+  thread?: IPublicationDocument['thread'];
+  providerOptions?: IPublicationDocument['providerOptions'];
+  validation?: IPublicationDocument['validation'];
   publicationMetadata?: Record<string, unknown>;
   timezone?: string | null;
   publishedAt?: Date | null;

@@ -4,6 +4,7 @@ import { SocialProviderAccountModel } from '@voxera/db/models/social-provider-ac
 import { loadDecryptedCredentials } from '../social/social-credentials.helper';
 import { queryDataPartner } from '../../common/services/data-partner.service';
 import { searchWebMentions, type WebKind } from './sources';
+import type { SocialProviderType } from '@voxera/types';
 
 export interface PublicSearchHit {
   provider: string;
@@ -24,7 +25,7 @@ export interface PublicSearchHit {
 async function firstAccount(organizationId: string, providers: string[]) {
   const account = await SocialProviderAccountModel.findOne({
     organizationId,
-    provider: { $in: providers },
+    provider: { $in: providers as SocialProviderType[] },
     status: 'active',
     deletedAt: null,
   });

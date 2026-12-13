@@ -14,7 +14,7 @@ export class BaseRepository<TDocument extends Document> {
   }
 
   async updateById(id: string, update: UpdateQuery<TDocument>): Promise<TDocument> {
-    const updated = await this.model.findByIdAndUpdate(id, update, { new: true }).exec();
+    const updated = await this.model.findByIdAndUpdate(id, update, { returnDocument: 'after' }).exec();
     if (!updated) {
       throw new NotFoundError(`${this.model.modelName} not found`);
     }

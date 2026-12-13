@@ -12,6 +12,7 @@ import { NotificationDeviceModel } from '@voxera/db/models/notification-device.m
 import { MediaAssetModel } from '@voxera/db/models/media-asset.model';
 import { MediaAssetVariantModel } from '@voxera/db/models/media-asset-variant.model';
 import { AuditLogModel } from '@voxera/db/models/audit-log.model';
+import { auditEntry } from '../audit/audit-entry';
 import { storageService } from '../../common/services/storage.service';
 import { logger } from '../../common/utils/logger';
 
@@ -92,14 +93,14 @@ async function handOverOwnership(organizationId: string, leavingUserId: string) 
   const heir = others.find((m) => m.orgRole === 'admin') || others[0]!;
   await OrganizationMembershipModel.updateOne({ _id: heir._id }, { orgRole: 'owner' });
   await OrganizationModel.updateOne({ _id: organizationId }, { ownerId: heir.userId });
-  await AuditLogModel.create({
+  await AuditLogModel.create(auditEntry({
     organizationId,
     userId: heir.userId,
     action: 'organization.ownership_transferred',
-    resource: 'organization',
+    resourceType: 'organization',
     resourceId: organizationId,
     metadata: { reason: 'previous owner deleted their account' },
-  }).catch(() => undefined);
+  })).catch(() => undefined);
   return 'transferred';
 }
 
@@ -146,7 +147,7 @@ export async function runDueDeletions(now = new Date()) {
     const request = await PrivacyDeletionRequestModel.findOneAndUpdate(
       { status: { $in: ['requested', 'grace_period'] }, scheduledFor: { $lte: now } },
       { status: 'processing' },
-      { new: true, sort: { scheduledFor: 1 } }
+      { returnDocument: 'after', sort: { scheduledFor: 1 } }
     );
     if (!request) break;
     try {

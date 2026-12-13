@@ -232,7 +232,7 @@ export class IntegrationsService {
           'config.destinationKind': spec.kind,
         },
       },
-      { upsert: true, new: true }
+      { upsert: true, returnDocument: 'after' }
     );
     return present(connection);
   }
@@ -262,7 +262,7 @@ export class IntegrationsService {
           ...(spec ? { name: spec.name, category: spec.category } : {}),
         },
       },
-      { upsert: true, new: true }
+      { upsert: true, returnDocument: 'after' }
     );
     return present(updated);
   }
@@ -278,7 +278,7 @@ export class IntegrationsService {
     const updated = await IntegrationModel.findOneAndUpdate(
       { organizationId, workspaceId, integrationId },
       { $set: { 'config.events': allowed } },
-      { new: true }
+      { returnDocument: 'after' }
     );
     if (!updated) throw new BadRequestError('Save a destination first.');
     return present(updated);

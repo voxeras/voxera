@@ -6,6 +6,7 @@ import { loadDecryptedCredentials } from './social-credentials.helper';
 import { providerRegistry } from './provider-registry.service';
 import { NotFoundError } from '../../common/errors/not-found-error';
 import { BadRequestError } from '../../common/errors/bad-request-error';
+import type { SocialProviderType } from '@voxera/types';
 
 export function hasScope(credentials: RawCredentials, fragment: string): boolean {
   return (credentials.scopes || []).some((scope) => scope.includes(fragment));
@@ -17,7 +18,7 @@ export async function loadStudioSession(params: {
   provider: string | string[];
   missingMessage?: string;
 }) {
-  const providers = Array.isArray(params.provider) ? params.provider : [params.provider];
+  const providers = (Array.isArray(params.provider) ? params.provider : [params.provider]) as SocialProviderType[];
   const account = await SocialProviderAccountModel.findOne({
     _id: params.accountId,
     organizationId: params.organizationId,

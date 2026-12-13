@@ -9,6 +9,7 @@ const aiUsageSchema = new Schema<AiUsageDocument>(
   {
     organizationId: { type: String, required: true, index: true },
     userId: { type: String, required: true, index: true },
+    requestId: String,
     feature: {
       type: String,
       enum: ['generate', 'rewrite', 'summarize', 'hashtags', 'sentiment', 'image'],

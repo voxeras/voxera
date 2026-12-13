@@ -139,7 +139,7 @@ export class NotificationService {
     const prefs = await NotificationPreferencesModel.findOneAndUpdate(
       query,
       { $set: updates },
-      { upsert: true, new: true }
+      { upsert: true, returnDocument: 'after' }
     );
     return prefs;
   }

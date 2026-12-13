@@ -69,7 +69,7 @@ export function ticketRoutes(): Router {
         SupportTicketModel.find(filter).sort(sort).skip((q.page - 1) * q.limit).limit(q.limit).select('-entries').lean(),
         SupportTicketModel.countDocuments(filter),
       ]);
-      const orgs = await OrganizationModel.find({ _id: { $in: rows.map((r) => r.organizationId).filter(Boolean) } }).select('name').lean();
+      const orgs = await OrganizationModel.find({ _id: { $in: rows.map((r) => r.organizationId).filter((id): id is string => !!id) } }).select('name').lean();
       const names = new Map(orgs.map((o) => [String(o._id), o.name]));
       const now = new Date();
       res.json({

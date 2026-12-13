@@ -84,12 +84,12 @@ export async function checkSlaBreaches(now = new Date(), notify: (text: string) 
   for (const k of kinds) {
     for (let i = 0; i < 200; i++) {
       const t = await SupportTicketModel.findOneAndUpdate(
-        { ...open, [k.due]: { $lt: now }, [k.done]: null, [k.mark]: null },
+        { ...open, [k.due]: { $lt: now }, [k.done]: null, [k.mark]: null } as Record<string, unknown>,
         {
           $set: { [k.mark]: now },
           $push: { entries: { at: now, kind: 'sla', body: `SLA target missed: ${k.label}` } },
         },
-        { new: true }
+        { returnDocument: 'after' }
       ).lean();
       if (!t) break;
       const tier = t.supportTier ? SUPPORT_TIERS[t.supportTier as SupportTierId]?.name : null;

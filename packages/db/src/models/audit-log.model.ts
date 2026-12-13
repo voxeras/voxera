@@ -9,7 +9,8 @@ const auditLogSchema = new Schema<AuditLogModelDocument>(
     actor: {
       id: { type: String, required: true },
       name: { type: String, required: true },
-      email: { type: String, required: true },
+      // Empty for system events and for actors known only by id.
+      email: { type: String, default: '' },
       ipAddress: String,
       userAgent: String,
     },

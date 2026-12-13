@@ -186,7 +186,7 @@ export class MediaService {
 
     const mediaAsset = await MediaAssetModel.create({
       organizationId: tenantContext.organizationId,
-      workspaceId: tenantContext.workspaceId,
+      workspaceId: tenantContext.workspaceId || session.workspaceId,
       storageProvider: 's3',
       storageKey: session.storageKey,
       originalFilename: session.originalFilename,
@@ -224,7 +224,7 @@ export class MediaService {
         causationId: null,
         source: 'voxera-api',
         organizationId: tenantContext.organizationId,
-        workspaceId: tenantContext.workspaceId,
+        workspaceId: tenantContext.workspaceId || session.workspaceId,
         userId,
         timestamp: new Date(),
       },

@@ -20,6 +20,7 @@ import { randomUUID } from 'crypto';
 import type { AuthenticatedUser, TenantContext } from '@voxera/types';
 import type { ConfirmConnectionSessionInput } from '@voxera/validation';
 import { entitlementService } from '../billing/entitlement.service';
+import type { SocialConnectionSession } from '@voxera/types';
 
 export class SocialAccountService {
   constructor(private readonly registry: ProviderRegistry = providerRegistry) {}
@@ -147,7 +148,7 @@ export class SocialAccountService {
             lastValidatedAt: new Date(),
             refreshFailureCount: 0,
           },
-          { upsert: true, new: true }
+          { upsert: true, returnDocument: 'after' }
         );
       }
 
@@ -177,7 +178,7 @@ export class SocialAccountService {
             lastValidatedAt: new Date(),
             refreshFailureCount: 0,
           },
-          { upsert: true, new: true }
+          { upsert: true, returnDocument: 'after' }
         );
       }
 
@@ -244,7 +245,7 @@ export class SocialAccountService {
             connectedAt: new Date(),
             disconnectedAt: null,
           },
-          { upsert: true, new: true }
+          { upsert: true, returnDocument: 'after' }
         );
 
         // Emit workspace connection event
@@ -425,7 +426,7 @@ export class SocialAccountService {
         connectedAt: new Date(),
         disconnectedAt: null,
       },
-      { upsert: true, new: true }
+      { upsert: true, returnDocument: 'after' }
     );
 
     // Emit event
@@ -683,7 +684,7 @@ export class SocialAccountService {
       userId: user.id,
       provider: adapter.provider,
       encryptedTempCredentials: encryptionService.encrypt(JSON.stringify(sessionCredentials)),
-      discoveredAccounts: discovery.accounts,
+      discoveredAccounts: discovery.accounts as unknown as SocialConnectionSession['discoveredAccounts'],
       requestedWorkspaceIds: tenantContext.workspaceId ? [tenantContext.workspaceId] : [],
       status: 'pending',
       expiresAt: new Date(Date.now() + 60 * 60 * 1000),
@@ -692,7 +693,7 @@ export class SocialAccountService {
     return {
       sessionId: session._id.toString(),
       provider: adapter.provider,
-      discoveredAccounts: discovery.accounts,
+      discoveredAccounts: discovery.accounts as unknown as SocialConnectionSession['discoveredAccounts'],
       requestedWorkspaceIds: session.requestedWorkspaceIds,
     };
   }

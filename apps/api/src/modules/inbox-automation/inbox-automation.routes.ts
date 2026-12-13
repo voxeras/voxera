@@ -62,7 +62,7 @@ router.put('/settings', requirePlanFeature('inbox', { write: true }), requirePer
   const body = settingsSchema.parse(req.body);
   if (body.away.enabled && !body.away.text.trim()) throw new BadRequestError('Write the away message, or turn it off');
   const { organizationId, workspaceId } = scope(req);
-  return InboxSettingsModel.findOneAndUpdate({ workspaceId }, { $set: { ...body, organizationId, workspaceId } }, { upsert: true, new: true });
+  return InboxSettingsModel.findOneAndUpdate({ workspaceId }, { $set: { ...body, organizationId, workspaceId } }, { upsert: true, returnDocument: 'after' });
 }));
 
 const articleSchema = z.object({ title: z.string().trim().min(2).max(160), body: z.string().trim().min(2).max(8000), enabled: z.boolean().default(true) });
@@ -81,7 +81,7 @@ router.post('/knowledge', requirePlanFeature('inbox', { write: true }), requireP
 
 router.put('/knowledge/:id', requirePlanFeature('inbox', { write: true }), requirePermission('inbox:update'), handle(async (req) => {
   const { workspaceId } = scope(req);
-  const doc = await KnowledgeArticleModel.findOneAndUpdate({ _id: objectId.parse(req.params.id), workspaceId }, articleSchema.parse(req.body), { new: true });
+  const doc = await KnowledgeArticleModel.findOneAndUpdate({ _id: objectId.parse(req.params.id), workspaceId }, articleSchema.parse(req.body), { returnDocument: 'after' });
   if (!doc) throw new NotFoundError('Article not found');
   return doc;
 }));
@@ -141,7 +141,7 @@ router.post('/flows', requirePlanFeature('inbox', { write: true }), requirePermi
 
 router.put('/flows/:id', requirePlanFeature('inbox', { write: true }), requirePermission('inbox:update'), handle(async (req) => {
   const { workspaceId } = scope(req);
-  const doc = await ChatbotFlowModel.findOneAndUpdate({ _id: objectId.parse(req.params.id), workspaceId }, { $set: parseFlow(req.body) }, { new: true });
+  const doc = await ChatbotFlowModel.findOneAndUpdate({ _id: objectId.parse(req.params.id), workspaceId }, { $set: parseFlow(req.body) }, { returnDocument: 'after' });
   if (!doc) throw new NotFoundError('Flow not found');
   return doc;
 }));

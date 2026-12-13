@@ -67,7 +67,7 @@ export class CrmService {
 
   private async saveLink(conversation: { _id: unknown; metadata?: Record<string, unknown> }, key: 'zendesk' | 'salesforce' | 'freshdesk' | 'hubspot', value: Record<string, unknown>) {
     const crm = { ...(((conversation.metadata || {}) as Record<string, any>).crm || {}), [key]: value };
-    await SocialConversationModel.updateOne({ _id: conversation._id }, { $set: { 'metadata.crm': crm } });
+    await SocialConversationModel.updateOne({ _id: String(conversation._id) }, { $set: { 'metadata.crm': crm } });
     return crm;
   }
 

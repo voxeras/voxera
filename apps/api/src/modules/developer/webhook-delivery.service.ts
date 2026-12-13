@@ -90,6 +90,7 @@ export class WebhookDeliveryService {
         eventType,
         eventId,
         payload: WebhookDeliveryService.redactPayload(payload),
+        attemptNumber: 1,
         status: 'failed',
         statusCode: 0,
         error: ssrfCheck.reason,
@@ -156,7 +157,8 @@ export class WebhookDeliveryService {
       eventType,
       eventId,
       payload: sanitizedPayload,
-      status: success ? 'delivered' : 'failed',
+      attemptNumber: 1, // deliver() makes a single attempt
+      status: success ? 'success' : 'failed',
       statusCode: statusCode || undefined,
       responseBody: responseBodyPreview || undefined,
       error: errorMessage,

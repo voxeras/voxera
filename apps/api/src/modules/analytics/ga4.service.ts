@@ -174,7 +174,7 @@ export class Ga4Service {
           deletedAt: null,
         },
       },
-      { upsert: true, new: true }
+      { upsert: true, returnDocument: 'after' }
     );
     return this.status(organizationId, workspaceId);
   }

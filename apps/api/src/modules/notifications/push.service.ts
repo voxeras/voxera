@@ -140,7 +140,7 @@ export async function registerDevice(userId: string, token: string, platform: st
   const device = await NotificationDeviceModel.findOneAndUpdate(
     { token: normalized },
     { $set: { userId, token: normalized, platform } },
-    { upsert: true, new: true }
+    { upsert: true, returnDocument: 'after' }
   );
   return { id: device._id.toString(), platform: device.platform };
 }

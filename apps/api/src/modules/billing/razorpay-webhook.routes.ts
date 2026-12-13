@@ -3,6 +3,7 @@ import { Router, Request, Response } from 'express';
 import { BillingProviderFactory } from './billing-provider.factory';
 import { SubscriptionModel } from '@voxera/db/models/subscription.model';
 import { AuditLogModel } from '@voxera/db/models/audit-log.model';
+import { auditEntry } from '../audit/audit-entry';
 import { billingService } from './billing.service';
 import { syncOrganizationBillingFields } from './entitlement.service';
 
@@ -46,13 +47,13 @@ router.post('/', async (req: Request, res: Response) => {
           await sub.save();
         }
 
-        await AuditLogModel.create({
+        await AuditLogModel.create(auditEntry({
           organizationId,
           action: 'billing.subscription.charged',
           resourceType: 'subscription',
           resourceId: subEntity?.id || 'razorpay_sub',
           details: { event: eventType, planSlug },
-        });
+        }));
       }
     } else if (eventType === 'subscription.cancelled') {
       const subEntity = event.payload?.subscription?.entity;
@@ -63,7 +64,7 @@ router.post('/', async (req: Request, res: Response) => {
         const current = await SubscriptionModel.findOneAndUpdate(
           { organizationId },
           { $set: { status: 'canceled', cancelAtPeriodEnd: true } },
-          { new: true }
+          { returnDocument: 'after' }
         );
         await syncOrganizationBillingFields(
           organizationId,
@@ -71,13 +72,13 @@ router.post('/', async (req: Request, res: Response) => {
           'canceled'
         );
 
-        await AuditLogModel.create({
+        await AuditLogModel.create(auditEntry({
           organizationId,
           action: 'billing.subscription.canceled',
           resourceType: 'subscription',
           resourceId: subEntity?.id || 'razorpay_sub',
           details: { event: eventType },
-        });
+        }));
       }
     }
 

@@ -1,6 +1,7 @@
 import { PrivacyExportRequestModel } from '@voxera/db/models/privacy-export-request.model';
 import { PrivacyDeletionRequestModel } from '@voxera/db/models/privacy-deletion-request.model';
 import { AuditLogModel } from '@voxera/db/models/audit-log.model';
+import { auditEntry } from '../audit/audit-entry';
 import { NotFoundError } from '../../common/errors';
 import { enqueueJob } from '../../common/services/job-queue';
 import { QUEUE_NAMES } from '@voxera/constants';
@@ -26,14 +27,14 @@ export class PrivacyService {
     );
 
     // Record audit trail
-    await AuditLogModel.create({
+    await AuditLogModel.create(auditEntry({
       organizationId,
       userId,
       action: 'privacy.export_requested',
-      resource: 'privacy',
+      resourceType: 'privacy',
       resourceId: exportDoc._id.toString(),
       metadata: { expiresAt: expiresAt.toISOString() },
-    }).catch(() => {});
+    })).catch(() => {});
 
     return {
       exportId: exportDoc._id.toString(),
@@ -96,14 +97,14 @@ export class PrivacyService {
     });
 
     // Record audit trail
-    await AuditLogModel.create({
+    await AuditLogModel.create(auditEntry({
       organizationId,
       userId,
       action: 'privacy.deletion_requested',
-      resource: 'privacy',
+      resourceType: 'privacy',
       resourceId: deletionDoc._id.toString(),
       metadata: { gracePeriodEndsAt: gracePeriodEndsAt.toISOString(), reason },
-    }).catch(() => {});
+    })).catch(() => {});
 
     return {
       requestId: deletionDoc._id.toString(),
@@ -137,13 +138,13 @@ export class PrivacyService {
     doc.cancelledAt = new Date();
     await doc.save();
 
-    await AuditLogModel.create({
+    await AuditLogModel.create(auditEntry({
       organizationId: doc.organizationId,
       userId,
       action: 'privacy.deletion_cancelled',
-      resource: 'privacy',
+      resourceType: 'privacy',
       resourceId: doc._id.toString(),
-    }).catch(() => {});
+    })).catch(() => {});
 
     return {
       success: true,

@@ -47,7 +47,7 @@ export function staffRoutes(): Router {
       if (id === req.staff!.id && (body.status === 'disabled' || (body.roles && !body.roles.includes('superadmin')))) {
         throw badRequest('You cannot disable yourself or remove your own superadmin role');
       }
-      const user = await StaffUserModel.findByIdAndUpdate(id, body, { new: true });
+      const user = await StaffUserModel.findByIdAndUpdate(id, body, { returnDocument: 'after' });
       if (!user) throw notFound('Staff member not found');
       if (body.status === 'disabled' || body.roles) {
         await StaffSessionModel.updateMany({ staffUserId: user._id, revokedAt: null }, { revokedAt: new Date() });
@@ -60,7 +60,7 @@ export function staffRoutes(): Router {
   router.post(
     '/:id/reset-2fa',
     route(async (req, res) => {
-      const user = await StaffUserModel.findByIdAndUpdate(staffId.parse(req.params.id), { totpEnabled: false, $unset: { totpSecretEncrypted: 1, totpLastStep: 1 } }, { new: true });
+      const user = await StaffUserModel.findByIdAndUpdate(staffId.parse(req.params.id), { totpEnabled: false, $unset: { totpSecretEncrypted: 1, totpLastStep: 1 } }, { returnDocument: 'after' });
       if (!user) throw notFound('Staff member not found');
       await StaffSessionModel.updateMany({ staffUserId: user._id, revokedAt: null }, { revokedAt: new Date() });
       await recordStaffAction(req, 'admin', { action: 'staff.reset_2fa', targetType: 'staff', targetId: String(user._id) });

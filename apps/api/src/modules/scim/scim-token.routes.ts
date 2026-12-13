@@ -83,7 +83,7 @@ router.delete(
     const token = await ScimProvisioningTokenModel.findOneAndUpdate(
       { _id: tokenId, organizationId: orgId },
       { status: 'revoked' },
-      { new: true }
+      { returnDocument: 'after' }
     );
 
     if (!token) {

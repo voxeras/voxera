@@ -6,6 +6,7 @@ import { OrganizationModel } from '@voxera/db/models/organization.model';
 import { UserModel } from '@voxera/db/models/user.model';
 import { OrganizationMembershipModel } from '@voxera/db/models/organization-membership.model';
 import { AuditLogModel } from '@voxera/db/models/audit-log.model';
+import { auditEntry } from '../audit/audit-entry';
 import { SessionService } from '../auth/session.service';
 import { TokenService } from '../auth/token.service';
 import { encryptionService } from '../../common/services/encryption.service';
@@ -61,10 +62,10 @@ export class EnterpriseSsoService {
     const saved = await EnterpriseSsoConfigurationModel.findOneAndUpdate(
       { organizationId },
       { $set: updatePayload },
-      { new: true, upsert: true }
+      { returnDocument: 'after', upsert: true }
     );
 
-    await AuditLogModel.create({
+    await AuditLogModel.create(auditEntry({
       organizationId,
       action: 'enterprise.sso.configured',
       resourceType: 'sso_configuration',
@@ -74,7 +75,7 @@ export class EnterpriseSsoService {
         enabled: updatePayload.enabled,
         enforceSso: updatePayload.enforceSso,
       },
-    });
+    }));
 
     return saved;
   }
@@ -275,14 +276,14 @@ export class EnterpriseSsoService {
       sessionId: session._id.toString(),
     });
 
-    await AuditLogModel.create({
+    await AuditLogModel.create(auditEntry({
       organizationId,
       userId: user._id.toString(),
       action: 'enterprise.sso.login',
       resourceType: 'user',
       resourceId: user._id.toString(),
       details: { email },
-    });
+    }));
 
     return {
       user: {

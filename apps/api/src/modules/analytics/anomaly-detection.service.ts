@@ -85,7 +85,7 @@ export class AnomalyDetectionService {
           acknowledgedAt: new Date(),
         },
       },
-      { new: true }
+      { returnDocument: 'after' }
     );
     if (!anomaly) {
       throw new NotFoundError('Anomaly not found');

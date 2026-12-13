@@ -7,6 +7,7 @@ import { SocialProviderAccountModel } from '@voxera/db/models/social-provider-ac
 import { BillingCustomerModel } from '@voxera/db/models/billing-customer.model';
 import { OrganizationModel } from '@voxera/db/models/organization.model';
 import { AuditLogModel } from '@voxera/db/models/audit-log.model';
+import { auditEntry } from '../audit/audit-entry';
 import { BillingProviderFactory } from './billing-provider.factory';
 import { getPppPricingForCountry, BASE_PLANS_USD, getBasePlan, normalizePlanSlug } from '@voxera/constants';
 import { syncOrganizationBillingFields } from './entitlement.service';
@@ -171,7 +172,7 @@ export class BillingService {
           cancelAtPeriodEnd: false,
         },
       },
-      { new: true, upsert: true }
+      { returnDocument: 'after', upsert: true }
     );
 
     const currentMonth = new Date().toISOString().slice(0, 7);
@@ -396,7 +397,7 @@ export class BillingService {
       await sub.save();
     }
 
-    await AuditLogModel.create({
+    await AuditLogModel.create(auditEntry({
       organizationId,
       actor: {
         id: 'system',
@@ -411,7 +412,7 @@ export class BillingService {
         planSlug,
         paymentId: paymentData.razorpay_payment_id,
       },
-    });
+    }));
 
     return { success: true, subscription: sub };
   }
@@ -445,7 +446,7 @@ export class BillingService {
     sub.cancelAtPeriodEnd = true;
     await sub.save();
 
-    await AuditLogModel.create({
+    await AuditLogModel.create(auditEntry({
       organizationId,
       actor: {
         id: 'system',
@@ -456,7 +457,7 @@ export class BillingService {
       resourceType: 'subscription',
       resourceId: sub._id ? sub._id.toString() : 'sub_mock',
       details: { provider: providerName },
-    });
+    }));
 
     return { success: true, message: 'Subscription will cancel at period end' };
   }
@@ -475,7 +476,7 @@ export class BillingService {
     sub.cancelAtPeriodEnd = false;
     await sub.save();
 
-    await AuditLogModel.create({
+    await AuditLogModel.create(auditEntry({
       organizationId,
       actor: {
         id: 'system',
@@ -486,7 +487,7 @@ export class BillingService {
       resourceType: 'subscription',
       resourceId: sub._id ? sub._id.toString() : 'sub_mock',
       details: { provider: providerName },
-    });
+    }));
 
     return { success: true, message: 'Subscription successfully resumed' };
   }

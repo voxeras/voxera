@@ -4,6 +4,7 @@ import { SocialProviderAccountModel } from '@voxera/db/models/social-provider-ac
 import { NotFoundError } from '../../common/errors';
 import { loadDecryptedCredentials } from '../social/social-credentials.helper';
 import { queryDataPartner, dataPartnerNote } from '../../common/services/data-partner.service';
+import type { SocialProviderType } from '@voxera/types';
 
 type CompetitorRow = {
   id: string;
@@ -51,7 +52,7 @@ export class CompetitorIntelligenceService {
     const competitor = await CompetitorProfileModel.findOneAndUpdate(
       { _id: competitorId, organizationId, deletedAt: null },
       { deletedAt: new Date() },
-      { new: true }
+      { returnDocument: 'after' }
     );
     if (!competitor) {
       throw new NotFoundError('Competitor profile not found');
@@ -270,7 +271,7 @@ export class CompetitorIntelligenceService {
   private async tokenFor(organizationId: string, providers: string[]) {
     const account = await SocialProviderAccountModel.findOne({
       organizationId,
-      provider: { $in: providers },
+      provider: { $in: providers as SocialProviderType[] },
       status: 'active',
       deletedAt: null,
     });

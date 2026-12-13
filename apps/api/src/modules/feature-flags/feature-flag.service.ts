@@ -128,7 +128,7 @@ export class FeatureFlagService {
       metadata: Record<string, unknown>;
     }>
   ): Promise<IFeatureFlag> {
-    const flag = await FeatureFlagModel.findByIdAndUpdate(id, { $set: updates }, { new: true });
+    const flag = await FeatureFlagModel.findByIdAndUpdate(id, { $set: updates }, { returnDocument: 'after' });
     if (!flag) throw new NotFoundError('Feature flag not found');
     return flag;
   }
