@@ -127,8 +127,19 @@ jobs:
           done
           exit 1
 
+      # Plugin and dependency downloads from the Gradle and Maven repositories sometimes fail on
+      # the runner (e.g. "Plugin [id: 'org.gradle.toolchains.foojay-resolver-convention'] was not
+      # found"). Retry those, and fail at once on any other build error.
       - name: Build the debug app
-        run: cd apps/mobile/android && ./gradlew assembleDebug --no-daemon
+        run: |
+          set -o pipefail
+          cd apps/mobile/android
+          for i in 1 2 3; do
+            if ./gradlew assembleDebug --no-daemon 2>&1 | tee "$RUNNER_TEMP/gradle.log"; then exit 0; fi
+            grep -qiE "was not found in any of the following sources|could not resolve|could not get|could not download|read timed out|connection reset|status code 5[0-9][0-9]" "$RUNNER_TEMP/gradle.log" || exit 1
+            echo "Gradle download failed (attempt $i); retrying"; sleep 20
+          done
+          exit 1
 
       - name: Install Maestro
         run: |
