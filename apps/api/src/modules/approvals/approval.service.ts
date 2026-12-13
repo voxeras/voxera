@@ -443,7 +443,8 @@ export class ApprovalService {
       organizationId: tenantContext.organizationId,
       workspaceId: request.workspaceId,
       actorId: userId,
-      action: input.action,
+      // The controller maps the short forms; this keeps direct callers within the schema enum.
+      action: input.action === 'approve' ? 'approved' : input.action === 'reject' ? 'rejected' : input.action,
       comment: input.comment || null,
     });
 

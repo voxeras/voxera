@@ -189,7 +189,7 @@ describe('Canonical Social Account & Workspace Connection Multi-Tenant Suite (Ph
           socialProviderAccountId: 'canonical-acc-100',
         },
         expect.objectContaining({ status: 'active' }),
-        { upsert: true, new: true }
+        { upsert: true, returnDocument: 'after' }
       );
     });
 

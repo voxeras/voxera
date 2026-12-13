@@ -232,7 +232,7 @@ export class EntitlementService {
           storageUsedBytes: 0,
         },
       },
-      { upsert: true, new: true }
+      { upsert: true, returnDocument: 'after' }
     );
   }
 }

@@ -12,6 +12,7 @@ import {
 import type { AuthenticatedUser, TenantContext } from '@voxera/types';
 import type { OAuthStatePayload, DiscoveryResult } from '@voxera/social';
 import { randomUUID } from 'crypto';
+import type { SocialConnectionSession, SocialProviderType } from '@voxera/types';
 
 export class SocialOAuthService {
   private readonly STATE_TTL_MS = 15 * 60 * 1000; // 15 minutes
@@ -164,7 +165,7 @@ export class SocialOAuthService {
       userId: statePayload.userId,
       provider: adapter.provider,
       encryptedTempCredentials,
-      discoveredAccounts: discovery.accounts,
+      discoveredAccounts: discovery.accounts as unknown as SocialConnectionSession['discoveredAccounts'],
       requestedWorkspaceIds: statePayload.intendedWorkspaceIds || [],
       status: 'pending',
       expiresAt: new Date(Date.now() + this.SESSION_TTL_MS),
@@ -221,7 +222,7 @@ export class SocialOAuthService {
     return {
       sessionId: session._id.toString(),
       provider: adapter.provider,
-      discoveredAccounts: discovery.accounts,
+      discoveredAccounts: discovery.accounts as unknown as SocialConnectionSession['discoveredAccounts'],
       requestedWorkspaceIds: session.requestedWorkspaceIds,
       appReturn: statePayload.oauthContext?.appReturn === '1',
     };
@@ -243,9 +244,9 @@ export class SocialOAuthService {
     const session = await SocialConnectionSessionModel.create({
       organizationId: input.organizationId,
       userId: input.userId,
-      provider: input.provider,
+      provider: input.provider as SocialProviderType,
       encryptedTempCredentials,
-      discoveredAccounts: input.discovery.accounts,
+      discoveredAccounts: input.discovery.accounts as unknown as SocialConnectionSession['discoveredAccounts'],
       requestedWorkspaceIds: input.workspaceIds || [],
       status: 'pending',
       expiresAt: new Date(Date.now() + this.SESSION_TTL_MS),

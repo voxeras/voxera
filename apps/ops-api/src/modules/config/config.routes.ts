@@ -57,7 +57,7 @@ export function configRoutes(): Router {
       const body = flagSchema.partial().omit({ key: true }).parse(req.body);
       const before = await FeatureFlagModel.findById(objectId.parse(req.params.id)).lean();
       if (!before) throw notFound('Flag not found');
-      const flag = await FeatureFlagModel.findByIdAndUpdate(before._id, body, { new: true, runValidators: true });
+      const flag = await FeatureFlagModel.findByIdAndUpdate(before._id, body, { returnDocument: 'after', runValidators: true });
       await recordStaffAction(req, 'ops', { action: 'flag.update', targetType: 'feature_flag', targetId: before.key, metadata: { before: { enabled: before.enabled, rolloutPercentage: before.rolloutPercentage }, after: body } });
       ok(res, flag);
     })

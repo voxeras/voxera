@@ -1,6 +1,7 @@
 import { ProviderRequestError } from '@voxera/social';
 import { AnalyticsMetricModel } from '@voxera/db/models/analytics-metric.model';
 import { AppError } from '../../common/errors/app-error';
+import type { SocialProviderType } from '@voxera/types';
 
 const CACHE_MS = 6 * 60 * 60 * 1000;
 
@@ -35,7 +36,7 @@ export async function cachedStudioReport(options: {
     const cached = await AnalyticsMetricModel.findOne({
       organizationId: options.organizationId,
       socialProviderAccountId: options.accountId,
-      provider: options.provider,
+      provider: options.provider as SocialProviderType,
       metric: 'studio_report',
       entityId: options.cacheKey,
       deletedAt: null,
@@ -52,7 +53,7 @@ export async function cachedStudioReport(options: {
       organizationId: options.organizationId,
       workspaceId: options.workspaceId || options.organizationId,
       socialProviderAccountId: options.accountId,
-      provider: options.provider,
+      provider: options.provider as SocialProviderType,
       metric: 'studio_report',
       entityId: options.cacheKey,
     },

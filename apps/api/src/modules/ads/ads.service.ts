@@ -123,7 +123,7 @@ export class AdsService {
     const account = await AdAccountModel.findOneAndUpdate(
       { _id: accountId, organizationId, ...(workspaceId ? { workspaceId } : {}), deletedAt: null },
       { $set: { deletedAt: new Date() } },
-      { new: true }
+      { returnDocument: 'after' }
     );
     if (!account) throw new NotFoundError('Ads account not found');
     return { success: true };
@@ -319,7 +319,7 @@ export class AdsService {
   }
 
   async setApprovalThreshold(organizationId: string, workspaceId: string, accountId: string, threshold: number) {
-    const account = await AdAccountModel.findOneAndUpdate({ _id: accountId, organizationId, workspaceId, deletedAt: null }, { approvalThreshold: Math.max(0, threshold) }, { new: true });
+    const account = await AdAccountModel.findOneAndUpdate({ _id: accountId, organizationId, workspaceId, deletedAt: null }, { approvalThreshold: Math.max(0, threshold) }, { returnDocument: 'after' });
     if (!account) throw new NotFoundError('Ads account not found');
     return { id: String(account._id), approvalThreshold: account.approvalThreshold };
   }

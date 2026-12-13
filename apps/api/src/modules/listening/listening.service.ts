@@ -13,6 +13,7 @@ import { QUEUE_NAMES } from '@voxera/constants';
 import { NotFoundError } from '../../common/errors';
 import { recordVendorOutcome } from '../../common/vendors';
 import { searchOfficialAndPartner } from './listening-search';
+import type { SocialProviderType } from '@voxera/types';
 
 function presentStream(s: {
   _id: { toString(): string };
@@ -270,7 +271,7 @@ export class ListeningService {
           unreadCount: 1,
         },
       },
-      { upsert: true, new: true }
+      { upsert: true, returnDocument: 'after' }
     );
     try {
       await SocialMessageModel.create({
@@ -357,7 +358,7 @@ export async function ingestStreamSearch(stream: {
   }
   const note = notes.filter(Boolean).join(' ') || null;
   await ListeningQueryModel.updateOne(
-    { _id: stream._id },
+    { _id: stream._id.toString() },
     { $set: { note, lastIngestedAt: new Date() } }
   );
   (stream as { note?: string | null }).note = note;
@@ -416,7 +417,7 @@ async function persistListeningHit(input: {
       organizationId: input.organizationId,
       workspaceId: input.workspaceId,
       queryId: input.queryId,
-      provider: input.hit.provider,
+      provider: input.hit.provider as SocialProviderType,
       providerPostId: `${input.queryId}:${input.hit.sourceId}`,
       author: {
         name: input.hit.authorName || 'Someone',
@@ -493,7 +494,7 @@ export async function recordListeningMatches(input: {
         organizationId: input.organizationId,
         workspaceId: input.workspaceId,
         queryId: stream._id.toString(),
-        provider: input.provider,
+        provider: input.provider as SocialProviderType,
         providerPostId: `${stream._id.toString()}:${input.sourceId}`,
         author: {
           name: input.authorName || 'Someone',

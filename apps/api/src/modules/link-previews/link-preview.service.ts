@@ -69,7 +69,7 @@ export class LinkPreviewService {
           fetchedAt: new Date(),
           expiresAt,
         },
-        { upsert: true, new: true }
+        { upsert: true, returnDocument: 'after' }
       );
 
       if (tenantContext) {
@@ -111,7 +111,7 @@ export class LinkPreviewService {
           fetchedAt: new Date(),
           expiresAt,
         },
-        { upsert: true, new: true }
+        { upsert: true, returnDocument: 'after' }
       );
     }
   }

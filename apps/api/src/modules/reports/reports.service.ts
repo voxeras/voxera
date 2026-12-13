@@ -74,7 +74,7 @@ export class ReportsService {
     const report = await ReportModel.findOneAndUpdate(
       { _id: reportId, organizationId, deletedAt: null },
       { $set: updates },
-      { new: true }
+      { returnDocument: 'after' }
     );
 
     if (!report) throw new NotFoundError('Report not found');
@@ -107,7 +107,7 @@ export class ReportsService {
     await ReportScheduleModel.findOneAndUpdate(
       { organizationId, reportId },
       { $set: { ...scheduleData, workspaceId, reportId } },
-      { upsert: true, new: true }
+      { upsert: true, returnDocument: 'after' }
     );
     return { success: true };
   }

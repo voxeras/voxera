@@ -1,5 +1,6 @@
 import { ComplianceReportModel } from '@voxera/db/models/compliance-report.model';
 import { AuditLogModel } from '@voxera/db/models/audit-log.model';
+import { auditEntry } from '../audit/audit-entry';
 import { ComplianceReportType } from '@voxera/types';
 import { NotFoundError } from '../../common/errors';
 
@@ -24,14 +25,14 @@ export class ComplianceReportService {
       parameters: parameters || {},
     });
 
-    await AuditLogModel.create({
+    await AuditLogModel.create(auditEntry({
       organizationId,
       userId,
       action: 'compliance.report.generated',
       resourceType: 'compliance_report',
       resourceId: report._id.toString(),
       details: { reportType },
-    });
+    }));
 
     return report;
   }

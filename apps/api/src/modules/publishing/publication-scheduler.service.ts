@@ -233,7 +233,7 @@ export class PublicationSchedulerService {
             dispatchClaimedBy: workerId,
           },
         },
-        { new: true }
+        { returnDocument: 'after' }
       );
 
       if (claimed) {

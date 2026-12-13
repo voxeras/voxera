@@ -30,6 +30,7 @@ import {
   yelpApiKey,
   type TrustpilotTokens,
 } from './review-sites';
+import type { SocialProviderType } from '@voxera/types';
 
 export const REVIEW_PROVIDERS = ['google_business', 'facebook', 'trustpilot', 'yelp'] as const;
 /** Providers synced through a connected social account; the rest are ReviewSources. */
@@ -91,7 +92,7 @@ export class ReviewService {
       const base = {
         organizationId: owner.organizationId,
         socialProviderAccountId: owner.id,
-        provider: owner.provider,
+        provider: owner.provider as IReviewDocument['provider'],
         rating: r.rating,
         recommendation: r.recommendation,
         text: r.text,
@@ -219,7 +220,7 @@ export class ReviewService {
         $set: { organizationId: ctx.organizationId, name: ctx.unit.name, url: ctx.unit.url, credentialsEncrypted: encryptJson(tokens), status: 'active', lastError: null, deletedAt: null },
         $setOnInsert: { createdBy: ctx.userId },
       },
-      { upsert: true, new: true }
+      { upsert: true, returnDocument: 'after' }
     );
     await this.syncSource(source).catch(() => undefined);
     return ctx;
@@ -240,7 +241,7 @@ export class ReviewService {
     const source = await ReviewSourceModel.findOneAndUpdate(
       { workspaceId, provider: 'yelp', externalId: business.id },
       { $set: { organizationId, name: business.name, url: business.url, status: 'active', lastError: null, deletedAt: null }, $setOnInsert: { createdBy: userId } },
-      { upsert: true, new: true }
+      { upsert: true, returnDocument: 'after' }
     );
     await this.syncSource(source).catch(() => undefined);
     return { id: String(source._id), name: source.name };
@@ -280,7 +281,7 @@ export class ReviewService {
   async syncAll(organizationId?: string) {
     const accounts = await SocialProviderAccountModel.find({
       ...(organizationId ? { organizationId } : {}),
-      provider: { $in: SOCIAL_REVIEW_PROVIDERS },
+      provider: { $in: SOCIAL_REVIEW_PROVIDERS as SocialProviderType[] },
       status: 'active',
       deletedAt: null,
     }).limit(200);
@@ -320,7 +321,7 @@ export class ReviewService {
     const [rows, total, accounts] = await Promise.all([
       ReviewModel.find(query).sort({ reviewedAt: -1 }).skip((filters.page - 1) * filters.limit).limit(filters.limit).lean(),
       ReviewModel.countDocuments(query),
-      SocialProviderAccountModel.find({ _id: { $in: accountIds.filter((id) => /^[0-9a-f]{24}$/i.test(id)) }, provider: { $in: SOCIAL_REVIEW_PROVIDERS }, deletedAt: null }).select('provider displayName profilePictureUrl').lean(),
+      SocialProviderAccountModel.find({ _id: { $in: accountIds.filter((id) => /^[0-9a-f]{24}$/i.test(id)) }, provider: { $in: SOCIAL_REVIEW_PROVIDERS as SocialProviderType[] }, deletedAt: null }).select('provider displayName profilePictureUrl').lean(),
     ]);
     const sources = await ReviewSourceModel.find({ organizationId, workspaceId, deletedAt: null }).select('provider name').lean();
     return {

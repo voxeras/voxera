@@ -1,16 +1,16 @@
-import { Model, Document, FilterQuery, UpdateQuery } from 'mongoose';
+import { Model, Document, QueryFilter, UpdateQuery } from 'mongoose';
 import { NotFoundError } from '../errors/not-found-error';
 
 export class TenantScopedRepository<TDocument extends Document> {
   constructor(protected readonly model: Model<TDocument>) {}
 
   async findById(organizationId: string, id: string): Promise<TDocument | null> {
-    return this.model.findOne({ _id: id, organizationId, deletedAt: null } as FilterQuery<TDocument>).exec();
+    return this.model.findOne({ _id: id, organizationId, deletedAt: null } as QueryFilter<TDocument>).exec();
   }
 
   async findMany(
     organizationId: string,
-    filter: FilterQuery<TDocument> = {},
+    filter: QueryFilter<TDocument> = {},
     options?: { limit?: number; skip?: number; sort?: Record<string, 1 | -1 | 'asc' | 'desc'> | string }
   ): Promise<TDocument[]> {
     const query = this.model.find({ ...filter, organizationId, deletedAt: null });
@@ -33,9 +33,9 @@ export class TenantScopedRepository<TDocument extends Document> {
     update: UpdateQuery<TDocument>
   ): Promise<TDocument> {
     const updated = await this.model.findOneAndUpdate(
-      { _id: id, organizationId, deletedAt: null } as FilterQuery<TDocument>,
+      { _id: id, organizationId, deletedAt: null } as QueryFilter<TDocument>,
       update,
-      { new: true }
+      { returnDocument: 'after' }
     ).exec();
 
     if (!updated) {
@@ -46,14 +46,14 @@ export class TenantScopedRepository<TDocument extends Document> {
 
   async softDelete(organizationId: string, id: string): Promise<boolean> {
     const result = await this.model.findOneAndUpdate(
-      { _id: id, organizationId, deletedAt: null } as FilterQuery<TDocument>,
+      { _id: id, organizationId, deletedAt: null } as QueryFilter<TDocument>,
       { $set: { deletedAt: new Date() } } as UpdateQuery<TDocument>
     ).exec();
 
     return result !== null;
   }
 
-  async count(organizationId: string, filter: FilterQuery<TDocument> = {}): Promise<number> {
+  async count(organizationId: string, filter: QueryFilter<TDocument> = {}): Promise<number> {
     return this.model.countDocuments({ ...filter, organizationId, deletedAt: null }).exec();
   }
 }

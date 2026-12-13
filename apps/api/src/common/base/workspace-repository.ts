@@ -1,4 +1,4 @@
-import { Model, Document, FilterQuery, UpdateQuery } from 'mongoose';
+import { Model, Document, QueryFilter, UpdateQuery } from 'mongoose';
 import { NotFoundError } from '../errors/not-found-error';
 
 export class WorkspaceScopedRepository<TDocument extends Document> {
@@ -10,14 +10,14 @@ export class WorkspaceScopedRepository<TDocument extends Document> {
     id: string
   ): Promise<TDocument | null> {
     return this.model
-      .findOne({ _id: id, organizationId, workspaceId, deletedAt: null } as FilterQuery<TDocument>)
+      .findOne({ _id: id, organizationId, workspaceId, deletedAt: null } as QueryFilter<TDocument>)
       .exec();
   }
 
   async findMany(
     organizationId: string,
     workspaceId: string,
-    filter: FilterQuery<TDocument> = {},
+    filter: QueryFilter<TDocument> = {},
     options?: { limit?: number; skip?: number; sort?: Record<string, 1 | -1 | 'asc' | 'desc'> | string }
   ): Promise<TDocument[]> {
     const query = this.model.find({ ...filter, organizationId, workspaceId, deletedAt: null });
@@ -46,9 +46,9 @@ export class WorkspaceScopedRepository<TDocument extends Document> {
   ): Promise<TDocument> {
     const updated = await this.model
       .findOneAndUpdate(
-        { _id: id, organizationId, workspaceId, deletedAt: null } as FilterQuery<TDocument>,
+        { _id: id, organizationId, workspaceId, deletedAt: null } as QueryFilter<TDocument>,
         update,
-        { new: true }
+        { returnDocument: 'after' }
       )
       .exec();
 
@@ -65,7 +65,7 @@ export class WorkspaceScopedRepository<TDocument extends Document> {
   ): Promise<boolean> {
     const result = await this.model
       .findOneAndUpdate(
-        { _id: id, organizationId, workspaceId, deletedAt: null } as FilterQuery<TDocument>,
+        { _id: id, organizationId, workspaceId, deletedAt: null } as QueryFilter<TDocument>,
         { $set: { deletedAt: new Date() } } as UpdateQuery<TDocument>
       )
       .exec();
@@ -76,7 +76,7 @@ export class WorkspaceScopedRepository<TDocument extends Document> {
   async count(
     organizationId: string,
     workspaceId: string,
-    filter: FilterQuery<TDocument> = {}
+    filter: QueryFilter<TDocument> = {}
   ): Promise<number> {
     return this.model
       .countDocuments({ ...filter, organizationId, workspaceId, deletedAt: null })

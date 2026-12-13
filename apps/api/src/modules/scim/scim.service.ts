@@ -1,6 +1,7 @@
 import { UserModel } from '@voxera/db/models/user.model';
 import { OrganizationMembershipModel } from '@voxera/db/models/organization-membership.model';
 import { AuditLogModel } from '@voxera/db/models/audit-log.model';
+import { auditEntry } from '../audit/audit-entry';
 import { NotFoundError, BadRequestError } from '../../common/errors';
 import { entitlementService } from '../billing/entitlement.service';
 
@@ -143,14 +144,14 @@ export class ScimService {
       await membership.save();
     }
 
-    await AuditLogModel.create({
+    await AuditLogModel.create(auditEntry({
       organizationId,
       userId: user._id.toString(),
       action: 'enterprise.scim.user_provisioned',
       resourceType: 'scim_user',
       resourceId: user._id.toString(),
       details: { email },
-    });
+    }));
 
     return this.toScimUser(user, active);
   }
@@ -209,13 +210,13 @@ export class ScimService {
     membership.status = 'suspended';
     await membership.save();
 
-    await AuditLogModel.create({
+    await AuditLogModel.create(auditEntry({
       organizationId,
       userId,
       action: 'enterprise.scim.user_deprovisioned',
       resourceType: 'scim_user',
       resourceId: userId,
-    });
+    }));
   }
 }
 

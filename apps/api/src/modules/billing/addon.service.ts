@@ -10,6 +10,7 @@ import {
 } from '@voxera/constants';
 import { SubscriptionModel, type SubscriptionAddon } from '@voxera/db/models/subscription.model';
 import { AuditLogModel } from '@voxera/db/models/audit-log.model';
+import { auditEntry } from '../audit/audit-entry';
 import { BadRequestError, NotFoundError } from '../../common/errors';
 import { forgetPlan } from '../../common/middleware/org-rate-limit';
 import { logger } from '../../common/utils/logger';
@@ -34,14 +35,14 @@ export function proratedAmount(monthly: number, periodEnd: Date, currency: strin
 }
 
 async function audit(organizationId: string, actor: Actor, action: string, details: Record<string, unknown>) {
-  await AuditLogModel.create({
+  await AuditLogModel.create(auditEntry({
     organizationId,
     actor: { id: actor.id, name: actor.name || 'User', email: actor.email || '' },
     action,
     resourceType: 'subscription',
     resourceId: organizationId,
     details,
-  }).catch((err: Error) => logger.warn({ err: err.message }, 'add-on audit log failed'));
+  })).catch((err: Error) => logger.warn({ err: err.message }, 'add-on audit log failed'));
 }
 
 export class AddonService {

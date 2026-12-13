@@ -38,7 +38,7 @@ export async function exchangeHandoff(handoffId: string, secret: string) {
   const doc = await MobileAuthHandoffModel.findOneAndUpdate(
     { handoffId, secretHash: sha256(secret), status: 'ready', expiresAt: { $gt: new Date() } },
     { status: 'used', encryptedTokens: null },
-    { new: false }
+    { returnDocument: 'before' }
   );
   if (!doc?.encryptedTokens) throw new BadRequestError('This sign-in has expired or was already used. Start SSO again from the app.');
   return JSON.parse(encryptionService.decrypt(JSON.parse(doc.encryptedTokens))) as { accessToken: string; refreshToken: string };

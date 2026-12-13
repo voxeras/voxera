@@ -1,6 +1,7 @@
 import { createHmac } from 'crypto';
 import { PublicationModel } from '@voxera/db/models/publication.model';
 import { AuditLogModel } from '@voxera/db/models/audit-log.model';
+import { auditEntry } from '../audit/audit-entry';
 import { SocialConversationModel } from '@voxera/db/models/social-conversation.model';
 
 export interface SlackBlockKitCard {
@@ -165,14 +166,14 @@ export class SlackBotService {
         { $set: { status: 'paused', 'validation.errors': [{ message: 'Emergency pause via Slack Kill-Switch' }] } }
       );
 
-      await AuditLogModel.create({
+      await AuditLogModel.create(auditEntry({
         organizationId: params.organizationId,
         actor: { id: params.userId, name: params.userName, email: `${params.userName}@slack.user` },
         action: 'emergency_kill_switch.activated',
         resourceType: 'publishing',
         resourceId: 'all_paused',
         details: { trigger: 'slack_command', modifiedCount: result.modifiedCount },
-      });
+      }));
 
       return {
         response_type: 'in_channel',

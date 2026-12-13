@@ -11,6 +11,7 @@ import { upsertInboxContact } from './inbox.service';
 import { notifyWorkspaceMembers } from '../notifications/workspace-notify';
 import { onIncomingMessage } from '../inbox-automation/inbox-automation.service';
 import type { NormalizedWebhookEvent, ProviderInboxComment } from '@voxera/social';
+import type { SocialProviderType } from '@voxera/types';
 
 const RECENT_COMMENT_MS = 60 * 60 * 1000;
 
@@ -98,7 +99,7 @@ export class InboxIngestService {
 
   async syncProviderComments(providers: string[] = ['youtube']): Promise<{ accounts: number; comments: number }> {
     const accounts = await SocialProviderAccountModel.find({
-      provider: { $in: providers },
+      provider: { $in: providers as SocialProviderType[] },
       status: 'active',
       deletedAt: null,
     });
@@ -186,7 +187,7 @@ export class InboxIngestService {
       return { ingested: false, reason: 'no_workspace_connection' };
     }
 
-    const provider = comment.provider || account.provider;
+    const provider = (comment.provider || account.provider) as SocialProviderType;
     const connectionWorkspaceId = connection.workspaceId;
 
     const existing = await SocialMessageModel.findOne({
@@ -228,7 +229,7 @@ export class InboxIngestService {
         },
         $inc: { unreadCount: 1 },
       },
-      { upsert: true, new: true }
+      { upsert: true, returnDocument: 'after' }
     );
 
     try {
@@ -301,7 +302,7 @@ function findAccountForInbox(providerAccountId: string, provider: string) {
       : [provider];
   return SocialProviderAccountModel.findOne({
     providerAccountId,
-    provider: { $in: related },
+    provider: { $in: related as SocialProviderType[] },
     deletedAt: null,
     status: { $ne: 'disconnected' },
   });

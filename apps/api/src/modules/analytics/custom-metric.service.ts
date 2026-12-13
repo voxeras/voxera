@@ -46,7 +46,7 @@ export class CustomMetricService {
     const metric = await CustomMetricDefinitionModel.findOneAndUpdate(
       { _id: metricId, organizationId, deletedAt: null },
       { deletedAt: new Date() },
-      { new: true }
+      { returnDocument: 'after' }
     );
     if (!metric) {
       throw new NotFoundError('Custom metric not found');

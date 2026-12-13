@@ -25,7 +25,7 @@ export class ProviderRateLimitService {
           lastUpdatedAt: new Date(),
         },
       },
-      { upsert: true, new: true }
+      { upsert: true, returnDocument: 'after' }
     );
   }
 

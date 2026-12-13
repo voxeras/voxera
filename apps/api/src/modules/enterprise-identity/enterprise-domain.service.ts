@@ -1,6 +1,7 @@
 import crypto from 'crypto';
 import { EnterpriseDomainModel } from '@voxera/db/models/enterprise-domain.model';
 import { AuditLogModel } from '@voxera/db/models/audit-log.model';
+import { auditEntry } from '../audit/audit-entry';
 import { NotFoundError, ConflictError } from '../../common/errors';
 
 export class EnterpriseDomainService {
@@ -30,13 +31,13 @@ export class EnterpriseDomainService {
       verificationMethod,
     });
 
-    await AuditLogModel.create({
+    await AuditLogModel.create(auditEntry({
       organizationId,
       action: 'enterprise.domain.added',
       resourceType: 'enterprise_domain',
       resourceId: newDomain._id.toString(),
       details: { domain: normalizedDomain, verificationMethod },
-    });
+    }));
 
     return {
       domain: newDomain,
@@ -68,13 +69,13 @@ export class EnterpriseDomainService {
     domainDoc.verifiedAt = new Date();
     await domainDoc.save();
 
-    await AuditLogModel.create({
+    await AuditLogModel.create(auditEntry({
       organizationId,
       action: 'enterprise.domain.verified',
       resourceType: 'enterprise_domain',
       resourceId: domainDoc._id.toString(),
       details: { domain: domainDoc.domain },
-    });
+    }));
 
     return domainDoc;
   }
@@ -99,13 +100,13 @@ export class EnterpriseDomainService {
       throw new NotFoundError('Enterprise domain not found');
     }
 
-    await AuditLogModel.create({
+    await AuditLogModel.create(auditEntry({
       organizationId,
       action: 'enterprise.domain.deleted',
       resourceType: 'enterprise_domain',
       resourceId: domainId,
       details: { domain: deleted.domain },
-    });
+    }));
 
     return { success: true };
   }

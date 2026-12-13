@@ -11,6 +11,7 @@ import type {
   NormalizedWebhookEvent,
 } from '@voxera/social';
 import { randomUUID } from 'crypto';
+import type { SocialProviderType } from '@voxera/types';
 
 export class SocialWebhookService {
   constructor(private readonly registry: ProviderRegistry = providerRegistry) {}
@@ -78,7 +79,7 @@ export class SocialWebhookService {
             ? ['facebook', 'instagram', 'meta']
             : [event.provider];
         const account = await SocialProviderAccountModel.findOne({
-          provider: { $in: related },
+          provider: { $in: related as SocialProviderType[] },
           providerAccountId: event.providerAccountId,
           deletedAt: null,
         });
@@ -103,7 +104,7 @@ export class SocialWebhookService {
           processingStatus: 'pending',
           receivedAt: event.timestamp || new Date(),
         },
-        { upsert: true, new: true }
+        { upsert: true, returnDocument: 'after' }
       );
 
       eventIds.push(doc._id.toString());

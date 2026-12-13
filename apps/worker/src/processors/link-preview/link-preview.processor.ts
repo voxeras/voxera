@@ -49,7 +49,7 @@ export class LinkPreviewProcessor extends BaseProcessor<LinkPreviewJobData> {
         fetchedAt: new Date(),
         expiresAt,
       },
-      { upsert: true, new: true }
+      { upsert: true, returnDocument: 'after' }
     );
 
     logger.info({ url }, 'Link preview processing completed');

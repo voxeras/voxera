@@ -135,7 +135,7 @@ export function customerRoutes(): Router {
     '/:id/notes/:noteId',
     route(async (req, res) => {
       const { pinned } = z.object({ pinned: z.boolean() }).parse(req.body);
-      const note = await CustomerNoteModel.findOneAndUpdate({ _id: objectId.parse(req.params.noteId), organizationId: req.params.id }, { pinned }, { new: true });
+      const note = await CustomerNoteModel.findOneAndUpdate({ _id: objectId.parse(req.params.noteId), organizationId: req.params.id }, { pinned }, { returnDocument: 'after' });
       if (!note) throw notFound('Note not found');
       ok(res, note);
     })

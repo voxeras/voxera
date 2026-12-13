@@ -21,7 +21,7 @@ function stateOf(conv: { metadata?: unknown }): ChatbotState | null {
 }
 
 async function saveState(conversationId: unknown, state: ChatbotState) {
-  await SocialConversationModel.updateOne({ _id: conversationId }, { $set: { 'metadata.chatbot': state } });
+  await SocialConversationModel.updateOne({ _id: String(conversationId) }, { $set: { 'metadata.chatbot': state } });
 }
 
 function context(organizationId: string, workspaceId: string, conv: Conversation | null, flow: { timeoutMinutes: number }): EngineContext {

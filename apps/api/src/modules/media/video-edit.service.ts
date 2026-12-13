@@ -72,7 +72,7 @@ export class VideoEditService {
         $or: [{ status: 'queued' }, { status: 'processing', lockedAt: { $lt: stale } }],
       },
       { $set: { status: 'processing', lockedAt: new Date() }, $inc: { attempts: 1 } },
-      { sort: { createdAt: 1 }, new: true }
+      { sort: { createdAt: 1 }, returnDocument: 'after' }
     );
     if (!job) {
       // Jobs that ran out of attempts while locked are failed, not left spinning.

@@ -75,7 +75,7 @@ export class AutomationsService {
     const rule = await AutomationRuleModel.findOneAndUpdate(
       { _id: automationId, organizationId, deletedAt: null },
       { $set: updates },
-      { new: true }
+      { returnDocument: 'after' }
     );
 
     if (!rule) throw new NotFoundError('Automation rule not found');

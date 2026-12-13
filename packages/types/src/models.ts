@@ -959,7 +959,9 @@ export type NotificationCategory =
   | 'engagement'
   | 'listening'
   | 'automation'
-  | 'report';
+  | 'report'
+  | 'inbox'
+  | 'billing';
 
 export interface Notification extends TenantDocument {
   userId: string;
@@ -1080,7 +1082,9 @@ export interface AutomationRun extends WorkspaceDocument {
 
 export interface AiUsageRecord extends TenantDocument {
   userId: string;
-  feature: 'generate' | 'rewrite' | 'summarize' | 'hashtags' | 'sentiment';
+  /** Correlates the usage row with the request that produced it. */
+  requestId?: string;
+  feature: 'generate' | 'rewrite' | 'summarize' | 'hashtags' | 'sentiment' | 'image';
   provider: string;
   model: string;
   promptTokens: number;

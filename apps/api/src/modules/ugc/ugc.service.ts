@@ -72,7 +72,7 @@ export class UgcService {
           deletedAt: null,
         },
       },
-      { upsert: true, new: true }
+      { upsert: true, returnDocument: 'after' }
     );
     return {
       id: row._id.toString(),

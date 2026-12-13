@@ -52,7 +52,7 @@ export class AnalyticsDashboardService {
     const dashboard = await AnalyticsDashboardModel.findOneAndUpdate(
       { _id: dashboardId, organizationId, deletedAt: null },
       { $set: data },
-      { new: true }
+      { returnDocument: 'after' }
     );
     if (!dashboard) {
       throw new NotFoundError('Dashboard not found');
@@ -64,7 +64,7 @@ export class AnalyticsDashboardService {
     const dashboard = await AnalyticsDashboardModel.findOneAndUpdate(
       { _id: dashboardId, organizationId, deletedAt: null },
       { deletedAt: new Date() },
-      { new: true }
+      { returnDocument: 'after' }
     );
     if (!dashboard) {
       throw new NotFoundError('Dashboard not found');

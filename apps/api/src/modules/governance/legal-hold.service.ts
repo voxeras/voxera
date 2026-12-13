@@ -1,5 +1,6 @@
 import { LegalHoldModel } from '@voxera/db/models/legal-hold.model';
 import { AuditLogModel } from '@voxera/db/models/audit-log.model';
+import { auditEntry } from '../audit/audit-entry';
 import { NotFoundError } from '../../common/errors';
 
 export class LegalHoldService {
@@ -29,14 +30,14 @@ export class LegalHoldService {
       createdBy: userId,
     });
 
-    await AuditLogModel.create({
+    await AuditLogModel.create(auditEntry({
       organizationId,
       userId,
       action: 'governance.legal_hold.created',
       resourceType: 'legal_hold',
       resourceId: hold._id.toString(),
       details: { name: data.name, scope: data.scope },
-    });
+    }));
 
     return hold;
   }
@@ -62,14 +63,14 @@ export class LegalHoldService {
     hold.releasedBy = userId;
     await hold.save();
 
-    await AuditLogModel.create({
+    await AuditLogModel.create(auditEntry({
       organizationId,
       userId,
       action: 'governance.legal_hold.released',
       resourceType: 'legal_hold',
       resourceId: hold._id.toString(),
       details: { name: hold.name },
-    });
+    }));
 
     return hold;
   }

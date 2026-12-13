@@ -41,7 +41,7 @@ async function upsertUser(email: string, firstName: string, password: string) {
       $set: { passwordHash: await bcrypt.hash(password, 10), status: 'active', emailVerified: true, onboardingCompleted: true, firstName, lastName: 'E2E' },
       $setOnInsert: { email },
     },
-    { upsert: true, new: true }
+    { upsert: true, returnDocument: 'after' }
   );
 }
 
@@ -56,13 +56,13 @@ async function main() {
   const org = await OrganizationModel.findOneAndUpdate(
     { slug: 'e2e-mobile' },
     { $set: { name: 'E2E Mobile', ownerId: managerId, deletedAt: null }, $setOnInsert: { slug: 'e2e-mobile' } },
-    { upsert: true, new: true }
+    { upsert: true, returnDocument: 'after' }
   );
   const organizationId = String(org!._id);
   const ws = await WorkspaceModel.findOneAndUpdate(
     { organizationId, slug: 'main', deletedAt: null },
     { $set: { name: 'E2E workspace' }, $setOnInsert: { organizationId, slug: 'main', createdBy: managerId } },
-    { upsert: true, new: true }
+    { upsert: true, returnDocument: 'after' }
   );
   const workspaceId = String(ws!._id);
   await SubscriptionModel.findOneAndUpdate(

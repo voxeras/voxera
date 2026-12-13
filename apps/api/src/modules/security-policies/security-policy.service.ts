@@ -3,6 +3,7 @@ import { DataResidencyPolicyModel } from '@voxera/db/models/data-residency-polic
 import { SessionModel } from '@voxera/db/models/session.model';
 import { OrganizationMembershipModel } from '@voxera/db/models/organization-membership.model';
 import { AuditLogModel } from '@voxera/db/models/audit-log.model';
+import { auditEntry } from '../audit/audit-entry';
 import { RegionResolver } from '@voxera/platform';
 
 export class SecurityPolicyService {
@@ -36,7 +37,7 @@ export class SecurityPolicyService {
     const policy = await OrganizationSecurityPolicyModel.findOneAndUpdate(
       { organizationId },
       { $set: updateData },
-      { new: true, upsert: true }
+      { returnDocument: 'after', upsert: true }
     );
 
     // If session constraints tightened or IP allowlist enabled, invalidate non-compliant sessions
@@ -51,13 +52,13 @@ export class SecurityPolicyService {
       );
     }
 
-    await AuditLogModel.create({
+    await AuditLogModel.create(auditEntry({
       organizationId,
       action: 'security.policy.updated',
       resourceType: 'security_policy',
       resourceId: organizationId,
       details: updateData,
-    });
+    }));
 
     return policy;
   }
@@ -86,7 +87,7 @@ export class SecurityPolicyService {
     const policy = await DataResidencyPolicyModel.findOneAndUpdate(
       { organizationId },
       { $set: data },
-      { new: true, upsert: true }
+      { returnDocument: 'after', upsert: true }
     );
 
     RegionResolver.setTenantPolicy({
@@ -97,13 +98,13 @@ export class SecurityPolicyService {
       dataResidencyMode: policy.dataResidencyMode as any,
     });
 
-    await AuditLogModel.create({
+    await AuditLogModel.create(auditEntry({
       organizationId,
       action: 'data.residency.updated',
       resourceType: 'data_residency_policy',
       resourceId: organizationId,
       details: data,
-    });
+    }));
 
     return policy;
   }

@@ -46,7 +46,7 @@ export class CampaignService {
     const campaign = await CampaignModel.findOneAndUpdate(
       { _id: campaignId, organizationId, ...(workspaceId ? { workspaceId } : {}), deletedAt: null },
       { $set: { deletedAt: new Date() } },
-      { new: true }
+      { returnDocument: 'after' }
     );
     if (!campaign) throw new NotFoundError('Campaign not found');
     return { success: true };

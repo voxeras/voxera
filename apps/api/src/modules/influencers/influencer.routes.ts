@@ -114,7 +114,7 @@ router.post('/', ...write, handle(async (req) => {
 
 router.patch('/:id', ...write, handle(async (req) => {
   const { workspaceId } = scope(req);
-  const doc = await InfluencerModel.findOneAndUpdate({ _id: objectId.parse(req.params.id), workspaceId }, influencerSchema.partial().parse(req.body), { new: true, runValidators: true });
+  const doc = await InfluencerModel.findOneAndUpdate({ _id: objectId.parse(req.params.id), workspaceId }, influencerSchema.partial().parse(req.body), { returnDocument: 'after', runValidators: true });
   if (!doc) throw new NotFoundError('Creator not found');
   return doc;
 }));
@@ -168,7 +168,7 @@ router.patch('/collaborations/:collabId', ...write, handle(async (req) => {
       'brief.deliverables': z.string().max(4000).optional(),
     })
     .parse(req.body);
-  const doc = await InfluencerCollaborationModel.findOneAndUpdate({ _id: objectId.parse(req.params.collabId), workspaceId }, body, { new: true, runValidators: true });
+  const doc = await InfluencerCollaborationModel.findOneAndUpdate({ _id: objectId.parse(req.params.collabId), workspaceId }, body, { returnDocument: 'after', runValidators: true });
   if (!doc) throw new NotFoundError('Collaboration not found');
   return doc;
 }));

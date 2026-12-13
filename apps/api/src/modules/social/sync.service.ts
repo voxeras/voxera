@@ -79,7 +79,7 @@ export class SocialSyncService {
     return SocialSyncCheckpointModel.findOneAndUpdate(
       { socialProviderAccountId, syncType },
       updateDoc,
-      { new: true, upsert: true }
+      { returnDocument: 'after', upsert: true }
     );
   }
 

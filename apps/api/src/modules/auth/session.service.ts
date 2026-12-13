@@ -145,7 +145,7 @@ export class SessionService implements ISessionService {
     const result = await SessionModel.findOneAndUpdate(
       { _id: sessionId, userId, isValid: true },
       { isValid: false },
-      { new: true }
+      { returnDocument: 'after' }
     );
     return result !== null;
   }

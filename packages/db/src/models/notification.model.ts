@@ -20,6 +20,8 @@ const notificationSchema = new Schema<NotificationDocument>(
         'listening',
         'automation',
         'report',
+        'inbox',
+        'billing',
       ],
       required: true,
       index: true,

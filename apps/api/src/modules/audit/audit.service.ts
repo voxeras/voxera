@@ -33,7 +33,7 @@ export class AuditService {
   ) {
     // Redact any sensitive passwords or tokens
     const redact = (obj?: Record<string, unknown>) => {
-      if (!obj) return null;
+      if (!obj) return undefined; // schema default stores null
       const sanitized: Record<string, unknown> = { ...obj };
       for (const key of Object.keys(sanitized)) {
         if (
